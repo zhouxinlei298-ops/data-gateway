@@ -1,0 +1,7 @@
+[
+  {
+    "templateId" : "exception-fallback",
+    "templateName" : "服务降级模板",
+    "templateContent" : "> - 应用： <font color=\"#1890ff\">#{[applicationName]}</font>\n> - 环境： <font color=\"#1890ff\">#{[environment]}</font>\n> - 地区Code：<font color=\"#1890ff\">#{[areaCode]}</font>\n\n------\n\n- 请求地址：#{[url]}\n\n- 请求服务：<font color=\"#1890ff\">#{[serviceName]}</font>\n\n- 请求方法名称：#{[classMethod]}\n\n - 方法入参:\n```\n#{[method_params]}\n```\n- 降级异常信息：\n\n```java\n#{[cause]}\n```\n\n------\n\n- 降级默认处理结果：\n```json\n#{[returnVal]}\n```"
+  }
+]

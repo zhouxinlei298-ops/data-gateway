@@ -1,0 +1,40 @@
+nacos:
+  group: DEFAULT_GROUP
+server:
+  shutdown: graceful
+  port: 8089
+spring:
+  profiles:
+    active: dev #默认为开发环境
+  main:
+    allow-bean-definition-overriding: true
+  application:
+    name: @application.name@
+  mvc:
+    pathmatch:
+      # 升级springboot2.6.6后临时处理，防止swagger报错
+      matching-strategy: ANT_PATH_MATCHER
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${spring.cloud.nacos.discovery.server-addr}
+        namespace: ${spring.cloud.nacos.discovery.namespace}
+        group: ${nacos.group}
+      config:
+        server-addr: ${spring.cloud.nacos.config.server-addr}
+        namespace: ${spring.cloud.nacos.config.namespace}
+        group: ${nacos.group}
+        file-extension: yaml
+        prefix: ${spring.application.name}
+        shared-configs:
+          - dataId: redis.yaml
+            group: ${nacos.group}
+            refresh: true
+          - dataId: resilience4j.yaml
+            group: ${nacos.group}
+            refresh: true
+          - dataId: common-alarm.yaml
+            group: ${nacos.group}
+            refresh: true
+        enable-remote-sync-config: true
+        refresh-enabled: true
