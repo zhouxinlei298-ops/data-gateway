@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.generator;
 
+import cn.hutool.core.util.IdUtil;
 import lombok.Data;
 
 /**
