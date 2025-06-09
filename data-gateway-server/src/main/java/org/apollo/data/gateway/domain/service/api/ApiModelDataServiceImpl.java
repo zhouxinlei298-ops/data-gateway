@@ -1,0 +1,374 @@
+package org.apollo.data.gateway.domain.service.api;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.application.service.api.ApiModelDataService;
+import org.apollo.data.gateway.domain.convert.api.ApiModelDataConvert;
+import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataDTO;
+import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.api.ApiModelDataVO;
+import org.apollo.data.gateway.domain.repository.api.ApiModelDataRepository;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiModelData;
+import org.phoenix.core.support.ArgumentAssert;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.servlet.http.HttpServletResponse;
+import java.util.List;
+
+/**
+ * <p>
+ * API模型数据 服务实现类
+ * </p>
+ *
+ * @author zhouxinlei
+ * @since 2025-06-09
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ApiModelDataServiceImpl implements ApiModelDataService {
+
+    private final ApiModelDataRepository apiModelDataRepository;
+
+    /**
+     * 分页条件查询
+     *
+     * @param apiModelDataDto: API模型数据DTO对象
+     * @param page:            分页入参
+     * @return Page<ApiModelDataVO>
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    public Page<ApiModelDataVO> page(Page<ApiModelData> page, ApiModelDataDTO apiModelDataDto) {
+        queryPageCheck(apiModelDataDto);
+        ApiModelData apiModelData = convertPageQueryApiModelData(apiModelDataDto);
+        QueryWrapper<ApiModelData> queryWrapper = new QueryWrapper<>(apiModelData);
+        buildPageQueryWrapper(apiModelData, queryWrapper);
+        Page<ApiModelData> apiModelDataPage = apiModelDataRepository.page(page, queryWrapper);
+        return assignment(convertApiModelDataVoPage(apiModelDataPage));
+    }
+
+    /**
+     * 分页条件检查
+     *
+     * @param apiModelDataDto: API模型数据DTO对象
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private void queryPageCheck(ApiModelDataDTO apiModelDataDto) {
+
+    }
+
+    /**
+     * 分页查询模型转换
+     *
+     * @param apiModelDataDto: API模型数据DTO对象
+     * @return ApiModelData
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private ApiModelData convertPageQueryApiModelData(ApiModelDataDTO apiModelDataDto) {
+        return ApiModelDataConvert.INSTANCE.convertApiModelData(apiModelDataDto);
+    }
+
+    /**
+     * 构建分页查询条件
+     *
+     * @param apiModelData: API模型数据
+     * @param queryWrapper: 查询Wrapper
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private void buildPageQueryWrapper(ApiModelData apiModelData, QueryWrapper<ApiModelData> queryWrapper) {
+
+    }
+
+    /**
+     * 分页,增强返回参数追加
+     *
+     * @param apiModelDataVOPage: 分页显示VO
+     * @return Page<ApiModelData>
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private Page<ApiModelDataVO> assignment(Page<ApiModelDataVO> apiModelDataVOPage) {
+        apiModelDataVOPage.getRecords().forEach(apiModelDataVO -> {
+        });
+        return apiModelDataVOPage;
+    }
+
+    /**
+     * 分页显示模型转换
+     *
+     * @param page: 分页显示VO
+     * @return Page<ApiModelData>
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private Page<ApiModelDataVO> convertApiModelDataVoPage(Page<ApiModelData> page) {
+        return ApiModelDataConvert.INSTANCE.convertApiModelDataVoPage(page);
+    }
+
+    /**
+     * 集合条件查询
+     *
+     * @param apiModelDataDto: API模型数据DTO对象
+     * @return List<ApiModelDataVO>
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    public List<ApiModelDataVO> list(ApiModelDataDTO apiModelDataDto) {
+        queryListCheck(apiModelDataDto);
+        ApiModelData apiModelData = convertApiModelDataListQuery(apiModelDataDto);
+        QueryWrapper<ApiModelData> queryWrapper = new QueryWrapper<>(apiModelData);
+        buildListQueryWrapper(apiModelData, queryWrapper);
+        List<ApiModelData> apiModelDataList = apiModelDataRepository.list(queryWrapper);
+        List<ApiModelDataVO> apiModelDataVoList = convertApiModelDataVoList(apiModelDataList);
+        return assignment(apiModelDataVoList);
+    }
+
+    /**
+     * 集合条件检查
+     *
+     * @param apiModelDataDto: API模型数据DTO对象
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private void queryListCheck(ApiModelDataDTO apiModelDataDto) {
+
+    }
+
+    /**
+     * 列表查询模型转换
+     *
+     * @param apiModelDataDto: API模型数据DTO对象
+     * @return Page<ApiModelData>
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private ApiModelData convertApiModelDataListQuery(ApiModelDataDTO apiModelDataDto) {
+        return ApiModelDataConvert.INSTANCE.convertApiModelData(apiModelDataDto);
+    }
+
+    /**
+     * 构建列表查询条件
+     *
+     * @param apiModelData: API模型数据
+     * @param queryWrapper: 查询Wrapper
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private void buildListQueryWrapper(ApiModelData apiModelData, QueryWrapper<ApiModelData> queryWrapper) {
+
+    }
+
+    /**
+     * 列表显示模型转换
+     *
+     * @param apiModelDataList: API模型数据列表
+     * @return List<ApiModelDataVO>
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    public List<ApiModelDataVO> convertApiModelDataVoList(List<ApiModelData> apiModelDataList) {
+        return ApiModelDataConvert.INSTANCE.convertApiModelDataVoList(apiModelDataList);
+    }
+
+    /**
+     * 集合,增强返回参数追加
+     *
+     * @param apiModelDataVoList: API模型数据VO列表
+     * @return List<ApiModelData>
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private List<ApiModelDataVO> assignment(List<ApiModelDataVO> apiModelDataVoList) {
+        apiModelDataVoList.forEach(apiModelDataVO -> {
+        });
+        return apiModelDataVoList;
+    }
+
+    /**
+     * 单条条件查询
+     *
+     * @param id: id
+     * @return ApiModelDataVO
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    public ApiModelDataVO getById(Long id) {
+        ApiModelData apiModelData = apiModelDataRepository.getById(id);
+        ApiModelDataVO apiModelDataVo = convertApiModelDataVo(apiModelData);
+        return assignment(apiModelDataVo);
+    }
+
+    /**
+     * 详情显示模型转换
+     *
+     * @param apiModelData: API模型数据
+     * @return ApiModelDataVO
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private ApiModelDataVO convertApiModelDataVo(ApiModelData apiModelData) {
+        return ApiModelDataConvert.INSTANCE.convertApiModelDataVo(apiModelData);
+    }
+
+    /**
+     * 单条，增强返回参数追加
+     *
+     * @param apiModelDataVO: API模型数据VO
+     * @return ApiModelData
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private ApiModelDataVO assignment(ApiModelDataVO apiModelDataVO) {
+        return apiModelDataVO;
+    }
+
+    /**
+     * 新增API模型数据
+     *
+     * @param apiModelDataSaveDto API模型数据新增对象
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    public boolean save(ApiModelDataSaveDTO apiModelDataSaveDto) {
+        saveCheck(apiModelDataSaveDto);
+        ApiModelData apiModelData = convertApiModelDataSaveModel(apiModelDataSaveDto);
+        return apiModelDataRepository.save(apiModelData);
+    }
+
+    /**
+     * 保存检查
+     *
+     * @param apiModelDataSaveDto: API模型数据保存Dto
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private void saveCheck(ApiModelDataSaveDTO apiModelDataSaveDto) {
+
+    }
+
+    /**
+     * 新增模型转换
+     *
+     * @param apiModelDataSaveDto: API模型数据保存Dto
+     * @return ApiModelData
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private ApiModelData convertApiModelDataSaveModel(ApiModelDataSaveDTO apiModelDataSaveDto) {
+        return ApiModelDataConvert.INSTANCE.convertApiModelData(apiModelDataSaveDto);
+    }
+
+    /**
+     * 修改API模型数据
+     *
+     * @param apiModelDataUpdateDto API模型数据修改Dto
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    public boolean updateById(ApiModelDataUpdateDTO apiModelDataUpdateDto) {
+        updateCheck(apiModelDataUpdateDto);
+        ApiModelData apiModelData = convertUpdateApiModelDataModel(apiModelDataUpdateDto);
+        LambdaUpdateWrapper<ApiModelData> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
+        buildUpdateWrapper(apiModelData, lambdaUpdateWrapper);
+        return apiModelDataRepository.update(apiModelData, lambdaUpdateWrapper);
+    }
+
+    /**
+     * 更新检查
+     *
+     * @param apiModelDataUpdateDto: API模型数据更新对象
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private void updateCheck(ApiModelDataUpdateDTO apiModelDataUpdateDto) {
+
+    }
+
+    /**
+     * 构建修改条件
+     *
+     * @param apiModelData:  API模型数据
+     * @param updateWrapper: 更新Wrapper
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private void buildUpdateWrapper(ApiModelData apiModelData, LambdaUpdateWrapper<ApiModelData> updateWrapper) {
+        // 更新条件以及设值
+        updateWrapper.eq(ApiModelData::getId, apiModelData.getId());
+    }
+
+    /**
+     * 修改模型转换
+     *
+     * @param apiModelDataUpdateDto: API模型数据更新对象
+     * @return ApiModelData
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    public ApiModelData convertUpdateApiModelDataModel(ApiModelDataUpdateDTO apiModelDataUpdateDto) {
+        ArgumentAssert.notNull(apiModelDataUpdateDto.getId(), "id不能为空");
+        return ApiModelDataConvert.INSTANCE.convertApiModelData(apiModelDataUpdateDto);
+    }
+
+    /**
+     * 删除
+     *
+     * @param id: id
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    public boolean deleteById(Long id) {
+        return apiModelDataRepository.removeById(id);
+    }
+
+    /**
+     * Excel导入
+     *
+     * @param multipartFile: 文件
+     * @return Integer
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    public Integer importExcel(MultipartFile multipartFile) {
+        return 0;
+    }
+
+    /**
+     * Excel导出
+     *
+     * @param apiModelDataDto API模型数据导出DTO
+     * @param response        http response
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    public void exportData(ApiModelDataDTO apiModelDataDto, HttpServletResponse response) {
+
+    }
+}
+

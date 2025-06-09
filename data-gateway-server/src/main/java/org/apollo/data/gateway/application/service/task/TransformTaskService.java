@@ -1,0 +1,95 @@
+package org.apollo.data.gateway.application.service.task;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDTO;
+import org.apollo.data.gateway.domain.model.dto.task.TransformTaskSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.task.TransformTaskUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.task.TransformTaskVO;
+import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.servlet.http.HttpServletResponse;
+import java.util.List;
+
+/**
+ * <p>
+ * 数据转换任务表 服务类
+ * </p>
+ *
+ * @author zhouxinlei
+ * @since 2025-06-09
+ */
+public interface TransformTaskService {
+
+
+    /**
+     * 数据转换任务表分页条件查询
+     *
+     * @param page              分页入参
+     * @param transformTaskDto: 数据转换任务表DTO分页查询对象
+     * @return Page<TransformTaskVO>
+     */
+    Page<TransformTaskVO> page(Page<TransformTask> page, TransformTaskDTO transformTaskDto);
+
+
+    /**
+     * 数据转换任务表集合条件查询
+     *
+     * @param transformTaskDto: 数据转换任务表DTO查询对象
+     * @return List<TransformTaskVO>
+     */
+    List<TransformTaskVO> list(TransformTaskDTO transformTaskDto);
+
+
+    /**
+     * 根据id查询数据转换任务表
+     *
+     * @param id id
+     * @return TransformTaskVO
+     */
+    TransformTaskVO getById(Long id);
+
+    /**
+     * 新增数据转换任务表
+     *
+     * @param transformTaskSaveDto 数据转换任务表新增DTO
+     * @return boolean
+     */
+    boolean save(TransformTaskSaveDTO transformTaskSaveDto);
+
+
+    /**
+     * 修改数据转换任务表
+     *
+     * @param transformTaskUpdateDto 数据转换任务表修改DTO
+     * @return boolean
+     */
+    boolean updateById(TransformTaskUpdateDTO transformTaskUpdateDto);
+
+
+    /**
+     * 根据id删除数据转换任务表
+     *
+     * @param id id
+     * @return boolean
+     */
+    boolean deleteById(Long id);
+
+
+    /**
+     * Excel导入
+     *
+     * @param multipartFile 文件
+     * @return Integer
+     */
+    Integer importExcel(MultipartFile multipartFile);
+
+
+    /**
+     * Excel导出
+     *
+     * @param transformTaskDto 数据转换任务表导出DTO
+     * @param response         http response
+     */
+    void exportData(TransformTaskDTO transformTaskDto, HttpServletResponse response);
+}

@@ -1,0 +1,95 @@
+package org.apollo.data.gateway.application.service.api;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.apollo.data.gateway.domain.model.dto.api.ApiDTO;
+import org.apollo.data.gateway.domain.model.dto.api.ApiSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.api.ApiUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.api.ApiVO;
+import org.apollo.data.gateway.infrastructure.entity.api.Api;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.servlet.http.HttpServletResponse;
+import java.util.List;
+
+/**
+ * <p>
+ * API接口定义 服务类
+ * </p>
+ *
+ * @author zhouxinlei
+ * @since 2025-06-09
+ */
+public interface ApiService {
+
+
+    /**
+     * API接口定义分页条件查询
+     *
+     * @param page    分页入参
+     * @param apiDto: API接口定义DTO分页查询对象
+     * @return Page<ApiVO>
+     */
+    Page<ApiVO> page(Page<Api> page, ApiDTO apiDto);
+
+
+    /**
+     * API接口定义集合条件查询
+     *
+     * @param apiDto: API接口定义DTO查询对象
+     * @return List<ApiVO>
+     */
+    List<ApiVO> list(ApiDTO apiDto);
+
+
+    /**
+     * 根据id查询API接口定义
+     *
+     * @param id id
+     * @return ApiVO
+     */
+    ApiVO getById(Long id);
+
+    /**
+     * 新增API接口定义
+     *
+     * @param apiSaveDto API接口定义新增DTO
+     * @return boolean
+     */
+    boolean save(ApiSaveDTO apiSaveDto);
+
+
+    /**
+     * 修改API接口定义
+     *
+     * @param apiUpdateDto API接口定义修改DTO
+     * @return boolean
+     */
+    boolean updateById(ApiUpdateDTO apiUpdateDto);
+
+
+    /**
+     * 根据id删除API接口定义
+     *
+     * @param id id
+     * @return boolean
+     */
+    boolean deleteById(Long id);
+
+
+    /**
+     * Excel导入
+     *
+     * @param multipartFile 文件
+     * @return Integer
+     */
+    Integer importExcel(MultipartFile multipartFile);
+
+
+    /**
+     * Excel导出
+     *
+     * @param apiDto   API接口定义导出DTO
+     * @param response http response
+     */
+    void exportData(ApiDTO apiDto, HttpServletResponse response);
+}

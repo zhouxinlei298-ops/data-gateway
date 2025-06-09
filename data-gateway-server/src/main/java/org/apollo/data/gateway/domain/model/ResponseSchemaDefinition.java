@@ -7,7 +7,7 @@ import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
 import org.apollo.data.gateway.domain.constant.enums.ResponseSchemaRoleEnum;
 
 import java.io.Serializable;
-import java.util.*;
+import java.util.Map;
 
 /**
  * description:

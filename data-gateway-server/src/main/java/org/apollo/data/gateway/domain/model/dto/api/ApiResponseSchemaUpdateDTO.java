@@ -1,0 +1,58 @@
+package org.apollo.data.gateway.domain.model.dto.api;
+
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.*;
+import lombok.experimental.Accessors;
+
+import java.io.Serializable;
+
+/**
+ * <p>
+ * API响应体结构定义更新对象
+ * </p>
+ *
+ * @author zhouxinlei
+ * @since 2025-06-09
+ */
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Accessors(chain = true)
+@ToString(callSuper = true)
+@EqualsAndHashCode(callSuper = false)
+@ApiModel(value = "ApiResponseSchemaUpdateDTO", description = "API响应体结构定义更新对象")
+public class ApiResponseSchemaUpdateDTO implements Serializable {
+
+    private static final long serialVersionUID = 2335055948302286038L;
+    @ApiModelProperty(value = "主键ID", example = "1")
+    private Long id;
+
+    @ApiModelProperty(value = "关联API ID", example = "1")
+    private Long apiId;
+
+    @ApiModelProperty(value = "版本号")
+    private String version;
+
+    @ApiModelProperty(value = "响应格式")
+    private String responseFormat;
+
+    @ApiModelProperty(value = "HTTP状态码", example = "1")
+    private Integer statusCode;
+
+    @ApiModelProperty(value = "结构类型：1-成功响应，2-错误响应，3-分页响应")
+    private Integer schemaType;
+
+    @ApiModelProperty(value = "结构定义（JSON Schema）")
+    private String schemaDefinition;
+
+    @ApiModelProperty(value = "响应示例")
+    private String example;
+
+    @ApiModelProperty(value = "是否默认版本")
+    private Boolean isDefault;
+
+    @ApiModelProperty(value = "状态：0-禁用，1-启用")
+    private Boolean status;
+
+}

@@ -1,0 +1,374 @@
+package org.apollo.data.gateway.domain.service.api;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.application.service.api.ApiRequestFieldService;
+import org.apollo.data.gateway.domain.convert.api.ApiRequestFieldConvert;
+import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldDTO;
+import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.api.ApiRequestFieldVO;
+import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
+import org.phoenix.core.support.ArgumentAssert;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.servlet.http.HttpServletResponse;
+import java.util.List;
+
+/**
+ * <p>
+ * API请求字段定义 服务实现类
+ * </p>
+ *
+ * @author zhouxinlei
+ * @since 2025-06-09
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
+
+    private final ApiRequestFieldRepository apiRequestFieldRepository;
+
+    /**
+     * 分页条件查询
+     *
+     * @param apiRequestFieldDto: API请求字段定义DTO对象
+     * @param page:               分页入参
+     * @return Page<ApiRequestFieldVO>
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    public Page<ApiRequestFieldVO> page(Page<ApiRequestField> page, ApiRequestFieldDTO apiRequestFieldDto) {
+        queryPageCheck(apiRequestFieldDto);
+        ApiRequestField apiRequestField = convertPageQueryApiRequestField(apiRequestFieldDto);
+        QueryWrapper<ApiRequestField> queryWrapper = new QueryWrapper<>(apiRequestField);
+        buildPageQueryWrapper(apiRequestField, queryWrapper);
+        Page<ApiRequestField> apiRequestFieldPage = apiRequestFieldRepository.page(page, queryWrapper);
+        return assignment(convertApiRequestFieldVoPage(apiRequestFieldPage));
+    }
+
+    /**
+     * 分页条件检查
+     *
+     * @param apiRequestFieldDto: API请求字段定义DTO对象
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private void queryPageCheck(ApiRequestFieldDTO apiRequestFieldDto) {
+
+    }
+
+    /**
+     * 分页查询模型转换
+     *
+     * @param apiRequestFieldDto: API请求字段定义DTO对象
+     * @return ApiRequestField
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private ApiRequestField convertPageQueryApiRequestField(ApiRequestFieldDTO apiRequestFieldDto) {
+        return ApiRequestFieldConvert.INSTANCE.convertApiRequestField(apiRequestFieldDto);
+    }
+
+    /**
+     * 构建分页查询条件
+     *
+     * @param apiRequestField: API请求字段定义
+     * @param queryWrapper:    查询Wrapper
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private void buildPageQueryWrapper(ApiRequestField apiRequestField, QueryWrapper<ApiRequestField> queryWrapper) {
+
+    }
+
+    /**
+     * 分页,增强返回参数追加
+     *
+     * @param apiRequestFieldVOPage: 分页显示VO
+     * @return Page<ApiRequestField>
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private Page<ApiRequestFieldVO> assignment(Page<ApiRequestFieldVO> apiRequestFieldVOPage) {
+        apiRequestFieldVOPage.getRecords().forEach(apiRequestFieldVO -> {
+        });
+        return apiRequestFieldVOPage;
+    }
+
+    /**
+     * 分页显示模型转换
+     *
+     * @param page: 分页显示VO
+     * @return Page<ApiRequestField>
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private Page<ApiRequestFieldVO> convertApiRequestFieldVoPage(Page<ApiRequestField> page) {
+        return ApiRequestFieldConvert.INSTANCE.convertApiRequestFieldVoPage(page);
+    }
+
+    /**
+     * 集合条件查询
+     *
+     * @param apiRequestFieldDto: API请求字段定义DTO对象
+     * @return List<ApiRequestFieldVO>
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    public List<ApiRequestFieldVO> list(ApiRequestFieldDTO apiRequestFieldDto) {
+        queryListCheck(apiRequestFieldDto);
+        ApiRequestField apiRequestField = convertApiRequestFieldListQuery(apiRequestFieldDto);
+        QueryWrapper<ApiRequestField> queryWrapper = new QueryWrapper<>(apiRequestField);
+        buildListQueryWrapper(apiRequestField, queryWrapper);
+        List<ApiRequestField> apiRequestFieldList = apiRequestFieldRepository.list(queryWrapper);
+        List<ApiRequestFieldVO> apiRequestFieldVoList = convertApiRequestFieldVoList(apiRequestFieldList);
+        return assignment(apiRequestFieldVoList);
+    }
+
+    /**
+     * 集合条件检查
+     *
+     * @param apiRequestFieldDto: API请求字段定义DTO对象
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private void queryListCheck(ApiRequestFieldDTO apiRequestFieldDto) {
+
+    }
+
+    /**
+     * 列表查询模型转换
+     *
+     * @param apiRequestFieldDto: API请求字段定义DTO对象
+     * @return Page<ApiRequestField>
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private ApiRequestField convertApiRequestFieldListQuery(ApiRequestFieldDTO apiRequestFieldDto) {
+        return ApiRequestFieldConvert.INSTANCE.convertApiRequestField(apiRequestFieldDto);
+    }
+
+    /**
+     * 构建列表查询条件
+     *
+     * @param apiRequestField: API请求字段定义
+     * @param queryWrapper:    查询Wrapper
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private void buildListQueryWrapper(ApiRequestField apiRequestField, QueryWrapper<ApiRequestField> queryWrapper) {
+
+    }
+
+    /**
+     * 列表显示模型转换
+     *
+     * @param apiRequestFieldList: API请求字段定义列表
+     * @return List<ApiRequestFieldVO>
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    public List<ApiRequestFieldVO> convertApiRequestFieldVoList(List<ApiRequestField> apiRequestFieldList) {
+        return ApiRequestFieldConvert.INSTANCE.convertApiRequestFieldVoList(apiRequestFieldList);
+    }
+
+    /**
+     * 集合,增强返回参数追加
+     *
+     * @param apiRequestFieldVoList: API请求字段定义VO列表
+     * @return List<ApiRequestField>
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private List<ApiRequestFieldVO> assignment(List<ApiRequestFieldVO> apiRequestFieldVoList) {
+        apiRequestFieldVoList.forEach(apiRequestFieldVO -> {
+        });
+        return apiRequestFieldVoList;
+    }
+
+    /**
+     * 单条条件查询
+     *
+     * @param id: id
+     * @return ApiRequestFieldVO
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    public ApiRequestFieldVO getById(Long id) {
+        ApiRequestField apiRequestField = apiRequestFieldRepository.getById(id);
+        ApiRequestFieldVO apiRequestFieldVo = convertApiRequestFieldVo(apiRequestField);
+        return assignment(apiRequestFieldVo);
+    }
+
+    /**
+     * 详情显示模型转换
+     *
+     * @param apiRequestField: API请求字段定义
+     * @return ApiRequestFieldVO
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private ApiRequestFieldVO convertApiRequestFieldVo(ApiRequestField apiRequestField) {
+        return ApiRequestFieldConvert.INSTANCE.convertApiRequestFieldVo(apiRequestField);
+    }
+
+    /**
+     * 单条，增强返回参数追加
+     *
+     * @param apiRequestFieldVO: API请求字段定义VO
+     * @return ApiRequestField
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private ApiRequestFieldVO assignment(ApiRequestFieldVO apiRequestFieldVO) {
+        return apiRequestFieldVO;
+    }
+
+    /**
+     * 新增API请求字段定义
+     *
+     * @param apiRequestFieldSaveDto API请求字段定义新增对象
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    public boolean save(ApiRequestFieldSaveDTO apiRequestFieldSaveDto) {
+        saveCheck(apiRequestFieldSaveDto);
+        ApiRequestField apiRequestField = convertApiRequestFieldSaveModel(apiRequestFieldSaveDto);
+        return apiRequestFieldRepository.save(apiRequestField);
+    }
+
+    /**
+     * 保存检查
+     *
+     * @param apiRequestFieldSaveDto: API请求字段定义保存Dto
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private void saveCheck(ApiRequestFieldSaveDTO apiRequestFieldSaveDto) {
+
+    }
+
+    /**
+     * 新增模型转换
+     *
+     * @param apiRequestFieldSaveDto: API请求字段定义保存Dto
+     * @return ApiRequestField
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private ApiRequestField convertApiRequestFieldSaveModel(ApiRequestFieldSaveDTO apiRequestFieldSaveDto) {
+        return ApiRequestFieldConvert.INSTANCE.convertApiRequestField(apiRequestFieldSaveDto);
+    }
+
+    /**
+     * 修改API请求字段定义
+     *
+     * @param apiRequestFieldUpdateDto API请求字段定义修改Dto
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    public boolean updateById(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto) {
+        updateCheck(apiRequestFieldUpdateDto);
+        ApiRequestField apiRequestField = convertUpdateApiRequestFieldModel(apiRequestFieldUpdateDto);
+        LambdaUpdateWrapper<ApiRequestField> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
+        buildUpdateWrapper(apiRequestField, lambdaUpdateWrapper);
+        return apiRequestFieldRepository.update(apiRequestField, lambdaUpdateWrapper);
+    }
+
+    /**
+     * 更新检查
+     *
+     * @param apiRequestFieldUpdateDto: API请求字段定义更新对象
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private void updateCheck(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto) {
+
+    }
+
+    /**
+     * 构建修改条件
+     *
+     * @param apiRequestField: API请求字段定义
+     * @param updateWrapper:   更新Wrapper
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    private void buildUpdateWrapper(ApiRequestField apiRequestField, LambdaUpdateWrapper<ApiRequestField> updateWrapper) {
+        // 更新条件以及设值
+        updateWrapper.eq(ApiRequestField::getId, apiRequestField.getId());
+    }
+
+    /**
+     * 修改模型转换
+     *
+     * @param apiRequestFieldUpdateDto: API请求字段定义更新对象
+     * @return ApiRequestField
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    public ApiRequestField convertUpdateApiRequestFieldModel(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto) {
+        ArgumentAssert.notNull(apiRequestFieldUpdateDto.getId(), "id不能为空");
+        return ApiRequestFieldConvert.INSTANCE.convertApiRequestField(apiRequestFieldUpdateDto);
+    }
+
+    /**
+     * 删除
+     *
+     * @param id: id
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    public boolean deleteById(Long id) {
+        return apiRequestFieldRepository.removeById(id);
+    }
+
+    /**
+     * Excel导入
+     *
+     * @param multipartFile: 文件
+     * @return Integer
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    public Integer importExcel(MultipartFile multipartFile) {
+        return 0;
+    }
+
+    /**
+     * Excel导出
+     *
+     * @param apiRequestFieldDto API请求字段定义导出DTO
+     * @param response           http response
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    public void exportData(ApiRequestFieldDTO apiRequestFieldDto, HttpServletResponse response) {
+
+    }
+}
+

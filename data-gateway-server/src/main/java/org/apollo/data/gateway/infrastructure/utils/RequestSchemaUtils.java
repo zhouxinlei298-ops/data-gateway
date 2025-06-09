@@ -2,19 +2,17 @@ package org.apollo.data.gateway.infrastructure.utils;
 
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.IdUtil;
-import cn.hutool.http.HttpStatus;
 import com.google.common.collect.Maps;
 import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
 import org.apollo.data.gateway.domain.constant.enums.RequestSchemaRoleEnum;
-import org.apollo.data.gateway.domain.constant.enums.ResponseSchemaRoleEnum;
 import org.apollo.data.gateway.domain.model.RequestData;
 import org.apollo.data.gateway.domain.model.RequestSchemaDefinition;
-import org.apollo.data.gateway.domain.model.ResponseSchemaDefinition;
-import org.phoenix.core.base.result.R;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * description: 请求体结构工具类

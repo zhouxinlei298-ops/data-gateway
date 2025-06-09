@@ -31,7 +31,7 @@ public class QrCodeUtils {
     }
 
     public static String generateQrCodeBase64WithPrefix(String content, int width, int height) {
-        return StrUtil.concat(true,"data:image/png;base64,", generateQrCodeBase64(content, width, height));
+        return StrUtil.concat(true, "data:image/png;base64,", generateQrCodeBase64(content, width, height));
     }
 
     /**
