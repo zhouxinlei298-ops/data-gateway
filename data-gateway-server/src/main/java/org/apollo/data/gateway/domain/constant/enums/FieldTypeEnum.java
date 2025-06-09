@@ -3,6 +3,12 @@ package org.apollo.data.gateway.domain.constant.enums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+/**
+ * description: 字段类型枚举类
+ *
+ * @author zhouxinlei
+ * @since 2025-06-09 09:14:52
+ */
 @Getter
 @AllArgsConstructor
 public enum FieldTypeEnum {
