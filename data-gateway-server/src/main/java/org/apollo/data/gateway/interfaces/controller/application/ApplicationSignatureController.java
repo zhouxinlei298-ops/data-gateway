@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.interfaces.controller;
+package org.apollo.data.gateway.interfaces.controller.application;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.annotations.Api;
