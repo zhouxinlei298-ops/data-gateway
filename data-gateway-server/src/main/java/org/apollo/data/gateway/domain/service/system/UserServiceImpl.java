@@ -5,14 +5,14 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apollo.data.gateway.application.service.system.UsersService;
-import org.apollo.data.gateway.domain.convert.system.UsersConvert;
+import org.apollo.data.gateway.application.service.system.UserService;
+import org.apollo.data.gateway.domain.convert.system.UserConvert;
 import org.apollo.data.gateway.domain.model.dto.system.UserDTO;
 import org.apollo.data.gateway.domain.model.dto.system.UserSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.UsersUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.system.UsersVO;
-import org.apollo.data.gateway.domain.repository.system.UsersRepository;
-import org.apollo.data.gateway.infrastructure.entity.system.Users;
+import org.apollo.data.gateway.domain.repository.system.UserRepository;
+import org.apollo.data.gateway.infrastructure.entity.system.User;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -34,9 +34,9 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class UsersServiceImpl implements UsersService {
+public class UserServiceImpl implements UserService {
 
-    private final UsersRepository usersRepository;
+    private final UserRepository userRepository;
 
     /**
      * 分页条件查询
@@ -48,12 +48,12 @@ public class UsersServiceImpl implements UsersService {
      * @since 2025-06-09
      */
     @Override
-    public Page<UsersVO> page(Page<Users> page, UserDTO userDto) {
+    public Page<UsersVO> page(Page<User> page, UserDTO userDto) {
         queryPageCheck(userDto);
-        Users users = convertPageQueryUsers(userDto);
-        QueryWrapper<Users> queryWrapper = new QueryWrapper<>(users);
-        buildPageQueryWrapper(users, queryWrapper);
-        Page<Users> usersPage = usersRepository.page(page, queryWrapper);
+        User user = convertPageQueryUsers(userDto);
+        QueryWrapper<User> queryWrapper = new QueryWrapper<>(user);
+        buildPageQueryWrapper(user, queryWrapper);
+        Page<User> usersPage = userRepository.page(page, queryWrapper);
         return assignment(convertUsersVoPage(usersPage));
     }
 
@@ -76,19 +76,19 @@ public class UsersServiceImpl implements UsersService {
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private Users convertPageQueryUsers(UserDTO userDto) {
-        return UsersConvert.INSTANCE.convertUsers(userDto);
+    private User convertPageQueryUsers(UserDTO userDto) {
+        return UserConvert.INSTANCE.convertUsers(userDto);
     }
 
     /**
      * 构建分页查询条件
      *
-     * @param users:        系统用户
+     * @param user:        系统用户
      * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void buildPageQueryWrapper(Users users, QueryWrapper<Users> queryWrapper) {
+    private void buildPageQueryWrapper(User user, QueryWrapper<User> queryWrapper) {
 
     }
 
@@ -114,8 +114,8 @@ public class UsersServiceImpl implements UsersService {
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private Page<UsersVO> convertUsersVoPage(Page<Users> page) {
-        return UsersConvert.INSTANCE.convertUsersVoPage(page);
+    private Page<UsersVO> convertUsersVoPage(Page<User> page) {
+        return UserConvert.INSTANCE.convertUsersVoPage(page);
     }
 
     /**
@@ -129,11 +129,11 @@ public class UsersServiceImpl implements UsersService {
     @Override
     public List<UsersVO> list(UserDTO userDto) {
         queryListCheck(userDto);
-        Users users = convertUsersListQuery(userDto);
-        QueryWrapper<Users> queryWrapper = new QueryWrapper<>(users);
-        buildListQueryWrapper(users, queryWrapper);
-        List<Users> usersList = usersRepository.list(queryWrapper);
-        List<UsersVO> usersVoList = convertUsersVoList(usersList);
+        User user = convertUsersListQuery(userDto);
+        QueryWrapper<User> queryWrapper = new QueryWrapper<>(user);
+        buildListQueryWrapper(user, queryWrapper);
+        List<User> userList = userRepository.list(queryWrapper);
+        List<UsersVO> usersVoList = convertUsersVoList(userList);
         return assignment(usersVoList);
     }
 
@@ -156,32 +156,32 @@ public class UsersServiceImpl implements UsersService {
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private Users convertUsersListQuery(UserDTO userDto) {
-        return UsersConvert.INSTANCE.convertUsers(userDto);
+    private User convertUsersListQuery(UserDTO userDto) {
+        return UserConvert.INSTANCE.convertUsers(userDto);
     }
 
     /**
      * 构建列表查询条件
      *
-     * @param users:        系统用户
+     * @param user:        系统用户
      * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void buildListQueryWrapper(Users users, QueryWrapper<Users> queryWrapper) {
+    private void buildListQueryWrapper(User user, QueryWrapper<User> queryWrapper) {
 
     }
 
     /**
      * 列表显示模型转换
      *
-     * @param usersList: 系统用户列表
+     * @param userList: 系统用户列表
      * @return List<UsersVO>
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    public List<UsersVO> convertUsersVoList(List<Users> usersList) {
-        return UsersConvert.INSTANCE.convertUsersVoList(usersList);
+    public List<UsersVO> convertUsersVoList(List<User> userList) {
+        return UserConvert.INSTANCE.convertUsersVoList(userList);
     }
 
     /**
@@ -208,21 +208,21 @@ public class UsersServiceImpl implements UsersService {
      */
     @Override
     public UsersVO getById(Long id) {
-        Users users = usersRepository.getById(id);
-        UsersVO usersVo = convertUsersVo(users);
+        User user = userRepository.getById(id);
+        UsersVO usersVo = convertUsersVo(user);
         return assignment(usersVo);
     }
 
     /**
      * 详情显示模型转换
      *
-     * @param users: 系统用户
+     * @param user: 系统用户
      * @return UsersVO
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private UsersVO convertUsersVo(Users users) {
-        return UsersConvert.INSTANCE.convertUsersVo(users);
+    private UsersVO convertUsersVo(User user) {
+        return UserConvert.INSTANCE.convertUsersVo(user);
     }
 
     /**
@@ -249,8 +249,8 @@ public class UsersServiceImpl implements UsersService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
     public boolean save(UserSaveDTO userSaveDto) {
         saveCheck(userSaveDto);
-        Users users = convertUsersSaveModel(userSaveDto);
-        return usersRepository.save(users);
+        User user = convertUsersSaveModel(userSaveDto);
+        return userRepository.save(user);
     }
 
     /**
@@ -272,8 +272,8 @@ public class UsersServiceImpl implements UsersService {
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private Users convertUsersSaveModel(UserSaveDTO userSaveDto) {
-        return UsersConvert.INSTANCE.convertUsers(userSaveDto);
+    private User convertUsersSaveModel(UserSaveDTO userSaveDto) {
+        return UserConvert.INSTANCE.convertUsers(userSaveDto);
     }
 
     /**
@@ -288,10 +288,10 @@ public class UsersServiceImpl implements UsersService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
     public boolean updateById(UsersUpdateDTO usersUpdateDto) {
         updateCheck(usersUpdateDto);
-        Users users = convertUpdateUsersModel(usersUpdateDto);
-        LambdaUpdateWrapper<Users> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        buildUpdateWrapper(users, lambdaUpdateWrapper);
-        return usersRepository.update(users, lambdaUpdateWrapper);
+        User user = convertUpdateUsersModel(usersUpdateDto);
+        LambdaUpdateWrapper<User> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
+        buildUpdateWrapper(user, lambdaUpdateWrapper);
+        return userRepository.update(user, lambdaUpdateWrapper);
     }
 
     /**
@@ -308,14 +308,14 @@ public class UsersServiceImpl implements UsersService {
     /**
      * 构建修改条件
      *
-     * @param users:         系统用户
+     * @param user:         系统用户
      * @param updateWrapper: 更新Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void buildUpdateWrapper(Users users, LambdaUpdateWrapper<Users> updateWrapper) {
+    private void buildUpdateWrapper(User user, LambdaUpdateWrapper<User> updateWrapper) {
         // 更新条件以及设值
-        updateWrapper.eq(Users::getId, users.getId());
+        updateWrapper.eq(User::getId, user.getId());
     }
 
     /**
@@ -326,9 +326,9 @@ public class UsersServiceImpl implements UsersService {
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    public Users convertUpdateUsersModel(UsersUpdateDTO usersUpdateDto) {
+    public User convertUpdateUsersModel(UsersUpdateDTO usersUpdateDto) {
         ArgumentAssert.notNull(usersUpdateDto.getId(), "id不能为空");
-        return UsersConvert.INSTANCE.convertUsers(usersUpdateDto);
+        return UserConvert.INSTANCE.convertUsers(usersUpdateDto);
     }
 
     /**
@@ -342,7 +342,7 @@ public class UsersServiceImpl implements UsersService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
-        return usersRepository.removeById(id);
+        return userRepository.removeById(id);
     }
 
     /**

@@ -2,6 +2,7 @@ package org.apollo.data.gateway.domain.repository.application;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
+import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
 
 /**
  * <p>
@@ -13,5 +14,11 @@ import org.apollo.data.gateway.infrastructure.entity.application.Application;
  */
 public interface ApplicationRepository extends IService<Application> {
 
-
+    /**
+     * 根据appId查询应用信息
+     *
+     * @param appId 应用ID
+     * @return ApplicationData
+     */
+    ApplicationData getByAppId(String appId);
 }

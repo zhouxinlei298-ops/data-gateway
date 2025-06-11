@@ -92,4 +92,5 @@ public interface ApplicationService {
      * @param response       http response
      */
     void exportData(ApplicationDTO applicationDto, HttpServletResponse response);
+
 }

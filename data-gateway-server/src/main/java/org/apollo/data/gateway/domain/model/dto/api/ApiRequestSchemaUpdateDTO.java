@@ -24,18 +24,15 @@ import java.io.Serializable;
 @ApiModel(value = "ApiRequestSchemaUpdateDTO", description = "API请求体结构定义更新对象")
 public class ApiRequestSchemaUpdateDTO implements Serializable {
 
-    private static final long serialVersionUID = 4147731719312351238L;
+    private static final long serialVersionUID = 8823697507057736529L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
     @ApiModelProperty(value = "关联API ID", example = "1")
     private Long apiId;
 
-    @ApiModelProperty(value = "版本号")
-    private String version;
-
     @ApiModelProperty(value = "响应格式")
-    private String responseFormat;
+    private String requestFormat;
 
     @ApiModelProperty(value = "HTTP状态码", example = "1")
     private Integer statusCode;
@@ -54,5 +51,8 @@ public class ApiRequestSchemaUpdateDTO implements Serializable {
 
     @ApiModelProperty(value = "状态：0-禁用，1-启用")
     private Boolean status;
+
+    @ApiModelProperty(value = "版本号")
+    private String version;
 
 }

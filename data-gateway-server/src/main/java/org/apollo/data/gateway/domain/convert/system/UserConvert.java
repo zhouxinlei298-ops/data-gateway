@@ -5,7 +5,7 @@ import org.apollo.data.gateway.domain.model.dto.system.UserDTO;
 import org.apollo.data.gateway.domain.model.dto.system.UserSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.UsersUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.system.UsersVO;
-import org.apollo.data.gateway.infrastructure.entity.system.Users;
+import org.apollo.data.gateway.infrastructure.entity.system.User;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 
@@ -20,9 +20,9 @@ import java.util.List;
  * @since 2025-06-09
  */
 @Mapper
-public interface UsersConvert {
+public interface UserConvert {
 
-    UsersConvert INSTANCE = Mappers.getMapper(UsersConvert.class);
+    UserConvert INSTANCE = Mappers.getMapper(UserConvert.class);
 
     /**
      * usersDto转换为Users
@@ -30,7 +30,7 @@ public interface UsersConvert {
      * @param userDto 系统用户DTO对象
      * @return Users
      */
-    Users convertUsers(UserDTO userDto);
+    User convertUsers(UserDTO userDto);
 
     /**
      * usersSaveDto转换为Users
@@ -38,7 +38,7 @@ public interface UsersConvert {
      * @param userSaveDto 系统用户保存对象
      * @return Users
      */
-    Users convertUsers(UserSaveDTO userSaveDto);
+    User convertUsers(UserSaveDTO userSaveDto);
 
     /**
      * usersUpdateDto转换为Users
@@ -46,23 +46,23 @@ public interface UsersConvert {
      * @param usersUpdateDto 系统用户更新对象
      * @return Users
      */
-    Users convertUsers(UsersUpdateDTO usersUpdateDto);
+    User convertUsers(UsersUpdateDTO usersUpdateDto);
 
     /**
      * Users转换为UsersVO
      *
-     * @param users 系统用户DTO对象
+     * @param user 系统用户DTO对象
      * @return UsersVO
      */
-    UsersVO convertUsersVo(Users users);
+    UsersVO convertUsersVo(User user);
 
     /**
      * users列表转换为UsersVO列表
      *
-     * @param usersList 系统用户列表
+     * @param userList 系统用户列表
      * @return List<UsersVO>
      */
-    List<UsersVO> convertUsersVoList(List<Users> usersList);
+    List<UsersVO> convertUsersVoList(List<User> userList);
 
     /**
      * 系统用户分页对象转换为UsersVO分页对象
@@ -70,5 +70,5 @@ public interface UsersConvert {
      * @param usersPage 系统用户分页对象
      * @return Page<UsersVO>
      */
-    Page<UsersVO> convertUsersVoPage(Page<Users> usersPage);
+    Page<UsersVO> convertUsersVoPage(Page<User> usersPage);
 }

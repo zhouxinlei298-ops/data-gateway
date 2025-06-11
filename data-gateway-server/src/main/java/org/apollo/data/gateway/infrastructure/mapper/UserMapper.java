@@ -2,7 +2,7 @@ package org.apollo.data.gateway.infrastructure.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
-import org.apollo.data.gateway.infrastructure.entity.system.Users;
+import org.apollo.data.gateway.infrastructure.entity.system.User;
 
 /**
  * <p>
@@ -13,6 +13,6 @@ import org.apollo.data.gateway.infrastructure.entity.system.Users;
  * @since 2025-06-09
  */
 @Mapper
-public interface UsersMapper extends BaseMapper<Users> {
+public interface UserMapper extends BaseMapper<User> {
 
 }

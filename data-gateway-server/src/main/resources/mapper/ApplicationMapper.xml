@@ -2,4 +2,32 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="org.apollo.data.gateway.infrastructure.mapper.ApplicationMapper">
 
+    <select id="selectByAppId"
+            resultType="org.apollo.data.gateway.infrastructure.entity.application.ApplicationData">
+        SELECT app.tenant_id,
+               app.app_id,
+               app.app_code,
+               app.app_name,
+               app.app_type,
+               app.description,
+               app.endpoint,
+               app.protocol,
+               app_c.crypto_type,
+               app_c.algorithm_name    AS cryptoAlgorithmName,
+               app_c.crypto_key,
+               app_c.crypto_iv,
+               app_c.public_key,
+               app_c.private_key,
+               app_sign.sign_type,
+               app_sign.sign_algorithm,
+               app_sign.app_key,
+               app_sign.app_secret,
+               app_sign.verify_sign,
+               app_sign.add_sign,
+               app_sign.algorithm_name AS signAlgorithmName
+        FROM sys_application app
+                 LEFT JOIN sys_application_crypto app_c ON app_c.app_id = app.app_id
+                 LEFT JOIN sys_application_signature app_sign ON app_sign.app_id = app.app_id
+        where app.app_id = #{appId}
+    </select>
 </mapper>

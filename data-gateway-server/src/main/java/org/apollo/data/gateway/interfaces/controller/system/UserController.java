@@ -7,7 +7,7 @@ import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apollo.data.gateway.application.service.system.UsersService;
+import org.apollo.data.gateway.application.service.system.UserService;
 import org.apollo.data.gateway.domain.model.dto.system.UserDTO;
 import org.apollo.data.gateway.domain.model.dto.system.UserSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.UsersUpdateDTO;
@@ -31,12 +31,12 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/user")
 @Api(tags = {"系统用户管理"})
 @RequiredArgsConstructor
-public class UsersController {
+public class UserController {
 
-    private final UsersService usersService;
+    private final UserService userService;
 
     /**
      * 系统用户分页查询
@@ -54,7 +54,7 @@ public class UsersController {
     @PostMapping("/page")
     public Page<UsersVO> usersPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
                                    @RequestBody UserDTO userDto) {
-        return usersService.page(new Page<>(current, size), userDto);
+        return userService.page(new Page<>(current, size), userDto);
     }
 
 
@@ -67,7 +67,7 @@ public class UsersController {
     @ApiOperation(value = "系统用户列表查询", httpMethod = "POST", response = UsersVO.class)
     @PostMapping("/list")
     public List<UsersVO> usersList(@RequestBody UserDTO userDto) {
-        return usersService.list(userDto);
+        return userService.list(userDto);
     }
 
     /**
@@ -79,7 +79,7 @@ public class UsersController {
     @ApiOperation(value = "系统用户详情查询", httpMethod = "GET", response = UsersVO.class)
     @GetMapping("/getById")
     public UsersVO getUsersById(@RequestParam(value = "id") Long id) {
-        return usersService.getById(id);
+        return userService.getById(id);
     }
 
     /**
@@ -91,7 +91,7 @@ public class UsersController {
     @ApiOperation(value = "系统用户新增", httpMethod = "POST", response = Boolean.class)
     @PostMapping("/save")
     public boolean saveUsers(@Validated @RequestBody UserSaveDTO userSaveDto) {
-        return usersService.save(userSaveDto);
+        return userService.save(userSaveDto);
     }
 
 
@@ -104,7 +104,7 @@ public class UsersController {
     @ApiOperation(value = "系统用户修改", httpMethod = "POST", response = boolean.class)
     @PostMapping("/update")
     public boolean updateUsers(@Validated @RequestBody UsersUpdateDTO usersUpdateDTO) {
-        return usersService.updateById(usersUpdateDTO);
+        return userService.updateById(usersUpdateDTO);
     }
 
 
@@ -117,7 +117,7 @@ public class UsersController {
     @ApiOperation(value = "系统用户删除", httpMethod = "DELETE", response = boolean.class)
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
-        return usersService.deleteById(id);
+        return userService.deleteById(id);
     }
 
     /**
@@ -129,7 +129,7 @@ public class UsersController {
     @ApiOperation(value = "Excel导入", httpMethod = "POST", response = Integer.class)
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
-        return usersService.importExcel(multipartFile);
+        return userService.importExcel(multipartFile);
     }
 
     /**
@@ -140,7 +140,7 @@ public class UsersController {
     @ApiOperation(value = "Excel导出", httpMethod = "POST", response = Integer.class)
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody UserDTO userDto, HttpServletResponse response) {
-        usersService.exportData(userDto, response);
+        userService.exportData(userDto, response);
     }
 
 }

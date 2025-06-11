@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
+import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
 
 /**
  * <p>
@@ -15,4 +16,11 @@ import org.apollo.data.gateway.infrastructure.entity.application.Application;
 @Mapper
 public interface ApplicationMapper extends BaseMapper<Application> {
 
+    /**
+     * 根据appId查询应用信息
+     *
+     * @param appId 应用ID
+     * @return ApplicationData
+     */
+    ApplicationData selectByAppId(String appId);
 }

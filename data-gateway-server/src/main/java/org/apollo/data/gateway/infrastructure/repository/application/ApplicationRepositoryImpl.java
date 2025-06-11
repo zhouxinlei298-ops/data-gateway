@@ -1,8 +1,10 @@
 package org.apollo.data.gateway.infrastructure.repository.application;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
+import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
 import org.apollo.data.gateway.infrastructure.mapper.ApplicationMapper;
 import org.springframework.stereotype.Repository;
 
@@ -17,4 +19,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Application> implements ApplicationRepository {
 
+    @Override
+    public ApplicationData getByAppId(String appId) {
+        return baseMapper.selectByAppId(appId);
+    }
 }

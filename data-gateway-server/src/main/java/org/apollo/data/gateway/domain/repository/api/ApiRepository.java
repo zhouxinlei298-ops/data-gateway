@@ -2,6 +2,7 @@ package org.apollo.data.gateway.domain.repository.api;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
 
 /**
  * <p>
@@ -13,5 +14,12 @@ import org.apollo.data.gateway.infrastructure.entity.api.Api;
  */
 public interface ApiRepository extends IService<Api> {
 
-
+    /**
+     * 根据应用ID和模型编码查询API数据信息
+     *
+     * @param appId     应用ID
+     * @param modelCode 模型编码
+     * @return ApiData
+     */
+    ApiData getApiDataByModelCode(String appId, String modelCode);
 }

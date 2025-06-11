@@ -5,7 +5,7 @@ import org.apollo.data.gateway.domain.model.dto.system.UserDTO;
 import org.apollo.data.gateway.domain.model.dto.system.UserSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.UsersUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.system.UsersVO;
-import org.apollo.data.gateway.infrastructure.entity.system.Users;
+import org.apollo.data.gateway.infrastructure.entity.system.User;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
@@ -19,7 +19,7 @@ import java.util.List;
  * @author zhouxinlei
  * @since 2025-06-09
  */
-public interface UsersService {
+public interface UserService {
 
 
     /**
@@ -29,7 +29,7 @@ public interface UsersService {
      * @param userDto: 系统用户DTO分页查询对象
      * @return Page<UsersVO>
      */
-    Page<UsersVO> page(Page<Users> page, UserDTO userDto);
+    Page<UsersVO> page(Page<User> page, UserDTO userDto);
 
 
     /**

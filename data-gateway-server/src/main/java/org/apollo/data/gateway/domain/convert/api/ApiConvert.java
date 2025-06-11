@@ -6,6 +6,7 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiVO;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 
@@ -71,4 +72,12 @@ public interface ApiConvert {
      * @return Page<ApiVO>
      */
     Page<ApiVO> convertApiVoPage(Page<Api> apiPage);
+
+    /**
+     * API接口定义对象转换为API数据信息对象
+     *
+     * @param api API接口定义对象
+     * @return ApiData
+     */
+    ApiData convertApiData(Api api);
 }

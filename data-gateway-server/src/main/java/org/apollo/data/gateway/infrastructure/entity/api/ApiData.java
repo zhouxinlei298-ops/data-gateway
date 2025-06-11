@@ -1,0 +1,75 @@
+package org.apollo.data.gateway.infrastructure.entity.api;
+
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.experimental.Accessors;
+
+import java.io.Serializable;
+import java.util.List;
+
+/**
+ * <p>
+ * API数据信息
+ * </p>
+ *
+ * @author zhouxinlei
+ * @since 2025-06-09
+ */
+@Getter
+@Setter
+@Accessors(chain = true)
+@ApiModel(value = "ApiData对象", description = "API数据信息")
+public class ApiData implements Serializable {
+
+    private static final long serialVersionUID = 5194510508399550002L;
+    @ApiModelProperty("租户ID")
+    private String tenantId;
+
+    @ApiModelProperty("应用ID")
+    private String appId;
+
+    @ApiModelProperty("应用编码")
+    private String appCode;
+
+    @ApiModelProperty("应用名称")
+    private String appName;
+
+    @ApiModelProperty("API名称")
+    private String apiName;
+
+    @ApiModelProperty("API路径")
+    private String apiPath;
+
+    @ApiModelProperty("RPC类型：http,dubbo,websocket")
+    private String rpcType;
+
+    @ApiModelProperty("HTTP方法：GET、POST、PUT、DELETE等")
+    private String httpMethod;
+
+    @ApiModelProperty("请求格式：JSON、XML、FORM等")
+    private String requestFormat;
+
+    @ApiModelProperty("认证类型：0-无认证，1-API Key，2-OAuth2，3-JWT")
+    private Integer authType;
+
+    @ApiModelProperty("限流值（次/分钟）")
+    private Integer rateLimit;
+
+    @ApiModelProperty("API请求头集合")
+    private List<ApiHeader> headers;
+
+    @ApiModelProperty("API请求体结构")
+    private ApiRequestSchema requestSchema;
+
+    @ApiModelProperty("API请求体结构字段集合")
+    private List<ApiRequestField> requestSchemaFields;
+
+    @ApiModelProperty("API响应体结构")
+    private ApiResponseSchema responseSchema;
+
+    @ApiModelProperty("API响应体结构字段集合")
+    private List<ApiResponseField> responseSchemaFields;
+
+}

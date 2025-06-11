@@ -23,10 +23,9 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @TableName("sys_users")
 @ApiModel(value = "Users对象", description = "系统用户")
-public class Users implements Serializable {
+public class User implements Serializable {
 
-    private static final long serialVersionUID = 1L;
-
+    private static final long serialVersionUID = 5174475737293828201L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;

@@ -1,0 +1,45 @@
+package org.apollo.data.gateway.interfaces.controller.openapi;
+
+import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.application.service.openapi.RequestAPIService;
+import org.apollo.data.gateway.domain.constant.AppConstant;
+import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
+import org.phoenix.core.base.result.R;
+import org.springframework.web.bind.annotation.*;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import javax.validation.Valid;
+
+/**
+ * description:
+ *
+ * @author zhouxinlei
+ * @since 2025-06-09 14:27:20
+ */
+@Slf4j
+@RestController
+@RequestMapping("/openapi")
+@Api(tags = {"对外提供统一接口"})
+@RequiredArgsConstructor
+public class DataController {
+
+    private final RequestAPIService requestAPIService;
+
+
+    @PostMapping("/V2/pushData")
+    @ApiOperationSupport(order = 6)
+    @ApiOperation(value = "第三方推送数据到数据集成平台的接口V2")
+    public R<String> pushDataV2(@RequestHeader(value = AppConstant.APP_ID) String appId,
+                                @Valid @RequestBody OpenApiDataSignRequest signRequest,
+                                HttpServletRequest request,
+                                HttpServletResponse response) {
+        return requestAPIService.transformRequest(appId, signRequest, request, response);
+    }
+
+
+}
