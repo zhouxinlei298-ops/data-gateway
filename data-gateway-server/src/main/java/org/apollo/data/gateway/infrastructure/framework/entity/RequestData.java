@@ -2,10 +2,10 @@ package org.apollo.data.gateway.infrastructure.framework.entity;
 
 import lombok.Data;
 import org.springframework.http.HttpMethod;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
 
 import java.io.Serializable;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * description: 请求数据
@@ -17,7 +17,7 @@ import java.io.Serializable;
 public class RequestData implements Serializable {
 
     private static final long serialVersionUID = 3224679805882321758L;
-    private MultiValueMap<String, String> headers = new LinkedMultiValueMap<>();
+    private Map<String, String> headers = new ConcurrentHashMap<>();
 
     private String url;
 
@@ -26,6 +26,6 @@ public class RequestData implements Serializable {
     private RequestBodyData body;
 
     public void addHeader(String key, String value) {
-        headers.add(key, value);
+        headers.put(key, value);
     }
 }
