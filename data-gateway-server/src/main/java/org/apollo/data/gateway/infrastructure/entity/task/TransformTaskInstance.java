@@ -81,7 +81,7 @@ public class TransformTaskInstance implements Serializable {
 
     @ApiModelProperty("状态：1-待处理，2-处理中，3-成功，4-失败")
     @TableField("status")
-    private Boolean status;
+    private Integer status;
 
     @ApiModelProperty("创建时间")
     @TableField(value = "created_at", fill = FieldFill.INSERT)

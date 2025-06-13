@@ -31,8 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTaskInstanceVO", description = "数据转换任务实例VO对象")
 public class TransformTaskInstanceVO implements Serializable {
 
-
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = -8835878135718218125L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -73,7 +72,7 @@ public class TransformTaskInstanceVO implements Serializable {
     private Integer retryedCount;
 
     @ApiModelProperty(value = "状态：1-待处理，2-处理中，3-成功，4-失败")
-    private Boolean status;
+    private Integer status;
 
     @ApiModelProperty(value = "创建时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)

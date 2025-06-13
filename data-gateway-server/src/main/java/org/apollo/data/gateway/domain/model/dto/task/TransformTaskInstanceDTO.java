@@ -62,7 +62,7 @@ public class TransformTaskInstanceDTO implements Serializable {
     private Integer retryedCount;
 
     @ApiModelProperty(value = "状态：1-待处理，2-处理中，3-成功，4-失败")
-    private Boolean status;
+    private Integer status;
 
 
 }

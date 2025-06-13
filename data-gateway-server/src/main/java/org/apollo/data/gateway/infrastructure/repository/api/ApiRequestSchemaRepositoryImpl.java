@@ -21,6 +21,6 @@ public class ApiRequestSchemaRepositoryImpl extends ServiceImpl<ApiRequestSchema
     @Override
     public ApiRequestSchema getByApiId(Long apiId) {
         return baseMapper.selectOne(new LambdaQueryWrapper<ApiRequestSchema>()
-                .eq(ApiRequestSchema::getSchemaDefinition, apiId).last("limit 1"));
+                .eq(ApiRequestSchema::getApiId, apiId).last("limit 1"));
     }
 }
