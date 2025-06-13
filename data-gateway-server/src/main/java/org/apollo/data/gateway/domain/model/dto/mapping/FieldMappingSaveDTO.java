@@ -24,18 +24,18 @@ import java.io.Serializable;
 @ApiModel(value = "FieldMappingSaveDTO", description = "字段映射关系表保存对象")
 public class FieldMappingSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = -2446466302139822013L;
+    private static final long serialVersionUID = 8475462019141145474L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
     @ApiModelProperty(value = "所属映射规则ID", example = "1")
     private Long mappingId;
 
-    @ApiModelProperty(value = "源字段路径")
-    private String sourceField;
+    @ApiModelProperty("源API请求字段定义ID")
+    private Long sourceRequestFieldId;
 
-    @ApiModelProperty(value = "目标字段路径")
-    private String targetField;
+    @ApiModelProperty("目标API请求字段定义ID")
+    private Long targetRequestFieldId;
 
     @ApiModelProperty(value = "映射类型（1-普通字段，2-集合字段）")
     private String mappingType;

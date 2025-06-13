@@ -37,7 +37,7 @@ public class PerformanceMetricUpdateDTO implements Serializable {
     private Long id;
 
     @ApiModelProperty(value = "应用ID", example = "1")
-    private Long appId;
+    private String appId;
 
     @ApiModelProperty(value = "应用编码")
     private String appCode;

@@ -1,0 +1,129 @@
+package org.apollo.data.gateway.infrastructure.framework.executor;
+
+import cn.hutool.core.net.url.UrlBuilder;
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apollo.data.gateway.domain.constant.AppConstant;
+import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
+import org.apollo.data.gateway.domain.model.RequestBodyData;
+import org.apollo.data.gateway.domain.model.RequestData;
+import org.apollo.data.gateway.domain.model.TaskRequestData;
+import org.apollo.data.gateway.domain.repository.api.ApiRepository;
+import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
+import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
+import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
+import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
+import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
+import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestFieldMapping;
+import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
+import org.apollo.data.gateway.infrastructure.framework.utils.JsonResolver;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
+import org.jetbrains.annotations.NotNull;
+import org.phoenix.core.json.JsonUtils;
+import org.phoenix.core.support.ArgumentAssert;
+import org.phoenix.core.support.ExceptionAssert;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpMethod;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * description: 请求数据转换执行器
+ *
+ * @author zhouxinlei
+ * @since 2025-06-12 15:54:53
+ */
+@Component
+public class DataTransformRequestExecutor implements DataTransformExecutor {
+
+    @Autowired
+    private ApplicationRepository applicationRepository;
+    @Autowired
+    private ApiRepository apiRepository;
+    @Autowired
+    private FieldMappingRepository fieldMappingRepository;
+
+    @Override
+    public TaskRequestData transform(ServerWebDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
+        RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
+        // 构建目标请求数据
+        TaskRequestData taskRequestData = new TaskRequestData();
+        taskRequestData.setTransformTask(transformTask);
+        String targetAppId = transformTask.getTargetAppId();
+        String targetModelCode = transformTask.getTargetModelCode();
+        ApplicationData targetApplicationData = applicationRepository.getByAppId(targetAppId);
+        ApiData targetApiData = apiRepository.getApiDataByModelCode(targetAppId, targetModelCode);
+        String apiUrl = UrlBuilder.of(targetApplicationData.getEndpoint()).addPath(targetApiData.getApiPath()).build();
+        taskRequestData.setUrl(apiUrl);
+        taskRequestData.setMethod(HttpMethod.resolve(targetApiData.getHttpMethod()));
+        taskRequestData.addHeader(AppConstant.APP_ID, targetAppId);
+        List<ApiHeader> apiHeaderList = targetApiData.getHeaders();
+        for (ApiHeader apiHeader : apiHeaderList) {
+            taskRequestData.addHeader(apiHeader.getHeaderName(), apiHeader.getHeaderValue());
+        }
+        Long mappingId = transformTask.getRequestMappingId();
+        List<FieldMapping> fieldMappingList = fieldMappingRepository.listByMappingId(mappingId);
+        ArgumentAssert.notNull(fieldMappingList, "字段映射关系为空,请联系管理员");
+        RequestBodyData requestBodyData = requestData.getBody();
+        List<RequestFieldMapping> requestFieldMappingList = getRequestFieldMappingList(fieldMappingList);
+        Object body = requestBodyData.getBody();
+        FieldTypeEnum bodyType = requestBodyData.getBodyType();
+        Map<String, Object> bodyDataMap = Maps.newHashMap();
+        if (FieldTypeEnum.JSON.equals(bodyType) || FieldTypeEnum.JSON_ARRAY.equals(bodyType) || FieldTypeEnum.OBJECT.equals(bodyType)) {
+            String jsonBody;
+            if (body instanceof String) {
+                jsonBody = (String) body;
+            } else {
+                jsonBody = JsonUtils.getJson().toJson(body);
+            }
+            if (CollectionUtils.isNotEmpty(requestFieldMappingList)) {
+                bodyDataMap = JsonResolver.parseJsonToMap(jsonBody, requestFieldMappingList);
+            }
+        } else {
+            System.out.println(body);
+            // todo 暂时不支持NUMBER、DECIMAL、BOOLEAN，后续在考虑
+            ExceptionAssert.argumentError("暂时不支持NUMBER、DECIMAL、BOOLEAN");
+        }
+        RequestBodyData targetBody = new RequestBodyData();
+        targetBody.setBodyType(FieldTypeEnum.STRING);
+        targetBody.setBody(bodyDataMap);
+        taskRequestData.setBodyData(targetBody);
+        return taskRequestData;
+    }
+
+    /**
+     * 转换RequestFieldMapping
+     *
+     * @param fieldMappingList 字段映射关系表集合
+     * @return List<RequestFieldMapping>
+     */
+    @NotNull
+    private static List<RequestFieldMapping> getRequestFieldMappingList(List<FieldMapping> fieldMappingList) {
+        List<RequestFieldMapping> requestFieldMappingList = Lists.newArrayList();
+        for (FieldMapping fieldMapping : fieldMappingList) {
+            RequestFieldMapping requestFieldMapping = new RequestFieldMapping();
+            ApiRequestField targetRequestField = fieldMapping.getTargetRequestField();
+            ApiRequestField sourceRequestField = fieldMapping.getSourceRequestField();
+            requestFieldMapping.setParamCode(targetRequestField.getParamCode());
+            requestFieldMapping.setParamPath(sourceRequestField.getParamPath());
+            requestFieldMapping.setParamType(targetRequestField.getParamType());
+            requestFieldMapping.setRequired(targetRequestField.getRequired());
+            requestFieldMapping.setDefaultValue(targetRequestField.getDefaultValue());
+            requestFieldMappingList.add(requestFieldMapping);
+        }
+        return requestFieldMappingList;
+    }
+
+    @Override
+    public String named() {
+        return DataTransformEnum.REQUEST_TRANSFORM.getCode();
+    }
+}

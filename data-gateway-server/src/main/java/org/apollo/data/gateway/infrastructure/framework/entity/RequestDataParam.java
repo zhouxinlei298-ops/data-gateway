@@ -34,4 +34,7 @@ public class RequestDataParam implements Serializable {
     @ApiModelProperty(value = "请求参数")
     private String param;
 
+    @ApiModelProperty(value = "请求参数解密结果")
+    private String decryptResult;
+
 }

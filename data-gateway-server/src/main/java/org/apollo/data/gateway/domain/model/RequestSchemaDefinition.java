@@ -19,7 +19,7 @@ import java.util.Map;
 @Data
 public class RequestSchemaDefinition implements Serializable {
 
-    private static final long serialVersionUID = 6585783203715466979L;
+    private static final long serialVersionUID = 7654675994104998491L;
     /**
      * 字段类型
      */
@@ -34,12 +34,6 @@ public class RequestSchemaDefinition implements Serializable {
      * 是否必填
      */
     private boolean required;
-
-    /**
-     * 是否加密
-     */
-    @JsonProperty(value = "isEncrypt")
-    private boolean isEncrypt;
 
     /**
      * 字段用途

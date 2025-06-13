@@ -62,4 +62,10 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
         }
         return apiData;
     }
+
+    @Override
+    public Api getApiByModelCode(String appId, String modelCode) {
+        return baseMapper.selectOne(new LambdaQueryWrapper<Api>().eq(Api::getAppId, appId)
+                .eq(Api::getModelCode, modelCode).last("limit 1"));
+    }
 }

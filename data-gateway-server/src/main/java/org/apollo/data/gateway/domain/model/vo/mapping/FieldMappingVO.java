@@ -31,8 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "FieldMappingVO", description = "字段映射关系表VO对象")
 public class FieldMappingVO implements Serializable {
 
-
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 4655350695543157701L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -42,11 +41,11 @@ public class FieldMappingVO implements Serializable {
     @ApiModelProperty(value = "所属映射规则ID", example = "1")
     private Long mappingId;
 
-    @ApiModelProperty(value = "源字段路径")
-    private String sourceField;
+    @ApiModelProperty("源API请求字段定义ID")
+    private Long sourceRequestFieldId;
 
-    @ApiModelProperty(value = "目标字段路径")
-    private String targetField;
+    @ApiModelProperty("目标API请求字段定义ID")
+    private Long targetRequestFieldId;
 
     @ApiModelProperty(value = "映射类型（1-普通字段，2-集合字段）")
     private String mappingType;

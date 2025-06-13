@@ -36,7 +36,7 @@ public class Api implements Serializable {
 
     @ApiModelProperty("所属应用ID")
     @TableField("app_id")
-    private Long appId;
+    private String appId;
 
     @ApiModelProperty("应用编码")
     @TableField("app_code")
@@ -57,6 +57,10 @@ public class Api implements Serializable {
     @ApiModelProperty("API路径")
     @TableField("api_path")
     private String apiPath;
+
+    @ApiModelProperty("是否解密：0-否，1-是")
+    @TableField("is_decode")
+    private Boolean isDecode;
 
     @ApiModelProperty("RPC类型：http,dubbo,websocket")
     @TableField("rpc_type")

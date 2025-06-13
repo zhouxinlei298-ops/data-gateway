@@ -3,13 +3,12 @@ package org.apollo.data.gateway.domain.service.openapi;
 import org.apollo.data.gateway.application.service.openapi.RequestAPIService;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
-import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.handler.FilteringWebDataHandler;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerWebDataExchange;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
 import org.phoenix.core.base.result.R;
-import org.phoenix.core.support.ArgumentAssert;
+import org.phoenix.core.json.JsonUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -44,7 +43,7 @@ public class RequestAPIServiceImpl implements RequestAPIService {
         requestDataParam.setCode(signRequest.getCode());
         requestDataParam.setParam(signRequest.getParam());
         ServerWebDataExchange exchange = new DefaultServerWebDataExchange(requestDataParam, request, response);
-        filteringWebDataHandler.handle(exchange);
-        return null;
+        Object handleResult = filteringWebDataHandler.handle(exchange);
+        return R.success(handleResult);
     }
 }

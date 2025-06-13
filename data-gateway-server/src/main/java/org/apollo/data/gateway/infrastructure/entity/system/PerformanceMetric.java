@@ -38,7 +38,7 @@ public class PerformanceMetric implements Serializable {
 
     @ApiModelProperty("应用ID")
     @TableField("app_id")
-    private Long appId;
+    private String appId;
 
     @ApiModelProperty("应用编码")
     @TableField("app_code")

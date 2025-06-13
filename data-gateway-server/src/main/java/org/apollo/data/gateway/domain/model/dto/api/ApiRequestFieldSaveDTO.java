@@ -25,14 +25,11 @@ import java.math.BigDecimal;
 @ApiModel(value = "ApiRequestFieldSaveDTO", description = "API请求字段定义保存对象")
 public class ApiRequestFieldSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = -4467041774978068210L;
+    private static final long serialVersionUID = -5733254363687123366L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
-    @ApiModelProperty(value = "关联API ID", example = "1")
-    private Long apiId;
-
-    @ApiModelProperty(value = "关联响应结构ID", example = "1")
+    @ApiModelProperty(value = "关联请求结构ID", example = "1")
     private Long schemaId;
 
     @ApiModelProperty(value = "参数编码")
@@ -47,7 +44,7 @@ public class ApiRequestFieldSaveDTO implements Serializable {
     @ApiModelProperty(value = "参数位置：1-QUERY，2-PATH，3-BODY，4-FORM")
     private Integer location;
 
-    @ApiModelProperty(value = "参数类型：STRING、NUMBER、BOOLEAN、ARRAY、OBJECT等")
+    @ApiModelProperty(value = "参数类型：STRING、NUMBER、FLOAT、DOUBLE、BOOLEAN、ARRAY、OBJECT等")
     private String paramType;
 
     @ApiModelProperty(value = "数据格式：date、date-time、email等")

@@ -3,6 +3,8 @@ package org.apollo.data.gateway.domain.repository.mapping;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 
+import java.util.List;
+
 /**
  * <p>
  * 字段映射关系表 仓储类
@@ -13,5 +15,11 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
  */
 public interface FieldMappingRepository extends IService<FieldMapping> {
 
-
+    /**
+     * 根据映射id查询字段字段映射关系列表
+     *
+     * @param mappingId 映射id
+     * @return List<FieldMapping>
+     */
+    List<FieldMapping> listByMappingId(Long mappingId);
 }

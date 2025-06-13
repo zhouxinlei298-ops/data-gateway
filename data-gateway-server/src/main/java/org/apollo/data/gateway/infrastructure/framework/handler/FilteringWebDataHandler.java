@@ -39,10 +39,10 @@ public class FilteringWebDataHandler implements WebDataHandler {
     }
 
     @Override
-    public void handle(ServerWebDataExchange exchange) {
+    public Object handle(ServerWebDataExchange exchange) {
         List<RequestFilter> requestFilters = getRequestFilters();
         AnnotationAwareOrderComparator.sort(requestFilters);
-        new DefaultRequestFilterChain(requestFilters).filter(exchange);
+        return new DefaultRequestFilterChain(requestFilters).filter(exchange);
     }
 
 }

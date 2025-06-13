@@ -24,12 +24,12 @@ import java.io.Serializable;
 @ApiModel(value = "ApiDTO", description = "API接口定义DTO对象")
 public class ApiDTO implements Serializable {
 
-    private static final long serialVersionUID = -4128677216883514120L;
+    private static final long serialVersionUID = 1125575431394472701L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
     @ApiModelProperty(value = "所属应用ID", example = "1")
-    private Long appId;
+    private String appId;
 
     @ApiModelProperty(value = "应用编码")
     private String appCode;
@@ -45,6 +45,9 @@ public class ApiDTO implements Serializable {
 
     @ApiModelProperty(value = "API路径")
     private String apiPath;
+
+    @ApiModelProperty("是否解密：0-否，1-是")
+    private Boolean isDecode;
 
     @ApiModelProperty(value = "RPC类型：http,dubbo,websocket")
     private String rpcType;

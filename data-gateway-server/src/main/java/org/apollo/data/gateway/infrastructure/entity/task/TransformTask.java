@@ -25,8 +25,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTask对象", description = "数据转换任务表")
 public class TransformTask implements Serializable {
 
-    private static final long serialVersionUID = 1L;
-
+    private static final long serialVersionUID = 3150772808628635379L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -45,7 +44,7 @@ public class TransformTask implements Serializable {
 
     @ApiModelProperty("源应用ID")
     @TableField("source_app_id")
-    private Long sourceAppId;
+    private String sourceAppId;
 
     @ApiModelProperty("源应用编码")
     @TableField("source_app_code")
@@ -57,7 +56,7 @@ public class TransformTask implements Serializable {
 
     @ApiModelProperty("目标应用ID")
     @TableField("target_app_id")
-    private Long targetAppId;
+    private String targetAppId;
 
     @ApiModelProperty("目标应用编码")
     @TableField("target_app_code")
@@ -66,10 +65,6 @@ public class TransformTask implements Serializable {
     @ApiModelProperty("目标应用名称")
     @TableField("target_app_name")
     private String targetAppName;
-
-    @ApiModelProperty("映射配置ID")
-    @TableField("mapping_id")
-    private Long mappingId;
 
     @ApiModelProperty("源API模型编码")
     @TableField("source_model_code")
@@ -87,9 +82,21 @@ public class TransformTask implements Serializable {
     @TableField("target_model_name")
     private String targetModelName;
 
-    @ApiModelProperty("是否启用数据转换：1-启用（执行映射转换），0-禁用（直接透传）")
-    @TableField("enable_transform")
-    private Boolean enableTransform;
+    @ApiModelProperty("请求数据转换：0-禁用（直接透传），1-启用（执行映射转换）")
+    @TableField("request_transform")
+    private Boolean requestTransform;
+
+    @ApiModelProperty("请求数据映射配置ID")
+    @TableField("request_mapping_id")
+    private Long requestMappingId;
+
+    @ApiModelProperty("响应数据转换：0-禁用（直接透传），1-启用（执行映射转换）")
+    @TableField("response_transform")
+    private Boolean responseTransform;
+
+    @ApiModelProperty("响应数据映射配置ID")
+    @TableField("response_mapping_id")
+    private Long responseMappingId;
 
     @ApiModelProperty("状态：0-禁用，1-启用")
     @TableField("status")

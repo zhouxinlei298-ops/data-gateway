@@ -22,4 +22,13 @@ public interface ApiRepository extends IService<Api> {
      * @return ApiData
      */
     ApiData getApiDataByModelCode(String appId, String modelCode);
+
+    /**
+     * 根据应用ID和模型编码查询API接口定义
+     *
+     * @param appId     应用ID
+     * @param modelCode 模型编码
+     * @return Api
+     */
+    Api getApiByModelCode(String appId, String modelCode);
 }

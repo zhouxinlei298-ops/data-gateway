@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class DefaultServerWebDataExchange implements ServerWebDataExchange {
 
-    private final RequestDataParam requestDataParam;
+    private RequestDataParam requestDataParam;
 
     private final HttpServletRequest request;
 
@@ -47,7 +47,12 @@ public class DefaultServerWebDataExchange implements ServerWebDataExchange {
     }
 
     @Override
+    public void setRequestDataParam(RequestDataParam requestDataParam) {
+        this.requestDataParam = requestDataParam;
+    }
+
+    @Override
     public RequestDataParam getRequestDataParam() {
-        return null;
+        return this.requestDataParam;
     }
 }

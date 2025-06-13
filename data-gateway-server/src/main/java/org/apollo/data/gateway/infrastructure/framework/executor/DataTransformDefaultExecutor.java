@@ -1,0 +1,69 @@
+package org.apollo.data.gateway.infrastructure.framework.executor;
+
+import cn.hutool.core.net.url.UrlBuilder;
+import org.apollo.data.gateway.domain.constant.AppConstant;
+import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
+import org.apollo.data.gateway.domain.model.RequestBodyData;
+import org.apollo.data.gateway.domain.model.RequestData;
+import org.apollo.data.gateway.domain.model.TaskRequestData;
+import org.apollo.data.gateway.domain.repository.api.ApiRepository;
+import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
+import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
+import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
+import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
+import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpMethod;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+
+/**
+ * description: 请求数据转换执行器
+ *
+ * @author zhouxinlei
+ * @since 2025-06-12 15:54:53
+ */
+@Component
+public class DataTransformDefaultExecutor implements DataTransformExecutor {
+
+    @Autowired
+    private ApplicationRepository applicationRepository;
+    @Autowired
+    private ApiRepository apiRepository;
+
+    @Override
+    public TaskRequestData transform(ServerWebDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
+        RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
+        TaskRequestData taskRequestData = new TaskRequestData();
+        taskRequestData.setTransformTask(transformTask);
+        String targetAppId = transformTask.getTargetAppId();
+        String targetModelCode = transformTask.getTargetModelCode();
+        ApplicationData targetApplicationData = applicationRepository.getByAppId(targetAppId);
+        ApiData targetApiData = apiRepository.getApiDataByModelCode(targetAppId, targetModelCode);
+        String apiUrl = UrlBuilder.of(targetApplicationData.getEndpoint()).addPath(targetApiData.getApiPath()).build();
+        taskRequestData.setUrl(apiUrl);
+        taskRequestData.setMethod(HttpMethod.resolve(targetApiData.getHttpMethod()));
+        taskRequestData.addHeader(AppConstant.APP_ID, targetAppId);
+        List<ApiHeader> apiHeaderList = targetApiData.getHeaders();
+        for (ApiHeader apiHeader : apiHeaderList) {
+            taskRequestData.addHeader(apiHeader.getHeaderName(), apiHeader.getHeaderValue());
+        }
+        RequestBodyData targetBody = new RequestBodyData();
+        targetBody.setBodyType(FieldTypeEnum.STRING);
+        RequestBodyData requestBodyData = requestData.getBody();
+        Object body = requestBodyData.getBody();
+        targetBody.setBody(body);
+        taskRequestData.setBodyData(targetBody);
+        return taskRequestData;
+    }
+
+    @Override
+    public String named() {
+        return DataTransformEnum.DEFAULT_TRANSFORM.getCode();
+    }
+}

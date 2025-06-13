@@ -1,0 +1,16 @@
+package org.apollo.data.gateway.infrastructure.framework.constant;
+
+/**
+ * description: gateway constant
+ *
+ * @author zhouxinlei
+ * @since 2025-06-11 13:47:07
+ */
+public class GatewayConstant {
+
+    public static final String GATEWAY_SOURCE_APPLICATION_API_DATA = "gateway_source_application_api_data";
+
+    public static final String GATEWAY_SOURCE_REQUEST_DATA = "gateway_source_request_data";
+
+    public static final String GATEWAY_TARGET_REQUEST_DATA_LIST = "gateway_target_request_data_list";
+}

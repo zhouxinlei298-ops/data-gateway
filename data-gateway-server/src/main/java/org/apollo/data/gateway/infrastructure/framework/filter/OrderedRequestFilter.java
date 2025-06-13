@@ -22,8 +22,8 @@ public class OrderedRequestFilter implements RequestFilter, Ordered {
     }
 
     @Override
-    public void filter(ServerWebDataExchange exchange, RequestFilterChain chain) {
-        this.delegate.filter(exchange, chain);
+    public Object filter(ServerWebDataExchange exchange, RequestFilterChain chain) {
+        return this.delegate.filter(exchange, chain);
     }
 
     @Override

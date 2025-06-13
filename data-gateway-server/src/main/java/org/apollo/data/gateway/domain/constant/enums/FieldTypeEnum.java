@@ -12,6 +12,8 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public enum FieldTypeEnum {
+    JSON("JSON", "JSON"),
+    JSON_ARRAY("JSON_ARRAY", "JSON数组"),
     STRING("STRING", "字符串"),
     NUMBER("NUMBER", "数字"),
     DECIMAL("DECIMAL", "浮点数"),

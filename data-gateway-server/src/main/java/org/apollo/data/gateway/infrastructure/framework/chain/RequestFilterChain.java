@@ -10,6 +10,6 @@ import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchang
  */
 public interface RequestFilterChain {
 
-    void filter(ServerWebDataExchange exchange);
+    Object filter(ServerWebDataExchange exchange);
 
 }

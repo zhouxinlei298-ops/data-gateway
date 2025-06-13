@@ -40,15 +40,23 @@ public interface ServerWebDataExchange {
     Map<String, Object> getAttributes();
 
     /**
+     * 设置请求数据参数
+     *
+     */
+    void setRequestDataParam(RequestDataParam requestDataParam);
+
+    /**
      * 请求数据参数
+     *
      * @return RequestDataParam
      */
     RequestDataParam getRequestDataParam();
 
     /**
      * Return the request attribute value if present.
+     *
      * @param name the attribute name
-     * @param <T> the attribute type
+     * @param <T>  the attribute type
      * @return the attribute value
      */
     @SuppressWarnings("unchecked")
@@ -60,8 +68,9 @@ public interface ServerWebDataExchange {
     /**
      * Return the request attribute value or if not present raise an
      * {@link IllegalArgumentException}.
+     *
      * @param name the attribute name
-     * @param <T> the attribute type
+     * @param <T>  the attribute type
      * @return the attribute value
      */
     default <T> T getRequiredAttribute(String name) {
@@ -73,9 +82,10 @@ public interface ServerWebDataExchange {
 
     /**
      * Return the request attribute value, or a default, fallback value.
-     * @param name the attribute name
+     *
+     * @param name         the attribute name
      * @param defaultValue a default value to return instead
-     * @param <T> the attribute type
+     * @param <T>          the attribute type
      * @return the attribute value
      */
     @SuppressWarnings("unchecked")

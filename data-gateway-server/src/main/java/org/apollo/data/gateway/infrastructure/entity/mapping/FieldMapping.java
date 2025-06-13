@@ -6,6 +6,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -21,12 +22,11 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Accessors(chain = true)
-@TableName("sys_field_mapping")
+@TableName(value = "sys_field_mapping")
 @ApiModel(value = "FieldMapping对象", description = "字段映射关系表")
 public class FieldMapping implements Serializable {
 
-    private static final long serialVersionUID = 1L;
-
+    private static final long serialVersionUID = 1585764754457535501L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -39,25 +39,21 @@ public class FieldMapping implements Serializable {
     @TableField("mapping_id")
     private Long mappingId;
 
-    @ApiModelProperty("源字段路径")
-    @TableField("source_field")
-    private String sourceField;
+    @ApiModelProperty("源API请求字段定义ID")
+    @TableField("source_request_field_id")
+    private Long sourceRequestFieldId;
 
-    @ApiModelProperty("目标字段路径")
-    @TableField("target_field")
-    private String targetField;
+    @ApiModelProperty("源API请求字段定义对象")
+    @TableField(exist = false)
+    private ApiRequestField sourceRequestField;
 
-    @ApiModelProperty("映射类型（1-普通字段，2-集合字段）")
-    @TableField("mapping_type")
-    private String mappingType;
+    @ApiModelProperty("目标API请求字段定义ID")
+    @TableField("target_request_field_id")
+    private Long targetRequestFieldId;
 
-    @ApiModelProperty("转换表达式（如：UPPER、TO_DATE等）")
-    @TableField("transform_expr")
-    private String transformExpr;
-
-    @ApiModelProperty("默认值")
-    @TableField("default_value")
-    private String defaultValue;
+    @ApiModelProperty("目标API请求字段定义对象")
+    @TableField(exist = false)
+    private ApiRequestField targetRequestField;
 
     @ApiModelProperty("创建人")
     @TableField(value = "created_by", fill = FieldFill.INSERT)

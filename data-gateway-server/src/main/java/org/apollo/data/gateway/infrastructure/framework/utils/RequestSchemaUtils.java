@@ -1,11 +1,11 @@
-package org.apollo.data.gateway.infrastructure.utils;
+package org.apollo.data.gateway.infrastructure.framework.utils;
 
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.IdUtil;
 import com.google.common.collect.Maps;
 import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
 import org.apollo.data.gateway.domain.constant.enums.RequestSchemaRoleEnum;
-import org.apollo.data.gateway.domain.model.RequestData;
+import org.apollo.data.gateway.domain.model.RequestBodyData;
 import org.apollo.data.gateway.domain.model.RequestSchemaDefinition;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
@@ -22,8 +22,8 @@ import java.util.Map;
  */
 public class RequestSchemaUtils {
 
-    public static RequestData resolver2RequestData(String schema, Map<String, Object> data) {
-        RequestData requestData = new RequestData();
+    public static RequestBodyData resolver2RequestData(String schema, Map<String, Object> data) {
+        RequestBodyData bodyData = new RequestBodyData();
         RequestSchemaDefinition requestSchemaDefinition = JsonUtils.getJson().toJavaObject(schema, RequestSchemaDefinition.class);
         Map<String, RequestSchemaDefinition> propertiesMap = requestSchemaDefinition.getProperties();
         for (Map.Entry<String, RequestSchemaDefinition> definitionEntry : propertiesMap.entrySet()) {
@@ -32,22 +32,15 @@ public class RequestSchemaUtils {
             String xRole = value.getXRole();
             FieldTypeEnum fieldTypeEnum = value.getType();
             if (RequestSchemaRoleEnum.REQUEST_DATA.getCode().equals(xRole)) {
-                requestData.setBodyType(fieldTypeEnum);
-                requestData.setEncrypt(value.isEncrypt());
+                bodyData.setBodyType(fieldTypeEnum);
                 Object o = data.get(key);
                 if (value.isRequired()) {
                     ArgumentAssert.notNull(o, "请求数据字段不能为空");
                 }
-                if (fieldTypeEnum == FieldTypeEnum.STRING) {
-                    requestData.setBody(o);
-                }
-                if (fieldTypeEnum == FieldTypeEnum.ARRAY) {
-                    List<Object> body = Convert.toList(Object.class, o);
-                    requestData.setBody(body);
-                }
+                bodyData.setBody(o);
             }
         }
-        return requestData;
+        return bodyData;
     }
 
 
@@ -59,18 +52,17 @@ public class RequestSchemaUtils {
         RequestSchemaDefinition paramDefinition = new RequestSchemaDefinition();
         paramDefinition.setType(FieldTypeEnum.STRING);
         paramDefinition.setRequired(true);
-        paramDefinition.setEncrypt(true);
         paramDefinition.setDescription("param");
         paramDefinition.setXRole(RequestSchemaRoleEnum.REQUEST_DATA.getCode());
         properties.put("param", paramDefinition);
         requestSchemaDefinition.setProperties(properties);
         System.out.println(JsonUtils.getJson().toJson(requestSchemaDefinition));
         System.out.println(IdUtil.getSnowflakeNextId());
-        String schema = "{\"type\":\"OBJECT\",\"properties\":{\"dataInfo\":{\"type\":\"STRING\",\"description\":\"dataInfo\",\"required\":true,\"properties\":null,\"x-role\":\"request_data\",\"isEncrypt\":true}},\"required\":false,\"description\":\"请求参数\",\"x-role\":null}";
+        String schema = "{\"type\":\"OBJECT\",\"properties\":{\"dataInfo\":{\"type\":\"STRING\",\"description\":\"dataInfo\",\"required\":true,\"properties\":null,\"x-role\":\"request_data\"}},\"required\":false,\"description\":\"请求参数\",\"x-role\":null}";
         System.out.println(schema);
         Map<String, Object> body = Maps.newHashMap();
         body.put("dataInfo", "111111");
-        RequestData requestData = RequestSchemaUtils.resolver2RequestData(schema, body);
+        RequestBodyData requestData = RequestSchemaUtils.resolver2RequestData(schema, body);
         System.out.println(JsonUtils.getJson().toJson(requestData));
     }
 }

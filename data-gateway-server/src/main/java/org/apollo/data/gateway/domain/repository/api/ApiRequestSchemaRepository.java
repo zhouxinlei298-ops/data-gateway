@@ -13,5 +13,11 @@ import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestSchema;
  */
 public interface ApiRequestSchemaRepository extends IService<ApiRequestSchema> {
 
-
+    /**
+     * 根据API ID 查询API请求体结构定义数据
+     *
+     * @param apiId API ID
+     * @return ApiRequestSchema
+     */
+    ApiRequestSchema getByApiId(Long apiId);
 }

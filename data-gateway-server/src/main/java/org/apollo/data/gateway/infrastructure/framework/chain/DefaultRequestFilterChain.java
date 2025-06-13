@@ -30,11 +30,13 @@ public class DefaultRequestFilterChain implements RequestFilterChain {
     }
 
     @Override
-    public void filter(ServerWebDataExchange exchange) {
+    public Object filter(ServerWebDataExchange exchange) {
         if (this.index < filters.size()) {
             RequestFilter filter = filters.get(this.index);
             DefaultRequestFilterChain chain = new DefaultRequestFilterChain(this, this.index + 1);
-            filter.filter(exchange, chain);
+            return filter.filter(exchange, chain);
+        } else {
+            return null;
         }
     }
 

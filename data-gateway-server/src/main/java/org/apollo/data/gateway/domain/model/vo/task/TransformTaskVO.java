@@ -31,8 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTaskVO", description = "数据转换任务表VO对象")
 public class TransformTaskVO implements Serializable {
 
-
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = -8170401820927501225L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -46,7 +45,7 @@ public class TransformTaskVO implements Serializable {
     private String taskName;
 
     @ApiModelProperty(value = "源应用ID", example = "1")
-    private Long sourceAppId;
+    private String sourceAppId;
 
     @ApiModelProperty(value = "源应用编码")
     private String sourceAppCode;
@@ -55,16 +54,13 @@ public class TransformTaskVO implements Serializable {
     private String sourceAppName;
 
     @ApiModelProperty(value = "目标应用ID", example = "1")
-    private Long targetAppId;
+    private String targetAppId;
 
     @ApiModelProperty(value = "目标应用编码")
     private String targetAppCode;
 
     @ApiModelProperty(value = "目标应用名称")
     private String targetAppName;
-
-    @ApiModelProperty(value = "映射配置ID", example = "1")
-    private Long mappingId;
 
     @ApiModelProperty(value = "源API模型编码")
     private String sourceModelCode;
@@ -78,8 +74,17 @@ public class TransformTaskVO implements Serializable {
     @ApiModelProperty(value = "目标API模型名称")
     private String targetModelName;
 
-    @ApiModelProperty(value = "是否启用数据转换：1-启用（执行映射转换），0-禁用（直接透传）")
-    private Boolean enableTransform;
+    @ApiModelProperty("请求数据转换：0-禁用（直接透传），1-启用（执行映射转换）")
+    private Boolean requestTransform;
+
+    @ApiModelProperty("请求数据映射配置ID")
+    private Long requestMappingId;
+
+    @ApiModelProperty("响应数据转换：0-禁用（直接透传），1-启用（执行映射转换）")
+    private Boolean responseTransform;
+
+    @ApiModelProperty("响应数据映射配置ID")
+    private Long responseMappingId;
 
     @ApiModelProperty(value = "状态：0-禁用，1-启用")
     private Boolean status;
