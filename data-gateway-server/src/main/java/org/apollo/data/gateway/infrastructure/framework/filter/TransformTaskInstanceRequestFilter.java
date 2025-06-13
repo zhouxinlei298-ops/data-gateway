@@ -78,7 +78,6 @@ public class TransformTaskInstanceRequestFilter implements RequestFilter, Ordere
             transformTaskInstanceList.add(transformTaskInstance);
         }
         transformTaskInstanceRepository.saveBatch(transformTaskInstanceList);
-        System.out.println(JsonUtils.getJson().toJsonPretty(transformTaskInstanceList));
         return targetRequestDataList;
     }
 
