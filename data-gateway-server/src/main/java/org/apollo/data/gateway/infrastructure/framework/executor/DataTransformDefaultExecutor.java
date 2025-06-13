@@ -55,26 +55,27 @@ public class DataTransformDefaultExecutor implements DataTransformExecutor {
             taskRequestData.addHeader(apiHeader.getHeaderName(), apiHeader.getHeaderValue());
         }
         // 原始请求参数body
+        FieldTypeEnum bodyType = requestData.getBody().getBodyType();
         RequestBodyData originalBody = new RequestBodyData();
         originalBody.setBody(exchange.getRequestDataParam().getParam());
-        originalBody.setBodyType(FieldTypeEnum.STRING);
+        originalBody.setBodyType(bodyType);
         taskRequestData.setOriginalBody(originalBody);
 
         // 原始请求参数body
         RequestBodyData originalDecryptBody = new RequestBodyData();
-        originalDecryptBody.setBodyType(requestData.getBody().getBodyType());
+        originalDecryptBody.setBodyType(bodyType);
         originalDecryptBody.setBody(requestData.getBody().getBody());
         taskRequestData.setOriginalDecryptBody(originalDecryptBody);
 
         // 转化后body
         RequestBodyData targetBody = new RequestBodyData();
-        targetBody.setBodyType(requestData.getBody().getBodyType());
+        targetBody.setBodyType(bodyType);
         targetBody.setBody(requestData.getBody().getBody());
         taskRequestData.setBody(targetBody);
 
         // 转化后加密body
         RequestBodyData encryptBody = new RequestBodyData();
-        encryptBody.setBodyType(requestData.getBody().getBodyType());
+        encryptBody.setBodyType(bodyType);
         encryptBody.setBody(requestData.getBody().getBody());
         taskRequestData.setEncryptBody(encryptBody);
 

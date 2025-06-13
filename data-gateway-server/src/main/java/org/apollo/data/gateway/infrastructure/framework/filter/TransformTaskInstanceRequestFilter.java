@@ -53,26 +53,29 @@ public class TransformTaskInstanceRequestFilter implements RequestFilter, Ordere
                 transformTaskInstance.setRequestHeaders(JsonUtils.getJson().toJson(taskRequestData.getHeaders()));
             }
             RequestBodyData originalBody = taskRequestData.getOriginalBody();
-            if (originalBody.getBodyType().equals(FieldTypeEnum.STRING)) {
-                transformTaskInstance.setSourceData((String) originalBody.getBody());
+            if (originalBody.getBody() instanceof String || originalBody.getBodyType().equals(FieldTypeEnum.STRING)) {
+                transformTaskInstance.setSourceData(Convert.toStr(originalBody.getBody()));
             } else {
                 transformTaskInstance.setSourceData(JsonUtils.getJson().toJson(originalBody.getBody()));
             }
             RequestBodyData originalDecryptBody = taskRequestData.getOriginalDecryptBody();
-            if (originalDecryptBody.getBodyType().equals(FieldTypeEnum.STRING)) {
-                transformTaskInstance.setSourceDecryptData((String) originalDecryptBody.getBody());
+            if (originalDecryptBody.getBody() instanceof String || originalDecryptBody.getBodyType().equals(FieldTypeEnum.STRING)) {
+                transformTaskInstance.setSourceDecryptData(Convert.toStr(originalDecryptBody.getBody()));
             } else {
                 transformTaskInstance.setSourceDecryptData(JsonUtils.getJson().toJson(originalDecryptBody.getBody()));
             }
             RequestBodyData body = taskRequestData.getBody();
-            if (body.getBodyType().equals(FieldTypeEnum.STRING)) {
-                transformTaskInstance.setTargetDecryptData((String) body.getBody());
+            if (body.getBody() instanceof String || body.getBodyType().equals(FieldTypeEnum.STRING)) {
+                transformTaskInstance.setTargetDecryptData(Convert.toStr(body.getBody()));
             } else {
                 transformTaskInstance.setTargetDecryptData(JsonUtils.getJson().toJson(body.getBody()));
             }
             RequestBodyData encryptBody = taskRequestData.getEncryptBody();
-            Object encryptBodyBody = encryptBody.getBody();
-            transformTaskInstance.setTargetData(Convert.toStr(encryptBodyBody));
+            if (encryptBody.getBody() instanceof String || originalDecryptBody.getBodyType().equals(FieldTypeEnum.STRING)) {
+                transformTaskInstance.setTargetData(Convert.toStr(encryptBody.getBody()));
+            } else {
+                transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(encryptBody.getBody()));
+            }
             transformTaskInstance.setRetryedCount(0);
             transformTaskInstance.setStatus(1);
             transformTaskInstanceList.add(transformTaskInstance);

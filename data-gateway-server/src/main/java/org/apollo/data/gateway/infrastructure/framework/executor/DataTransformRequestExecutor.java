@@ -24,8 +24,8 @@ import org.apollo.data.gateway.infrastructure.framework.encrypt.RSAEncryptAlgori
 import org.apollo.data.gateway.infrastructure.framework.encrypt.Sm4EncryptAlgorithm;
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
-import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingResolver;
+import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
 import org.jetbrains.annotations.NotNull;
 import org.phoenix.core.json.JsonUtils;
@@ -90,6 +90,12 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
             String jsonBody;
             if (body instanceof String) {
                 jsonBody = (String) body;
+                // 处理可能的双重转义
+                if (jsonBody.startsWith("\"") && jsonBody.endsWith("\"")) {
+                    jsonBody = jsonBody.substring(1, jsonBody.length() - 1);
+                    // 替换转义的引号
+                    jsonBody = jsonBody.replace("\\\"", "\"");
+                }
             } else {
                 jsonBody = JsonUtils.getJson().toJson(body);
             }
@@ -109,12 +115,13 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
         // 原始请求参数body
         RequestBodyData originalBody = new RequestBodyData();
         originalBody.setBody(exchange.getRequestDataParam().getParam());
-        originalBody.setBodyType(FieldTypeEnum.STRING);
+        originalBody.setBodyType(bodyType);
         taskRequestData.setOriginalBody(originalBody);
 
         // 原始请求参数body
+        Map<String, Object> decryptBodyMap= exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY);
         RequestBodyData originalDecryptBody = new RequestBodyData();
-        originalDecryptBody.setBody(body);
+        originalDecryptBody.setBody(decryptBodyMap);
         originalDecryptBody.setBodyType(bodyType);
         taskRequestData.setOriginalDecryptBody(originalDecryptBody);
 

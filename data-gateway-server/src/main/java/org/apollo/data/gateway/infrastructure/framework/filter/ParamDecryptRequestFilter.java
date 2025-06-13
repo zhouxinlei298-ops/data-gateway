@@ -35,12 +35,12 @@ public class ParamDecryptRequestFilter implements RequestFilter, Ordered {
         Api api = applicationApiData.getApi();
         RequestData requestData = new RequestData();
         RequestBodyData bodyData = new RequestBodyData();
+        String decryptBody = "";
         if (api.getIsDecode()) {
             ApplicationData applicationData = applicationApiData.getApplicationData();
             String cryptoType = applicationData.getCryptoType();
             EncryptTypeEnum encryptTypeEnum = EncryptTypeEnum.getEnumByCode(cryptoType);
             ArgumentAssert.notNull(encryptTypeEnum, "未知加密算法");
-            String decryptBody = "";
             if (Objects.requireNonNull(encryptTypeEnum) == EncryptTypeEnum.SM4) {
                 ArgumentAssert.notEmpty(applicationData.getCryptoAlgorithmName(), "加密算法名称不能为空");
                 ArgumentAssert.notEmpty(applicationData.getCryptoKey(), "加密key不能为空");
@@ -63,10 +63,10 @@ public class ParamDecryptRequestFilter implements RequestFilter, Ordered {
                         applicationData.getPublicKey(),
                         applicationData.getPrivateKey());
             }
-            bodyData.setBody(decryptBody);
         } else {
-            bodyData.setBody(param);
+            decryptBody = param;
         }
+        bodyData.setBody(decryptBody);
         requestData.setBody(bodyData);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, requestData);
         return chain.filter(exchange);

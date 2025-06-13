@@ -40,6 +40,7 @@ public class ParamMappingRequestFilter implements RequestFilter, Ordered {
         String schemaDefinition = Opt.ofNullable(apiRequestSchema).map(ApiRequestSchema::getSchemaDefinition).orElse("");
         ArgumentAssert.notEmpty(schemaDefinition, "schemaDefinition must not be empty");
         Map<String, Object> data = JsonUtils.getJson().toMap(requestDataBody.getBody(), Object.class);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, data);
         RequestBodyData bodyData = dataSchemaDefinitionResolver.resolver2RequestData(schemaDefinition, data);
         Object body = bodyData.getBody();
         ArgumentAssert.notNull(body, "请求参数body不能为空");
