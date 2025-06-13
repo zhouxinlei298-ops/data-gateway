@@ -38,23 +38,15 @@ public class ParamMappingRequestFilter implements RequestFilter, Ordered {
         RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
         RequestBodyData requestDataBody = requestData.getBody();
         String schemaDefinition = Opt.ofNullable(apiRequestSchema).map(ApiRequestSchema::getSchemaDefinition).orElse("");
-        if (StringUtils.isEmpty(schemaDefinition)) {
-            RequestBodyData bodyData = new RequestBodyData();
-            bodyData.setBody(requestDataBody.getBody());
-            bodyData.setBodyType(FieldTypeEnum.JSON);
-            requestData.setBody(bodyData);
-            exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, requestData);
-            return chain.filter(exchange);
-        } else {
-            Map<String, Object> data = JsonUtils.getJson().toMap(requestDataBody.getBody(), Object.class);
-            RequestBodyData bodyData = dataSchemaDefinitionResolver.resolver2RequestData(schemaDefinition, data);
-            Object body = bodyData.getBody();
-            ArgumentAssert.notNull(body, "请求参数body不能为空");
-            bodyData.setBody(body);
-            requestData.setBody(bodyData);
-            exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, requestData);
-            return chain.filter(exchange);
-        }
+        ArgumentAssert.notEmpty(schemaDefinition, "schemaDefinition must not be empty");
+        Map<String, Object> data = JsonUtils.getJson().toMap(requestDataBody.getBody(), Object.class);
+        RequestBodyData bodyData = dataSchemaDefinitionResolver.resolver2RequestData(schemaDefinition, data);
+        Object body = bodyData.getBody();
+        ArgumentAssert.notNull(body, "请求参数body不能为空");
+        bodyData.setBody(body);
+        requestData.setBody(bodyData);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, requestData);
+        return chain.filter(exchange);
     }
 
     @Override
