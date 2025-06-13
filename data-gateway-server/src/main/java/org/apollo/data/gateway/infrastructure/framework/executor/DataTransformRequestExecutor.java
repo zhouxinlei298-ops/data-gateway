@@ -93,7 +93,7 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
             ExceptionAssert.argumentError("暂时不支持NUMBER、DECIMAL、BOOLEAN");
         }
         RequestBodyData targetBody = new RequestBodyData();
-        targetBody.setBodyType(FieldTypeEnum.STRING);
+        targetBody.setBodyType(bodyType);
         targetBody.setBody(bodyDataMap);
         taskRequestData.setBodyData(targetBody);
         return taskRequestData;
