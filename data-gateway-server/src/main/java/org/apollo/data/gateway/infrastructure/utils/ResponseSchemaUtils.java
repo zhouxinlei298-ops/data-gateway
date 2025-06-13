@@ -5,7 +5,7 @@ import cn.hutool.core.util.IdUtil;
 import cn.hutool.http.HttpStatus;
 import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
 import org.apollo.data.gateway.domain.constant.enums.ResponseSchemaRoleEnum;
-import org.apollo.data.gateway.domain.model.ResponseSchemaDefinition;
+import org.apollo.data.gateway.infrastructure.framework.entity.ResponseSchemaDefinition;
 import org.phoenix.core.base.result.R;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;

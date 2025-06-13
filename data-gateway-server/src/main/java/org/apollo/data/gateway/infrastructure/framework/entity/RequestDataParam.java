@@ -16,6 +16,7 @@ import java.io.Serializable;
 @ApiModel(value = "RequestDataParam", description = "请求数据参数实体类")
 public class RequestDataParam implements Serializable {
 
+    private static final long serialVersionUID = -7766416235837573512L;
     @ApiModelProperty(value = "时间戳")
     private String timestamp;
 
@@ -33,8 +34,5 @@ public class RequestDataParam implements Serializable {
 
     @ApiModelProperty(value = "请求参数")
     private String param;
-
-    @ApiModelProperty(value = "请求参数解密结果")
-    private String decryptResult;
 
 }

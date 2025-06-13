@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.domain.model;
+package org.apollo.data.gateway.infrastructure.framework.entity;
 
 import lombok.Data;
 import org.springframework.http.HttpMethod;
@@ -16,7 +16,7 @@ import java.io.Serializable;
 @Data
 public class RequestData implements Serializable {
 
-    private static final long serialVersionUID = -5585258393984523187L;
+    private static final long serialVersionUID = 3224679805882321758L;
     private MultiValueMap<String, String> headers = new LinkedMultiValueMap<>();
 
     private String url;

@@ -1,17 +1,15 @@
 package org.apollo.data.gateway.infrastructure.framework.utils;
 
-import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.IdUtil;
 import com.google.common.collect.Maps;
 import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
 import org.apollo.data.gateway.domain.constant.enums.RequestSchemaRoleEnum;
-import org.apollo.data.gateway.domain.model.RequestBodyData;
-import org.apollo.data.gateway.domain.model.RequestSchemaDefinition;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestSchemaDefinition;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**

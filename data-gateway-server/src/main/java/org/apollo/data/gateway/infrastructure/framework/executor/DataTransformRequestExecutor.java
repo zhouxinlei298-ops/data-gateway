@@ -6,9 +6,6 @@ import com.google.common.collect.Maps;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.domain.constant.AppConstant;
 import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
-import org.apollo.data.gateway.domain.model.RequestBodyData;
-import org.apollo.data.gateway.domain.model.RequestData;
-import org.apollo.data.gateway.domain.model.TaskRequestData;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
@@ -19,8 +16,7 @@ import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
-import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
-import org.apollo.data.gateway.infrastructure.framework.entity.RequestFieldMapping;
+import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.utils.JsonResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
@@ -92,10 +88,23 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
             // todo 暂时不支持NUMBER、DECIMAL、BOOLEAN，后续在考虑
             ExceptionAssert.argumentError("暂时不支持NUMBER、DECIMAL、BOOLEAN");
         }
+        // 原始请求参数body
+        RequestBodyData originalBody = new RequestBodyData();
+        originalBody.setBody(exchange.getRequestDataParam().getParam());
+        originalBody.setBodyType(FieldTypeEnum.STRING);
+        taskRequestData.setOriginalBody(originalBody);
+
+        // 原始请求参数body
+        RequestBodyData originalDecryptBody = new RequestBodyData();
+        originalDecryptBody.setBody(body);
+        originalDecryptBody.setBodyType(bodyType);
+        taskRequestData.setOriginalDecryptBody(originalDecryptBody);
+
+        // 转化后body
         RequestBodyData targetBody = new RequestBodyData();
         targetBody.setBodyType(bodyType);
         targetBody.setBody(bodyDataMap);
-        taskRequestData.setBodyData(targetBody);
+        taskRequestData.setBody(targetBody);
         return taskRequestData;
     }
 

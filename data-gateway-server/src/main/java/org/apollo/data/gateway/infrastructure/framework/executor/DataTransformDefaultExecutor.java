@@ -3,9 +3,6 @@ package org.apollo.data.gateway.infrastructure.framework.executor;
 import cn.hutool.core.net.url.UrlBuilder;
 import org.apollo.data.gateway.domain.constant.AppConstant;
 import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
-import org.apollo.data.gateway.domain.model.RequestBodyData;
-import org.apollo.data.gateway.domain.model.RequestData;
-import org.apollo.data.gateway.domain.model.TaskRequestData;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
@@ -14,6 +11,9 @@ import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestData;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,12 +53,23 @@ public class DataTransformDefaultExecutor implements DataTransformExecutor {
         for (ApiHeader apiHeader : apiHeaderList) {
             taskRequestData.addHeader(apiHeader.getHeaderName(), apiHeader.getHeaderValue());
         }
+        // 原始请求参数body
+        RequestBodyData originalBody = new RequestBodyData();
+        originalBody.setBody(exchange.getRequestDataParam().getParam());
+        originalBody.setBodyType(FieldTypeEnum.STRING);
+        taskRequestData.setOriginalBody(originalBody);
+
+        // 原始请求参数body
+        RequestBodyData originalDecryptBody = new RequestBodyData();
+        originalDecryptBody.setBodyType(requestData.getBody().getBodyType());
+        originalDecryptBody.setBody(requestData.getBody().getBody());
+        taskRequestData.setOriginalDecryptBody(originalDecryptBody);
+
+        // 转化后body
         RequestBodyData targetBody = new RequestBodyData();
-        targetBody.setBodyType(FieldTypeEnum.STRING);
-        RequestBodyData requestBodyData = requestData.getBody();
-        Object body = requestBodyData.getBody();
-        targetBody.setBody(body);
-        taskRequestData.setBodyData(targetBody);
+        targetBody.setBodyType(requestData.getBody().getBodyType());
+        targetBody.setBody(requestData.getBody().getBody());
+        taskRequestData.setBody(targetBody);
         return taskRequestData;
     }
 

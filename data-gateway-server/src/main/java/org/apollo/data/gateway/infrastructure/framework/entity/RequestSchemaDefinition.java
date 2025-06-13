@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.domain.model;
+package org.apollo.data.gateway.infrastructure.framework.entity;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;

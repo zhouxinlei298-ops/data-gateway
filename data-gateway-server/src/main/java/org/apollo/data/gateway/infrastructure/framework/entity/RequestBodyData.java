@@ -1,10 +1,7 @@
-package org.apollo.data.gateway.domain.model;
+package org.apollo.data.gateway.infrastructure.framework.entity;
 
 import lombok.Data;
 import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
-import org.springframework.http.HttpMethod;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
 
 import java.io.Serializable;
 
@@ -17,7 +14,7 @@ import java.io.Serializable;
 @Data
 public class RequestBodyData implements Serializable {
 
-    private static final long serialVersionUID = 328546674656283033L;
+    private static final long serialVersionUID = 2974412468429848193L;
     private Object body;
 
     private FieldTypeEnum bodyType;

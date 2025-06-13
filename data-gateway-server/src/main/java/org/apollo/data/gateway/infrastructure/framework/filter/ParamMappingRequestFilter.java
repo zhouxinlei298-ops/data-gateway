@@ -3,15 +3,15 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import cn.hutool.core.lang.Opt;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
-import org.apollo.data.gateway.domain.model.RequestBodyData;
-import org.apollo.data.gateway.domain.model.RequestData;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestSchema;
 import org.apollo.data.gateway.infrastructure.framework.chain.RequestFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
-import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
 import org.apollo.data.gateway.infrastructure.framework.utils.RequestSchemaUtils;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.core.Ordered;
@@ -32,19 +32,19 @@ public class ParamMappingRequestFilter implements RequestFilter, Ordered {
     public Object filter(ServerWebDataExchange exchange, RequestFilterChain chain) {
         ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
         RequestDataParam requestDataParam = exchange.getRequestDataParam();
-        String decryptResult = requestDataParam.getDecryptResult();
         ApiRequestSchema apiRequestSchema = applicationApiData.getSchema();
-        RequestData requestData = new RequestData();
+        RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
+        RequestBodyData requestDataBody = requestData.getBody();
         String schemaDefinition = Opt.ofNullable(apiRequestSchema).map(ApiRequestSchema::getSchemaDefinition).orElse("");
         if (StringUtils.isEmpty(schemaDefinition)) {
             RequestBodyData bodyData = new RequestBodyData();
-            bodyData.setBody(decryptResult);
+            bodyData.setBody(requestDataBody.getBody());
             bodyData.setBodyType(FieldTypeEnum.JSON);
             requestData.setBody(bodyData);
             exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, requestData);
             return chain.filter(exchange);
         } else {
-            Map<String, Object> data = JsonUtils.getJson().toMap(decryptResult);
+            Map<String, Object> data = JsonUtils.getJson().toMap(requestDataBody.getBody());
             RequestBodyData bodyData = RequestSchemaUtils.resolver2RequestData(schemaDefinition, data);
             Object body = bodyData.getBody();
             ArgumentAssert.notNull(body, "请求参数body不能为空");

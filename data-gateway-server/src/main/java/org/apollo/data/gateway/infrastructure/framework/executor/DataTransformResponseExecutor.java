@@ -1,7 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.executor;
 
-import org.apollo.data.gateway.domain.model.RequestData;
-import org.apollo.data.gateway.domain.model.TaskRequestData;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
