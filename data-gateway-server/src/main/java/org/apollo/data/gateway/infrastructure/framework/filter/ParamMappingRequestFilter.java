@@ -46,7 +46,7 @@ public class ParamMappingRequestFilter implements RequestFilter, Ordered {
             exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, requestData);
             return chain.filter(exchange);
         } else {
-            Map<String, Object> data = JsonUtils.getJson().toMap(requestDataBody.getBody());
+            Map<String, Object> data = JsonUtils.getJson().toMap(requestDataBody.getBody(), Object.class);
             RequestBodyData bodyData = dataSchemaDefinitionResolver.resolver2RequestData(schemaDefinition, data);
             Object body = bodyData.getBody();
             ArgumentAssert.notNull(body, "请求参数body不能为空");

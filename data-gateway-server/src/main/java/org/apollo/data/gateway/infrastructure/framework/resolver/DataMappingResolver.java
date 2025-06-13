@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.utils.Sm4Util;
 import org.phoenix.core.json.impl.jackson.JacksonImpl;
+import org.phoenix.core.support.ArgumentException;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -257,7 +258,7 @@ public class DataMappingResolver {
 
         // 处理必填字段缺失的情况
         if (!missingRequiredFields.isEmpty()) {
-            throw new IllegalArgumentException("Missing required fields: " + String.join(", ", missingRequiredFields));
+            throw new ArgumentException("Missing required fields: " + String.join(", ", missingRequiredFields));
         }
 
         // 将集合数据添加到结果中

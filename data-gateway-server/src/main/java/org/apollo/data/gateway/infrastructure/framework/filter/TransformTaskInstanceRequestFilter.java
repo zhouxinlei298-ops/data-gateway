@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
+import cn.hutool.core.convert.Convert;
 import com.google.common.collect.Lists;
 import org.apache.commons.collections4.MapUtils;
 import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
@@ -40,6 +41,7 @@ public class TransformTaskInstanceRequestFilter implements RequestFilter, Ordere
         for (TaskRequestData taskRequestData : targetRequestDataList) {
             TransformTaskInstance transformTaskInstance = new TransformTaskInstance();
             TransformTask transformTask = taskRequestData.getTransformTask();
+            transformTaskInstance.setTenantId(transformTask.getTenantId());
             transformTaskInstance.setTaskId(transformTask.getTaskId());
             ApiData apiData = taskRequestData.getApiData();
             String rpcType = apiData.getRpcType();
@@ -70,15 +72,12 @@ public class TransformTaskInstanceRequestFilter implements RequestFilter, Ordere
             }
             RequestBodyData encryptBody = taskRequestData.getEncryptBody();
             Object encryptBodyBody = encryptBody.getBody();
-            if (encryptBody.getBodyType().equals(FieldTypeEnum.STRING)) {
-                transformTaskInstance.setTargetData((String) encryptBodyBody);
-            } else {
-                transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(encryptBodyBody));
-            }
+            transformTaskInstance.setTargetData(Convert.toStr(encryptBodyBody));
             transformTaskInstance.setRetryedCount(0);
             transformTaskInstance.setStatus(1);
             transformTaskInstanceList.add(transformTaskInstance);
         }
+        transformTaskInstanceRepository.saveBatch(transformTaskInstanceList);
         System.out.println(JsonUtils.getJson().toJsonPretty(transformTaskInstanceList));
         return targetRequestDataList;
     }

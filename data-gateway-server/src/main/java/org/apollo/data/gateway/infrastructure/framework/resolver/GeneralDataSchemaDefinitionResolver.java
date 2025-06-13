@@ -1,6 +1,5 @@
 package org.apollo.data.gateway.infrastructure.framework.resolver;
 
-import com.google.common.collect.Maps;
 import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
 import org.apollo.data.gateway.domain.constant.enums.RequestSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
@@ -36,7 +35,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
                 bodyData.setBodyType(fieldTypeEnum);
                 Object o = data.get(key);
                 if (value.isRequired()) {
-                    ArgumentAssert.notNull(o, "请求数据字段不能为空");
+                    ArgumentAssert.notNull(o, "请求数据字段[{}]不能为空", key);
                 }
                 bodyData.setBody(o);
             }

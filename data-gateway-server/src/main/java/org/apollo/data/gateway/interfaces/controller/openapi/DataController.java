@@ -9,6 +9,7 @@ import org.apollo.data.gateway.application.service.openapi.RequestAPIService;
 import org.apollo.data.gateway.domain.constant.AppConstant;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
 import org.phoenix.core.base.result.R;
+import org.phoenix.core.context.RequestLocalContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletRequest;
@@ -38,6 +39,7 @@ public class DataController {
                                 @Valid @RequestBody OpenApiDataSignRequest signRequest,
                                 HttpServletRequest request,
                                 HttpServletResponse response) {
+        RequestLocalContextHolder.setUserId(0L);
         return requestAPIService.transformRequest(appId, signRequest, request, response);
     }
 

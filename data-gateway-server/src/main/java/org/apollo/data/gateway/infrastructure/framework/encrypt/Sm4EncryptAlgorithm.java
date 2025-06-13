@@ -36,7 +36,7 @@ public class Sm4EncryptAlgorithm implements EncryptAlgorithm<String> {
             byte[] decryptData = Sm4Util.decryptFromBase64String(algorithmName, cryptoKey.getBytes(), cryptoIv.getBytes(), data);
             result = new String(decryptData);
         } catch (Exception e) {
-            throw new RuntimeException("解密失败：" + e.getMessage());
+            throw new ArgumentException("解密失败：" + e.getMessage());
         }
         return result;
     }
