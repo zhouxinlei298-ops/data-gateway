@@ -67,7 +67,7 @@ public class TransformTaskLog implements Serializable {
     @TableField("duration")
     private Integer duration;
 
-    @ApiModelProperty("请求方法")
+    @ApiModelProperty("HTTP方法：GET、POST、PUT、DELETE等")
     @TableField("request_method")
     private String requestMethod;
 

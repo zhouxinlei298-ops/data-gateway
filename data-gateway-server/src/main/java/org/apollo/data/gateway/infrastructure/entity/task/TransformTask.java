@@ -90,6 +90,10 @@ public class TransformTask implements Serializable {
     @TableField("request_mapping_id")
     private Long requestMappingId;
 
+    @ApiModelProperty("数据是否加密：0-否，1-是")
+    @TableField("encrypt_status")
+    private Boolean encryptStatus;
+
     @ApiModelProperty("响应数据转换：0-禁用（直接透传），1-启用（执行映射转换）")
     @TableField("response_transform")
     private Boolean responseTransform;

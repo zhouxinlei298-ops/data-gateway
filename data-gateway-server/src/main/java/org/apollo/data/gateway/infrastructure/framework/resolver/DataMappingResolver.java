@@ -1,11 +1,11 @@
-package org.apollo.data.gateway.infrastructure.framework.utils;
+package org.apollo.data.gateway.infrastructure.framework.resolver;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestFieldMapping;
-import org.phoenix.core.json.JsonUtils;
+import org.apollo.data.gateway.infrastructure.framework.utils.Sm4Util;
 import org.phoenix.core.json.impl.jackson.JacksonImpl;
 
 import java.io.IOException;
@@ -18,7 +18,7 @@ import java.util.*;
  * @author zhouxinlei
  * @since 2025-06-05 09:17:47
  */
-public class JsonResolver {
+public class DataMappingResolver {
 
     public final static ObjectMapper OBJECT_MAPPER = new JacksonImpl().objectMapper;
 

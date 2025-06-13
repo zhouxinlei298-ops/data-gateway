@@ -45,4 +45,5 @@ public class Sm4EncryptAlgorithm implements EncryptAlgorithm<String> {
     public String unionId() {
         return EncryptTypeEnum.SM4.getCode();
     }
+
 }

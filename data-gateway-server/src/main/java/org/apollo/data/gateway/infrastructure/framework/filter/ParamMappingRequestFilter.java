@@ -9,11 +9,11 @@ import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestData;
-import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
-import org.apollo.data.gateway.infrastructure.framework.utils.RequestSchemaUtils;
+import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
@@ -28,10 +28,12 @@ import java.util.Map;
 @Component
 public class ParamMappingRequestFilter implements RequestFilter, Ordered {
 
+    @Autowired
+    private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
+
     @Override
     public Object filter(ServerWebDataExchange exchange, RequestFilterChain chain) {
         ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
-        RequestDataParam requestDataParam = exchange.getRequestDataParam();
         ApiRequestSchema apiRequestSchema = applicationApiData.getSchema();
         RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
         RequestBodyData requestDataBody = requestData.getBody();
@@ -45,7 +47,7 @@ public class ParamMappingRequestFilter implements RequestFilter, Ordered {
             return chain.filter(exchange);
         } else {
             Map<String, Object> data = JsonUtils.getJson().toMap(requestDataBody.getBody());
-            RequestBodyData bodyData = RequestSchemaUtils.resolver2RequestData(schemaDefinition, data);
+            RequestBodyData bodyData = dataSchemaDefinitionResolver.resolver2RequestData(schemaDefinition, data);
             Object body = bodyData.getBody();
             ArgumentAssert.notNull(body, "请求参数body不能为空");
             bodyData.setBody(body);

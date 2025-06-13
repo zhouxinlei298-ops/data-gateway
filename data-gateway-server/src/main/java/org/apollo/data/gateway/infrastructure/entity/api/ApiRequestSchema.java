@@ -25,7 +25,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiRequestSchema对象", description = "API请求体结构定义")
 public class ApiRequestSchema implements Serializable {
 
-    private static final long serialVersionUID = -6998460928409962817L;
+    private static final long serialVersionUID = -2383242308436089899L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -34,11 +34,15 @@ public class ApiRequestSchema implements Serializable {
     @TableField(value = "tenant_id", fill = FieldFill.INSERT)
     private String tenantId;
 
+    @ApiModelProperty("关联API ID")
+    @TableField("api_id")
+    private Long apiId;
+
     @ApiModelProperty("版本号")
     @TableField("version")
     private String version;
 
-    @ApiModelProperty("响应格式")
+    @ApiModelProperty("请求格式：JSON、XML、FORM等")
     @TableField("request_format")
     private String requestFormat;
 

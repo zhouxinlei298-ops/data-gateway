@@ -1,9 +1,11 @@
 package org.apollo.data.gateway.infrastructure.framework.executor;
 
+import cn.hutool.core.lang.Opt;
 import cn.hutool.core.net.url.UrlBuilder;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.domain.constant.AppConstant;
 import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
@@ -12,13 +14,18 @@ import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestSchema;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
+import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.encrypt.RSAEncryptAlgorithm;
+import org.apollo.data.gateway.infrastructure.framework.encrypt.Sm4EncryptAlgorithm;
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
-import org.apollo.data.gateway.infrastructure.framework.utils.JsonResolver;
+import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
+import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
 import org.jetbrains.annotations.NotNull;
 import org.phoenix.core.json.JsonUtils;
@@ -30,6 +37,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * description: 请求数据转换执行器
@@ -46,6 +54,8 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
     private ApiRepository apiRepository;
     @Autowired
     private FieldMappingRepository fieldMappingRepository;
+    @Autowired
+    private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
     @Override
     public TaskRequestData transform(ServerWebDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
@@ -57,9 +67,10 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
         String targetModelCode = transformTask.getTargetModelCode();
         ApplicationData targetApplicationData = applicationRepository.getByAppId(targetAppId);
         ApiData targetApiData = apiRepository.getApiDataByModelCode(targetAppId, targetModelCode);
+        taskRequestData.setApiData(targetApiData);
         String apiUrl = UrlBuilder.of(targetApplicationData.getEndpoint()).addPath(targetApiData.getApiPath()).build();
         taskRequestData.setUrl(apiUrl);
-        taskRequestData.setMethod(HttpMethod.resolve(targetApiData.getHttpMethod()));
+        taskRequestData.setMethod(HttpMethod.resolve(targetApiData.getRequestMethod()));
         taskRequestData.addHeader(AppConstant.APP_ID, targetAppId);
         List<ApiHeader> apiHeaderList = targetApiData.getHeaders();
         for (ApiHeader apiHeader : apiHeaderList) {
@@ -73,7 +84,9 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
         Object body = requestBodyData.getBody();
         FieldTypeEnum bodyType = requestBodyData.getBodyType();
         Map<String, Object> bodyDataMap = Maps.newHashMap();
+        String schemaDefinition = Opt.ofNullable(targetApiData.getRequestSchema()).map(ApiRequestSchema::getSchemaDefinition).orElse("");
         if (FieldTypeEnum.JSON.equals(bodyType) || FieldTypeEnum.JSON_ARRAY.equals(bodyType) || FieldTypeEnum.OBJECT.equals(bodyType)) {
+            Map<String, Object> resultDataMap = Maps.newHashMap();
             String jsonBody;
             if (body instanceof String) {
                 jsonBody = (String) body;
@@ -81,7 +94,12 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
                 jsonBody = JsonUtils.getJson().toJson(body);
             }
             if (CollectionUtils.isNotEmpty(requestFieldMappingList)) {
-                bodyDataMap = JsonResolver.parseJsonToMap(jsonBody, requestFieldMappingList);
+                resultDataMap = DataMappingResolver.parseJsonToMap(jsonBody, requestFieldMappingList);
+            }
+            if (StringUtils.isNotEmpty(schemaDefinition)) {
+                bodyDataMap = dataSchemaDefinitionResolver.processJsonData(schemaDefinition, resultDataMap);
+            } else {
+                bodyDataMap = resultDataMap;
             }
         } else {
             System.out.println(body);
@@ -105,6 +123,40 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
         targetBody.setBodyType(bodyType);
         targetBody.setBody(bodyDataMap);
         taskRequestData.setBody(targetBody);
+
+        if (transformTask.getEncryptStatus()) {
+            String cryptoType = targetApplicationData.getCryptoType();
+            EncryptTypeEnum encryptTypeEnum = EncryptTypeEnum.getEnumByCode(cryptoType);
+            ArgumentAssert.notNull(encryptTypeEnum, "未知加密算法");
+            String encryptData = "";
+            if (Objects.requireNonNull(encryptTypeEnum) == EncryptTypeEnum.SM4) {
+                ArgumentAssert.notEmpty(targetApplicationData.getCryptoAlgorithmName(), "加密算法名称不能为空");
+                ArgumentAssert.notEmpty(targetApplicationData.getCryptoKey(), "加密key不能为空");
+                ArgumentAssert.notEmpty(targetApplicationData.getCryptoIv(), "加密向量不能为空");
+                Sm4EncryptAlgorithm sm4EncryptAlgorithm = new Sm4EncryptAlgorithm();
+                encryptData = sm4EncryptAlgorithm.encrypt(bodyDataMap,
+                        targetApplicationData.getCryptoAlgorithmName(),
+                        targetApplicationData.getCryptoKey(),
+                        targetApplicationData.getCryptoIv(),
+                        targetApplicationData.getPublicKey(),
+                        targetApplicationData.getPrivateKey());
+            } else if (encryptTypeEnum == EncryptTypeEnum.RSA) {
+                ArgumentAssert.notEmpty(targetApplicationData.getPublicKey(), "公钥不能为空");
+                ArgumentAssert.notEmpty(targetApplicationData.getPrivateKey(), "私钥不能为空");
+                RSAEncryptAlgorithm rsaEncryptAlgorithm = new RSAEncryptAlgorithm();
+                encryptData = rsaEncryptAlgorithm.encrypt(bodyDataMap,
+                        targetApplicationData.getCryptoAlgorithmName(),
+                        targetApplicationData.getCryptoKey(),
+                        targetApplicationData.getCryptoIv(),
+                        targetApplicationData.getPublicKey(),
+                        targetApplicationData.getPrivateKey());
+            }
+            // 转化后加密body
+            RequestBodyData encryptBody = new RequestBodyData();
+            encryptBody.setBodyType(bodyType);
+            encryptBody.setBody(encryptData);
+            taskRequestData.setEncryptBody(encryptBody);
+        }
         return taskRequestData;
     }
 

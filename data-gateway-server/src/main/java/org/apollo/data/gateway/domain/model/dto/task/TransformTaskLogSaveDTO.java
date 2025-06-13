@@ -67,7 +67,7 @@ public class TransformTaskLogSaveDTO implements Serializable {
     @ApiModelProperty(value = "耗时（毫秒）", example = "1")
     private Integer duration;
 
-    @ApiModelProperty(value = "请求方法")
+    @ApiModelProperty(value = "HTTP方法：GET、POST、PUT、DELETE等")
     private String requestMethod;
 
     @ApiModelProperty(value = "请求URL")

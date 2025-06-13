@@ -45,7 +45,7 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
                 .eq(ApiHeader::getApiId, api.getId()));
         apiData.setHeaders(apiHeaders);
         ApiRequestSchema apiRequestSchema = apiRequestSchemaMapper.selectOne(new LambdaQueryWrapper<ApiRequestSchema>()
-                .eq(ApiRequestSchema::getSchemaDefinition, api.getId()).last("limit 1"));
+                .eq(ApiRequestSchema::getApiId, api.getId()).last("limit 1"));
         apiData.setRequestSchema(apiRequestSchema);
         if (ObjectUtils.isNotEmpty(apiRequestSchema)) {
             List<ApiRequestField> requestFields = apiRequestFieldMapper.selectList(new LambdaQueryWrapper<ApiRequestField>()

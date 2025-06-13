@@ -51,17 +51,16 @@ public class TransformTaskRequestFilter implements RequestFilter, Ordered {
                 DataTransformExecutor dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.REQUEST_TRANSFORM.getCode());
                 taskRequestData = dataTransformExecutor.transform(exchange, applicationApiData, transformTask);
             } else if (transformTask.getResponseTransform()) {
-                DataTransformExecutor dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.REQUEST_TRANSFORM.getCode());
+                DataTransformExecutor dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.RESPONSE_TRANSFORM.getCode());
                 taskRequestData = dataTransformExecutor.transform(exchange, applicationApiData, transformTask);
             } else {
-                DataTransformExecutor dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.REQUEST_TRANSFORM.getCode());
+                DataTransformExecutor dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.DEFAULT_TRANSFORM.getCode());
                 taskRequestData = dataTransformExecutor.transform(exchange, applicationApiData, transformTask);
             }
             targetRequestDataList.add(taskRequestData);
         }
         exchange.getAttributes().put(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST, targetRequestDataList);
-        //return chain.filter(exchange);
-        return targetRequestDataList;
+        return chain.filter(exchange);
     }
 
     @Override

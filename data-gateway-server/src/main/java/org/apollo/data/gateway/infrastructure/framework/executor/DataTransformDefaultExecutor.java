@@ -45,9 +45,10 @@ public class DataTransformDefaultExecutor implements DataTransformExecutor {
         String targetModelCode = transformTask.getTargetModelCode();
         ApplicationData targetApplicationData = applicationRepository.getByAppId(targetAppId);
         ApiData targetApiData = apiRepository.getApiDataByModelCode(targetAppId, targetModelCode);
+        taskRequestData.setApiData(targetApiData);
         String apiUrl = UrlBuilder.of(targetApplicationData.getEndpoint()).addPath(targetApiData.getApiPath()).build();
         taskRequestData.setUrl(apiUrl);
-        taskRequestData.setMethod(HttpMethod.resolve(targetApiData.getHttpMethod()));
+        taskRequestData.setMethod(HttpMethod.resolve(targetApiData.getRequestMethod()));
         taskRequestData.addHeader(AppConstant.APP_ID, targetAppId);
         List<ApiHeader> apiHeaderList = targetApiData.getHeaders();
         for (ApiHeader apiHeader : apiHeaderList) {
@@ -70,6 +71,13 @@ public class DataTransformDefaultExecutor implements DataTransformExecutor {
         targetBody.setBodyType(requestData.getBody().getBodyType());
         targetBody.setBody(requestData.getBody().getBody());
         taskRequestData.setBody(targetBody);
+
+        // 转化后加密body
+        RequestBodyData encryptBody = new RequestBodyData();
+        encryptBody.setBodyType(requestData.getBody().getBodyType());
+        encryptBody.setBody(requestData.getBody().getBody());
+        taskRequestData.setEncryptBody(encryptBody);
+
         return taskRequestData;
     }
 

@@ -52,7 +52,7 @@ public class ApiData implements Serializable {
     private String rpcType;
 
     @ApiModelProperty("HTTP方法：GET、POST、PUT、DELETE等")
-    private String httpMethod;
+    private String requestMethod;
 
     @ApiModelProperty("请求格式：JSON、XML、FORM等")
     private String requestFormat;

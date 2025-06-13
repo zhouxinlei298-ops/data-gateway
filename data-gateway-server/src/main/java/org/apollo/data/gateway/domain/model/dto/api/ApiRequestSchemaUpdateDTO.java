@@ -24,11 +24,14 @@ import java.io.Serializable;
 @ApiModel(value = "ApiRequestSchemaUpdateDTO", description = "API请求体结构定义更新对象")
 public class ApiRequestSchemaUpdateDTO implements Serializable {
 
-    private static final long serialVersionUID = 8823697507057736529L;
+    private static final long serialVersionUID = -8618423619136345214L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
-    @ApiModelProperty(value = "关联API ID", example = "1")
+    @ApiModelProperty(value = "租户ID")
+    private String tenantId;
+
+    @ApiModelProperty("关联API ID")
     private Long apiId;
 
     @ApiModelProperty(value = "响应格式")

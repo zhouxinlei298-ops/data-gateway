@@ -31,15 +31,15 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiRequestSchemaVO", description = "API请求体结构定义VO对象")
 public class ApiRequestSchemaVO implements Serializable {
 
-    private static final long serialVersionUID = -1549645742879012652L;
+    private static final long serialVersionUID = -212417972893820278L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
     @ApiModelProperty(value = "租户ID")
     private String tenantId;
 
-    @ApiModelProperty(value = "版本号")
-    private String version;
+    @ApiModelProperty("关联API ID")
+    private Long apiId;
 
     @ApiModelProperty(value = "响应格式")
     private String requestFormat;
@@ -61,6 +61,9 @@ public class ApiRequestSchemaVO implements Serializable {
 
     @ApiModelProperty(value = "状态：0-禁用，1-启用")
     private Boolean status;
+
+    @ApiModelProperty(value = "版本号")
+    private String version;
 
     @ApiModelProperty(value = "创建人")
     private String createdBy;

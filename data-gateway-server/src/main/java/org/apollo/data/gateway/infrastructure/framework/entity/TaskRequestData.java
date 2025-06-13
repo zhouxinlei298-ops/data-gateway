@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.entity;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 
 import java.io.Serializable;
@@ -16,8 +17,10 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 public class TaskRequestData extends RequestData implements Serializable {
 
-    private static final long serialVersionUID = -7936107492405797545L;
+    private static final long serialVersionUID = -7253814086915280503L;
     private TransformTask transformTask;
+
+    private ApiData apiData;
 
     private RequestBodyData originalDecryptBody;
 

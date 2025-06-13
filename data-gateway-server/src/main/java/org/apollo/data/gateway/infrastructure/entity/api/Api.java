@@ -66,9 +66,9 @@ public class Api implements Serializable {
     @TableField("rpc_type")
     private String rpcType;
 
-    @ApiModelProperty("HTTP方法：GET、POST、PUT、DELETE等")
-    @TableField("http_method")
-    private String httpMethod;
+    @ApiModelProperty("请求方法：GET、POST、PUT、DELETE等")
+    @TableField("request_method")
+    private String requestMethod;
 
     @ApiModelProperty("请求格式：JSON、XML、FORM等")
     @TableField("request_format")

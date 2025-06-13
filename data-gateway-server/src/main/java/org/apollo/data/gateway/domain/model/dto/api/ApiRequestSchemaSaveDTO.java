@@ -24,9 +24,15 @@ import java.io.Serializable;
 @ApiModel(value = "ApiRequestSchemaSaveDTO", description = "API请求体结构定义保存对象")
 public class ApiRequestSchemaSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = 4557375000260158028L;
+    private static final long serialVersionUID = 1842786513731276934L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
+
+    @ApiModelProperty(value = "租户ID")
+    private String tenantId;
+
+    @ApiModelProperty("关联API ID")
+    private Long apiId;
 
     @ApiModelProperty(value = "响应格式")
     private String requestFormat;

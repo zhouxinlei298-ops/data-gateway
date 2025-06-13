@@ -53,7 +53,7 @@ public class ApiSaveDTO implements Serializable {
     private String rpcType;
 
     @ApiModelProperty(value = "HTTP方法：GET、POST、PUT、DELETE等")
-    private String httpMethod;
+    private String requestMethod;
 
     @ApiModelProperty(value = "请求格式：JSON、XML、FORM等")
     private String requestFormat;
