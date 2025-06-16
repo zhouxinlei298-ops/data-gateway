@@ -44,6 +44,16 @@
             <groupId>org.phoenix</groupId>
             <artifactId>phoenix-alarm-starter</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.github.lianjiatech</groupId>
+            <artifactId>retrofit-spring-boot-starter</artifactId>
+            <version>2.4.5</version>
+        </dependency>
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-circuitbreaker</artifactId>
+            <version>1.7.1</version>
+        </dependency>
         <!--JWT解析库-->
         <dependency>
             <groupId>com.nimbusds</groupId>

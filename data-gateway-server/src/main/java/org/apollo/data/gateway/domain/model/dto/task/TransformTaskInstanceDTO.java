@@ -31,8 +31,8 @@ public class TransformTaskInstanceDTO implements Serializable {
     @ApiModelProperty(value = "任务唯一标识")
     private String taskId;
 
-    @ApiModelProperty(value = "协议：HTTP、HTTPS、MQTT等")
-    private String protocol;
+    @ApiModelProperty(value = "RPC类型：http,dubbo,websocket")
+    private String rpcType;
 
     @ApiModelProperty(value = "请求URL")
     private String requestUrl;

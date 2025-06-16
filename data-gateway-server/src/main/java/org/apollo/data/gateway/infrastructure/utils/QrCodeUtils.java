@@ -14,9 +14,10 @@ import java.io.IOException;
 import java.util.Base64;
 
 /**
- * @author geekerx
- * @version $Id: QrCodeUtils.java, v 0.1 2023年11月30日 10:07:36
- * @description
+ * description:
+ *
+ * @author zhouxinlei
+ * @since 2025-06-13 17:31:52
  */
 public class QrCodeUtils {
     public static String generateQrCodeBase64(String content, int width, int height) {
@@ -45,9 +46,5 @@ public class QrCodeUtils {
         ImageIO.write(image, "png", os);
         byte[] imageBytes = os.toByteArray();
         return Base64.getEncoder().encodeToString(imageBytes);
-    }
-
-    public static void main(String[] args) {
-        System.out.println(IdUtil.getSnowflakeNextId());
     }
 }

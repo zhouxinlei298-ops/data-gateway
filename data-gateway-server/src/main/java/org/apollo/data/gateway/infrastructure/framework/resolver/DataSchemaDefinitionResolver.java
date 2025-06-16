@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.resolver;
 
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
+import org.phoenix.core.base.result.R;
 
 import java.util.Map;
 
@@ -29,6 +30,15 @@ public interface DataSchemaDefinitionResolver {
      * @return Map<String, Object>
      */
     Map<String, Object> processJsonData(String schemaDefinition, Object data);
+
+    /**
+     * 解析响应体至响应数据对象
+     *
+     * @param schemaDefinition Schema定义
+     * @param data             请求数据
+     * @return RequestBodyData
+     */
+    R<Object> responseToResult(String schemaDefinition, Map<String, Object> data);
 
     /**
      * 执行器名称

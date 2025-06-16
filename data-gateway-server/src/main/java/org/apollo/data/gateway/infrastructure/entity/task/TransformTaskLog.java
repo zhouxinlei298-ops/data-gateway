@@ -45,7 +45,7 @@ public class TransformTaskLog implements Serializable {
 
     @ApiModelProperty("任务实例ID")
     @TableField("instance_id")
-    private String instanceId;
+    private Long instanceId;
 
     @ApiModelProperty("API模型编码")
     @TableField("model_code")
@@ -65,7 +65,7 @@ public class TransformTaskLog implements Serializable {
 
     @ApiModelProperty("耗时（毫秒）")
     @TableField("duration")
-    private Integer duration;
+    private Long duration;
 
     @ApiModelProperty("HTTP方法：GET、POST、PUT、DELETE等")
     @TableField("request_method")

@@ -24,7 +24,7 @@ import org.apollo.data.gateway.infrastructure.framework.encrypt.RSAEncryptAlgori
 import org.apollo.data.gateway.infrastructure.framework.encrypt.Sm4EncryptAlgorithm;
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
-import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingResolver;
+import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
 import org.jetbrains.annotations.NotNull;
@@ -100,7 +100,7 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
                 jsonBody = JsonUtils.getJson().toJson(body);
             }
             if (CollectionUtils.isNotEmpty(requestFieldMappingList)) {
-                resultDataMap = DataMappingResolver.parseJsonToMap(jsonBody, requestFieldMappingList);
+                resultDataMap = DataMappingRequestResolver.parseJsonToMap(jsonBody, requestFieldMappingList);
             }
             if (StringUtils.isNotEmpty(schemaDefinition)) {
                 bodyDataMap = dataSchemaDefinitionResolver.processJsonData(schemaDefinition, resultDataMap);

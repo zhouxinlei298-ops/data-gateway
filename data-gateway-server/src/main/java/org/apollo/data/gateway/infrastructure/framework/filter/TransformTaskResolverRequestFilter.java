@@ -22,13 +22,13 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * description: 应用请求过滤器
+ * description: 数据转换任务解析请求过滤器
  *
  * @author zhouxinlei
  * @since 2025-06-10 16:46:18
  */
 @Component
-public class TransformTaskRequestFilter implements RequestFilter, Ordered {
+public class TransformTaskResolverRequestFilter implements RequestFilter, Ordered {
 
     @Autowired
     private TransformTaskRepository transformTaskRepository;

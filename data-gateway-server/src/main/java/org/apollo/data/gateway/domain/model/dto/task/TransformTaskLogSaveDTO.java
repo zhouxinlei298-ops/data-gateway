@@ -42,7 +42,7 @@ public class TransformTaskLogSaveDTO implements Serializable {
     private Long taskId;
 
     @ApiModelProperty(value = "任务实例ID")
-    private String instanceId;
+    private Long instanceId;
 
     @ApiModelProperty(value = "API模型编码")
     private String modelCode;
@@ -65,7 +65,7 @@ public class TransformTaskLogSaveDTO implements Serializable {
     private LocalDateTime responseTime;
 
     @ApiModelProperty(value = "耗时（毫秒）", example = "1")
-    private Integer duration;
+    private Long duration;
 
     @ApiModelProperty(value = "HTTP方法：GET、POST、PUT、DELETE等")
     private String requestMethod;

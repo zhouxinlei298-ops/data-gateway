@@ -15,4 +15,6 @@ public class GatewayConstant {
     public static final String GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY = "gateway_source_request_data_decrypt_body";
 
     public static final String GATEWAY_TARGET_REQUEST_DATA_LIST = "gateway_target_request_data_list";
+
+    public static final String GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST = "gateway_current_transform_task_instance_list";
 }

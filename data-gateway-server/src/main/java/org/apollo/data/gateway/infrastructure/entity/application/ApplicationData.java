@@ -44,8 +44,8 @@ public class ApplicationData implements Serializable {
     @ApiModelProperty("服务端点URL")
     private String endpoint;
 
-    @ApiModelProperty("协议：HTTP、HTTPS、MQTT等")
-    private String protocol;
+    @ApiModelProperty("RPC类型：http,dubbo,websocket")
+    private String rpcType;
 
     @ApiModelProperty("加密类型（RSA,SM4,AES）")
     private String cryptoType;

@@ -58,9 +58,9 @@ public class Application implements Serializable {
     @TableField("endpoint")
     private String endpoint;
 
-    @ApiModelProperty("协议：HTTP、HTTPS、MQTT等")
-    @TableField("protocol")
-    private String protocol;
+    @ApiModelProperty("RPC类型：http,dubbo,websocket")
+    @TableField("rpc_type")
+    private String rpcType;
 
     @ApiModelProperty("创建人")
     @TableField(value = "created_by", fill = FieldFill.INSERT)

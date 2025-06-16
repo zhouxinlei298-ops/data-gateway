@@ -56,8 +56,8 @@ public class ApplicationVO implements Serializable {
     @ApiModelProperty(value = "服务端点URL")
     private String endpoint;
 
-    @ApiModelProperty(value = "协议：HTTP、HTTPS、MQTT等")
-    private String protocol;
+    @ApiModelProperty(value = "RPC类型：http,dubbo,websocket")
+    private String rpcType;
 
     @ApiModelProperty(value = "创建人")
     private String createdBy;

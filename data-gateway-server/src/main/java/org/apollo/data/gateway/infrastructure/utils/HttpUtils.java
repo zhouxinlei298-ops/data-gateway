@@ -10,11 +10,11 @@ import cn.hutool.http.Method;
 import java.util.Map;
 
 /**
- * @author leo
- * @version v1.0.0
- * @Description : Http请求工具类
- * @Create on : 2023/11/19 11:43
- **/
+ * description: Http请求工具类
+ *
+ * @author zhouxinlei
+ * @since 2025-06-13 17:32:10
+ */
 public class HttpUtils {
 
     public static String get(String url) {

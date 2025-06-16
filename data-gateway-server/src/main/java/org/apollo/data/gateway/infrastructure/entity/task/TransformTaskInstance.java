@@ -25,7 +25,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTaskInstance对象", description = "数据转换任务实例")
 public class TransformTaskInstance implements Serializable {
 
-    private static final long serialVersionUID = -2715795588032911010L;
+    private static final long serialVersionUID = -3882489050628214620L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -38,9 +38,9 @@ public class TransformTaskInstance implements Serializable {
     @TableField("task_id")
     private String taskId;
 
-    @ApiModelProperty("协议：HTTP、HTTPS、MQTT等")
-    @TableField("protocol")
-    private String protocol;
+    @ApiModelProperty("RPC类型：http,dubbo,websocket")
+    @TableField("rpc_type")
+    private String rpcType;
 
     @ApiModelProperty("请求URL")
     @TableField("request_url")
@@ -89,4 +89,20 @@ public class TransformTaskInstance implements Serializable {
     @ApiModelProperty("更新时间")
     @TableField(value = "updated_at", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
+
+    @ApiModelProperty("源API模型编码")
+    @TableField(exist = false)
+    private String sourceModelCode;
+
+    @ApiModelProperty("源API模型名称")
+    @TableField(exist = false)
+    private String sourceModelName;
+
+    @ApiModelProperty("目标API模型编码")
+    @TableField(exist = false)
+    private String targetModelCode;
+
+    @ApiModelProperty("目标API模型名称")
+    @TableField(exist = false)
+    private String targetModelName;
 }

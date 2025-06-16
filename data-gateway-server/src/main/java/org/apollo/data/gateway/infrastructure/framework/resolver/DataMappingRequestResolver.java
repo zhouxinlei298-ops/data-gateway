@@ -19,7 +19,7 @@ import java.util.*;
  * @author zhouxinlei
  * @since 2025-06-05 09:17:47
  */
-public class DataMappingResolver {
+public class DataMappingRequestResolver {
 
     public final static ObjectMapper OBJECT_MAPPER = new JacksonImpl().objectMapper;
 

@@ -4,6 +4,7 @@ import cn.hutool.core.convert.Convert;
 import com.google.common.collect.Lists;
 import org.apache.commons.collections4.MapUtils;
 import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
+import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
@@ -11,6 +12,7 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
 import org.apollo.data.gateway.infrastructure.framework.chain.RequestFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
 import org.phoenix.core.json.JsonUtils;
@@ -20,9 +22,10 @@ import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
- * description: 目标请求body映射请求过滤器
+ * description: 数据转换任务实例保存请求过滤器
  *
  * @author zhouxinlei
  * @since 2025-06-10 16:46:18
@@ -38,26 +41,26 @@ public class TransformTaskInstanceRequestFilter implements RequestFilter, Ordere
         List<TaskRequestData> targetRequestDataList = exchange.getAttribute(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
         ArgumentAssert.notEmpty(targetRequestDataList, "数据转换任务不能为空");
         List<TransformTaskInstance> transformTaskInstanceList = Lists.newArrayList();
-        for (TaskRequestData taskRequestData : targetRequestDataList) {
+        for (TaskRequestData taskRequestData : Objects.requireNonNull(targetRequestDataList)) {
             TransformTaskInstance transformTaskInstance = new TransformTaskInstance();
             TransformTask transformTask = taskRequestData.getTransformTask();
             transformTaskInstance.setTenantId(transformTask.getTenantId());
             transformTaskInstance.setTaskId(transformTask.getTaskId());
             ApiData apiData = taskRequestData.getApiData();
             String rpcType = apiData.getRpcType();
-            transformTaskInstance.setProtocol(rpcType);
+            transformTaskInstance.setRpcType(rpcType);
             transformTaskInstance.setRequestUrl(taskRequestData.getUrl());
             transformTaskInstance.setRequestFormat(apiData.getRequestFormat());
             transformTaskInstance.setRequestMethod(apiData.getRequestMethod());
+            transformTaskInstance.setSourceModelCode(transformTask.getSourceModelCode());
+            transformTaskInstance.setSourceModelName(transformTask.getSourceModelName());
+            transformTaskInstance.setTargetModelCode(transformTask.getTargetModelCode());
+            transformTaskInstance.setTargetModelName(transformTask.getTargetModelName());
             if (MapUtils.isNotEmpty(taskRequestData.getHeaders())) {
                 transformTaskInstance.setRequestHeaders(JsonUtils.getJson().toJson(taskRequestData.getHeaders()));
             }
-            RequestBodyData originalBody = taskRequestData.getOriginalBody();
-            if (originalBody.getBody() instanceof String || originalBody.getBodyType().equals(FieldTypeEnum.STRING)) {
-                transformTaskInstance.setSourceData(Convert.toStr(originalBody.getBody()));
-            } else {
-                transformTaskInstance.setSourceData(JsonUtils.getJson().toJson(originalBody.getBody()));
-            }
+            RequestDataParam requestDataParam = exchange.getRequestDataParam();
+            transformTaskInstance.setSourceData(JsonUtils.getJson().toJson(requestDataParam));
             RequestBodyData originalDecryptBody = taskRequestData.getOriginalDecryptBody();
             if (originalDecryptBody.getBody() instanceof String || originalDecryptBody.getBodyType().equals(FieldTypeEnum.STRING)) {
                 transformTaskInstance.setSourceDecryptData(Convert.toStr(originalDecryptBody.getBody()));
@@ -70,18 +73,27 @@ public class TransformTaskInstanceRequestFilter implements RequestFilter, Ordere
             } else {
                 transformTaskInstance.setTargetDecryptData(JsonUtils.getJson().toJson(body.getBody()));
             }
+            OpenApiDataSignRequest openApiDataSignRequest = new OpenApiDataSignRequest();
+            openApiDataSignRequest.setNonce(requestDataParam.getNonce());
+            openApiDataSignRequest.setTimestamp(requestDataParam.getTimestamp());
+            openApiDataSignRequest.setCode(requestDataParam.getCode());
             RequestBodyData encryptBody = taskRequestData.getEncryptBody();
             if (encryptBody.getBody() instanceof String || originalDecryptBody.getBodyType().equals(FieldTypeEnum.STRING)) {
-                transformTaskInstance.setTargetData(Convert.toStr(encryptBody.getBody()));
+                String bodyParam = Convert.toStr(encryptBody.getBody());
+                openApiDataSignRequest.setParam(bodyParam);
+
             } else {
-                transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(encryptBody.getBody()));
+                String jsonParam = JsonUtils.getJson().toJson(encryptBody.getBody());
+                openApiDataSignRequest.setParam(jsonParam);
             }
+            transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(openApiDataSignRequest));
             transformTaskInstance.setRetryedCount(0);
             transformTaskInstance.setStatus(1);
             transformTaskInstanceList.add(transformTaskInstance);
         }
         transformTaskInstanceRepository.saveBatch(transformTaskInstanceList);
-        return targetRequestDataList;
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST, transformTaskInstanceList);
+        return chain.filter(exchange);
     }
 
     @Override
