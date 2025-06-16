@@ -87,7 +87,6 @@ public class TransformTaskInstanceRequestFilter implements RequestFilter, Ordere
                 openApiDataSignRequest.setParam(jsonParam);
             }
             transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(openApiDataSignRequest));
-            transformTaskInstance.setRetryedCount(0);
             transformTaskInstance.setStatus(1);
             transformTaskInstanceList.add(transformTaskInstance);
         }
