@@ -7,6 +7,7 @@ import org.apollo.data.gateway.infrastructure.framework.client.HttpEndpointClien
 import org.phoenix.core.base.result.ExceptionErrorCode;
 import org.phoenix.core.base.result.R;
 import org.phoenix.core.json.JsonUtils;
+import org.springframework.stereotype.Component;
 
 import java.util.Map;
 
@@ -17,6 +18,7 @@ import java.util.Map;
  * @since 2025-06-16 14:46:56
  */
 @Slf4j
+@Component
 public class HttpEndpointFallback implements FallbackFactory<HttpEndpointClient> {
 
     @Override

@@ -103,11 +103,11 @@ public class TransformTaskInstanceSendForwardRequestFilter implements RequestFil
         }
         transformTaskInstanceRepository.updateBatchById(transformTaskInstanceList);
         transformTaskLogRepository.saveBatch(transformTaskLogList);
-        return transformTaskInstanceList;
+        return R.success(transformTaskLogList);
     }
 
     @Override
     public int getOrder() {
-        return Integer.MIN_VALUE + 4;
+        return Integer.MIN_VALUE + 5;
     }
 }

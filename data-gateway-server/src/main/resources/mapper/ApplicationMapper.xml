@@ -11,7 +11,7 @@
                app.app_type,
                app.description,
                app.endpoint,
-               app.protocol,
+               app.rpc_type,
                app_c.crypto_type,
                app_c.algorithm_name    AS cryptoAlgorithmName,
                app_c.crypto_key,
