@@ -92,9 +92,6 @@ public class TransformTaskVO implements Serializable {
     @ApiModelProperty(value = "状态：0-禁用，1-启用")
     private Boolean status;
 
-    @ApiModelProperty(value = "重试次数", example = "1")
-    private Integer retryCount;
-
     @ApiModelProperty(value = "最大重试次数", example = "1")
     private Integer maxRetries;
 

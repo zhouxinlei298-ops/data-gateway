@@ -54,6 +54,16 @@
             <artifactId>resilience4j-circuitbreaker</artifactId>
             <version>1.7.1</version>
         </dependency>
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-retry</artifactId>
+            <version>1.7.1</version>
+        </dependency>
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-metrics</artifactId>
+            <version>1.7.1</version>
+        </dependency>
         <!--JWT解析库-->
         <dependency>
             <groupId>com.nimbusds</groupId>

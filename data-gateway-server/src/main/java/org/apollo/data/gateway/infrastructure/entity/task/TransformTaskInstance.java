@@ -74,9 +74,13 @@ public class TransformTaskInstance implements Serializable {
     @TableField("target_decrypt_data")
     private String targetDecryptData;
 
-    @ApiModelProperty("已重试次数")
-    @TableField("retryed_count")
-    private Integer retryedCount;
+    @ApiModelProperty("重试次数")
+    @TableField("retry_count")
+    private Integer retryCount;
+
+    @ApiModelProperty("最大重试次数")
+    @TableField("max_retries")
+    private Integer maxRetries;
 
     @ApiModelProperty("状态：1-待处理，2-处理中，3-成功，4-失败")
     @TableField("status")

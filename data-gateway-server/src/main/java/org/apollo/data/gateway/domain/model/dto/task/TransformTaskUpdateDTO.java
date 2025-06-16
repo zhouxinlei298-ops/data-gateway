@@ -24,7 +24,7 @@ import java.io.Serializable;
 @ApiModel(value = "TransformTaskUpdateDTO", description = "数据转换任务表更新对象")
 public class TransformTaskUpdateDTO implements Serializable {
 
-    private static final long serialVersionUID = 8231898250674584416L;
+    private static final long serialVersionUID = -1404198910245118566L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -81,9 +81,6 @@ public class TransformTaskUpdateDTO implements Serializable {
 
     @ApiModelProperty(value = "状态：0-禁用，1-启用")
     private Boolean status;
-
-    @ApiModelProperty(value = "重试次数", example = "1")
-    private Integer retryCount;
 
     @ApiModelProperty(value = "最大重试次数", example = "1")
     private Integer maxRetries;

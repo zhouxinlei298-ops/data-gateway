@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.model.dto.task;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.*;
@@ -24,7 +25,7 @@ import java.io.Serializable;
 @ApiModel(value = "TransformTaskInstanceDTO", description = "数据转换任务实例DTO对象")
 public class TransformTaskInstanceDTO implements Serializable {
 
-    private static final long serialVersionUID = -6927651237018157493L;
+    private static final long serialVersionUID = 3128234081853175697L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -58,8 +59,11 @@ public class TransformTaskInstanceDTO implements Serializable {
     @ApiModelProperty(value = "目标解密数据")
     private String targetDecryptData;
 
-    @ApiModelProperty(value = "已重试次数", example = "1")
-    private Integer retryedCount;
+    @ApiModelProperty("重试次数")
+    private Integer retryCount;
+
+    @ApiModelProperty("最大重试次数")
+    private Integer maxRetries;
 
     @ApiModelProperty(value = "状态：1-待处理，2-处理中，3-成功，4-失败")
     private Integer status;

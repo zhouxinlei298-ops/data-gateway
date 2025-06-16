@@ -106,10 +106,6 @@ public class TransformTask implements Serializable {
     @TableField("status")
     private Boolean status;
 
-    @ApiModelProperty("重试次数")
-    @TableField("retry_count")
-    private Integer retryCount;
-
     @ApiModelProperty("最大重试次数")
     @TableField("max_retries")
     private Integer maxRetries;
