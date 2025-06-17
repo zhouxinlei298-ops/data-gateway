@@ -106,14 +106,17 @@ public class TransformTaskInstanceSendForwardRequestFilter implements RequestFil
         // 并行执行多个任务实例
         for (TransformTaskInstance instance : Objects.requireNonNull(taskInstances)) {
             String modelCode = instance.getTargetModelCode();
+            String circuitBreakerId = instance.getTargetModelCode()
+                    .concat("-").concat(instance.getTaskId())
+                    .concat("-").concat(String.valueOf(instance.getId()));
 
             // 获取或创建断路器
-            CircuitBreaker circuitBreaker = circuitBreakerRegistry.circuitBreaker(modelCode);
+            CircuitBreaker circuitBreaker = circuitBreakerRegistry.circuitBreaker(circuitBreakerId);
             // 获取或创建重试器
-            Retry retry = retryRegistry.retry(modelCode);
+            Retry retry = retryRegistry.retry(circuitBreakerId);
             // 使用 CompletableFuture 执行任务，结合 CircuitBreaker 和 Retry
             CompletableFuture<TaskExecutionResult> future = CompletableFuture.supplyAsync(() -> {
-                log.debug("开始执行任务实例: {}", modelCode);
+                log.debug("开始执行任务实例: {}", circuitBreakerId);
                 // 使用 CircuitBreaker 和 Retry 包装任务执行
                 Supplier<TaskExecutionResult> decoratedSupplier = Retry.decorateSupplier(retry,
                         CircuitBreaker.decorateSupplier(circuitBreaker, () -> executeTaskInstanceWithRetry(instance, taskLogs, retry))
