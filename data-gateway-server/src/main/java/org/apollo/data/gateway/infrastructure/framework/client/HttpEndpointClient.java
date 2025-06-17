@@ -15,7 +15,10 @@ import java.util.Map;
  * @author zhouxinlei
  * @since 2025-06-16 14:29:40
  */
-@RetrofitClient(baseUrl = "http://127.0.0.1:8080", callTimeoutMs = 15000, fallbackFactory = HttpEndpointFallback.class)
+@RetrofitClient(baseUrl = "http://127.0.0.1:8080",
+        callTimeoutMs = 15000,
+        fallbackFactory = HttpEndpointFallback.class,
+        errorDecoder = HttpEndpoinyErrorDecoder.class)
 @Logging(logLevel = LogLevel.INFO, logStrategy = LogStrategy.HEADERS)
 public interface HttpEndpointClient {
 

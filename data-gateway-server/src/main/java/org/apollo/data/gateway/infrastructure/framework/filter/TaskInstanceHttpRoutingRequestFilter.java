@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.http.HttpStatus;
 import com.alibaba.ttl.threadpool.TtlExecutors;
+import com.github.lianjiatech.retrofit.spring.boot.exception.RetrofitException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
@@ -54,7 +55,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Component
-public class TransformTaskInstanceSendForwardRequestFilter implements RequestFilter, Ordered {
+public class TaskInstanceHttpRoutingRequestFilter implements RequestFilter, Ordered {
 
     @Autowired
     private TransformTaskInstanceRepository transformTaskInstanceRepository;
@@ -223,7 +224,8 @@ public class TransformTaskInstanceSendForwardRequestFilter implements RequestFil
         saveTaskStatusAndLogs(taskInstances, taskLogs);
 
         // 返回统一封装的结果
-        return R.success(batchResult);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR, batchResult);
+        return chain.filter(exchange);
     }
 
     private TaskExecutionResult executeTaskInstanceWithRetry(TransformTaskInstance instance,
@@ -365,7 +367,7 @@ public class TransformTaskInstanceSendForwardRequestFilter implements RequestFil
             transformTaskLog.setDuration(duration);
 
             return result;
-        } catch (Exception e) {
+        } catch (RetrofitException e) {
             log.error("执行HTTP请求时发生异常: {} {}", commandType, instance.getRequestUrl(), e);
             LocalDateTime endTime = LocalDateTime.now();
             long duration = ChronoUnit.MILLIS.between(startTime, endTime);
