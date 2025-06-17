@@ -18,9 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 public class GlobalExceptionHandler implements Ordered {
 
-    @ExceptionHandler(DataGatewayException.class)
-    public R<?> handleDataGatewayException(DataGatewayException e) {
-        log.error("数据网关异常:{}", e.getErrorMessage());
+    @ExceptionHandler(DataGatewayResponseException.class)
+    public R<?> handleDataGatewayException(DataGatewayResponseException e) {
         return R.failDetail(e.getErrorCode(), e.getErrorMessage());
     }
 

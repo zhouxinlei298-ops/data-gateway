@@ -7,6 +7,7 @@ import com.github.lianjiatech.retrofit.spring.boot.util.RetrofitUtils;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.Request;
 import okhttp3.Response;
+import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 /**
@@ -16,6 +17,7 @@ import org.springframework.util.StringUtils;
  * @since 2025-06-17 19:30:18
  */
 @Slf4j
+@Component
 public class HttpEndpoinyErrorDecoder implements ErrorDecoder {
     @Override
     public RuntimeException invalidRespDecode(Request request, Response response) {

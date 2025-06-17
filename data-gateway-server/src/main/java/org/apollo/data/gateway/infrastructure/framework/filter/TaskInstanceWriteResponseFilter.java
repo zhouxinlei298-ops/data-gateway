@@ -6,7 +6,7 @@ import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant
 import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
-import org.apollo.data.gateway.infrastructure.support.DataGatewayException;
+import org.apollo.data.gateway.infrastructure.support.DataGatewayResponseException;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
@@ -42,7 +42,7 @@ public class TaskInstanceWriteResponseFilter implements RequestFilter, Ordered {
         if (success) {
             return data;
         } else {
-            throw new DataGatewayException(errorMessage);
+            throw new DataGatewayResponseException(errorMessage);
         }
     }
 
