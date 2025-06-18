@@ -32,7 +32,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiRequestFieldVO", description = "API请求字段定义VO对象")
 public class ApiRequestFieldVO implements Serializable {
 
-    private static final long serialVersionUID = 5113826735263564903L;
+    private static final long serialVersionUID = -7700018670656678060L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -83,9 +83,6 @@ public class ApiRequestFieldVO implements Serializable {
 
     @ApiModelProperty(value = "参数描述")
     private String description;
-
-    @ApiModelProperty(value = "示例值")
-    private String example;
 
     @ApiModelProperty(value = "参数版本")
     private String version;

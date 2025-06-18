@@ -1,15 +1,19 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
+import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.infrastructure.framework.chain.RequestFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
 import org.apollo.data.gateway.infrastructure.support.DataGatewayResponseException;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -28,22 +32,25 @@ public class TaskInstanceWriteResponseFilter implements RequestFilter, Ordered {
         Map<String, TaskExecutionResult> batchResultResults = batchResult.getResults();
         boolean success = true;
         String errorMessage = null;
-        Object data = null;
+        List<TaskResponseData> dataList = Lists.newArrayList();
         for (Map.Entry<String, TaskExecutionResult> resultEntry : batchResultResults.entrySet()) {
             TaskExecutionResult taskExecutionResult = resultEntry.getValue();
             if (!taskExecutionResult.isSuccess()) {
                 success = false;
                 errorMessage = taskExecutionResult.getErrorMessage();
                 break;
-            } else {
-                data = taskExecutionResult.getData();
+            } else if (ObjectUtils.isNotEmpty(taskExecutionResult.getData())) {
+                TaskResponseData taskResponseData = new TaskResponseData();
+                taskResponseData.setTaskId(taskExecutionResult.getTaskId());
+                taskResponseData.setData(taskExecutionResult.getData());
+                dataList.add(taskResponseData);
             }
         }
-        if (success) {
-            return data;
-        } else {
+        if (!success) {
             throw new DataGatewayResponseException(errorMessage);
         }
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_DATA_LIST, dataList);
+        return chain.filter(exchange);
     }
 
     @Override

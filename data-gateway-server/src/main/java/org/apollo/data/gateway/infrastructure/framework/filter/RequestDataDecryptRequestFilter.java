@@ -25,7 +25,7 @@ import java.util.Objects;
  * @since 2025-06-10 16:46:18
  */
 @Component
-public class ParamDecryptRequestFilter implements RequestFilter, Ordered {
+public class RequestDataDecryptRequestFilter implements RequestFilter, Ordered {
 
     @Override
     public Object filter(ServerWebDataExchange exchange, RequestFilterChain chain) {

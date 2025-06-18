@@ -19,4 +19,6 @@ public class GatewayConstant {
     public static final String GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST = "gateway_current_transform_task_instance_list";
 
     public static final String GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR = "gateway_current_client_response_attr";
+
+    public static final String GATEWAY_CURRENT_CLIENT_RESPONSE_DATA_LIST = "gateway_current_client_response_data_list";
 }

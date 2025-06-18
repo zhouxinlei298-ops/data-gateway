@@ -7,13 +7,11 @@ import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
-import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
-import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
-import org.apollo.data.gateway.infrastructure.framework.entity.RequestData;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
+import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,7 +35,7 @@ public class DataTransformDefaultExecutor implements DataTransformExecutor {
     private ApiRepository apiRepository;
 
     @Override
-    public TaskRequestData transform(ServerWebDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
+    public TaskRequestData transformRequest(ServerWebDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
         RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
         TaskRequestData taskRequestData = new TaskRequestData();
         taskRequestData.setTransformTask(transformTask);
@@ -83,7 +81,12 @@ public class DataTransformDefaultExecutor implements DataTransformExecutor {
     }
 
     @Override
+    public Object transformResponse(ServerWebDataExchange exchange, TaskResponseData taskResponseData, List<ApiResponseField> responseSchemaFields) {
+        return taskResponseData.getData();
+    }
+
+    @Override
     public String named() {
-        return DataTransformEnum.DEFAULT_TRANSFORM.getCode();
+        return DataTransformEnum.DEFAULT_NO_TRANSFORM.getCode();
     }
 }

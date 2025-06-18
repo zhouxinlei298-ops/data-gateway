@@ -1,8 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import cn.hutool.core.lang.Opt;
-import org.apache.commons.lang3.StringUtils;
-import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestSchema;
 import org.apollo.data.gateway.infrastructure.framework.chain.RequestFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
@@ -26,7 +24,7 @@ import java.util.Map;
  * @since 2025-06-10 16:46:18
  */
 @Component
-public class ParamMappingRequestFilter implements RequestFilter, Ordered {
+public class RequestDataMappingRequestFilter implements RequestFilter, Ordered {
 
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;

@@ -74,9 +74,6 @@ public class ApiRequestFieldSaveDTO implements Serializable {
     @ApiModelProperty(value = "参数描述")
     private String description;
 
-    @ApiModelProperty(value = "示例值")
-    private String example;
-
     @ApiModelProperty(value = "参数版本")
     private String version;
 

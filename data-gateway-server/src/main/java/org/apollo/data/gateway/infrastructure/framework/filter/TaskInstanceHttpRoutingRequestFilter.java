@@ -199,6 +199,7 @@ public class TaskInstanceHttpRoutingRequestFilter implements RequestFilter, Orde
             TaskExecutionResult errorResult = new TaskExecutionResult(
                     null,
                     null,
+                    null,
                     false,
                     ExceptionErrorCode.INTERNAL_SERVER_ERROR.getErrorCode(),
                     "收集任务结果时发生异常: " + e.getMessage(),
@@ -272,6 +273,7 @@ public class TaskInstanceHttpRoutingRequestFilter implements RequestFilter, Orde
             long duration = ChronoUnit.MILLIS.between(startTime, LocalDateTime.now());
 
             TaskExecutionResult result = new TaskExecutionResult(
+                    instance.getTaskId(),
                     instance.getTargetModelCode(),
                     instance.getTargetModelName(),
                     false,
@@ -329,6 +331,7 @@ public class TaskInstanceHttpRoutingRequestFilter implements RequestFilter, Orde
             long duration = ChronoUnit.MILLIS.between(startTime, endTime);
 
             TaskExecutionResult result = new TaskExecutionResult(
+                    instance.getTaskId(),
                     instance.getTargetModelCode(),
                     instance.getTargetModelName(),
                     responseResult.isSuccess(),
@@ -377,6 +380,7 @@ public class TaskInstanceHttpRoutingRequestFilter implements RequestFilter, Orde
             transformTaskLog.setResponseTime(endTime);
             transformTaskLog.setDuration(duration);
             return new TaskExecutionResult(
+                    instance.getTaskId(),
                     instance.getTargetModelCode(),
                     instance.getTargetModelName(),
                     false,
@@ -393,6 +397,7 @@ public class TaskInstanceHttpRoutingRequestFilter implements RequestFilter, Orde
     private TaskExecutionResult createFailedResult(TransformTaskInstance instance, String errorCode, String errorMessage) {
         LocalDateTime now = LocalDateTime.now();
         return new TaskExecutionResult(
+                instance.getTaskId(),
                 instance.getTargetModelCode(),
                 instance.getTargetModelName(),
                 false,

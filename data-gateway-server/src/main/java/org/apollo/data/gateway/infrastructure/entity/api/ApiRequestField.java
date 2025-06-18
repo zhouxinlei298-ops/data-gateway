@@ -95,10 +95,6 @@ public class ApiRequestField implements Serializable {
     @TableField("description")
     private String description;
 
-    @ApiModelProperty("示例值")
-    @TableField("example")
-    private String example;
-
     @ApiModelProperty("参数版本")
     @TableField("version")
     private String version;

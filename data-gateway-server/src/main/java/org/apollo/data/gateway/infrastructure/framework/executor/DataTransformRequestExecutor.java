@@ -11,10 +11,7 @@ import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestSchema;
+import org.apollo.data.gateway.infrastructure.entity.api.*;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
@@ -58,7 +55,7 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
     @Override
-    public TaskRequestData transform(ServerWebDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
+    public TaskRequestData transformRequest(ServerWebDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
         RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
         // 构建目标请求数据
         TaskRequestData taskRequestData = new TaskRequestData();
@@ -185,6 +182,34 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
             requestFieldMapping.setParamType(targetRequestField.getParamType());
             requestFieldMapping.setRequired(targetRequestField.getRequired());
             requestFieldMapping.setDefaultValue(targetRequestField.getDefaultValue());
+            requestFieldMappingList.add(requestFieldMapping);
+        }
+        return requestFieldMappingList;
+    }
+
+    @Override
+    public Object transformResponse(ServerWebDataExchange exchange, TaskResponseData taskResponseData, List<ApiResponseField> responseSchemaFields) {
+        Object data = taskResponseData.getData();
+        return null;
+    }
+
+
+    /**
+     * 转换RequestFieldMapping
+     *
+     * @param fieldMappingList 字段映射关系表集合
+     * @return List<RequestFieldMapping>
+     */
+    @NotNull
+    private static List<RequestFieldMapping> responseFieldToRequestFieldMappingList(List<ApiResponseField> fieldMappingList) {
+        List<RequestFieldMapping> requestFieldMappingList = Lists.newArrayList();
+        for (ApiResponseField fieldMapping : fieldMappingList) {
+            RequestFieldMapping requestFieldMapping = new RequestFieldMapping();
+            requestFieldMapping.setParamCode(fieldMapping.getFieldCode());
+            requestFieldMapping.setParamPath(fieldMapping.getFieldPath());
+            requestFieldMapping.setParamType(fieldMapping.getFieldType());
+            requestFieldMapping.setRequired(fieldMapping.getRequired());
+            requestFieldMapping.setDefaultValue(fieldMapping.getDefaultValue());
             requestFieldMappingList.add(requestFieldMapping);
         }
         return requestFieldMappingList;

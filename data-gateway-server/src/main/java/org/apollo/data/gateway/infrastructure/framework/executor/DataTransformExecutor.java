@@ -1,9 +1,13 @@
 package org.apollo.data.gateway.infrastructure.framework.executor;
 
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
+
+import java.util.List;
 
 /**
  * description: 数据转换执行器
@@ -14,15 +18,26 @@ import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchang
 public interface DataTransformExecutor {
 
     /**
-     * 转换
+     * 转换请求参数
      *
      * @param exchange           exchange
      * @param applicationApiData 应用API数据信息
      * @param transformTask      转换任务
      * @return TaskRequestData
      */
-    TaskRequestData transform(ServerWebDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask);
+    TaskRequestData transformRequest(ServerWebDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask);
 
+    /**
+     * 转换响应结果
+     *
+     * @param exchange             exchange
+     * @param taskResponseData     响应数据
+     * @param responseSchemaFields API响应字段定义集合
+     * @return Object
+     */
+    Object transformResponse(ServerWebDataExchange exchange,
+                                      TaskResponseData taskResponseData,
+                                      List<ApiResponseField> responseSchemaFields);
 
     /**
      * 执行器名称

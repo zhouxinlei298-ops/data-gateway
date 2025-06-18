@@ -31,7 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiResponseFieldVO", description = "API响应字段定义VO对象")
 public class ApiResponseFieldVO implements Serializable {
 
-    private static final long serialVersionUID = 8965119466628877425L;
+    private static final long serialVersionUID = -6663240310702927041L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -50,7 +50,7 @@ public class ApiResponseFieldVO implements Serializable {
     @ApiModelProperty(value = "字段名称")
     private String fieldName;
 
-    @ApiModelProperty(value = "字段类型")
+    @ApiModelProperty("字段类型：STRING、NUMBER、FLOAT、DOUBLE、BOOLEAN、ARRAY、OBJECT等")
     private String fieldType;
 
     @ApiModelProperty(value = "字段描述")
@@ -59,8 +59,8 @@ public class ApiResponseFieldVO implements Serializable {
     @ApiModelProperty(value = "是否必填")
     private Boolean required;
 
-    @ApiModelProperty(value = "示例值")
-    private String exampleValue;
+    @ApiModelProperty(value = "默认值")
+    private String defaultValue;
 
     @ApiModelProperty(value = "创建人")
     private String createdBy;

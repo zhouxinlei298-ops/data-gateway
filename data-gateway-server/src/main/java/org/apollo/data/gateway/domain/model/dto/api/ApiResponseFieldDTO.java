@@ -40,7 +40,7 @@ public class ApiResponseFieldDTO implements Serializable {
     @ApiModelProperty(value = "字段名称")
     private String fieldName;
 
-    @ApiModelProperty(value = "字段类型")
+    @ApiModelProperty("字段类型：STRING、NUMBER、FLOAT、DOUBLE、BOOLEAN、ARRAY、OBJECT等")
     private String fieldType;
 
     @ApiModelProperty(value = "字段描述")
@@ -49,7 +49,7 @@ public class ApiResponseFieldDTO implements Serializable {
     @ApiModelProperty(value = "是否必填")
     private Boolean required;
 
-    @ApiModelProperty(value = "示例值")
-    private String exampleValue;
+    @ApiModelProperty(value = "默认值")
+    private String defaultValue;
 
 }

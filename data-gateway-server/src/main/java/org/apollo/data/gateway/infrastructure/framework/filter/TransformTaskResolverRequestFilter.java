@@ -2,7 +2,6 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.google.common.collect.Lists;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
@@ -10,6 +9,7 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.chain.RequestFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
@@ -47,16 +47,13 @@ public class TransformTaskResolverRequestFilter implements RequestFilter, Ordere
         List<TaskRequestData> targetRequestDataList = Lists.newArrayList();
         for (TransformTask transformTask : transformTaskList) {
             TaskRequestData taskRequestData;
+            DataTransformExecutor dataTransformExecutor;
             if (transformTask.getRequestTransform()) {
-                DataTransformExecutor dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.REQUEST_TRANSFORM.getCode());
-                taskRequestData = dataTransformExecutor.transform(exchange, applicationApiData, transformTask);
-            } else if (transformTask.getResponseTransform()) {
-                DataTransformExecutor dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.RESPONSE_TRANSFORM.getCode());
-                taskRequestData = dataTransformExecutor.transform(exchange, applicationApiData, transformTask);
+                dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.REQUEST_TRANSFORM.getCode());
             } else {
-                DataTransformExecutor dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.DEFAULT_TRANSFORM.getCode());
-                taskRequestData = dataTransformExecutor.transform(exchange, applicationApiData, transformTask);
+                dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.DEFAULT_NO_TRANSFORM.getCode());
             }
+            taskRequestData = dataTransformExecutor.transformRequest(exchange, applicationApiData, transformTask);
             targetRequestDataList.add(taskRequestData);
         }
         exchange.getAttributes().put(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST, targetRequestDataList);

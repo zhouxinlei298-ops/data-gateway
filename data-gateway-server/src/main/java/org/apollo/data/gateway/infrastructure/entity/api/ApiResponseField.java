@@ -51,7 +51,7 @@ public class ApiResponseField implements Serializable {
     @TableField("field_name")
     private String fieldName;
 
-    @ApiModelProperty("字段类型")
+    @ApiModelProperty("字段类型：STRING、NUMBER、FLOAT、DOUBLE、BOOLEAN、ARRAY、OBJECT等")
     @TableField("field_type")
     private String fieldType;
 
@@ -63,9 +63,9 @@ public class ApiResponseField implements Serializable {
     @TableField("required")
     private Boolean required;
 
-    @ApiModelProperty("示例值")
-    @TableField("example_value")
-    private String exampleValue;
+    @ApiModelProperty("默认值")
+    @TableField("default_value")
+    private String defaultValue;
 
     @ApiModelProperty("创建人")
     @TableField(value = "created_by", fill = FieldFill.INSERT)

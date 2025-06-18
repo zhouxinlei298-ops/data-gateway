@@ -11,9 +11,8 @@ import lombok.Getter;
 @Getter
 public enum DataTransformEnum {
 
-    DEFAULT_TRANSFORM("default_transform", "默认数据转换"),
+    DEFAULT_NO_TRANSFORM("DEFAULT_NO_TRANSFORM", "默认数据不转换"),
     REQUEST_TRANSFORM("request_transform", "请求数据转换"),
-    RESPONSE_TRANSFORM("response_transform", "响应数据转换"),
     ;
 
     DataTransformEnum(String code, String message) {
