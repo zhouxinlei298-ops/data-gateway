@@ -38,7 +38,6 @@ public class TaskInstanceResponseResolverRequestFilter implements RequestFilter,
 
     @Override
     public Object filter(ServerWebDataExchange exchange, RequestFilterChain chain) {
-        ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
         List<TaskResponseData> dataList = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_DATA_LIST);
         List<TaskRequestData> targetRequestDataList = exchange.getAttribute(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
         ArgumentAssert.notEmpty(targetRequestDataList, "数据转换任务不能为空");
@@ -46,6 +45,7 @@ public class TaskInstanceResponseResolverRequestFilter implements RequestFilter,
             dataList = Lists.newArrayList();
         }
         Map<String, TaskResponseData> responseDataMap = dataList.stream().collect(Collectors.toMap(TaskResponseData::getTaskId, k -> k));
+        List<Object> responseDataList = Lists.newArrayList();
         for (TaskRequestData taskRequestData : targetRequestDataList) {
             TransformTask transformTask = taskRequestData.getTransformTask();
             TaskResponseData taskResponseData = responseDataMap.get(transformTask.getTaskId());
@@ -56,9 +56,10 @@ public class TaskInstanceResponseResolverRequestFilter implements RequestFilter,
                 List<ApiResponseField> responseSchemaFields = apiData.getResponseSchemaFields();
                 DataTransformExecutor dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.REQUEST_TRANSFORM.getCode());
                 Object responseData = dataTransformExecutor.transformResponse(exchange, taskResponseData, responseSchemaFields);
+                responseDataList.add(responseData);
             }
         }
-        return dataList;
+        return responseDataList;
     }
 
     @Override
