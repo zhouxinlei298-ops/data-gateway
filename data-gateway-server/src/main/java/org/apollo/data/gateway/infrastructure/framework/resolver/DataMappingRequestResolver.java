@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 import java.util.*;
 
 /**
- * JSON数据解析工具类，用于根据ApiRequestField定义解析JSON数据
+ * JSON数据解析工具类，用于根据RequestFieldMapping定义解析JSON数据
  *
  * @author zhouxinlei
  * @since 2025-06-05 09:17:47
@@ -31,7 +31,7 @@ public class DataMappingRequestResolver {
             System.out.println(jsonStr);
             String base64String = Sm4Util.encryptToBase64String("SM4/CTR/PKCS5PADDING", "mbnfq0dwgzltcilw".getBytes(), "viti1sy1pza7zv2d".getBytes(), jsonStr.getBytes());
             System.out.println(base64String);
-            // 创建ApiRequestField对象列表（使用新格式的param_code）
+            // 创建RequestFieldMapping对象列表（使用新格式的param_code）
             List<RequestFieldMapping> requestFields = createExampleRequestFields();
 
             // 解析JSON并生成映射对象
@@ -50,7 +50,7 @@ public class DataMappingRequestResolver {
     }
 
     /**
-     * 创建示例ApiRequestField对象列表（使用新格式的param_code）
+     * 创建示例RequestFieldMapping对象列表（使用新格式的param_code）
      */
     private static List<RequestFieldMapping> createExampleRequestFields() {
         List<RequestFieldMapping> fields = new ArrayList<>();
@@ -74,7 +74,7 @@ public class DataMappingRequestResolver {
     }
 
     /**
-     * 创建并添加ApiRequestField到列表
+     * 创建并添加RequestFieldMapping到列表
      */
     private static void addField(List<RequestFieldMapping> fields,
                                  String paramCode,
@@ -91,7 +91,7 @@ public class DataMappingRequestResolver {
     }
 
     /**
-     * 将JSON数据解析为符合ApiRequestField定义的映射对象
+     * 将JSON数据解析为符合RequestFieldMapping定义的映射对象
      * 增加了必填字段校验和默认值填充功能
      *
      * @param jsonData      JSON数据字符串

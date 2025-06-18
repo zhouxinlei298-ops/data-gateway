@@ -116,7 +116,7 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
         taskRequestData.setOriginalBody(originalBody);
 
         // 原始请求参数body
-        Map<String, Object> decryptBodyMap= exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY);
+        Map<String, Object> decryptBodyMap = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY);
         RequestBodyData originalDecryptBody = new RequestBodyData();
         originalDecryptBody.setBody(decryptBodyMap);
         originalDecryptBody.setBodyType(bodyType);
@@ -190,7 +190,10 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
     @Override
     public Object transformResponse(ServerWebDataExchange exchange, TaskResponseData taskResponseData, List<ApiResponseField> responseSchemaFields) {
         Object data = taskResponseData.getData();
-        return null;
+        ArgumentAssert.notNull(responseSchemaFields, "响应体结构字段集合配置为空");
+        List<RequestFieldMapping> requestFieldMappingList = responseFieldToRequestFieldMappingList(responseSchemaFields);
+        String jsonBody = JsonUtils.getJson().toJson(data);
+        return DataMappingRequestResolver.parseJsonToMap(jsonBody, requestFieldMappingList);
     }
 
 

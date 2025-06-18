@@ -54,7 +54,6 @@ public class TaskInstanceResponseResolverRequestFilter implements RequestFilter,
                 ArgumentAssert.notNull(data, "响应结果丢失,无法进行响应数据映射");
                 ApiData apiData = taskRequestData.getApiData();
                 List<ApiResponseField> responseSchemaFields = apiData.getResponseSchemaFields();
-                ArgumentAssert.notNull(responseSchemaFields, "响应体结构字段集合配置为空");
                 DataTransformExecutor dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.REQUEST_TRANSFORM.getCode());
                 Object responseData = dataTransformExecutor.transformResponse(exchange, taskResponseData, responseSchemaFields);
             }
