@@ -57,7 +57,7 @@ public class ApiVO implements Serializable {
     private String apiPath;
 
     @ApiModelProperty("API请求类型：CREATE-新增，UPDATE-修改，VIEW-查看，PAGE-分页，LIST-列表，DELETE-删除")
-    private Integer apiType;
+    private String apiType;
 
     @ApiModelProperty("是否解密：0-否，1-是")
     private Boolean isDecode;

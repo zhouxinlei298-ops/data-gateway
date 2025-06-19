@@ -60,7 +60,7 @@ public class Api implements Serializable {
 
     @ApiModelProperty("API请求类型：CREATE-新增，UPDATE-修改，VIEW-查看，PAGE-分页，LIST-列表，DELETE-删除")
     @TableField("api_type")
-    private Integer apiType;
+    private String apiType;
 
     @ApiModelProperty("是否解密：0-否，1-是")
     @TableField("is_decode")
