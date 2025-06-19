@@ -27,6 +27,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutio
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.notice.AlarmSendNoticeService;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
 import org.phoenix.core.base.result.ExceptionErrorCode;
@@ -61,6 +62,8 @@ public class TaskInstanceHttpRoutingRequestFilter implements RequestFilter, Orde
     private TransformTaskInstanceRepository transformTaskInstanceRepository;
     @Autowired
     private TransformTaskLogRepository transformTaskLogRepository;
+    @Autowired
+    private AlarmSendNoticeService alarmSendNoticeService;
     @Autowired
     private DataSourceFactory dataSourceFactory;
     @Autowired
@@ -287,14 +290,13 @@ public class TaskInstanceHttpRoutingRequestFilter implements RequestFilter, Orde
 
             transformTaskLog.setErrorCode(ExceptionErrorCode.INTERNAL_SERVER_ERROR.getErrorCode());
             transformTaskLog.setErrorMessage(e.getMessage());
-            transformTaskLog.setResponseStatus(500);
+            transformTaskLog.setResponseStatus(HttpStatus.HTTP_INTERNAL_ERROR);
             transformTaskLog.setResponseTime(LocalDateTime.now());
             transformTaskLog.setDuration(duration);
             taskLogs.add(transformTaskLog);
             // 失败状态
             updateTaskStatus(instance, 2);
             meterRegistry.counter("task.execution.exception", "model", instance.getTargetModelCode()).increment();
-
             return result;
         }
     }
@@ -376,7 +378,7 @@ public class TaskInstanceHttpRoutingRequestFilter implements RequestFilter, Orde
             long duration = ChronoUnit.MILLIS.between(startTime, endTime);
             transformTaskLog.setErrorCode(ExceptionErrorCode.FAILURE.getErrorCode());
             transformTaskLog.setErrorMessage("执行请求时发生异常: " + e.getMessage());
-            transformTaskLog.setResponseStatus(500);
+            transformTaskLog.setResponseStatus(HttpStatus.HTTP_INTERNAL_ERROR);
             transformTaskLog.setResponseTime(endTime);
             transformTaskLog.setDuration(duration);
             return new TaskExecutionResult(
@@ -435,6 +437,9 @@ public class TaskInstanceHttpRoutingRequestFilter implements RequestFilter, Orde
             } catch (Exception e) {
                 log.error("保存任务日志失败", e);
                 meterRegistry.counter("task.log.save.failure").increment();
+            }
+            for (TransformTaskLog taskLog : taskLogs) {
+                alarmSendNoticeService.sendNotice(taskLog);
             }
         }
     }

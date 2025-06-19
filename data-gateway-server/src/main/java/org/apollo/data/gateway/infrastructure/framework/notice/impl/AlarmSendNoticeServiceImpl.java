@@ -1,0 +1,66 @@
+package org.apollo.data.gateway.infrastructure.framework.notice.impl;
+
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.http.HttpStatus;
+import com.google.common.collect.Maps;
+import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskLog;
+import org.apollo.data.gateway.infrastructure.framework.notice.AlarmSendNoticeService;
+import org.phoenix.alarm.entity.AlarmRequest;
+import org.phoenix.alarm.enums.MessageSubType;
+import org.phoenix.alarm.send.AlarmSender;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.util.Map;
+
+/**
+ * description: 告警通知 服务实现类
+ *
+ * @author zhouxinlei
+ * @since 2025-06-19 15:37:35
+ */
+@Service
+public class AlarmSendNoticeServiceImpl implements AlarmSendNoticeService {
+
+    @Value("${spring.application.name}")
+    private String applicationName;
+
+    @Value("${spring.profiles.active}")
+    private String environment;
+
+    @Autowired(required = false)
+    private AlarmSender alarmSender;
+
+    @Override
+    public void sendNotice(TransformTaskLog transformTaskLog) {
+        AlarmRequest request = new AlarmRequest();
+        request.setTitle("数据平台失败告警");
+        String messageTemplate = "> - 应用：<font color=\"#1890ff\">#{[applicationName]}</font>\n" +
+                "> - 环境：<font color=\"#81C784\">#{[environment]}</font>\n" +
+                "- 任务日志ID：**#{[taskLogId]}**\n" +
+                "- 接口编码：**#{[apiCode]}**\n" +
+                "- 接口名称：**#{[apiName]}**\n" +
+                "- 接口地址：**#{[apiUrl]}**\n" +
+                "- 执行状态：**#{[executeStatus]}**\n" +
+                "- 请求时间：**#{[executeTime]}**\n";
+        Map<String, Object> variables = Maps.newHashMap();
+        variables.put("applicationName", applicationName);
+        variables.put("environment", environment);
+        variables.put("taskLogId", transformTaskLog.getId());
+        variables.put("apiCode", transformTaskLog.getModelCode());
+        variables.put("apiName", transformTaskLog.getModelName());
+        variables.put("apiUrl", transformTaskLog.getRequestUrl());
+        variables.put("executeTime", DateUtil.now());
+        Integer responseStatus = transformTaskLog.getResponseStatus();
+        variables.put("executeStatus", responseStatus != null && responseStatus == HttpStatus.HTTP_OK ? "成功" : "失败");
+        if (responseStatus != null && responseStatus != HttpStatus.HTTP_OK) {
+            messageTemplate = messageTemplate + "- 失败原因：\n```\n#{[errorMessage]}\n```\n";
+            String errorMessage = transformTaskLog.getErrorMessage();
+            variables.put("errorMessage", errorMessage);
+        }
+        request.setVariables(variables);
+        request.setContent(messageTemplate);
+        alarmSender.designatedRobotSend("business", MessageSubType.MARKDOWN, request);
+    }
+}
