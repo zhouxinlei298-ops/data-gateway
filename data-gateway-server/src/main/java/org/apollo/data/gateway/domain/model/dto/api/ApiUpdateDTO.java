@@ -24,7 +24,7 @@ import java.io.Serializable;
 @ApiModel(value = "ApiUpdateDTO", description = "API接口定义更新对象")
 public class ApiUpdateDTO implements Serializable {
 
-    private static final long serialVersionUID = -2772150692430457768L;
+    private static final long serialVersionUID = -996823594565197774L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -45,6 +45,9 @@ public class ApiUpdateDTO implements Serializable {
 
     @ApiModelProperty(value = "API路径")
     private String apiPath;
+
+    @ApiModelProperty("API类型:10-新增，20-修改，30-查看，40-分页，41-列表，50-删除")
+    private Integer apiType;
 
     @ApiModelProperty("是否解密：0-否，1-是")
     private Boolean isDecode;

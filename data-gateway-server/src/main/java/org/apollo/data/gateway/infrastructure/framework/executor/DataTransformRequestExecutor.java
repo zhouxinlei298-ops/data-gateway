@@ -128,7 +128,7 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
         targetBody.setBody(bodyDataMap);
         taskRequestData.setBody(targetBody);
 
-        if (transformTask.getEncryptStatus()) {
+        if (transformTask.getRequestEncryptStatus()) {
             String cryptoType = targetApplicationData.getCryptoType();
             EncryptTypeEnum encryptTypeEnum = EncryptTypeEnum.getEnumByCode(cryptoType);
             ArgumentAssert.notNull(encryptTypeEnum, "未知加密算法");

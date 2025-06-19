@@ -25,7 +25,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTask对象", description = "数据转换任务表")
 public class TransformTask implements Serializable {
 
-    private static final long serialVersionUID = 3150772808628635379L;
+    private static final long serialVersionUID = -6131632861242573001L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -90,9 +90,9 @@ public class TransformTask implements Serializable {
     @TableField("request_mapping_id")
     private Long requestMappingId;
 
-    @ApiModelProperty("数据是否加密：0-否，1-是")
-    @TableField("encrypt_status")
-    private Boolean encryptStatus;
+    @ApiModelProperty("请求数据是否加密：0-否，1-是")
+    @TableField("request_encrypt_status")
+    private Boolean requestEncryptStatus;
 
     @ApiModelProperty("响应数据转换：0-禁用（直接透传），1-启用（执行映射转换）")
     @TableField("response_transform")

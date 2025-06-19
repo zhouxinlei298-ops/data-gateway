@@ -58,6 +58,10 @@ public class Api implements Serializable {
     @TableField("api_path")
     private String apiPath;
 
+    @ApiModelProperty("API类型:10-新增，20-修改，30-查看，40-分页，41-列表，50-删除")
+    @TableField("api_type")
+    private Integer apiType;
+
     @ApiModelProperty("是否解密：0-否，1-是")
     @TableField("is_decode")
     private Boolean isDecode;

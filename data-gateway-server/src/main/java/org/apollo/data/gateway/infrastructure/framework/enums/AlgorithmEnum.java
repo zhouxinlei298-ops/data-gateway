@@ -14,10 +14,10 @@ public enum AlgorithmEnum {
     CBC("SM4/CBC/PKCS5PADDING"),
     CTR("SM4/CTR/PKCS5PADDING");
 
+    private final String code;
+
     AlgorithmEnum(String code) {
         this.code = code;
     }
-
-    private final String code;
 
 }
