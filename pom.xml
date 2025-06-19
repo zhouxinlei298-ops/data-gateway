@@ -9,6 +9,7 @@
 
     <modules>
         <module>code-generator</module>
+        <module>data-gateway-sdk</module>
         <module>data-gateway-server</module>
     </modules>
 
