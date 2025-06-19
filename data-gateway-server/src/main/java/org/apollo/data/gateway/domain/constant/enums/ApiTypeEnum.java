@@ -13,18 +13,18 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum ApiTypeEnum {
 
-    SAVE(10, "新增"),
-    UPDATE(20, "修改"),
-    VIEW(30, "查看"),
-    PAGE(40, "分页"),
-    LIST(41, "列表"),
-    DELETE(50, "删除")
+    CREATE("CREATE", "新增"),
+    UPDATE("UPDATE", "修改"),
+    VIEW("VIEW", "查看"),
+    PAGE("PAGE", "分页"),
+    LIST("LIST", "列表"),
+    DELETE("DELETE", "删除")
     ;
 
-    private final Integer code;
+    private final String code;
     private final String description;
 
-    public static ApiTypeEnum get(Integer code) {
+    public static ApiTypeEnum get(String code) {
         for (ApiTypeEnum value : values()) {
             if (value.code.equals(code)) {
                 return value;

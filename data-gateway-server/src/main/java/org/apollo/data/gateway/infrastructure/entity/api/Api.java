@@ -58,7 +58,7 @@ public class Api implements Serializable {
     @TableField("api_path")
     private String apiPath;
 
-    @ApiModelProperty("API类型:10-新增，20-修改，30-查看，40-分页，41-列表，50-删除")
+    @ApiModelProperty("API请求类型：CREATE-新增，UPDATE-修改，VIEW-查看，PAGE-分页，LIST-列表，DELETE-删除")
     @TableField("api_type")
     private Integer apiType;
 
