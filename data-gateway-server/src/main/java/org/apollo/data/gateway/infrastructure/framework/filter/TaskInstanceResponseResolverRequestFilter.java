@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -40,12 +41,12 @@ public class TaskInstanceResponseResolverRequestFilter implements RequestFilter,
         List<TaskResponseData> dataList = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_DATA_LIST);
         List<TaskRequestData> targetRequestDataList = exchange.getAttribute(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
         ArgumentAssert.notEmpty(targetRequestDataList, "数据转换任务不能为空");
+        List<Object> responseDataList = Lists.newArrayList();
         if (dataList == null) {
             dataList = Lists.newArrayList();
         }
         Map<String, TaskResponseData> responseDataMap = dataList.stream().collect(Collectors.toMap(TaskResponseData::getTaskId, k -> k));
-        List<Object> responseDataList = Lists.newArrayList();
-        for (TaskRequestData taskRequestData : targetRequestDataList) {
+        for (TaskRequestData taskRequestData : Objects.requireNonNull(targetRequestDataList)) {
             TransformTask transformTask = taskRequestData.getTransformTask();
             TaskResponseData taskResponseData = responseDataMap.get(transformTask.getTaskId());
             if (transformTask.getResponseTransform()) {
@@ -55,7 +56,15 @@ public class TaskInstanceResponseResolverRequestFilter implements RequestFilter,
                 List<ApiResponseField> responseSchemaFields = apiData.getResponseSchemaFields();
                 DataTransformExecutor dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.REQUEST_TRANSFORM.getCode());
                 Object responseData = dataTransformExecutor.transformResponse(exchange, taskResponseData, responseSchemaFields);
-                responseDataList.add(responseData);
+                if (responseData != null) {
+                    responseDataList.add(responseData);
+                }
+            } else {
+                DataTransformExecutor dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.DEFAULT_NO_TRANSFORM.getCode());
+                Object responseData = dataTransformExecutor.transformResponse(exchange, taskResponseData, null);
+                if (responseData != null) {
+                    responseDataList.add(responseData);
+                }
             }
         }
         return responseDataList;
