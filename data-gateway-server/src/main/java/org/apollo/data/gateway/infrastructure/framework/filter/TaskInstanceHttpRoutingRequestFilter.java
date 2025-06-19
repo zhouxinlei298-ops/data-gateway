@@ -325,7 +325,7 @@ public class TaskInstanceHttpRoutingRequestFilter implements RequestFilter, Orde
             transformTaskLog.setResponseBody(responseBody);
 
             Map<String, Object> responseMap = JsonUtils.getJson().toMap(responseBody, Object.class);
-            R responseResult = dataSchemaDefinitionResolver.responseToResult("", responseMap);
+            R responseResult = dataSchemaDefinitionResolver.responseToResult(instance.getTargetResponseSchemaDefinition(), responseMap);
 
             LocalDateTime endTime = LocalDateTime.now();
             long duration = ChronoUnit.MILLIS.between(startTime, endTime);
