@@ -26,8 +26,8 @@ public class ApiResponseFieldSaveDTO implements Serializable {
 
     private static final long serialVersionUID = 7687309556481990126L;
     @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private Long id;@ApiModelProperty("关联API ID")
+    private Long apiId;
     @ApiModelProperty(value = "关联响应结构ID", example = "1")
     private Long schemaId;
 

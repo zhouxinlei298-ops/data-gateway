@@ -32,12 +32,15 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiRequestFieldVO", description = "API请求字段定义VO对象")
 public class ApiRequestFieldVO implements Serializable {
 
-    private static final long serialVersionUID = -7700018670656678060L;
+    private static final long serialVersionUID = -2931546206150761661L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
     @ApiModelProperty(value = "租户ID")
     private String tenantId;
+
+    @ApiModelProperty("关联API ID")
+    private Long apiId;
 
     @ApiModelProperty(value = "关联请求结构ID", example = "1")
     private Long schemaId;

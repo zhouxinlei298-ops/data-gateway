@@ -26,8 +26,8 @@ public class ApiResponseFieldDTO implements Serializable {
 
     private static final long serialVersionUID = 214520069075698806L;
     @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private Long id;@ApiModelProperty("关联API ID")
+    private Long apiId;
     @ApiModelProperty(value = "关联响应结构ID", example = "1")
     private Long schemaId;
 

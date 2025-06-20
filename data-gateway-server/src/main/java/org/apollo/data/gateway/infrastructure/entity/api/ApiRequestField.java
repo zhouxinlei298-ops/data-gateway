@@ -35,6 +35,10 @@ public class ApiRequestField implements Serializable {
     @TableField(value = "tenant_id", fill = FieldFill.INSERT)
     private String tenantId;
 
+    @ApiModelProperty("关联API ID")
+    @TableField("api_id")
+    private Long apiId;
+
     @ApiModelProperty("关联请求结构ID")
     @TableField("schema_id")
     private Long schemaId;

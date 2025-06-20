@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.model.vo.api;
 
+
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
@@ -31,12 +32,15 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiResponseFieldVO", description = "API响应字段定义VO对象")
 public class ApiResponseFieldVO implements Serializable {
 
-    private static final long serialVersionUID = -6663240310702927041L;
+    private static final long serialVersionUID = 4303826088344303152L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
     @ApiModelProperty(value = "租户ID")
     private String tenantId;
+
+    @ApiModelProperty("关联API ID")
+    private Long apiId;
 
     @ApiModelProperty(value = "关联响应结构ID", example = "1")
     private Long schemaId;

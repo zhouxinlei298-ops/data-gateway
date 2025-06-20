@@ -28,6 +28,9 @@ public class ApiResponseFieldUpdateDTO implements Serializable {
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
+    @ApiModelProperty("关联API ID")
+    private Long apiId;
+
     @ApiModelProperty(value = "关联响应结构ID", example = "1")
     private Long schemaId;
 
