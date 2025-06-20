@@ -311,12 +311,8 @@ public class DataMappingRequestResolver {
                             }
                         }
                     }
-                case "FLOAT":
-                    // 处理浮点数类型
-                    return Float.valueOf(defaultValue);
-                case "DOUBLE":
-                    // 处理双精度类型
-                    return Double.valueOf(defaultValue);
+                case "BIG_DECIMAL":
+                    return new BigDecimal(defaultValue);
                 case "ARRAY":
                     // 处理数组类型
                     try {

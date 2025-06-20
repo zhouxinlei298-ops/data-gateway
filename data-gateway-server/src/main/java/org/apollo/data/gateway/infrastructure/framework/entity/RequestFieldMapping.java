@@ -29,7 +29,7 @@ public class RequestFieldMapping implements Serializable {
     @ApiModelProperty("参数路径（JSONPath格式）")
     private String paramPath;
 
-    @ApiModelProperty("参数类型：STRING、NUMBER、FLOAT、DOUBLE、BOOLEAN、ARRAY、OBJECT等")
+    @ApiModelProperty("参数类型：STRING、NUMBER、BIG_DECIMAL、BOOLEAN、ARRAY、OBJECT等")
     private String paramType;
 
     @ApiModelProperty("是否必填")

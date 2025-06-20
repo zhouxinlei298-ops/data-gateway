@@ -55,7 +55,7 @@ public class ApiRequestField implements Serializable {
     @TableField("location")
     private Integer location;
 
-    @ApiModelProperty("参数类型：STRING、NUMBER、FLOAT、DOUBLE、BOOLEAN、ARRAY、OBJECT等")
+    @ApiModelProperty("参数类型：STRING、NUMBER、BIG_DECIMAL、BOOLEAN、ARRAY、OBJECT等")
     @TableField("param_type")
     private String paramType;
 

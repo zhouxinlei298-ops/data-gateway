@@ -44,7 +44,7 @@ public class ApiRequestFieldUpdateDTO implements Serializable {
     @ApiModelProperty(value = "参数位置：1-QUERY，2-PATH，3-BODY，4-FORM")
     private Integer location;
 
-    @ApiModelProperty(value = "参数类型：STRING、NUMBER、FLOAT、DOUBLE、BOOLEAN、ARRAY、OBJECT等")
+    @ApiModelProperty(value = "参数类型：STRING、NUMBER、BIG_DECIMAL、BOOLEAN、ARRAY、OBJECT等")
     private String paramType;
 
     @ApiModelProperty(value = "数据格式：date、date-time、email等")
