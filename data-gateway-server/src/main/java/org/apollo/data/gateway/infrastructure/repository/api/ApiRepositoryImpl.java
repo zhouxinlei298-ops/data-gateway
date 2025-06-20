@@ -57,7 +57,7 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
         apiData.setResponseSchema(apiResponseSchema);
         if (ObjectUtils.isNotEmpty(apiResponseSchema)) {
             List<ApiResponseField> responseFields = apiResponseFieldMapper.selectList(new LambdaQueryWrapper<ApiResponseField>()
-                    .eq(ApiResponseField::getSchemaId, api.getId()));
+                    .eq(ApiResponseField::getSchemaId, apiResponseSchema.getId()));
             apiData.setResponseSchemaFields(responseFields);
         }
         return apiData;
