@@ -26,7 +26,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiRequestField对象", description = "API请求字段定义")
 public class ApiRequestField implements Serializable {
 
-    private static final long serialVersionUID = 9144046976163182346L;
+    private static final long serialVersionUID = -3391793596604895156L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -39,29 +39,25 @@ public class ApiRequestField implements Serializable {
     @TableField("api_id")
     private Long apiId;
 
-    @ApiModelProperty("关联请求结构ID")
-    @TableField("schema_id")
-    private Long schemaId;
+    @ApiModelProperty("字段编码")
+    @TableField("field_code")
+    private String fieldCode;
 
-    @ApiModelProperty("参数编码")
-    @TableField("param_code")
-    private String paramCode;
+    @ApiModelProperty("字段名称")
+    @TableField("field_name")
+    private String fieldName;
 
-    @ApiModelProperty("参数名称")
-    @TableField("param_name")
-    private String paramName;
+    @ApiModelProperty("字段类型：STRING、NUMBER、BOOLEAN、BIG_DECIMAL、LOCAL_DATE、LOCAL_DATE_TIME等")
+    @TableField("field_type")
+    private String fieldType;
 
-    @ApiModelProperty("参数路径（JSONPath格式）")
-    @TableField("param_path")
-    private String paramPath;
+    @ApiModelProperty("字段路径（JSONPath格式）")
+    @TableField("field_path")
+    private String fieldPath;
 
     @ApiModelProperty("参数位置：1-QUERY，2-PATH，3-BODY，4-FORM")
     @TableField("location")
     private Integer location;
-
-    @ApiModelProperty("参数类型：STRING、NUMBER、BIG_DECIMAL、BOOLEAN、ARRAY、OBJECT等")
-    @TableField("param_type")
-    private String paramType;
 
     @ApiModelProperty("数据格式：date、date-time、email等")
     @TableField("data_format")

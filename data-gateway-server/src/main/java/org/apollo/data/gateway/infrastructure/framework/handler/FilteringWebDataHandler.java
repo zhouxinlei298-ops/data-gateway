@@ -1,11 +1,11 @@
 package org.apollo.data.gateway.infrastructure.framework.handler;
 
 import lombok.Getter;
-import org.apollo.data.gateway.infrastructure.framework.chain.DefaultRequestFilterChain;
-import org.apollo.data.gateway.infrastructure.framework.filter.OrderedRequestFilter;
-import org.apollo.data.gateway.infrastructure.framework.filter.RequestFilter;
-import org.apollo.data.gateway.infrastructure.framework.filter.RequestFilterAdapter;
-import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
+import org.apollo.data.gateway.infrastructure.framework.chain.DefaultApiFilterChain;
+import org.apollo.data.gateway.infrastructure.framework.filter.OrderedApiFilter;
+import org.apollo.data.gateway.infrastructure.framework.filter.ApiFilter;
+import org.apollo.data.gateway.infrastructure.framework.filter.ApiFilterAdapter;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.AnnotationAwareOrderComparator;
 
@@ -21,28 +21,28 @@ import java.util.stream.Collectors;
 @Getter
 public class FilteringWebDataHandler implements WebDataHandler {
 
-    private final List<RequestFilter> requestFilters;
+    private final List<ApiFilter> apiFilters;
 
-    public FilteringWebDataHandler(List<RequestFilter> requestFilters) {
-        this.requestFilters = loadFilters(requestFilters);
+    public FilteringWebDataHandler(List<ApiFilter> apiFilters) {
+        this.apiFilters = loadFilters(apiFilters);
     }
 
-    private static List<RequestFilter> loadFilters(List<RequestFilter> filters) {
+    private static List<ApiFilter> loadFilters(List<ApiFilter> filters) {
         return filters.stream().map(filter -> {
-            RequestFilterAdapter gatewayFilter = new RequestFilterAdapter(filter);
+            ApiFilterAdapter gatewayFilter = new ApiFilterAdapter(filter);
             if (filter instanceof Ordered) {
                 int order = ((Ordered) filter).getOrder();
-                return new OrderedRequestFilter(gatewayFilter, order);
+                return new OrderedApiFilter(gatewayFilter, order);
             }
             return gatewayFilter;
         }).collect(Collectors.toList());
     }
 
     @Override
-    public Object handle(ServerWebDataExchange exchange) {
-        List<RequestFilter> requestFilters = getRequestFilters();
-        AnnotationAwareOrderComparator.sort(requestFilters);
-        return new DefaultRequestFilterChain(requestFilters).filter(exchange);
+    public Object handle(ServerApiDataExchange exchange) {
+        List<ApiFilter> apiFilters = getApiFilters();
+        AnnotationAwareOrderComparator.sort(apiFilters);
+        return new DefaultApiFilterChain(apiFilters).filter(exchange);
     }
 
 }

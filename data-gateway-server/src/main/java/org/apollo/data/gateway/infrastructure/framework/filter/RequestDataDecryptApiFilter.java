@@ -2,7 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
-import org.apollo.data.gateway.infrastructure.framework.chain.RequestFilterChain;
+import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.RSAEncryptAlgorithm;
@@ -11,7 +11,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIDat
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
-import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
@@ -25,10 +25,10 @@ import java.util.Objects;
  * @since 2025-06-10 16:46:18
  */
 @Component
-public class RequestDataDecryptRequestFilter implements RequestFilter, Ordered {
+public class RequestDataDecryptApiFilter implements ApiFilter, Ordered {
 
     @Override
-    public Object filter(ServerWebDataExchange exchange, RequestFilterChain chain) {
+    public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
         RequestDataParam requestDataParam = exchange.getRequestDataParam();
         String param = requestDataParam.getParam();

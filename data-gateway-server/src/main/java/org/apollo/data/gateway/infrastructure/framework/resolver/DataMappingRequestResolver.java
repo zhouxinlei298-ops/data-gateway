@@ -5,12 +5,16 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestFieldMapping;
+import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.utils.Sm4Util;
 import org.phoenix.core.json.impl.jackson.JacksonImpl;
 import org.phoenix.core.support.ArgumentException;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
@@ -282,18 +286,16 @@ public class DataMappingRequestResolver {
             return defaultValue;
         }
 
+        FieldTypeEnum fieldTypeEnum = FieldTypeEnum.get(paramType);
         try {
-            switch (paramType.toUpperCase()) {
-                case "BOOLEAN":
+            switch (fieldTypeEnum) {
+                case BOOLEAN:
+                case ARRAY_BOOLEAN:
                     // 处理布尔类型
-                    if ("true".equalsIgnoreCase(defaultValue) || "1".equals(defaultValue)) {
-                        return true;
-                    } else if ("false".equalsIgnoreCase(defaultValue) || "0".equals(defaultValue)) {
-                        return false;
-                    }
                     // 无法识别的布尔值返回原值
-                    return defaultValue;
-                case "NUMBER":
+                    return Boolean.parseBoolean(defaultValue);
+                case NUMBER:
+                case ARRAY_NUMBER:
                     // 处理数字类型 - 尝试整数解析
                     try {
                         return Integer.valueOf(defaultValue);
@@ -302,18 +304,31 @@ public class DataMappingRequestResolver {
                         try {
                             return Long.valueOf(defaultValue);
                         } catch (NumberFormatException ex) {
-                            // 尝试双精度解析
-                            try {
-                                return Double.valueOf(defaultValue);
-                            } catch (NumberFormatException exx) {
-                                // 无法解析为数字返回原值
-                                return defaultValue;
-                            }
+                            throw new ArgumentException("Number默认值[" + defaultValue + "]无法解析");
                         }
                     }
-                case "BIG_DECIMAL":
-                    return new BigDecimal(defaultValue);
-                case "ARRAY":
+                case BIG_DECIMAL:
+                case ARRAY_BIG_DECIMAL:
+                    try {
+                        return new BigDecimal(defaultValue);
+                    } catch (Exception ex) {
+                        throw new ArgumentException("浮点数默认值[" + defaultValue + "]无法解析");
+                    }
+                case LOCAL_DATE:
+                case ARRAY_LOCAL_DATE:
+                    try {
+                        return LocalDate.parse(defaultValue, DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+                    } catch (Exception ex) {
+                        throw new ArgumentException("日期默认值[" + defaultValue + "]无法解析");
+                    }
+                case LOCAL_DATE_TIME:
+                case ARRAY_LOCAL_DATE_TIME:
+                    try {
+                        return LocalDateTime.parse(defaultValue, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+                    } catch (Exception ex) {
+                        throw new ArgumentException("时间默认值[" + defaultValue + "]无法解析");
+                    }
+                case ARRAY:
                     // 处理数组类型
                     try {
                         // 尝试解析JSON数组
@@ -322,16 +337,8 @@ public class DataMappingRequestResolver {
                         // 如果不是有效的JSON数组，将其作为单个元素的数组
                         return Collections.singletonList(defaultValue);
                     }
-                case "OBJECT":
-                    // 处理对象类型
-                    try {
-                        // 尝试解析JSON对象
-                        return OBJECT_MAPPER.readValue(defaultValue, Map.class);
-                    } catch (Exception e) {
-                        // 如果不是有效的JSON对象，返回原始字符串
-                        return defaultValue;
-                    }
-                case "STRING":
+                case STRING:
+                case ARRAY_STRING:
                 default:
                     // 处理字符串类型或未知类型
                     return defaultValue;

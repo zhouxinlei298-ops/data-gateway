@@ -1,17 +1,17 @@
-package org.apollo.data.gateway.domain.constant.enums;
+package org.apollo.data.gateway.infrastructure.framework.enums;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 /**
- * description: 字段类型枚举类
+ * description: Schema字段类型枚举类
  *
  * @author zhouxinlei
  * @since 2025-06-09 09:14:52
  */
 @Getter
 @AllArgsConstructor
-public enum FieldTypeEnum {
+public enum SchemaFieldTypeEnum {
     JSON("JSON", "JSON"),
     JSON_ARRAY("JSON_ARRAY", "JSON数组"),
     STRING("STRING", "字符串"),

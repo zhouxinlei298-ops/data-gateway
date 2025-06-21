@@ -1,6 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.handler;
 
-import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 
 /**
  * description: Web Data Handler
@@ -10,6 +10,6 @@ import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchang
  */
 public interface WebDataHandler {
 
-    Object handle(ServerWebDataExchange exchange);
+    Object handle(ServerApiDataExchange exchange);
 
 }

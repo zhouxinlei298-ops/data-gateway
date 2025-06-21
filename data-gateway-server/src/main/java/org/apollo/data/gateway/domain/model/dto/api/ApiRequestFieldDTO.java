@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.model.dto.api;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.*;
@@ -25,30 +26,27 @@ import java.math.BigDecimal;
 @ApiModel(value = "ApiRequestFieldDTO", description = "API请求字段定义DTO对象")
 public class ApiRequestFieldDTO implements Serializable {
 
-    private static final long serialVersionUID = -4263443405712753487L;
+    private static final long serialVersionUID = 2290831753847639997L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
     @ApiModelProperty("关联API ID")
     private Long apiId;
 
-    @ApiModelProperty(value = "关联请求结构ID", example = "1")
-    private Long schemaId;
+    @ApiModelProperty("字段编码")
+    private String fieldCode;
 
-    @ApiModelProperty(value = "参数编码")
-    private String paramCode;
+    @ApiModelProperty("字段名称")
+    private String fieldName;
 
-    @ApiModelProperty(value = "参数名称")
-    private String paramName;
+    @ApiModelProperty("字段类型：STRING、NUMBER、BOOLEAN、BIG_DECIMAL、LOCAL_DATE、LOCAL_DATE_TIME等")
+    private String fieldType;
 
-    @ApiModelProperty(value = "参数路径（JSONPath格式）")
-    private String paramPath;
+    @ApiModelProperty("字段路径（JSONPath格式）")
+    private String fieldPath;
 
     @ApiModelProperty(value = "参数位置：1-QUERY，2-PATH，3-BODY，4-FORM")
     private Integer location;
-
-    @ApiModelProperty(value = "参数类型：STRING、NUMBER、BIG_DECIMAL、BOOLEAN、ARRAY、OBJECT等")
-    private String paramType;
 
     @ApiModelProperty(value = "数据格式：date、date-time、email等")
     private String dataFormat;

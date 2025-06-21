@@ -24,7 +24,7 @@ import java.io.Serializable;
 @ApiModel(value = "ApiSaveDTO", description = "API接口定义保存对象")
 public class ApiSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = 6795966804334847638L;
+    private static final long serialVersionUID = -134423485285216649L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -60,6 +60,15 @@ public class ApiSaveDTO implements Serializable {
 
     @ApiModelProperty(value = "请求格式：JSON、XML、FORM等")
     private String requestFormat;
+
+    @ApiModelProperty("请求结构定义（JSON Schema）")
+    private String requestSchemaDefinition;
+
+    @ApiModelProperty("响应结构定义（JSON Schema）")
+    private String responseSchemaDefinition;
+
+    @ApiModelProperty("HTTP状态码")
+    private Integer statusCode;
 
     @ApiModelProperty(value = "认证类型：0-无认证，1-API Key，2-OAuth2，3-JWT")
     private Integer authType;

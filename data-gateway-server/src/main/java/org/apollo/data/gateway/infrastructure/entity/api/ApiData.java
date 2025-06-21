@@ -23,7 +23,7 @@ import java.util.List;
 @ApiModel(value = "ApiData对象", description = "API数据信息")
 public class ApiData implements Serializable {
 
-    private static final long serialVersionUID = -3748567214205688992L;
+    private static final long serialVersionUID = -3062939045607385640L;
     @ApiModelProperty("租户ID")
     private String tenantId;
 
@@ -57,6 +57,15 @@ public class ApiData implements Serializable {
     @ApiModelProperty("请求格式：JSON、XML、FORM等")
     private String requestFormat;
 
+    @ApiModelProperty("请求结构定义（JSON Schema）")
+    private String requestSchemaDefinition;
+
+    @ApiModelProperty("响应结构定义（JSON Schema）")
+    private String responseSchemaDefinition;
+
+    @ApiModelProperty("HTTP状态码")
+    private Integer statusCode;
+
     @ApiModelProperty("认证类型：0-无认证，1-API Key，2-OAuth2，3-JWT")
     private Integer authType;
 
@@ -66,16 +75,10 @@ public class ApiData implements Serializable {
     @ApiModelProperty("API请求头集合")
     private List<ApiHeader> headers;
 
-    @ApiModelProperty("API请求体结构")
-    private ApiRequestSchema requestSchema;
-
     @ApiModelProperty("API请求体结构字段集合")
-    private List<ApiRequestField> requestSchemaFields;
-
-    @ApiModelProperty("API响应体结构")
-    private ApiResponseSchema responseSchema;
+    private List<ApiRequestField> requestFields;
 
     @ApiModelProperty("API响应体结构字段集合")
-    private List<ApiResponseField> responseSchemaFields;
+    private List<ApiResponseField> responseFields;
 
 }

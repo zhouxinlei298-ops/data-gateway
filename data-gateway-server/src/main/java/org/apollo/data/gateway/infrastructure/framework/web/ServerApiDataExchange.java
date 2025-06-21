@@ -16,7 +16,7 @@ import java.util.Map;
  * @author zhouxinlei
  * @since 2025-06-09 13:39:15
  */
-public interface ServerWebDataExchange {
+public interface ServerApiDataExchange {
 
     /**
      * the current HTTP request.

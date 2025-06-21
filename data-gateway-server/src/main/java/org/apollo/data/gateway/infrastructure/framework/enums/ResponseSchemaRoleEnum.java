@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.domain.constant.enums;
+package org.apollo.data.gateway.infrastructure.framework.enums;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

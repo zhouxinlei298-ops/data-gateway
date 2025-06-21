@@ -5,7 +5,7 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
-import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 
 import java.util.List;
 
@@ -25,7 +25,7 @@ public interface DataTransformExecutor {
      * @param transformTask      转换任务
      * @return TaskRequestData
      */
-    TaskRequestData transformRequest(ServerWebDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask);
+    TaskRequestData transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask);
 
     /**
      * 转换响应结果
@@ -35,9 +35,9 @@ public interface DataTransformExecutor {
      * @param responseSchemaFields API响应字段定义集合
      * @return Object
      */
-    Object transformResponse(ServerWebDataExchange exchange,
-                                      TaskResponseData taskResponseData,
-                                      List<ApiResponseField> responseSchemaFields);
+    Object transformResponse(ServerApiDataExchange exchange,
+                             TaskResponseData taskResponseData,
+                             List<ApiResponseField> responseSchemaFields);
 
     /**
      * 执行器名称

@@ -18,7 +18,7 @@ import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepos
 import org.apollo.data.gateway.domain.repository.task.TransformTaskLogRepository;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskLog;
-import org.apollo.data.gateway.infrastructure.framework.chain.RequestFilterChain;
+import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.datasource.DataSourceFactory;
 import org.apollo.data.gateway.infrastructure.framework.datasource.RpcExecutor;
@@ -29,7 +29,7 @@ import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.notice.AlarmSendNoticeService;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
-import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.phoenix.core.base.result.ExceptionErrorCode;
 import org.phoenix.core.base.result.R;
 import org.phoenix.core.json.JsonUtils;
@@ -56,7 +56,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Component
-public class TaskInstanceHttpRoutingRequestFilter implements RequestFilter, Ordered {
+public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
 
     @Autowired
     private TransformTaskInstanceRepository transformTaskInstanceRepository;
@@ -93,7 +93,7 @@ public class TaskInstanceHttpRoutingRequestFilter implements RequestFilter, Orde
 
     @Override
     @Timed(value = "task.filter.execution", description = "Time taken to execute the task filter")
-    public Object filter(ServerWebDataExchange exchange, RequestFilterChain chain) {
+    public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         String traceId = MDC.get("traceId");
         if (traceId == null) {
             traceId = IdUtil.fastSimpleUUID();

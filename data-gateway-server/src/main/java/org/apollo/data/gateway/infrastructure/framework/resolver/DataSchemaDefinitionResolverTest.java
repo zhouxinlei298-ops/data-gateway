@@ -2,8 +2,8 @@ package org.apollo.data.gateway.infrastructure.framework.resolver;
 
 import cn.hutool.core.util.IdUtil;
 import com.google.common.collect.Maps;
-import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
-import org.apollo.data.gateway.domain.constant.enums.RequestSchemaRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestSchemaDefinition;
 import org.phoenix.core.json.JsonUtils;
@@ -21,11 +21,11 @@ public class DataSchemaDefinitionResolverTest {
 
     public static void main(String[] args) {
         RequestSchemaDefinition requestSchemaDefinition = new RequestSchemaDefinition();
-        requestSchemaDefinition.setType(FieldTypeEnum.OBJECT);
+        requestSchemaDefinition.setType(SchemaFieldTypeEnum.OBJECT);
         requestSchemaDefinition.setDescription("请求参数");
         Map<String, RequestSchemaDefinition> properties = new HashMap<>();
         RequestSchemaDefinition paramDefinition = new RequestSchemaDefinition();
-        paramDefinition.setType(FieldTypeEnum.STRING);
+        paramDefinition.setType(SchemaFieldTypeEnum.STRING);
         paramDefinition.setRequired(true);
         paramDefinition.setDescription("param");
         paramDefinition.setXRole(RequestSchemaRoleEnum.REQUEST_DATA.getCode());

@@ -2,7 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.executor;
 
 import cn.hutool.core.net.url.UrlBuilder;
 import org.apollo.data.gateway.domain.constant.AppConstant;
-import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
@@ -13,7 +13,7 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
-import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
@@ -35,7 +35,7 @@ public class DataTransformDefaultExecutor implements DataTransformExecutor {
     private ApiRepository apiRepository;
 
     @Override
-    public TaskRequestData transformRequest(ServerWebDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
+    public TaskRequestData transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
         RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
         TaskRequestData taskRequestData = new TaskRequestData();
         taskRequestData.setTransformTask(transformTask);
@@ -53,7 +53,7 @@ public class DataTransformDefaultExecutor implements DataTransformExecutor {
             taskRequestData.addHeader(apiHeader.getHeaderName(), apiHeader.getHeaderValue());
         }
         // 原始请求参数body
-        FieldTypeEnum bodyType = requestData.getBody().getBodyType();
+        SchemaFieldTypeEnum bodyType = requestData.getBody().getBodyType();
         RequestBodyData originalBody = new RequestBodyData();
         originalBody.setBody(exchange.getRequestDataParam().getParam());
         originalBody.setBodyType(bodyType);
@@ -81,7 +81,7 @@ public class DataTransformDefaultExecutor implements DataTransformExecutor {
     }
 
     @Override
-    public Object transformResponse(ServerWebDataExchange exchange, TaskResponseData taskResponseData, List<ApiResponseField> responseSchemaFields) {
+    public Object transformResponse(ServerApiDataExchange exchange, TaskResponseData taskResponseData, List<ApiResponseField> responseSchemaFields) {
         return taskResponseData.getData();
     }
 

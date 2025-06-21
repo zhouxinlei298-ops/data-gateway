@@ -3,8 +3,8 @@ package org.apollo.data.gateway.infrastructure.framework.entity;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
-import org.apollo.data.gateway.domain.constant.enums.ResponseSchemaRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.ResponseSchemaRoleEnum;
 
 import java.io.Serializable;
 import java.util.Map;
@@ -23,7 +23,7 @@ public class RequestSchemaDefinition implements Serializable {
     /**
      * 字段类型
      */
-    private FieldTypeEnum type;
+    private SchemaFieldTypeEnum type;
 
     /**
      * 字段描述

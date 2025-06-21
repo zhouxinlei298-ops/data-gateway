@@ -3,12 +3,12 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apollo.data.gateway.infrastructure.framework.chain.RequestFilterChain;
+import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
-import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.data.gateway.infrastructure.support.DataGatewayResponseException;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
@@ -24,10 +24,10 @@ import java.util.Map;
  */
 @Slf4j
 @Component
-public class TaskInstanceWriteResponseFilter implements RequestFilter, Ordered {
+public class TaskInstanceWriteResponseFilter implements ApiFilter, Ordered {
 
     @Override
-    public Object filter(ServerWebDataExchange exchange, RequestFilterChain chain) {
+    public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         BatchTaskExecutionResult batchResult = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR);
         Map<String, TaskExecutionResult> batchResultResults = batchResult.getResults();
         boolean success = true;

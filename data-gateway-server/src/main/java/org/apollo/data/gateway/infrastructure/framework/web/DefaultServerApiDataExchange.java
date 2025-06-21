@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * @author zhouxinlei
  * @since 2025-06-09 13:44:42
  */
-public class DefaultServerWebDataExchange implements ServerWebDataExchange {
+public class DefaultServerApiDataExchange implements ServerApiDataExchange {
 
     private RequestDataParam requestDataParam;
 
@@ -23,7 +23,7 @@ public class DefaultServerWebDataExchange implements ServerWebDataExchange {
 
     private final Map<String, Object> attributes = new ConcurrentHashMap<>();
 
-    public DefaultServerWebDataExchange(RequestDataParam requestDataParam,
+    public DefaultServerApiDataExchange(RequestDataParam requestDataParam,
                                         HttpServletRequest request,
                                         HttpServletResponse response) {
         this.requestDataParam = requestDataParam;

@@ -2,9 +2,9 @@ package org.apollo.data.gateway.infrastructure.framework.resolver;
 
 import cn.hutool.core.convert.Convert;
 import cn.hutool.http.HttpStatus;
-import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
-import org.apollo.data.gateway.domain.constant.enums.RequestSchemaRoleEnum;
-import org.apollo.data.gateway.domain.constant.enums.ResponseSchemaRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.ResponseSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestSchemaDefinition;
 import org.apollo.data.gateway.infrastructure.framework.entity.ResponseSchemaDefinition;
@@ -35,9 +35,9 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
             String key = definitionEntry.getKey();
             RequestSchemaDefinition value = definitionEntry.getValue();
             String xRole = value.getXRole();
-            FieldTypeEnum fieldTypeEnum = value.getType();
+            SchemaFieldTypeEnum schemaFieldTypeEnum = value.getType();
             if (RequestSchemaRoleEnum.REQUEST_DATA.getCode().equals(xRole)) {
-                bodyData.setBodyType(fieldTypeEnum);
+                bodyData.setBodyType(schemaFieldTypeEnum);
                 Object o = data.get(key);
                 if (value.isRequired()) {
                     ArgumentAssert.notNull(o, "请求数据字段[{}]不能为空", key);

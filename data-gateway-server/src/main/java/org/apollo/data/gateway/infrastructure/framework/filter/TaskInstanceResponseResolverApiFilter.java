@@ -5,14 +5,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
-import org.apollo.data.gateway.infrastructure.framework.chain.RequestFilterChain;
+import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
-import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
@@ -31,13 +31,13 @@ import java.util.stream.Collectors;
  */
 @Component
 @Slf4j
-public class TaskInstanceResponseResolverRequestFilter implements RequestFilter, Ordered {
+public class TaskInstanceResponseResolverApiFilter implements ApiFilter, Ordered {
 
     @Autowired
     private DataTransformExecutorFactory dataTransformExecutorFactory;
 
     @Override
-    public Object filter(ServerWebDataExchange exchange, RequestFilterChain chain) {
+    public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         List<TaskResponseData> dataList = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_DATA_LIST);
         List<TaskRequestData> targetRequestDataList = exchange.getAttribute(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
         ArgumentAssert.notEmpty(targetRequestDataList, "数据转换任务不能为空");
@@ -53,7 +53,7 @@ public class TaskInstanceResponseResolverRequestFilter implements RequestFilter,
                 Object data = taskResponseData.getData();
                 ArgumentAssert.notNull(data, "响应结果丢失,无法进行响应数据映射");
                 ApiData apiData = taskRequestData.getApiData();
-                List<ApiResponseField> responseSchemaFields = apiData.getResponseSchemaFields();
+                List<ApiResponseField> responseSchemaFields = apiData.getResponseFields();
                 DataTransformExecutor dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.REQUEST_TRANSFORM.getCode());
                 Object responseData = dataTransformExecutor.transformResponse(exchange, taskResponseData, responseSchemaFields);
                 if (responseData != null) {

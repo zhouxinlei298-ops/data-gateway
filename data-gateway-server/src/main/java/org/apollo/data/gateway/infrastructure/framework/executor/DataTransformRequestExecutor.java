@@ -7,11 +7,14 @@ import com.google.common.collect.Maps;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.domain.constant.AppConstant;
-import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.*;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
@@ -23,7 +26,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
-import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.jetbrains.annotations.NotNull;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
@@ -55,7 +58,7 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
     @Override
-    public TaskRequestData transformRequest(ServerWebDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
+    public TaskRequestData transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
         RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
         // 构建目标请求数据
         TaskRequestData taskRequestData = new TaskRequestData();
@@ -79,10 +82,10 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
         RequestBodyData requestBodyData = requestData.getBody();
         List<RequestFieldMapping> requestFieldMappingList = getRequestFieldMappingList(fieldMappingList);
         Object body = requestBodyData.getBody();
-        FieldTypeEnum bodyType = requestBodyData.getBodyType();
+        SchemaFieldTypeEnum bodyType = requestBodyData.getBodyType();
         Map<String, Object> bodyDataMap = Maps.newHashMap();
-        String schemaDefinition = Opt.ofNullable(targetApiData.getRequestSchema()).map(ApiRequestSchema::getSchemaDefinition).orElse("");
-        if (FieldTypeEnum.JSON.equals(bodyType) || FieldTypeEnum.JSON_ARRAY.equals(bodyType) || FieldTypeEnum.OBJECT.equals(bodyType)) {
+        String schemaDefinition = Opt.ofNullable(targetApiData).map(ApiData::getRequestSchemaDefinition).orElse("");
+        if (SchemaFieldTypeEnum.JSON.equals(bodyType) || SchemaFieldTypeEnum.JSON_ARRAY.equals(bodyType) || SchemaFieldTypeEnum.OBJECT.equals(bodyType)) {
             Map<String, Object> resultDataMap = Maps.newHashMap();
             String jsonBody;
             if (body instanceof String) {
@@ -177,9 +180,9 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
             RequestFieldMapping requestFieldMapping = new RequestFieldMapping();
             ApiRequestField targetRequestField = fieldMapping.getTargetRequestField();
             ApiRequestField sourceRequestField = fieldMapping.getSourceRequestField();
-            requestFieldMapping.setParamCode(targetRequestField.getParamCode());
-            requestFieldMapping.setParamPath(sourceRequestField.getParamPath());
-            requestFieldMapping.setParamType(targetRequestField.getParamType());
+            requestFieldMapping.setParamCode(targetRequestField.getFieldCode());
+            requestFieldMapping.setParamPath(sourceRequestField.getFieldPath());
+            requestFieldMapping.setParamType(targetRequestField.getFieldType());
             requestFieldMapping.setRequired(targetRequestField.getRequired());
             requestFieldMapping.setDefaultValue(targetRequestField.getDefaultValue());
             requestFieldMappingList.add(requestFieldMapping);
@@ -188,7 +191,7 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
     }
 
     @Override
-    public Object transformResponse(ServerWebDataExchange exchange, TaskResponseData taskResponseData, List<ApiResponseField> responseSchemaFields) {
+    public Object transformResponse(ServerApiDataExchange exchange, TaskResponseData taskResponseData, List<ApiResponseField> responseSchemaFields) {
         Object data = taskResponseData.getData();
         ArgumentAssert.notNull(responseSchemaFields, "响应体结构字段集合配置为空");
         List<RequestFieldMapping> requestFieldMappingList = responseFieldToRequestFieldMappingList(responseSchemaFields);

@@ -3,19 +3,18 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import cn.hutool.core.convert.Convert;
 import com.google.common.collect.Lists;
 import org.apache.commons.collections4.MapUtils;
-import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseSchema;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
-import org.apollo.data.gateway.infrastructure.framework.chain.RequestFilterChain;
+import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
-import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,13 +31,13 @@ import java.util.Objects;
  * @since 2025-06-10 16:46:18
  */
 @Component
-public class TransformTaskInstanceRequestFilter implements RequestFilter, Ordered {
+public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
 
     @Autowired
     private TransformTaskInstanceRepository transformTaskInstanceRepository;
 
     @Override
-    public Object filter(ServerWebDataExchange exchange, RequestFilterChain chain) {
+    public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         List<TaskRequestData> targetRequestDataList = exchange.getAttribute(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
         ArgumentAssert.notEmpty(targetRequestDataList, "数据转换任务不能为空");
         List<TransformTaskInstance> transformTaskInstanceList = Lists.newArrayList();
@@ -60,21 +59,19 @@ public class TransformTaskInstanceRequestFilter implements RequestFilter, Ordere
             if (MapUtils.isNotEmpty(targetRequestData.getHeaders())) {
                 transformTaskInstance.setRequestHeaders(JsonUtils.getJson().toJson(targetRequestData.getHeaders()));
             }
-            ApiResponseSchema targetResponseSchema = targetApiData.getResponseSchema();
-            ArgumentAssert.notNull(targetResponseSchema,"响应信息模型未设置");
-            if (targetResponseSchema != null) {
-                transformTaskInstance.setTargetResponseSchemaDefinition(targetResponseSchema.getSchemaDefinition());
-            }
+            String targetResponseSchema = targetApiData.getResponseSchemaDefinition();
+            ArgumentAssert.notEmpty(targetResponseSchema,"响应信息模型未设置");
+            transformTaskInstance.setTargetResponseSchemaDefinition(targetResponseSchema);
             RequestDataParam requestDataParam = exchange.getRequestDataParam();
             transformTaskInstance.setSourceData(JsonUtils.getJson().toJson(requestDataParam));
             RequestBodyData originalDecryptBody = targetRequestData.getOriginalDecryptBody();
-            if (originalDecryptBody.getBody() instanceof String || originalDecryptBody.getBodyType().equals(FieldTypeEnum.STRING)) {
+            if (originalDecryptBody.getBody() instanceof String || originalDecryptBody.getBodyType().equals(SchemaFieldTypeEnum.STRING)) {
                 transformTaskInstance.setSourceDecryptData(Convert.toStr(originalDecryptBody.getBody()));
             } else {
                 transformTaskInstance.setSourceDecryptData(JsonUtils.getJson().toJson(originalDecryptBody.getBody()));
             }
             RequestBodyData body = targetRequestData.getBody();
-            if (body.getBody() instanceof String || body.getBodyType().equals(FieldTypeEnum.STRING)) {
+            if (body.getBody() instanceof String || body.getBodyType().equals(SchemaFieldTypeEnum.STRING)) {
                 transformTaskInstance.setTargetDecryptData(Convert.toStr(body.getBody()));
             } else {
                 transformTaskInstance.setTargetDecryptData(JsonUtils.getJson().toJson(body.getBody()));
@@ -84,7 +81,7 @@ public class TransformTaskInstanceRequestFilter implements RequestFilter, Ordere
             openApiDataSignRequest.setTimestamp(requestDataParam.getTimestamp());
             openApiDataSignRequest.setCode(requestDataParam.getCode());
             RequestBodyData encryptBody = targetRequestData.getEncryptBody();
-            if (encryptBody.getBody() instanceof String || originalDecryptBody.getBodyType().equals(FieldTypeEnum.STRING)) {
+            if (encryptBody.getBody() instanceof String || originalDecryptBody.getBodyType().equals(SchemaFieldTypeEnum.STRING)) {
                 String bodyParam = Convert.toStr(encryptBody.getBody());
                 openApiDataSignRequest.setParam(bodyParam);
             } else {

@@ -24,27 +24,24 @@ import java.io.Serializable;
 @ApiModel(value = "ApiResponseFieldUpdateDTO", description = "API响应字段定义更新对象")
 public class ApiResponseFieldUpdateDTO implements Serializable {
 
-    private static final long serialVersionUID = -6457755832034994213L;
+    private static final long serialVersionUID = -7150927970992722578L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
     @ApiModelProperty("关联API ID")
     private Long apiId;
 
-    @ApiModelProperty(value = "关联响应结构ID", example = "1")
-    private Long schemaId;
-
-    @ApiModelProperty(value = "字段编码")
+    @ApiModelProperty("字段编码")
     private String fieldCode;
 
-    @ApiModelProperty(value = "字段路径（JSONPath格式）")
-    private String fieldPath;
-
-    @ApiModelProperty(value = "字段名称")
+    @ApiModelProperty("字段名称")
     private String fieldName;
 
-    @ApiModelProperty("字段类型：STRING、NUMBER、FLOAT、DOUBLE、BOOLEAN、ARRAY、OBJECT等")
+    @ApiModelProperty("字段类型：STRING、NUMBER、BOOLEAN、BIG_DECIMAL、LOCAL_DATE、LOCAL_DATE_TIME等")
     private String fieldType;
+
+    @ApiModelProperty("字段路径（JSONPath格式）")
+    private String fieldPath;
 
     @ApiModelProperty(value = "字段描述")
     private String description;

@@ -1,14 +1,14 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import cn.hutool.core.lang.Opt;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestSchema;
-import org.apollo.data.gateway.infrastructure.framework.chain.RequestFilterChain;
+import org.apollo.data.gateway.infrastructure.entity.api.Api;
+import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestData;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
-import org.apollo.data.gateway.infrastructure.framework.web.ServerWebDataExchange;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,18 +24,17 @@ import java.util.Map;
  * @since 2025-06-10 16:46:18
  */
 @Component
-public class RequestDataMappingRequestFilter implements RequestFilter, Ordered {
+public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
 
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
     @Override
-    public Object filter(ServerWebDataExchange exchange, RequestFilterChain chain) {
+    public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
-        ApiRequestSchema apiRequestSchema = applicationApiData.getSchema();
         RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
         RequestBodyData requestDataBody = requestData.getBody();
-        String schemaDefinition = Opt.ofNullable(apiRequestSchema).map(ApiRequestSchema::getSchemaDefinition).orElse("");
+        String schemaDefinition = Opt.ofNullable(applicationApiData.getApi()).map(Api::getRequestSchemaDefinition).orElse("");
         ArgumentAssert.notEmpty(schemaDefinition, "schemaDefinition must not be empty");
         Map<String, Object> data = JsonUtils.getJson().toMap(requestDataBody.getBody(), Object.class);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, data);

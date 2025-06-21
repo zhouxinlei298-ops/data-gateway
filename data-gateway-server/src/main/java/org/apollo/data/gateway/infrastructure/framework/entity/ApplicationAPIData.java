@@ -6,7 +6,6 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestSchema;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
 
 import java.io.Serializable;
@@ -31,8 +30,5 @@ public class ApplicationAPIData implements Serializable {
 
     @ApiModelProperty(value = "API接口定义")
     private Api api;
-
-    @ApiModelProperty(value = "API请求体结构定义")
-    private ApiRequestSchema schema;
 
 }

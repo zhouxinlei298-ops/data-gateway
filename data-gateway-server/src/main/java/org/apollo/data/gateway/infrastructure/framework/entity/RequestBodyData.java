@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.entity;
 
 import lombok.Data;
-import org.apollo.data.gateway.domain.constant.enums.FieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 
 import java.io.Serializable;
 
@@ -17,6 +17,6 @@ public class RequestBodyData implements Serializable {
     private static final long serialVersionUID = 2974412468429848193L;
     private Object body;
 
-    private FieldTypeEnum bodyType;
+    private SchemaFieldTypeEnum bodyType;
 
 }
