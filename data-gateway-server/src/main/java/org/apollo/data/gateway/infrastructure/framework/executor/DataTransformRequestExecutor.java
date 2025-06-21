@@ -46,7 +46,7 @@ import java.util.Objects;
  * @since 2025-06-12 15:54:53
  */
 @Component
-public class DataTransformRequestExecutor implements DataTransformExecutor {
+public class DataTransformRequestExecutor extends AbstractDataTransformExecutor {
 
     @Autowired
     private ApplicationRepository applicationRepository;
@@ -113,23 +113,16 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
             ExceptionAssert.argumentError("暂时不支持NUMBER、DECIMAL、BOOLEAN");
         }
         // 原始请求参数body
-        RequestBodyData originalBody = new RequestBodyData();
-        originalBody.setBody(exchange.getRequestDataParam().getParam());
-        originalBody.setBodyType(bodyType);
-        taskRequestData.setOriginalBody(originalBody);
+        String param = exchange.getRequestDataParam().getParam();
+        setRequestBody(taskRequestData, TaskRequestData::setOriginalBody, param, bodyType);
 
-        // 原始请求参数body
+        // 原始请求参数解密body
         Map<String, Object> decryptBodyMap = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY);
-        RequestBodyData originalDecryptBody = new RequestBodyData();
-        originalDecryptBody.setBody(decryptBodyMap);
-        originalDecryptBody.setBodyType(bodyType);
-        taskRequestData.setOriginalDecryptBody(originalDecryptBody);
+        setRequestBody(taskRequestData, TaskRequestData::setOriginalDecryptBody, decryptBodyMap, bodyType);
+
 
         // 转化后body
-        RequestBodyData targetBody = new RequestBodyData();
-        targetBody.setBodyType(bodyType);
-        targetBody.setBody(bodyDataMap);
-        taskRequestData.setBody(targetBody);
+        setRequestBody(taskRequestData, TaskRequestData::setBody, bodyDataMap, bodyType);
 
         if (transformTask.getRequestEncryptStatus()) {
             String cryptoType = targetApplicationData.getCryptoType();
@@ -159,10 +152,7 @@ public class DataTransformRequestExecutor implements DataTransformExecutor {
                         targetApplicationData.getPrivateKey());
             }
             // 转化后加密body
-            RequestBodyData encryptBody = new RequestBodyData();
-            encryptBody.setBodyType(bodyType);
-            encryptBody.setBody(encryptData);
-            taskRequestData.setEncryptBody(encryptBody);
+            setRequestBody(taskRequestData, TaskRequestData::setEncryptBody, encryptData, bodyType);
         }
         return taskRequestData;
     }
