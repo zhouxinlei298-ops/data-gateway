@@ -374,12 +374,12 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
             transformTaskLog.setDuration(duration);
 
             return result;
-        } catch (RetrofitException e) {
-            log.error("执行HTTP请求时发生异常: {} {}", commandType, instance.getRequestUrl(), e);
+        } catch (Exception e) {
+            log.error("执行HTTP请求时发生异常: {} {} {}", commandType, instance.getRequestUrl(), e.getMessage());
             LocalDateTime endTime = LocalDateTime.now();
             long duration = ChronoUnit.MILLIS.between(startTime, endTime);
             transformTaskLog.setErrorCode(ExceptionErrorCode.FAILURE.getErrorCode());
-            transformTaskLog.setErrorMessage("执行请求时发生异常: " + e.getMessage());
+            transformTaskLog.setErrorMessage(e.getMessage());
             transformTaskLog.setResponseStatus(HttpStatus.HTTP_INTERNAL_ERROR);
             transformTaskLog.setResponseTime(endTime);
             transformTaskLog.setDuration(duration);
@@ -389,7 +389,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
                     instance.getTargetModelName(),
                     false,
                     ExceptionErrorCode.FAILURE.getErrorCode(),
-                    "执行请求时发生异常: " + e.getMessage(),
+                    e.getMessage(),
                     null,
                     duration,
                     startTime,
