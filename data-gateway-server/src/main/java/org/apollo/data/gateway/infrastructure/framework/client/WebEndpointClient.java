@@ -16,12 +16,12 @@ import java.util.Map;
  * @since 2025-06-16 14:29:40
  */
 @RetrofitClient(baseUrl = "http://127.0.0.1:8080",
-        baseUrlParser = HttpEndpointUrlParser.class,
+        baseUrlParser = WebEndpointUrlParser.class,
         callTimeoutMs = 15000,
         fallbackFactory = HttpEndpointFallback.class,
-        errorDecoder = HttpEndpoinyErrorDecoder.class)
+        errorDecoder = WebEndpointErrorDecoder.class)
 @Logging(logLevel = LogLevel.INFO, logStrategy = LogStrategy.HEADERS)
-public interface HttpEndpointClient {
+public interface WebEndpointClient {
 
     @GET
     String get(@Url String url,

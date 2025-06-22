@@ -16,7 +16,7 @@ import java.util.Objects;
  */
 @Component
 @SuppressWarnings(value = "all")
-public class HttpEndpointUrlParser implements BaseUrlParser {
+public class WebEndpointUrlParser implements BaseUrlParser {
 
     private final String SUFFIX = "/";
     private final String HTTP_PREFIX = "http://";

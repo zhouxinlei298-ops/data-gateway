@@ -1,8 +1,8 @@
 package org.apollo.data.gateway.infrastructure.framework.datasource;
 
-import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
-import org.apollo.data.gateway.infrastructure.framework.client.HttpEndpointClient;
+import org.apollo.data.gateway.infrastructure.framework.client.WebEndpointClient;
 import org.apollo.data.gateway.infrastructure.framework.datasource.mapping.HttpStatement;
+import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
 import org.phoenix.core.support.ArgumentException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +20,7 @@ import java.util.Map;
 public class HttpRpcExecutor implements RpcExecutor {
 
     @Autowired
-    private HttpEndpointClient httpEndpointClient;
+    private WebEndpointClient webEndpointClient;
 
     @Override
     public String exec(HttpStatement httpStatement, Map<String, String> headerMap, Map<String, Object> paramMap) {
@@ -29,16 +29,16 @@ public class HttpRpcExecutor implements RpcExecutor {
         String result;
         switch (httpCommandType) {
             case GET:
-                result = httpEndpointClient.get(httpStatementUri, headerMap, paramMap);
+                result = webEndpointClient.get(httpStatementUri, headerMap, paramMap);
                 break;
             case POST:
-                result = httpEndpointClient.post(httpStatementUri, headerMap, paramMap);
+                result = webEndpointClient.post(httpStatementUri, headerMap, paramMap);
                 break;
             case PUT:
-                result = httpEndpointClient.put(httpStatementUri, headerMap, paramMap);
+                result = webEndpointClient.put(httpStatementUri, headerMap, paramMap);
                 break;
             case DELETE:
-                result = httpEndpointClient.delete(httpStatementUri, headerMap, paramMap);
+                result = webEndpointClient.delete(httpStatementUri, headerMap, paramMap);
                 break;
             default:
                 throw new ArgumentException("未知HTTP请求方法");

@@ -3,7 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.client.fallback;
 import cn.hutool.core.text.StrFormatter;
 import com.github.lianjiatech.retrofit.spring.boot.degrade.FallbackFactory;
 import lombok.extern.slf4j.Slf4j;
-import org.apollo.data.gateway.infrastructure.framework.client.HttpEndpointClient;
+import org.apollo.data.gateway.infrastructure.framework.client.WebEndpointClient;
 import org.phoenix.core.base.result.ExceptionErrorCode;
 import org.phoenix.core.base.result.R;
 import org.phoenix.core.json.JsonUtils;
@@ -19,12 +19,12 @@ import java.util.Map;
  */
 @Slf4j
 @Component
-public class HttpEndpointFallback implements FallbackFactory<HttpEndpointClient> {
+public class HttpEndpointFallback implements FallbackFactory<WebEndpointClient> {
 
     @Override
-    public HttpEndpointClient create(Throwable cause) {
+    public WebEndpointClient create(Throwable cause) {
         log.error("HttpEndpointClient 触发熔断了! {}", cause.getMessage());
-        return new HttpEndpointClient() {
+        return new WebEndpointClient() {
             @Override
             public String get(String url, Map<String, String> headers, Map<String, Object> queryMap) {
                 String errMessage = StrFormatter.format("请求接口[{}]触发熔断，请联系平台方", url);

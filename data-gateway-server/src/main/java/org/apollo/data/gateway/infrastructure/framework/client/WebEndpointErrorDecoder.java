@@ -18,7 +18,7 @@ import org.springframework.util.StringUtils;
  */
 @Slf4j
 @Component
-public class HttpEndpoinyErrorDecoder implements ErrorDecoder {
+public class WebEndpointErrorDecoder implements ErrorDecoder {
     @Override
     public RuntimeException invalidRespDecode(Request request, Response response) {
         if (!response.isSuccessful()) {
