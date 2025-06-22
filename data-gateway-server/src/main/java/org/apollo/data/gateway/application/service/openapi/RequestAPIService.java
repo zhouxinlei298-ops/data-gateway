@@ -21,10 +21,10 @@ public interface RequestAPIService {
      * @param signRequest 请求参数
      * @param request     请求
      * @param response    响应
-     * @return R<String>
+     * @return R
      */
-    R<String> transformRequest(String appId,
-                               OpenApiDataSignRequest signRequest,
-                               HttpServletRequest request,
-                               HttpServletResponse response);
+    R transformRequest(String appId,
+                       OpenApiDataSignRequest signRequest,
+                       HttpServletRequest request,
+                       HttpServletResponse response);
 }

@@ -1,21 +1,10 @@
 package org.apollo.data.gateway.infrastructure.framework.executor;
 
-import cn.hutool.core.net.url.UrlBuilder;
-import org.apollo.data.gateway.domain.constant.AppConstant;
-import org.apollo.data.gateway.domain.repository.api.ApiRepository;
-import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
-import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
-import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
-import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -29,44 +18,12 @@ import java.util.List;
 @Component
 public class DataTransformDefaultExecutor extends AbstractDataTransformExecutor {
 
-    @Autowired
-    private ApplicationRepository applicationRepository;
-    @Autowired
-    private ApiRepository apiRepository;
-
     @Override
     public TaskRequestData transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
-        RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
-        TaskRequestData taskRequestData = new TaskRequestData();
-        taskRequestData.setTransformTask(transformTask);
-        String targetAppId = transformTask.getTargetAppId();
-        String targetModelCode = transformTask.getTargetModelCode();
-        ApplicationData targetApplicationData = applicationRepository.getByAppId(targetAppId);
-        ApiData targetApiData = apiRepository.getApiDataByModelCode(targetAppId, targetModelCode);
-        taskRequestData.setApiData(targetApiData);
-        String apiUrl = UrlBuilder.of(targetApplicationData.getEndpoint()).addPath(targetApiData.getApiPath()).build();
-        taskRequestData.setUrl(apiUrl);
-        taskRequestData.setMethod(HttpMethod.resolve(targetApiData.getRequestMethod()));
-        taskRequestData.addHeader(AppConstant.APP_ID, targetAppId);
-        List<ApiHeader> apiHeaderList = targetApiData.getHeaders();
-        for (ApiHeader apiHeader : apiHeaderList) {
-            taskRequestData.addHeader(apiHeader.getHeaderName(), apiHeader.getHeaderValue());
-        }
-        // 原始请求参数body
-        SchemaFieldTypeEnum bodyType = requestData.getBody().getBodyType();
-        String param = exchange.getRequestDataParam().getParam();
-        setRequestBody(taskRequestData, TaskRequestData::setOriginalBody, param, bodyType);
-
-        // 原始请求参数解密body
-        Object decryptBody = requestData.getBody().getBody();
-        setRequestBody(taskRequestData, TaskRequestData::setOriginalDecryptBody, decryptBody, bodyType);
-
-        // 转化后body
-        setRequestBody(taskRequestData, TaskRequestData::setBody, decryptBody, bodyType);
-
-        // 转化后加密body
-        setRequestBody(taskRequestData, TaskRequestData::setEncryptBody, param, bodyType);
-
+        // 构建基础请求数据
+        TaskRequestData taskRequestData = buildBaseTaskRequestData(exchange, transformTask);
+        // 设置请求体的不同格式
+        setupRequestBodyFormats(taskRequestData, exchange);
         return taskRequestData;
     }
 

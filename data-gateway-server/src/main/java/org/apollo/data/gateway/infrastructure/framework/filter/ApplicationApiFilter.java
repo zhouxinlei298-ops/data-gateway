@@ -30,18 +30,31 @@ public class ApplicationApiFilter implements ApiFilter, Ordered {
 
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
+        // 获取并验证应用ID
         RequestDataParam requestDataParam = exchange.getRequestDataParam();
+        ArgumentAssert.notNull(requestDataParam, "请求参数不能为空");
+
         String appId = requestDataParam.getAppId();
-        ArgumentAssert.notNull(requestDataParam, "应用ID不存在");
+        ArgumentAssert.notEmpty(appId, "应用ID不存在");
+
+        // 获取并验证应用信息
         ApplicationData applicationData = applicationRepository.getByAppId(appId);
-        ArgumentAssert.notNull(applicationData, "应用信息不存在");
+        ArgumentAssert.notNull(applicationData, "应用信息不存在，appId: {}", appId);
+
+        // 获取并验证接口信息
         String code = requestDataParam.getCode();
+        ArgumentAssert.notEmpty(code, "API模型编码不存在");
+
         Api api = apiRepository.getApiByModelCode(appId, code);
-        ArgumentAssert.notNull(api, "接口信息不存在");
+        ArgumentAssert.notNull(api, "API接口信息不存在，appId: {}, code: {}", appId, code);
+
+        // 构建并存储应用API数据
         ApplicationAPIData applicationApiData = new ApplicationAPIData();
         applicationApiData.setApplicationData(applicationData);
         applicationApiData.setApi(api);
+
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA, applicationApiData);
+
         return chain.filter(exchange);
     }
 

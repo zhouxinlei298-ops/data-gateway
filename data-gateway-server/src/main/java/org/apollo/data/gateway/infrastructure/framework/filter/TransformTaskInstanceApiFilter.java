@@ -1,9 +1,8 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import cn.hutool.core.convert.Convert;
-import com.google.common.collect.Lists;
 import org.apache.commons.collections4.MapUtils;
-import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
@@ -14,6 +13,7 @@ import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
@@ -22,7 +22,7 @@ import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * description: 数据转换任务实例保存请求过滤器
@@ -40,61 +40,106 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         List<TaskRequestData> targetRequestDataList = exchange.getAttribute(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
         ArgumentAssert.notEmpty(targetRequestDataList, "数据转换任务不能为空");
-        List<TransformTaskInstance> transformTaskInstanceList = Lists.newArrayList();
-        for (TaskRequestData targetRequestData : Objects.requireNonNull(targetRequestDataList)) {
-            TransformTaskInstance transformTaskInstance = new TransformTaskInstance();
-            TransformTask transformTask = targetRequestData.getTransformTask();
-            transformTaskInstance.setTenantId(transformTask.getTenantId());
-            transformTaskInstance.setTaskId(transformTask.getTaskId());
-            ApiData targetApiData = targetRequestData.getApiData();
-            String rpcType = targetApiData.getRpcType();
-            transformTaskInstance.setRpcType(rpcType);
-            transformTaskInstance.setRequestUrl(targetRequestData.getUrl());
-            transformTaskInstance.setRequestFormat(targetApiData.getRequestFormat());
-            transformTaskInstance.setRequestMethod(targetApiData.getRequestMethod());
-            transformTaskInstance.setSourceModelCode(transformTask.getSourceModelCode());
-            transformTaskInstance.setSourceModelName(transformTask.getSourceModelName());
-            transformTaskInstance.setTargetModelCode(transformTask.getTargetModelCode());
-            transformTaskInstance.setTargetModelName(transformTask.getTargetModelName());
-            if (MapUtils.isNotEmpty(targetRequestData.getHeaders())) {
-                transformTaskInstance.setRequestHeaders(JsonUtils.getJson().toJson(targetRequestData.getHeaders()));
-            }
-            String targetResponseSchema = targetApiData.getResponseSchemaDefinition();
-            ArgumentAssert.notEmpty(targetResponseSchema,"响应信息模型未设置");
-            transformTaskInstance.setTargetResponseSchemaDefinition(targetResponseSchema);
-            RequestDataParam requestDataParam = exchange.getRequestDataParam();
-            transformTaskInstance.setSourceData(JsonUtils.getJson().toJson(requestDataParam));
-            RequestBodyData originalDecryptBody = targetRequestData.getOriginalDecryptBody();
-            if (originalDecryptBody.getBody() instanceof String || originalDecryptBody.getBodyType().equals(SchemaFieldTypeEnum.STRING)) {
-                transformTaskInstance.setSourceDecryptData(Convert.toStr(originalDecryptBody.getBody()));
-            } else {
-                transformTaskInstance.setSourceDecryptData(JsonUtils.getJson().toJson(originalDecryptBody.getBody()));
-            }
-            RequestBodyData body = targetRequestData.getBody();
-            if (body.getBody() instanceof String || body.getBodyType().equals(SchemaFieldTypeEnum.STRING)) {
-                transformTaskInstance.setTargetDecryptData(Convert.toStr(body.getBody()));
-            } else {
-                transformTaskInstance.setTargetDecryptData(JsonUtils.getJson().toJson(body.getBody()));
-            }
-            OpenApiDataSignRequest openApiDataSignRequest = new OpenApiDataSignRequest();
-            openApiDataSignRequest.setNonce(requestDataParam.getNonce());
-            openApiDataSignRequest.setTimestamp(requestDataParam.getTimestamp());
-            openApiDataSignRequest.setCode(requestDataParam.getCode());
-            RequestBodyData encryptBody = targetRequestData.getEncryptBody();
-            if (encryptBody.getBody() instanceof String || originalDecryptBody.getBodyType().equals(SchemaFieldTypeEnum.STRING)) {
-                String bodyParam = Convert.toStr(encryptBody.getBody());
-                openApiDataSignRequest.setParam(bodyParam);
-            } else {
-                String jsonParam = JsonUtils.getJson().toJson(encryptBody.getBody());
-                openApiDataSignRequest.setParam(jsonParam);
-            }
-            transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(openApiDataSignRequest));
-            transformTaskInstance.setStatus(1);
-            transformTaskInstanceList.add(transformTaskInstance);
-        }
+
+        List<TransformTaskInstance> transformTaskInstanceList = targetRequestDataList.stream()
+                .map(targetRequestData -> buildTransformTaskInstance(exchange, targetRequestData))
+                .collect(Collectors.toList());
+
         transformTaskInstanceRepository.saveBatch(transformTaskInstanceList);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST, transformTaskInstanceList);
+
         return chain.filter(exchange);
+    }
+
+    /**
+     * 构建数据转换任务实例
+     *
+     * @param exchange          exchange
+     * @param targetRequestData 目标请求数据
+     * @return TransformTaskInstance
+     */
+    private TransformTaskInstance buildTransformTaskInstance(ServerApiDataExchange exchange, TaskRequestData targetRequestData) {
+        TransformTaskInstance transformTaskInstance = new TransformTaskInstance();
+        TransformTask transformTask = targetRequestData.getTransformTask();
+        ApiData targetApiData = targetRequestData.getApiData();
+
+        // 设置基本信息
+        transformTaskInstance.setTenantId(transformTask.getTenantId());
+        transformTaskInstance.setTaskId(transformTask.getTaskId());
+        transformTaskInstance.setRpcType(targetApiData.getRpcType());
+        transformTaskInstance.setRequestUrl(targetRequestData.getUrl());
+        transformTaskInstance.setRequestFormat(targetApiData.getRequestFormat());
+        transformTaskInstance.setRequestMethod(targetApiData.getRequestMethod());
+        transformTaskInstance.setSourceModelCode(transformTask.getSourceModelCode());
+        transformTaskInstance.setSourceModelName(transformTask.getSourceModelName());
+        transformTaskInstance.setTargetModelCode(transformTask.getTargetModelCode());
+        transformTaskInstance.setTargetModelName(transformTask.getTargetModelName());
+
+        // 设置请求头
+        if (MapUtils.isNotEmpty(targetRequestData.getHeaders())) {
+            transformTaskInstance.setRequestHeaders(JsonUtils.getJson().toJson(targetRequestData.getHeaders()));
+        }
+
+        // 设置响应模式定义
+        String targetResponseSchema = targetApiData.getResponseSchemaDefinition();
+        ArgumentAssert.notEmpty(targetResponseSchema, "响应信息模型未设置");
+        transformTaskInstance.setTargetResponseSchemaDefinition(targetResponseSchema);
+
+        // 设置源数据
+        RequestDataParam requestDataParam = exchange.getRequestDataParam();
+        transformTaskInstance.setSourceData(JsonUtils.getJson().toJson(requestDataParam));
+
+        // 设置源解密数据
+        RequestBodyData originalDecryptBody = targetRequestData.getOriginalDecryptBody();
+        transformTaskInstance.setSourceDecryptData(convertBodyToString(originalDecryptBody));
+
+        // 设置目标解密数据
+        RequestBodyData body = targetRequestData.getBody();
+        transformTaskInstance.setTargetDecryptData(convertBodyToString(body));
+
+        // 设置签名请求数据
+        OpenApiDataSignRequest dataSignRequest = buildDataSignRequest(requestDataParam, targetRequestData);
+        transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(dataSignRequest));
+
+        // 设置状态
+        transformTaskInstance.setStatus(1);
+
+        return transformTaskInstance;
+    }
+
+    /**
+     * 转换body数据为字符串
+     *
+     * @param bodyData 请求Body数据
+     * @return String
+     */
+    private String convertBodyToString(RequestBodyData bodyData) {
+        Object body = bodyData.getBody();
+        if (body instanceof String || bodyData.getBodyType().equals(SchemaFieldTypeEnum.STRING)) {
+            return Convert.toStr(body);
+        }
+        return JsonUtils.getJson().toJson(body);
+    }
+
+    /**
+     * 构建请求参数
+     *
+     * @param requestDataParam  请求数据参数实体类
+     * @param targetRequestData 目标请求数据
+     * @return OpenApiDataSignRequest
+     */
+    private OpenApiDataSignRequest buildDataSignRequest(RequestDataParam requestDataParam, TaskRequestData targetRequestData) {
+        OpenApiDataSignRequest dataSignRequest = new OpenApiDataSignRequest();
+        dataSignRequest.setNonce(requestDataParam.getNonce());
+        dataSignRequest.setTimestamp(requestDataParam.getTimestamp());
+        dataSignRequest.setCode(requestDataParam.getCode());
+
+        RequestBodyData finalBody = ObjectUtils.isNotEmpty(targetRequestData.getEncryptBody())
+                ? targetRequestData.getEncryptBody()
+                : targetRequestData.getBody();
+
+        dataSignRequest.setParam(convertBodyToString(finalBody));
+        return dataSignRequest;
     }
 
     @Override

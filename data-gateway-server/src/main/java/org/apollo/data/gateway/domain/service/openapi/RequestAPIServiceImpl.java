@@ -2,7 +2,6 @@ package org.apollo.data.gateway.domain.service.openapi;
 
 import org.apollo.data.gateway.application.service.openapi.RequestAPIService;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
-import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.handler.FilteringWebDataHandler;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
@@ -24,15 +23,13 @@ import javax.servlet.http.HttpServletResponse;
 public class RequestAPIServiceImpl implements RequestAPIService {
 
     @Autowired
-    private ApplicationRepository applicationRepository;
-    @Autowired
     private FilteringWebDataHandler filteringWebDataHandler;
 
     @Override
-    public R<String> transformRequest(String appId,
-                                      OpenApiDataSignRequest signRequest,
-                                      HttpServletRequest request,
-                                      HttpServletResponse response) {
+    public R transformRequest(String appId,
+                              OpenApiDataSignRequest signRequest,
+                              HttpServletRequest request,
+                              HttpServletResponse response) {
 
         RequestDataParam requestDataParam = new RequestDataParam();
         requestDataParam.setTimestamp(signRequest.getTimestamp());

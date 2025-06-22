@@ -1,9 +1,44 @@
 package org.apollo.data.gateway.infrastructure.framework.executor;
 
+import cn.hutool.core.net.url.UrlBuilder;
+import com.alibaba.ttl.TransmittableThreadLocal;
+import com.google.common.collect.Lists;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apollo.data.gateway.domain.constant.AppConstant;
+import org.apollo.data.gateway.domain.repository.api.ApiRepository;
+import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
+import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
+import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
+import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
+import org.apollo.data.gateway.infrastructure.framework.context.ResourceCleaner;
+import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithm;
+import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.encrypt.RSAEncryptAlgorithm;
+import org.apollo.data.gateway.infrastructure.framework.encrypt.Sm4EncryptAlgorithm;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestData;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
+import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.phoenix.core.json.JsonUtils;
+import org.phoenix.core.support.ArgumentAssert;
+import org.phoenix.core.support.ExceptionAssert;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpMethod;
 
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 
 /**
@@ -12,8 +47,120 @@ import java.util.function.BiConsumer;
  * @author zhouxinlei
  * @since 2025-06-21 16:56:07
  */
-public abstract class AbstractDataTransformExecutor implements DataTransformExecutor {
+@Slf4j
+public abstract class AbstractDataTransformExecutor implements DataTransformExecutor, ResourceCleaner {
 
+    /**
+     * 声明ThreadLocal变量，用于存储当前线程的ApplicationData
+     */
+    private static final ThreadLocal<ApplicationData> currentApplicationData = new TransmittableThreadLocal<>();
+
+
+    @Autowired
+    protected ApplicationRepository applicationRepository;
+
+    @Autowired
+    protected ApiRepository apiRepository;
+
+    @Autowired
+    private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
+
+    /**
+     * 构建基础请求数据，包含通用逻辑
+     *
+     * @param exchange      exchange
+     * @param transformTask 数据转换任务表
+     * @return TaskRequestData
+     */
+    protected TaskRequestData buildBaseTaskRequestData(ServerApiDataExchange exchange, TransformTask transformTask) {
+        // 获取请求数据
+        RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
+        ArgumentAssert.notNull(requestData, "API请求数据不能为空");
+
+        // 构建基础任务请求数据
+        TaskRequestData taskRequestData = new TaskRequestData();
+        taskRequestData.setTransformTask(transformTask);
+
+        // 获取目标API信息
+        String targetAppId = transformTask.getTargetAppId();
+        String targetModelCode = transformTask.getTargetModelCode();
+
+        ApplicationData targetApplicationData = applicationRepository.getByAppId(targetAppId);
+        ApiData targetApiData = apiRepository.getApiDataByModelCode(targetAppId, targetModelCode);
+
+        ArgumentAssert.notNull(targetApplicationData, "目标应用信息不存在，appId: {}", targetAppId);
+        ArgumentAssert.notNull(targetApiData, "目标API信息不存在，appId: {}, modelCode: {}", targetAppId, targetModelCode);
+        // 将ApplicationData存储到ThreadLocal中
+        currentApplicationData.set(targetApplicationData);
+
+        // 设置API请求信息
+        taskRequestData.setApiData(targetApiData);
+        taskRequestData.setUrl(buildApiUrl(targetApplicationData.getEndpoint(), targetApiData.getApiPath()));
+        taskRequestData.setMethod(HttpMethod.resolve(targetApiData.getRequestMethod()));
+
+        // 设置请求头
+        taskRequestData.addHeader(AppConstant.APP_ID, targetAppId);
+        addApiHeaders(taskRequestData, targetApiData.getHeaders());
+        return taskRequestData;
+    }
+
+    /**
+     * 构建API请求URL
+     *
+     * @param endpoint 服务端点URL
+     * @param apiPath  API路径
+     * @return String
+     */
+    protected String buildApiUrl(String endpoint, String apiPath) {
+        return UrlBuilder.of(endpoint)
+                .addPath(apiPath)
+                .build();
+    }
+
+    /**
+     * 添加API定义的请求头
+     *
+     * @param requestData 请求数据
+     * @param headers     API请求头定义集合
+     */
+    protected void addApiHeaders(TaskRequestData requestData, List<ApiHeader> headers) {
+        if (CollectionUtils.isNotEmpty(headers)) {
+            for (ApiHeader apiHeader : headers) {
+                requestData.addHeader(apiHeader.getHeaderName(), apiHeader.getHeaderValue());
+            }
+        }
+    }
+
+    /**
+     * 设置请求体的不同格式
+     *
+     * @param taskRequestData 任务请求数据
+     * @param exchange        exchange
+     */
+    protected void setupRequestBodyFormats(TaskRequestData taskRequestData, ServerApiDataExchange exchange) {
+        RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
+        ArgumentAssert.notNull(requestData, "API请求数据不能为空");
+        RequestBodyData requestBody = requestData.getBody();
+
+        SchemaFieldTypeEnum bodyType = requestBody.getBodyType();
+        String encryptedParam = exchange.getRequestDataParam().getParam();
+        Object decryptedBody = requestBody.getBody();
+
+        // 修复：通过this引用非静态方法
+        this.setRequestBody(taskRequestData, TaskRequestData::setOriginalBody, encryptedParam, bodyType);
+        this.setRequestBody(taskRequestData, TaskRequestData::setOriginalDecryptBody, decryptedBody, bodyType);
+        this.setRequestBody(taskRequestData, TaskRequestData::setBody, decryptedBody, bodyType);
+        this.setRequestBody(taskRequestData, TaskRequestData::setEncryptBody, encryptedParam, bodyType);
+    }
+
+    /**
+     * 设置请求body
+     *
+     * @param taskRequestData 任务请求数据
+     * @param setter          setter
+     * @param body            body数据
+     * @param bodyType        body类型枚举类
+     */
     protected void setRequestBody(TaskRequestData taskRequestData,
                                   BiConsumer<TaskRequestData, RequestBodyData> setter,
                                   Object body,
@@ -24,4 +171,179 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         setter.accept(taskRequestData, requestBodyData);
     }
 
+    /**
+     * 处理请求体数据，根据类型进行不同的处理
+     *
+     * @param body             body 数据
+     * @param bodyType         body类型枚举类
+     * @param fieldMappingList 字段映射关系集合
+     * @param schemaDefinition Schema定义
+     * @return Map<String, Object>
+     */
+    protected Map<String, Object> processRequestBody(Object body, SchemaFieldTypeEnum bodyType,
+                                                     List<FieldMapping> fieldMappingList, String schemaDefinition) {
+        if (bodyType == null) {
+            return Collections.emptyMap();
+        }
+        switch (bodyType) {
+            case JSON:
+            case JSON_ARRAY:
+            case OBJECT:
+                return processJsonBody(body, fieldMappingList, schemaDefinition);
+            default:
+                log.info("不支持的请求体类型: {}", bodyType);
+                ExceptionAssert.argumentError("暂时不支持的请求体类型: " + bodyType);
+                return Collections.emptyMap();
+        }
+    }
+
+    /**
+     * 处理JSON类型的请求体
+     *
+     * @param body             body 数据
+     * @param fieldMappingList 字段映射关系集合
+     * @param schemaDefinition Schema定义
+     * @return Map<String, Object>
+     */
+    private Map<String, Object> processJsonBody(Object body, List<FieldMapping> fieldMappingList, String schemaDefinition) {
+        String jsonBody = convertToJsonString(body);
+
+        // 转换字段映射配置
+        List<RequestFieldMapping> requestFieldMappingList = getRequestFieldMappingList(fieldMappingList);
+
+        // 应用字段映射
+        Map<String, Object> resultDataMap = Collections.emptyMap();
+        if (CollectionUtils.isNotEmpty(requestFieldMappingList)) {
+            resultDataMap = DataMappingRequestResolver.parseJsonToMap(jsonBody, requestFieldMappingList);
+        }
+
+        // 应用Schema定义
+        if (StringUtils.isNotEmpty(schemaDefinition)) {
+            return dataSchemaDefinitionResolver.processJsonData(schemaDefinition, resultDataMap);
+        } else {
+            return resultDataMap;
+        }
+    }
+
+
+    /**
+     * 将对象转换为JSON字符串，处理可能的双重转义问题
+     *
+     * @param body body 数据
+     * @return String
+     */
+    protected String convertToJsonString(Object body) {
+        String jsonBody;
+        if (body instanceof String) {
+            jsonBody = (String) body;
+            // 处理可能的双重转义
+            if (jsonBody.startsWith("\"") && jsonBody.endsWith("\"")) {
+                jsonBody = jsonBody.substring(1, jsonBody.length() - 1);
+                // 替换转义的引号
+                jsonBody = jsonBody.replace("\\\"", "\"");
+            }
+        } else {
+            jsonBody = JsonUtils.getJson().toJson(body);
+        }
+        return jsonBody;
+    }
+
+    /**
+     * 对请求体进行加密处理
+     *
+     * @param bodyDataMap           body数据map
+     * @param targetApplicationData 目标应用数据信息
+     * @return String
+     */
+    protected String encryptBody(Map<String, Object> bodyDataMap, ApplicationData targetApplicationData) {
+        String cryptoType = targetApplicationData.getCryptoType();
+        EncryptTypeEnum encryptTypeEnum = EncryptTypeEnum.getEnumByCode(cryptoType);
+        ArgumentAssert.notNull(encryptTypeEnum, "未知加密算法");
+        EncryptAlgorithm<String> encryptAlgorithm;
+
+        switch (encryptTypeEnum) {
+            case SM4:
+                ArgumentAssert.notEmpty(targetApplicationData.getCryptoAlgorithmName(), "加密算法名称不能为空");
+                ArgumentAssert.notEmpty(targetApplicationData.getCryptoKey(), "加密key不能为空");
+                ArgumentAssert.notEmpty(targetApplicationData.getCryptoIv(), "加密向量不能为空");
+                encryptAlgorithm = new Sm4EncryptAlgorithm();
+                break;
+            case RSA:
+                ArgumentAssert.notEmpty(targetApplicationData.getPublicKey(), "公钥不能为空");
+                ArgumentAssert.notEmpty(targetApplicationData.getPrivateKey(), "私钥不能为空");
+                encryptAlgorithm = new RSAEncryptAlgorithm();
+                break;
+            default:
+                throw new IllegalArgumentException("不支持的加密类型: " + encryptTypeEnum);
+        }
+
+        return encryptAlgorithm.encrypt(bodyDataMap,
+                targetApplicationData.getCryptoAlgorithmName(),
+                targetApplicationData.getCryptoKey(),
+                targetApplicationData.getCryptoIv(),
+                targetApplicationData.getPublicKey(),
+                targetApplicationData.getPrivateKey());
+    }
+
+    /**
+     * 请求字段转换RequestFieldMapping
+     *
+     * @param fieldMappingList 字段映射关系集合
+     * @return List<RequestFieldMapping>
+     */
+    protected List<RequestFieldMapping> getRequestFieldMappingList(List<FieldMapping> fieldMappingList) {
+        List<RequestFieldMapping> requestFieldMappingList = Lists.newArrayList();
+        for (FieldMapping fieldMapping : fieldMappingList) {
+            RequestFieldMapping requestFieldMapping = new RequestFieldMapping();
+            ApiRequestField targetRequestField = fieldMapping.getTargetRequestField();
+            ApiRequestField sourceRequestField = fieldMapping.getSourceRequestField();
+            requestFieldMapping.setParamCode(targetRequestField.getFieldCode());
+            requestFieldMapping.setParamPath(sourceRequestField.getFieldPath());
+            requestFieldMapping.setParamType(targetRequestField.getFieldType());
+            requestFieldMapping.setRequired(targetRequestField.getRequired());
+            requestFieldMapping.setDefaultValue(targetRequestField.getDefaultValue());
+            requestFieldMappingList.add(requestFieldMapping);
+        }
+        return requestFieldMappingList;
+    }
+
+    /**
+     * 响应字段转换RequestFieldMapping
+     *
+     * @param fieldMappingList 字段映射关系集合
+     * @return List<RequestFieldMapping>
+     */
+    protected List<RequestFieldMapping> responseFieldToRequestFieldMappingList(List<ApiResponseField> fieldMappingList) {
+        List<RequestFieldMapping> requestFieldMappingList = Lists.newArrayList();
+        for (ApiResponseField fieldMapping : fieldMappingList) {
+            RequestFieldMapping requestFieldMapping = new RequestFieldMapping();
+            requestFieldMapping.setParamCode(fieldMapping.getFieldCode());
+            requestFieldMapping.setParamPath(fieldMapping.getFieldPath());
+            requestFieldMapping.setParamType(fieldMapping.getFieldType());
+            requestFieldMapping.setRequired(fieldMapping.getRequired());
+            requestFieldMapping.setDefaultValue(fieldMapping.getDefaultValue());
+            requestFieldMappingList.add(requestFieldMapping);
+        }
+        return requestFieldMappingList;
+    }
+
+    /**
+     * 获取当前线程的ApplicationData
+     */
+    protected ApplicationData getCurrentApplicationData() {
+        return currentApplicationData.get();
+    }
+
+    /**
+     * 清除当前线程的ApplicationData
+     * 应在请求处理完成后调用，防止内存泄漏
+     */
+    protected void clearCurrentApplicationData() {
+        currentApplicationData.remove();
+    }
+
+    @Override
+    public void cleanup() {
+        currentApplicationData.remove();
+    }
 }

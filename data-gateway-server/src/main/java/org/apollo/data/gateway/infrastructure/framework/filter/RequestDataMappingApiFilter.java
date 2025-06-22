@@ -11,6 +11,7 @@ import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefin
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
+import org.phoenix.core.support.ArgumentException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
@@ -31,20 +32,61 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
 
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
+        // 获取并验证请求数据
         ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
         RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
-        RequestBodyData requestDataBody = requestData.getBody();
-        String schemaDefinition = Opt.ofNullable(applicationApiData.getApi()).map(Api::getRequestSchemaDefinition).orElse("");
-        ArgumentAssert.notEmpty(schemaDefinition, "schemaDefinition must not be empty");
-        Map<String, Object> data = JsonUtils.getJson().toMap(requestDataBody.getBody(), Object.class);
+        ArgumentAssert.notNull(requestData, "API请求数据不能为空");
+
+        // 获取请求体和Schema定义
+        RequestBodyData requestBodyData = requestData.getBody();
+        ArgumentAssert.notNull(requestBodyData, "请求体不能为空");
+
+        String schemaDefinition = Opt.ofNullable(applicationApiData)
+                .map(ApplicationAPIData::getApi)
+                .map(Api::getRequestSchemaDefinition)
+                .orElse("");
+
+        ArgumentAssert.notEmpty(schemaDefinition, "请求Schema定义不能为空");
+
+        // 解析JSON并存储原始数据
+        Map<String, Object> data = parseRequestBody(requestBodyData);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, data);
-        RequestBodyData bodyData = dataSchemaDefinitionResolver.resolver2RequestData(schemaDefinition, data);
-        Object body = bodyData.getBody();
-        ArgumentAssert.notNull(body, "请求参数body不能为空");
-        bodyData.setBody(body);
-        requestData.setBody(bodyData);
+
+        // 应用Schema验证和转换
+        RequestBodyData processedBodyData = processRequestBody(schemaDefinition, data);
+        requestData.setBody(processedBodyData);
+
+        // 更新请求数据并继续过滤器链
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, requestData);
         return chain.filter(exchange);
+    }
+
+    /**
+     * 解析请求体JSON字符串为Map
+     *
+     * @param requestBodyData 请求Body数据
+     * @return Map<String, Object>
+     */
+    private Map<String, Object> parseRequestBody(RequestBodyData requestBodyData) {
+        try {
+            return JsonUtils.getJson().toMap(requestBodyData.getBody(), Object.class);
+        } catch (Exception e) {
+            throw new ArgumentException("请求体JSON解析失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 处理请求体数据，应用Schema定义并验证
+     *
+     * @param schemaDefinition Schema定义
+     * @param data             请求数据
+     * @return RequestBodyData
+     */
+    private RequestBodyData processRequestBody(String schemaDefinition, Map<String, Object> data) {
+        RequestBodyData bodyData = dataSchemaDefinitionResolver.resolver2RequestData(schemaDefinition, data);
+        Object body = bodyData.getBody();
+        ArgumentAssert.notNull(body, "处理后的请求体不能为空");
+        return bodyData;
     }
 
     @Override

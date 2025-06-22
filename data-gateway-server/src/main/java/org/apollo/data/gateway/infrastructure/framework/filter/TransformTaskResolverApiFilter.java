@@ -1,7 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.google.common.collect.Lists;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
@@ -20,6 +19,7 @@ import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * description: 数据转换任务解析请求过滤器
@@ -38,26 +38,38 @@ public class TransformTaskResolverApiFilter implements ApiFilter, Ordered {
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
+        ArgumentAssert.notNull(applicationApiData, "API请求上下文数据不能为空");
         Api api = applicationApiData.getApi();
         ApplicationData applicationData = applicationApiData.getApplicationData();
         List<TransformTask> transformTaskList = transformTaskRepository.list(new LambdaQueryWrapper<TransformTask>()
                 .eq(TransformTask::getSourceAppId, applicationData.getAppId())
                 .eq(TransformTask::getSourceModelCode, api.getModelCode()));
         ArgumentAssert.notNull(transformTaskList, "数据转换任务不存在,请联系管理员");
-        List<TaskRequestData> targetRequestDataList = Lists.newArrayList();
-        for (TransformTask transformTask : transformTaskList) {
-            TaskRequestData taskRequestData;
-            DataTransformExecutor dataTransformExecutor;
-            if (transformTask.getRequestTransform()) {
-                dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.REQUEST_TRANSFORM.getCode());
-            } else {
-                dataTransformExecutor = dataTransformExecutorFactory.getExecutor(DataTransformEnum.DEFAULT_NO_TRANSFORM.getCode());
-            }
-            taskRequestData = dataTransformExecutor.transformRequest(exchange, applicationApiData, transformTask);
-            targetRequestDataList.add(taskRequestData);
-        }
+
+        // 执行请求转换
+        List<TaskRequestData> targetRequestDataList = transformTaskList.stream()
+                .map(transformTask -> {
+                    DataTransformExecutor executor = getExecutor(transformTask);
+                    return executor.transformRequest(exchange, applicationApiData, transformTask);
+                })
+                .collect(Collectors.toList());
+
+        // 将转换后的请求数据放入上下文中
         exchange.getAttributes().put(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST, targetRequestDataList);
         return chain.filter(exchange);
+    }
+
+    /**
+     * 根据转换任务获取对应的执行器
+     *
+     * @param transformTask 转换任务
+     * @return 数据转换执行器
+     */
+    private DataTransformExecutor getExecutor(TransformTask transformTask) {
+        String executorCode = transformTask.getRequestTransform()
+                ? DataTransformEnum.REQUEST_TRANSFORM.getCode()
+                : DataTransformEnum.DEFAULT_NO_TRANSFORM.getCode();
+        return dataTransformExecutorFactory.getExecutor(executorCode);
     }
 
     @Override

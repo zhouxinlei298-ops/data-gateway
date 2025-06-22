@@ -2,10 +2,12 @@ package org.apollo.data.gateway.infrastructure.framework.handler;
 
 import lombok.Getter;
 import org.apollo.data.gateway.infrastructure.framework.chain.DefaultApiFilterChain;
-import org.apollo.data.gateway.infrastructure.framework.filter.OrderedApiFilter;
+import org.apollo.data.gateway.infrastructure.framework.context.RequestContextCleanupManager;
 import org.apollo.data.gateway.infrastructure.framework.filter.ApiFilter;
 import org.apollo.data.gateway.infrastructure.framework.filter.ApiFilterAdapter;
+import org.apollo.data.gateway.infrastructure.framework.filter.OrderedApiFilter;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.AnnotationAwareOrderComparator;
 
@@ -21,7 +23,10 @@ import java.util.stream.Collectors;
 @Getter
 public class FilteringWebDataHandler implements WebDataHandler {
 
+    @Autowired
+    private RequestContextCleanupManager cleanupManager;
     private final List<ApiFilter> apiFilters;
+
 
     public FilteringWebDataHandler(List<ApiFilter> apiFilters) {
         this.apiFilters = loadFilters(apiFilters);
@@ -42,7 +47,14 @@ public class FilteringWebDataHandler implements WebDataHandler {
     public Object handle(ServerApiDataExchange exchange) {
         List<ApiFilter> apiFilters = getApiFilters();
         AnnotationAwareOrderComparator.sort(apiFilters);
-        return new DefaultApiFilterChain(apiFilters).filter(exchange);
+        Object filter;
+        try {
+            filter = new DefaultApiFilterChain(apiFilters).filter(exchange);
+        } finally {
+            exchange.getAttributes().clear();
+            cleanupManager.cleanupAll();
+        }
+        return filter;
     }
 
 }

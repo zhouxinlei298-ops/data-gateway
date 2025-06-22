@@ -33,10 +33,10 @@ public class DataController {
 
     @PostMapping("/pushData")
     @ApiOperation(value = "第三方推送数据到数据网关")
-    public R<String> pushData(@RequestHeader(value = AppConstant.APP_ID) String appId,
-                              @Valid @RequestBody OpenApiDataSignRequest dataRequest,
-                              HttpServletRequest request,
-                              HttpServletResponse response) {
+    public R pushData(@RequestHeader(value = AppConstant.APP_ID) String appId,
+                      @Valid @RequestBody OpenApiDataSignRequest dataRequest,
+                      HttpServletRequest request,
+                      HttpServletResponse response) {
         RequestLocalContextHolder.setUserId(0L);
         return requestAPIService.transformRequest(appId, dataRequest, request, response);
     }
@@ -44,10 +44,10 @@ public class DataController {
 
     @PostMapping("/V2/pushData")
     @ApiOperation(value = "第三方推送数据到数据网关V2")
-    public R<String> pushDataV2(@RequestHeader(value = AppConstant.APP_ID) String appId,
-                                @Valid @RequestBody OpenApiDataSignRequest signRequest,
-                                HttpServletRequest request,
-                                HttpServletResponse response) {
+    public R pushDataV2(@RequestHeader(value = AppConstant.APP_ID) String appId,
+                        @Valid @RequestBody OpenApiDataSignRequest signRequest,
+                        HttpServletRequest request,
+                        HttpServletResponse response) {
         RequestLocalContextHolder.setUserId(0L);
         return requestAPIService.transformRequest(appId, signRequest, request, response);
     }

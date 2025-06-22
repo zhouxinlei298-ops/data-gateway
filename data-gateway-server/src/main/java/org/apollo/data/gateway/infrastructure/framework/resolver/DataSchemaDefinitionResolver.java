@@ -25,7 +25,7 @@ public interface DataSchemaDefinitionResolver {
     /**
      * 处理JSON Schema定义并将数据放入指定字段
      *
-     * @param schemaDefinition JSON Schema定义
+     * @param schemaDefinition Schema定义
      * @param data             要放入的数据
      * @return Map<String, Object>
      */

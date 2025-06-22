@@ -9,9 +9,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.util.Map;
 
 /**
- * description: Contract for an HTTP request-response interaction. Provides access to the HTTP
- * request and response and also exposes additional server-side processing
- * related properties and features such as request attributes.
+ * description: API请求-响应交互的契约。提供对API的访问 请求和响应，还公开了额外的服务器端处理 相关的属性和功能，如请求属性。
  *
  * @author zhouxinlei
  * @since 2025-06-09 13:39:15
@@ -41,7 +39,6 @@ public interface ServerApiDataExchange {
 
     /**
      * 设置请求数据参数
-     *
      */
     void setRequestDataParam(RequestDataParam requestDataParam);
 

@@ -8,7 +8,7 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import java.io.Serializable;
 
 /**
- * description: 请求数据
+ * description: 任务请求数据
  *
  * @author zhouxinlei
  * @since 2025-06-06 13:44:59

@@ -108,7 +108,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
         List<TransformTaskLog> taskLogs = new ArrayList<>();
         Map<String, CompletableFuture<TaskExecutionResult>> futureMap = new ConcurrentHashMap<>();
         // 并行执行多个任务实例
-        for (TransformTaskInstance instance : Objects.requireNonNull(taskInstances)) {
+        for (TransformTaskInstance instance : taskInstances) {
             String modelCode = instance.getTargetModelCode();
             String circuitBreakerId = instance.getTargetModelCode()
                     .concat("-").concat(instance.getTaskId())
