@@ -3,14 +3,14 @@ package org.apollo.data.gateway.infrastructure.framework.entity;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.ResponseSchemaRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 
 import java.io.Serializable;
 import java.util.Map;
 
 /**
- * description:
+ * description: 响应Schema定义
  *
  * @author zhouxinlei
  * @since 2025-06-04 16:45:07

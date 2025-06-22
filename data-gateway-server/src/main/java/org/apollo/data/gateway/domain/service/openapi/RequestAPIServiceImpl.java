@@ -3,7 +3,7 @@ package org.apollo.data.gateway.domain.service.openapi;
 import org.apollo.data.gateway.application.service.openapi.RequestAPIService;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
-import org.apollo.data.gateway.infrastructure.framework.handler.FilteringWebDataHandler;
+import org.apollo.data.gateway.infrastructure.framework.handler.ApiDataHandler;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.phoenix.core.base.result.R;
@@ -23,7 +23,7 @@ import javax.servlet.http.HttpServletResponse;
 public class RequestAPIServiceImpl implements RequestAPIService {
 
     @Autowired
-    private FilteringWebDataHandler filteringWebDataHandler;
+    private ApiDataHandler apiDataHandler;
 
     @Override
     public R transformRequest(String appId,
@@ -39,7 +39,7 @@ public class RequestAPIServiceImpl implements RequestAPIService {
         requestDataParam.setCode(signRequest.getCode());
         requestDataParam.setParam(signRequest.getParam());
         ServerApiDataExchange exchange = new DefaultServerApiDataExchange(requestDataParam, request, response);
-        Object handleResult = filteringWebDataHandler.handle(exchange);
+        Object handleResult = apiDataHandler.handle(exchange);
         return R.success(handleResult);
     }
 }

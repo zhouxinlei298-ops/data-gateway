@@ -4,13 +4,13 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
-import org.apollo.data.gateway.infrastructure.framework.entity.RequestFieldMapping;
+import org.apollo.data.gateway.infrastructure.framework.entity.DataFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.utils.Sm4Util;
 import org.phoenix.core.json.impl.jackson.JacksonImpl;
+import org.phoenix.core.support.ArgumentAssert;
 import org.phoenix.core.support.ArgumentException;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -35,8 +35,9 @@ public class DataMappingRequestResolver {
             System.out.println(jsonStr);
             String base64String = Sm4Util.encryptToBase64String("SM4/CTR/PKCS5PADDING", "mbnfq0dwgzltcilw".getBytes(), "viti1sy1pza7zv2d".getBytes(), jsonStr.getBytes());
             System.out.println(base64String);
+
             // 创建RequestFieldMapping对象列表（使用新格式的param_code）
-            List<RequestFieldMapping> requestFields = createExampleRequestFields();
+            List<DataFieldMapping> requestFields = createExampleRequestFields();
 
             // 解析JSON并生成映射对象
             Map<String, Object> resultMap = parseJsonToMap(jsonStr, requestFields);
@@ -45,9 +46,6 @@ public class DataMappingRequestResolver {
             System.out.println("解析结果:");
             ObjectMapper mapper = new ObjectMapper();
             System.out.println(mapper.writerWithDefaultPrettyPrinter().writeValueAsString(resultMap));
-
-        } catch (IOException e) {
-            e.printStackTrace();
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -55,9 +53,11 @@ public class DataMappingRequestResolver {
 
     /**
      * 创建示例RequestFieldMapping对象列表（使用新格式的param_code）
+     *
+     * @return List<RequestFieldMapping>
      */
-    private static List<RequestFieldMapping> createExampleRequestFields() {
-        List<RequestFieldMapping> fields = new ArrayList<>();
+    private static List<DataFieldMapping> createExampleRequestFields() {
+        List<DataFieldMapping> fields = new ArrayList<>();
 
         // 创建基本字段
         addField(fields, "user_id", "/id", "STRING", null);
@@ -74,18 +74,25 @@ public class DataMappingRequestResolver {
         addField(fields, "organizationList.type", "/organizationList/type", "ARRAY_STRING", null);
         addField(fields, "organizationList.typeName", "/organizationList/typeName", "ARRAY_STRING", null);
         addField(fields, "organizationList.name", "/organizationList/name", "ARRAY_STRING", null);
+
+        // 创建组织列表字段（新格式）
+        addField(fields, "organizations", "/organizationList", "ARRAY", null);
+        addField(fields, "organizations.id", "/organizationList/id", "ARRAY_STRING", null);
+        addField(fields, "organizations.type", "/organizationList/type", "ARRAY_STRING", null);
+        addField(fields, "organizations.typeName", "/organizationList/typeName", "ARRAY_STRING", null);
+        addField(fields, "organizations.name", "/organizationList/name", "ARRAY_STRING", null);
         return fields;
     }
 
     /**
      * 创建并添加RequestFieldMapping到列表
      */
-    private static void addField(List<RequestFieldMapping> fields,
+    private static void addField(List<DataFieldMapping> fields,
                                  String paramCode,
                                  String paramPath,
                                  String paramType,
                                  String defaultValue) {
-        RequestFieldMapping field = new RequestFieldMapping();
+        DataFieldMapping field = new DataFieldMapping();
         field.setParamCode(paramCode);
         field.setParamPath(paramPath);
         field.setParamType(paramType);
@@ -102,172 +109,341 @@ public class DataMappingRequestResolver {
      * @param requestFields API请求字段定义列表
      * @return 解析后的映射对象，键为paramCode，值为解析后的数据
      */
-    public static Map<String, Object> parseJsonToMap(String jsonData, List<RequestFieldMapping> requestFields) {
+    public static Map<String, Object> parseJsonToMap(String jsonData, List<DataFieldMapping> requestFields) {
         // 参数有效性验证
         if (jsonData == null || requestFields == null || requestFields.isEmpty()) {
             return Collections.emptyMap();
         }
 
-        JsonNode rootNode;
-        try {
-            rootNode = OBJECT_MAPPER.readTree(jsonData);
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
-        }
-
+        JsonNode rootNode = parseJson(jsonData);
         Map<String, Object> result = new HashMap<>();
         List<String> missingRequiredFields = new ArrayList<>();
 
-        // 集合数据临时存储结构
-        Map<String, List<Map<String, Object>>> collectionData = new HashMap<>();
-        Map<String, Set<String>> collectionParamCodes = new HashMap<>();
-        Map<String, String> paramCodeToShortName = new HashMap<>();
+        // 预处理集合数据结构
+        CollectionData collectionData = preprocessCollectionData(requestFields);
 
-        // 预处理：收集所有集合相关的参数代码和短名称映射
-        for (RequestFieldMapping field : requestFields) {
-            if (field.getParamPath() != null && field.getParamType() != null && field.getParamType().contains("ARRAY")) {
+        // 解析所有字段
+        for (DataFieldMapping field : requestFields) {
+            processField(rootNode, field, result, collectionData, missingRequiredFields);
+        }
+
+        // 处理必填字段缺失的情况
+        validateRequiredFields(missingRequiredFields);
+
+        // 将集合数据添加到结果中
+        addCollectionsToResult(collectionData, requestFields, result);
+
+        return result;
+    }
+
+    /**
+     * 解析JSON字符串为JsonNode
+     */
+    private static JsonNode parseJson(String jsonData) {
+        try {
+            return OBJECT_MAPPER.readTree(jsonData);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("解析JSON数据失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 预处理集合数据结构
+     */
+    private static CollectionData preprocessCollectionData(List<DataFieldMapping> requestFields) {
+        CollectionData data = new CollectionData();
+
+        for (DataFieldMapping field : requestFields) {
+            if (isCollectionField(field)) {
                 String[] pathParts = field.getParamPath().replaceFirst("^/", "").split("/");
                 if (pathParts.length >= 2) {
                     String collectionName = pathParts[0];
+
                     // 初始化集合数据结构
-                    collectionData.computeIfAbsent(collectionName, k -> new ArrayList<>());
+                    data.collectionItems.computeIfAbsent(collectionName, k -> new ArrayList<>());
 
                     // 收集参数代码
                     String paramCode = field.getParamCode();
                     if (paramCode.contains(".")) {
                         String collectionPrefix = paramCode.substring(0, paramCode.indexOf("."));
-                        collectionParamCodes.computeIfAbsent(collectionPrefix, k -> new HashSet<>())
+                        data.collectionParamCodes.computeIfAbsent(collectionPrefix, k -> new HashSet<>())
                                 .add(paramCode);
 
                         // 保存短名称映射（移除前缀）
                         String shortName = paramCode.substring(paramCode.indexOf(".") + 1);
-                        paramCodeToShortName.put(paramCode, shortName);
+                        data.paramCodeToShortName.put(paramCode, shortName);
                     } else {
-                        collectionParamCodes.computeIfAbsent(collectionName, k -> new HashSet<>())
+                        data.collectionParamCodes.computeIfAbsent(collectionName, k -> new HashSet<>())
                                 .add(paramCode);
-                        paramCodeToShortName.put(paramCode, paramCode);
+                        data.paramCodeToShortName.put(paramCode, paramCode);
                     }
                 }
             }
         }
 
-        // 解析所有字段
-        for (RequestFieldMapping field : requestFields) {
-            String paramPath = field.getParamPath();
-            if (paramPath == null || paramPath.trim().isEmpty()) {
-                // 检查必填字段
-                if (Boolean.TRUE.equals(field.getRequired())) {
-                    missingRequiredFields.add(field.getParamCode());
+        return data;
+    }
+
+    /**
+     * 检查是否为集合字段
+     *
+     * @param fieldMapping API字段映射
+     * @return boolean
+     */
+    private static boolean isCollectionField(DataFieldMapping fieldMapping) {
+        return fieldMapping.getParamPath() != null && fieldMapping.getParamType() != null && fieldMapping.getParamType().contains("ARRAY");
+    }
+
+    /**
+     * 处理单个字段
+     *
+     * @param rootNode              json节点
+     * @param fieldMapping          API字段映射
+     * @param result                最终结果
+     * @param collectionData        集合数据结构
+     * @param missingRequiredFields 必填字段缺失集合
+     */
+    private static void processField(JsonNode rootNode,
+                                     DataFieldMapping fieldMapping,
+                                     Map<String, Object> result,
+                                     CollectionData collectionData,
+                                     List<String> missingRequiredFields) {
+        String paramPath = fieldMapping.getParamPath();
+        if (paramPath == null || paramPath.trim().isEmpty()) {
+            checkRequiredField(fieldMapping, missingRequiredFields);
+            return;
+        }
+
+        String[] pathParts = paramPath.replaceFirst("^/", "").split("/");
+
+        // 处理集合类型字段
+        if (pathParts.length > 1 && isCollectionField(fieldMapping)) {
+            processCollectionField(rootNode, fieldMapping, pathParts, collectionData, missingRequiredFields);
+        }
+        // 处理普通字段
+        else if (pathParts.length == 1) {
+            processNormalField(rootNode, fieldMapping, pathParts[0], result, missingRequiredFields);
+        }
+    }
+
+    /**
+     * 处理集合字段
+     *
+     * @param rootNode              json节点
+     * @param fieldMapping          API字段映射
+     * @param pathParts             集合切片字段集合
+     * @param collectionData        集合数据结构
+     * @param missingRequiredFields 必填字段缺失集合
+     */
+    private static void processCollectionField(JsonNode rootNode,
+                                               DataFieldMapping fieldMapping,
+                                               String[] pathParts,
+                                               CollectionData collectionData,
+                                               List<String> missingRequiredFields) {
+        String collectionName = pathParts[0];
+        String itemFieldName = pathParts[1];
+
+        // 确保集合数据结构已初始化
+        List<Map<String, Object>> collectionItems = collectionData.collectionItems.get(collectionName);
+        if (collectionItems == null) {
+            checkRequiredField(fieldMapping, missingRequiredFields);
+            return;
+        }
+
+        // 处理集合数据
+        if (rootNode.has(collectionName) && rootNode.get(collectionName).isArray()) {
+            ArrayNode arrayNode = (ArrayNode) rootNode.get(collectionName);
+
+            // 初始化集合项
+            ensureCollectionSize(collectionItems, arrayNode.size());
+
+            // 填充集合项数据
+            String paramCode = fieldMapping.getParamCode();
+            String shortName = collectionData.paramCodeToShortName.getOrDefault(paramCode, paramCode);
+
+            for (int i = 0; i < arrayNode.size(); i++) {
+                JsonNode itemNode = arrayNode.get(i);
+                if (itemNode != null && itemNode.has(itemFieldName)) {
+                    JsonNode valueNode = itemNode.get(itemFieldName);
+                    processCollectionItem(valueNode, fieldMapping, collectionItems, i, shortName);
+                } else if (Boolean.TRUE.equals(fieldMapping.getRequired())) {
+                    // 集合项中的必填字段缺失
+                    missingRequiredFields.add(paramCode + " (item " + i + ")");
+                } else if (hasDefaultValue(fieldMapping)) {
+                    // 应用默认值
+                    setDefaultValue(collectionItems.get(i), shortName, fieldMapping);
                 }
+            }
+        } else if (Boolean.TRUE.equals(fieldMapping.getRequired())) {
+            // 整个集合是必填的
+            missingRequiredFields.add(fieldMapping.getParamCode());
+        } else if (hasDefaultValue(fieldMapping)) {
+            // 为整个集合应用默认值
+            String paramCode = fieldMapping.getParamCode();
+            String shortName = paramCode.contains(".")
+                    ? paramCode.substring(paramCode.indexOf(".") + 1)
+                    : paramCode;
+
+            List<Map<String, Object>> defaultItems = parseDefaultArrayValue(fieldMapping.getDefaultValue(),
+                    fieldMapping.getParamType(), shortName);
+            collectionData.collectionItems.put(collectionName, defaultItems);
+        }
+    }
+
+    /**
+     * 处理集合项
+     *
+     * @param valueNode       json节点
+     * @param fieldMapping    API字段映射
+     * @param collectionItems 集合数据
+     * @param index           下标
+     * @param shortName       短名称
+     */
+    private static void processCollectionItem(JsonNode valueNode, DataFieldMapping fieldMapping,
+                                              List<Map<String, Object>> collectionItems, int index, String shortName) {
+        // 处理空字符串情况
+        if (valueNode.isTextual() && valueNode.asText().isEmpty() && hasDefaultValue(fieldMapping)) {
+            Map<String, Object> itemMap = collectionItems.get(index);
+            itemMap.put(shortName, parseDefaultValue(fieldMapping.getDefaultValue(), fieldMapping.getParamType()));
+        } else {
+            Map<String, Object> itemMap = collectionItems.get(index);
+            // 使用短名称作为键（移除前缀）
+            itemMap.put(shortName, convertJsonNodeToValue(valueNode));
+            // 特殊处理：如果是id字段，清空其他字段
+            if ("id".equals(shortName)) {
+                itemMap.clear();
+                itemMap.put(shortName, convertJsonNodeToValue(valueNode));
+            }
+        }
+    }
+
+    /**
+     * 处理普通字段
+     *
+     * @param rootNode              json节点
+     * @param fieldMapping          API字段映射
+     * @param fieldName             字段名称
+     * @param result                最终结果
+     * @param missingRequiredFields 必填字段缺失集合
+     */
+    private static void processNormalField(JsonNode rootNode, DataFieldMapping fieldMapping, String fieldName,
+                                           Map<String, Object> result, List<String> missingRequiredFields) {
+        if (rootNode.has(fieldName)) {
+            JsonNode valueNode = rootNode.get(fieldName);
+            // 处理空字符串情况
+            if (valueNode.isTextual() && valueNode.asText().isEmpty() && hasDefaultValue(fieldMapping)) {
+                result.put(fieldMapping.getParamCode(), parseDefaultValue(fieldMapping.getDefaultValue(), fieldMapping.getParamType()));
+            } else if (!valueNode.isNull()) {
+                result.put(fieldMapping.getParamCode(), convertJsonNodeToValue(valueNode));
+            } else if (Boolean.TRUE.equals(fieldMapping.getRequired())) {
+                // 字段存在但值为null，且是必填字段
+                missingRequiredFields.add(fieldMapping.getParamCode());
+            } else if (hasDefaultValue(fieldMapping)) {
+                // 应用默认值
+                result.put(fieldMapping.getParamCode(), parseDefaultValue(fieldMapping.getDefaultValue(), fieldMapping.getParamType()));
+            }
+        } else if (Boolean.TRUE.equals(fieldMapping.getRequired())) {
+            // 字段不存在且是必填字段
+            missingRequiredFields.add(fieldMapping.getParamCode());
+        } else if (hasDefaultValue(fieldMapping)) {
+            // 应用默认值
+            result.put(fieldMapping.getParamCode(), parseDefaultValue(fieldMapping.getDefaultValue(), fieldMapping.getParamType()));
+        }
+    }
+
+    /**
+     * 检查字段是否有默认值
+     *
+     * @param fieldMapping API字段映射
+     * @return boolean
+     */
+    private static boolean hasDefaultValue(DataFieldMapping fieldMapping) {
+        return fieldMapping.getDefaultValue() != null && !fieldMapping.getDefaultValue().isEmpty();
+    }
+
+    /**
+     * 检查必填字段
+     *
+     * @param fieldMapping          API字段映射
+     * @param missingRequiredFields 必填字段缺失集合
+     */
+    private static void checkRequiredField(DataFieldMapping fieldMapping, List<String> missingRequiredFields) {
+        if (Boolean.TRUE.equals(fieldMapping.getRequired())) {
+            missingRequiredFields.add(fieldMapping.getParamCode());
+        }
+    }
+
+    /**
+     * 设置默认值
+     *
+     * @param map          map
+     * @param key          字段名
+     * @param fieldMapping API字段映射
+     */
+    private static void setDefaultValue(Map<String, Object> map, String key, DataFieldMapping fieldMapping) {
+        map.put(key, parseDefaultValue(fieldMapping.getDefaultValue(), fieldMapping.getParamType()));
+    }
+
+    /**
+     * 确保集合项数量与JSON数组长度一致
+     *
+     * @param collectionItems 集合数据
+     * @param size            大小
+     */
+    private static void ensureCollectionSize(List<Map<String, Object>> collectionItems, int size) {
+        while (collectionItems.size() < size) {
+            collectionItems.add(new HashMap<>());
+        }
+    }
+
+    /**
+     * 将集合数据添加到最终结果中
+     *
+     * @param collectionData   集合数据结构
+     * @param fieldMappingList API字段映射集合
+     * @param result           最终结果
+     */
+    private static void addCollectionsToResult(
+            CollectionData collectionData,
+            List<DataFieldMapping> fieldMappingList,
+            Map<String, Object> result) {
+
+        for (Map.Entry<String, List<Map<String, Object>>> entry : collectionData.collectionItems.entrySet()) {
+            String collectionName = entry.getKey();
+            List<Map<String, Object>> collectionItems = entry.getValue();
+
+            // 找到对应的集合参数代码集合
+            Set<String> paramCodes = null;
+            for (String prefix : collectionData.collectionParamCodes.keySet()) {
+                if (prefix.equals(collectionName) || collectionName.startsWith(prefix)) {
+                    paramCodes = collectionData.collectionParamCodes.get(prefix);
+                    break;
+                }
+            }
+
+            if (paramCodes == null || paramCodes.isEmpty()) {
                 continue;
             }
 
-            String[] pathParts = paramPath.replaceFirst("^/", "").split("/");
-
-            // 处理集合类型字段
-            if (pathParts.length > 1 && field.getParamType() != null && field.getParamType().contains("ARRAY")) {
-                String collectionName = pathParts[0];
-                String itemFieldName = pathParts[1];
-
-                // 确保集合数据结构已初始化
-                List<Map<String, Object>> collectionItems = collectionData.get(collectionName);
-                if (collectionItems == null) {
-                    // 检查必填字段
-                    if (Boolean.TRUE.equals(field.getRequired())) {
-                        missingRequiredFields.add(field.getParamCode());
-                    }
-                    continue;
-                }
-
-                // 处理集合数据
-                if (rootNode.has(collectionName) && rootNode.get(collectionName).isArray()) {
-                    ArrayNode arrayNode = (ArrayNode) rootNode.get(collectionName);
-
-                    // 初始化集合项
-                    ensureCollectionSize(collectionItems, arrayNode.size());
-
-                    // 填充集合项数据，使用短名称作为键
-                    String paramCode = field.getParamCode();
-                    String shortName = paramCodeToShortName.getOrDefault(paramCode, paramCode);
-
-                    for (int i = 0; i < arrayNode.size(); i++) {
-                        JsonNode itemNode = arrayNode.get(i);
-                        if (itemNode != null && itemNode.has(itemFieldName)) {
-                            JsonNode valueNode = itemNode.get(itemFieldName);
-                            // 处理空字符串情况
-                            if (valueNode.isTextual() && valueNode.asText().isEmpty() &&
-                                    field.getDefaultValue() != null && !field.getDefaultValue().isEmpty()) {
-                                Map<String, Object> itemMap = collectionItems.get(i);
-                                itemMap.put(shortName, parseDefaultValue(field.getDefaultValue(), field.getParamType()));
-                            } else {
-                                Map<String, Object> itemMap = collectionItems.get(i);
-                                // 使用短名称作为键（移除前缀）
-                                itemMap.put(shortName, convertJsonNodeToValue(valueNode));
-                                // 特殊处理：如果是id字段，清空其他字段
-                                if ("id".equals(shortName)) {
-                                    itemMap.clear();
-                                    itemMap.put(shortName, convertJsonNodeToValue(valueNode));
-                                }
-                            }
-                        } else if (Boolean.TRUE.equals(field.getRequired())) {
-                            // 集合项中的必填字段缺失
-                            missingRequiredFields.add(paramCode + " (item " + i + ")");
-                        } else if (field.getDefaultValue() != null && !field.getDefaultValue().isEmpty()) {
-                            // 应用默认值
-                            Map<String, Object> itemMap = collectionItems.get(i);
-                            itemMap.put(shortName, parseDefaultValue(field.getDefaultValue(), field.getParamType()));
-                        }
-                    }
-                } else if (Boolean.TRUE.equals(field.getRequired())) {
-                    // 整个集合是必填的
-                    missingRequiredFields.add(field.getParamCode());
-                } else if (field.getDefaultValue() != null && !field.getDefaultValue().isEmpty()) {
-                    // 从paramCode中提取短名称
-                    String paramCode = field.getParamCode();
-                    String shortName = paramCode.contains(".")
-                            ? paramCode.substring(paramCode.indexOf(".") + 1)
-                            : paramCode;
-
-                    // 为整个集合应用默认值
-                    List<Map<String, Object>> defaultItems = parseDefaultArrayValue(field.getDefaultValue(), field.getParamType(), shortName);
-                    collectionData.put(collectionName, defaultItems);
-                }
-            }
-            // 处理普通字段
-            else if (pathParts.length == 1) {
-                if (rootNode.has(pathParts[0])) {
-                    JsonNode valueNode = rootNode.get(pathParts[0]);
-                    // 处理空字符串情况
-                    if (valueNode.isTextual() && valueNode.asText().isEmpty() &&
-                            field.getDefaultValue() != null && !field.getDefaultValue().isEmpty()) {
-                        result.put(field.getParamCode(), parseDefaultValue(field.getDefaultValue(), field.getParamType()));
-                    } else if (!valueNode.isNull()) {
-                        result.put(field.getParamCode(), convertJsonNodeToValue(valueNode));
-                    } else if (Boolean.TRUE.equals(field.getRequired())) {
-                        // 字段存在但值为null，且是必填字段
-                        missingRequiredFields.add(field.getParamCode());
-                    } else if (field.getDefaultValue() != null && !field.getDefaultValue().isEmpty()) {
-                        // 应用默认值
-                        result.put(field.getParamCode(), parseDefaultValue(field.getDefaultValue(), field.getParamType()));
-                    }
-                } else if (Boolean.TRUE.equals(field.getRequired())) {
-                    // 字段不存在且是必填字段
-                    missingRequiredFields.add(field.getParamCode());
-                } else if (field.getDefaultValue() != null && !field.getDefaultValue().isEmpty()) {
-                    // 应用默认值
-                    result.put(field.getParamCode(), parseDefaultValue(field.getDefaultValue(), field.getParamType()));
+            // 找到所有映射到该集合的字段
+            for (DataFieldMapping fieldMapping : fieldMappingList) {
+                if (fieldMapping.getParamPath() != null && fieldMapping.getParamPath().equals("/" + collectionName)) {
+                    // 复制集合项，保持原有结构
+                    result.put(fieldMapping.getParamCode(), new ArrayList<>(collectionItems));
                 }
             }
         }
+    }
 
-        // 处理必填字段缺失的情况
+    /**
+     * 验证必填字段
+     *
+     * @param missingRequiredFields 必填字段缺失集合
+     */
+    private static void validateRequiredFields(List<String> missingRequiredFields) {
         if (!missingRequiredFields.isEmpty()) {
-            throw new ArgumentException("Missing required fields: " + String.join(", ", missingRequiredFields));
+            throw new ArgumentException("缺少必填字段: " + String.join(", ", missingRequiredFields));
         }
-
-        // 将集合数据添加到结果中
-        addCollectionsToResult(collectionData, collectionParamCodes, requestFields, result);
-        return result;
     }
 
     /**
@@ -287,20 +463,17 @@ public class DataMappingRequestResolver {
         }
 
         FieldTypeEnum fieldTypeEnum = FieldTypeEnum.get(paramType);
+        ArgumentAssert.notNull(fieldTypeEnum, "字段类型[{}]无法解析", paramType);
         try {
             switch (fieldTypeEnum) {
                 case BOOLEAN:
                 case ARRAY_BOOLEAN:
-                    // 处理布尔类型
-                    // 无法识别的布尔值返回原值
                     return Boolean.parseBoolean(defaultValue);
                 case NUMBER:
                 case ARRAY_NUMBER:
-                    // 处理数字类型 - 尝试整数解析
                     try {
                         return Integer.valueOf(defaultValue);
                     } catch (NumberFormatException e) {
-                        // 尝试长整型解析
                         try {
                             return Long.valueOf(defaultValue);
                         } catch (NumberFormatException ex) {
@@ -329,22 +502,17 @@ public class DataMappingRequestResolver {
                         throw new ArgumentException("时间默认值[" + defaultValue + "]无法解析");
                     }
                 case ARRAY:
-                    // 处理数组类型
                     try {
-                        // 尝试解析JSON数组
                         return OBJECT_MAPPER.readValue(defaultValue, List.class);
                     } catch (Exception e) {
-                        // 如果不是有效的JSON数组，将其作为单个元素的数组
                         return Collections.singletonList(defaultValue);
                     }
                 case STRING:
                 case ARRAY_STRING:
                 default:
-                    // 处理字符串类型或未知类型
                     return defaultValue;
             }
         } catch (Exception e) {
-            // 解析过程中发生异常，返回原始字符串
             return defaultValue;
         }
     }
@@ -381,62 +549,9 @@ public class DataMappingRequestResolver {
     }
 
     /**
-     * 确保集合项数量与JSON数组长度一致
-     *
-     * @param collectionItems collectionItems
-     * @param size            size
-     */
-    private static void ensureCollectionSize(List<Map<String, Object>> collectionItems, int size) {
-        while (collectionItems.size() < size) {
-            collectionItems.add(new HashMap<>());
-        }
-    }
-
-    /**
-     * 将集合数据添加到最终结果中
-     *
-     * @param collectionData       集合数据
-     * @param collectionParamCodes 集合参数编码
-     * @param requestFields        API字段映射
-     * @param result               最终结果
-     */
-    private static void addCollectionsToResult(
-            Map<String, List<Map<String, Object>>> collectionData,
-            Map<String, Set<String>> collectionParamCodes,
-            List<RequestFieldMapping> requestFields,
-            Map<String, Object> result) {
-
-        for (Map.Entry<String, List<Map<String, Object>>> entry : collectionData.entrySet()) {
-            String collectionName = entry.getKey();
-            List<Map<String, Object>> collectionItems = entry.getValue();
-
-            // 找到对应的集合参数代码集合
-            Set<String> paramCodes = null;
-            for (String prefix : collectionParamCodes.keySet()) {
-                if (prefix.equals(collectionName) || collectionName.startsWith(prefix)) {
-                    paramCodes = collectionParamCodes.get(prefix);
-                    break;
-                }
-            }
-
-            if (paramCodes == null || paramCodes.isEmpty()) {
-                continue;
-            }
-
-            // 找到所有映射到该集合的字段
-            for (RequestFieldMapping field : requestFields) {
-                if (field.getParamPath() != null && field.getParamPath().equals("/" + collectionName)) {
-                    // 复制集合项，保持原有结构
-                    result.put(field.getParamCode(), new ArrayList<>(collectionItems));
-                }
-            }
-        }
-    }
-
-    /**
      * 将JsonNode转换为Java对象
      *
-     * @param node JsonNode
+     * @param node json节点
      * @return Object
      */
     private static Object convertJsonNodeToValue(JsonNode node) {
@@ -471,5 +586,20 @@ public class DataMappingRequestResolver {
         } else {
             return node.asText();
         }
+    }
+
+    /**
+     * description: 集合数据结构
+     *
+     * @author zhouxinlei
+     * @since 2025-06-22 14:28:41
+     */
+    private static class CollectionData {
+        // 集合数据
+        Map<String, List<Map<String, Object>>> collectionItems = new HashMap<>();
+        // 集合参数代码
+        Map<String, Set<String>> collectionParamCodes = new HashMap<>();
+        // 参数代码到短名称的映射
+        Map<String, String> paramCodeToShortName = new HashMap<>();
     }
 }

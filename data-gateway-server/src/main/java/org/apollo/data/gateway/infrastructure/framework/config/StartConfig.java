@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.config;
 
 import org.apollo.data.gateway.infrastructure.framework.filter.ApiFilter;
-import org.apollo.data.gateway.infrastructure.framework.handler.FilteringWebDataHandler;
+import org.apollo.data.gateway.infrastructure.framework.handler.FilteringApiDataHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -17,7 +17,7 @@ import java.util.List;
 public class StartConfig {
 
     @Bean
-    public FilteringWebDataHandler filteringWebDataHandler(List<ApiFilter> apiFilters) {
-        return new FilteringWebDataHandler(apiFilters);
+    public FilteringApiDataHandler filteringApiDataHandler(List<ApiFilter> apiFilters) {
+        return new FilteringApiDataHandler(apiFilters);
     }
 }

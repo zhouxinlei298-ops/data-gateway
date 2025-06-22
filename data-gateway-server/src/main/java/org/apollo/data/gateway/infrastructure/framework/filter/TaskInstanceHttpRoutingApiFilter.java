@@ -90,6 +90,8 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
     private final AtomicLong totalFailed = new AtomicLong(0);
     private final AtomicLong totalExecutionTime = new AtomicLong(0);
 
+    public TaskInstanceHttpRoutingApiFilter() {
+    }
 
     @Override
     @Timed(value = "task.filter.execution", description = "Time taken to execute the task filter")

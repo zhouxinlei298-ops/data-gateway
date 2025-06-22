@@ -24,7 +24,7 @@ import org.apollo.data.gateway.infrastructure.framework.encrypt.RSAEncryptAlgori
 import org.apollo.data.gateway.infrastructure.framework.encrypt.Sm4EncryptAlgorithm;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestData;
-import org.apollo.data.gateway.infrastructure.framework.entity.RequestFieldMapping;
+import org.apollo.data.gateway.infrastructure.framework.entity.DataFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
@@ -209,12 +209,12 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         String jsonBody = convertToJsonString(body);
 
         // 转换字段映射配置
-        List<RequestFieldMapping> requestFieldMappingList = getRequestFieldMappingList(fieldMappingList);
+        List<DataFieldMapping> dataFieldMappingList = getRequestFieldMappingList(fieldMappingList);
 
         // 应用字段映射
         Map<String, Object> resultDataMap = Collections.emptyMap();
-        if (CollectionUtils.isNotEmpty(requestFieldMappingList)) {
-            resultDataMap = DataMappingRequestResolver.parseJsonToMap(jsonBody, requestFieldMappingList);
+        if (CollectionUtils.isNotEmpty(dataFieldMappingList)) {
+            resultDataMap = DataMappingRequestResolver.parseJsonToMap(jsonBody, dataFieldMappingList);
         }
 
         // 应用Schema定义
@@ -291,20 +291,20 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @param fieldMappingList 字段映射关系集合
      * @return List<RequestFieldMapping>
      */
-    protected List<RequestFieldMapping> getRequestFieldMappingList(List<FieldMapping> fieldMappingList) {
-        List<RequestFieldMapping> requestFieldMappingList = Lists.newArrayList();
+    protected List<DataFieldMapping> getRequestFieldMappingList(List<FieldMapping> fieldMappingList) {
+        List<DataFieldMapping> dataFieldMappingList = Lists.newArrayList();
         for (FieldMapping fieldMapping : fieldMappingList) {
-            RequestFieldMapping requestFieldMapping = new RequestFieldMapping();
+            DataFieldMapping dataFieldMapping = new DataFieldMapping();
             ApiRequestField targetRequestField = fieldMapping.getTargetRequestField();
             ApiRequestField sourceRequestField = fieldMapping.getSourceRequestField();
-            requestFieldMapping.setParamCode(targetRequestField.getFieldCode());
-            requestFieldMapping.setParamPath(sourceRequestField.getFieldPath());
-            requestFieldMapping.setParamType(targetRequestField.getFieldType());
-            requestFieldMapping.setRequired(targetRequestField.getRequired());
-            requestFieldMapping.setDefaultValue(targetRequestField.getDefaultValue());
-            requestFieldMappingList.add(requestFieldMapping);
+            dataFieldMapping.setParamCode(targetRequestField.getFieldCode());
+            dataFieldMapping.setParamPath(sourceRequestField.getFieldPath());
+            dataFieldMapping.setParamType(targetRequestField.getFieldType());
+            dataFieldMapping.setRequired(targetRequestField.getRequired());
+            dataFieldMapping.setDefaultValue(targetRequestField.getDefaultValue());
+            dataFieldMappingList.add(dataFieldMapping);
         }
-        return requestFieldMappingList;
+        return dataFieldMappingList;
     }
 
     /**
@@ -313,18 +313,18 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @param fieldMappingList 字段映射关系集合
      * @return List<RequestFieldMapping>
      */
-    protected List<RequestFieldMapping> responseFieldToRequestFieldMappingList(List<ApiResponseField> fieldMappingList) {
-        List<RequestFieldMapping> requestFieldMappingList = Lists.newArrayList();
+    protected List<DataFieldMapping> responseFieldToRequestFieldMappingList(List<ApiResponseField> fieldMappingList) {
+        List<DataFieldMapping> dataFieldMappingList = Lists.newArrayList();
         for (ApiResponseField fieldMapping : fieldMappingList) {
-            RequestFieldMapping requestFieldMapping = new RequestFieldMapping();
-            requestFieldMapping.setParamCode(fieldMapping.getFieldCode());
-            requestFieldMapping.setParamPath(fieldMapping.getFieldPath());
-            requestFieldMapping.setParamType(fieldMapping.getFieldType());
-            requestFieldMapping.setRequired(fieldMapping.getRequired());
-            requestFieldMapping.setDefaultValue(fieldMapping.getDefaultValue());
-            requestFieldMappingList.add(requestFieldMapping);
+            DataFieldMapping dataFieldMapping = new DataFieldMapping();
+            dataFieldMapping.setParamCode(fieldMapping.getFieldCode());
+            dataFieldMapping.setParamPath(fieldMapping.getFieldPath());
+            dataFieldMapping.setParamType(fieldMapping.getFieldType());
+            dataFieldMapping.setRequired(fieldMapping.getRequired());
+            dataFieldMapping.setDefaultValue(fieldMapping.getDefaultValue());
+            dataFieldMappingList.add(dataFieldMapping);
         }
-        return requestFieldMappingList;
+        return dataFieldMappingList;
     }
 
     /**

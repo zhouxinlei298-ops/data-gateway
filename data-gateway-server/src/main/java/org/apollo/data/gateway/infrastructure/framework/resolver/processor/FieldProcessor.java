@@ -1,0 +1,81 @@
+package org.apollo.data.gateway.infrastructure.framework.resolver.processor;
+
+import cn.hutool.core.convert.Convert;
+import cn.hutool.http.HttpStatus;
+import org.apollo.data.gateway.infrastructure.framework.entity.ResponseSchemaDefinition;
+import org.phoenix.core.base.result.R;
+import org.phoenix.core.support.ArgumentAssert;
+
+import java.util.Map;
+
+/**
+ * description: 字段处理器
+ *
+ * @author zhouxinlei
+ * @since 2025-06-22 15:05:14
+ */
+public interface FieldProcessor {
+
+    /**
+     * 字段处理器
+     *
+     * @param result                   响应结果
+     * @param fieldName                字段名称
+     * @param responseSchemaDefinition 响应Schema定义
+     * @param data                     响应结果数据
+     */
+    void process(R<Object> result, String fieldName, ResponseSchemaDefinition responseSchemaDefinition, Map<String, Object> data);
+
+    /**
+     * 状态码字段处理器
+     */
+    FieldProcessor STATUS_CODE_PROCESSOR = (result, fieldName, responseSchemaDefinition, data) -> {
+        Integer statusCode = Convert.toInt(data.get(fieldName), null);
+        if (responseSchemaDefinition.isRequired()) {
+            ArgumentAssert.notNull(statusCode, "状态码字段不能为空");
+        }
+        result.setCode(statusCode);
+        result.setSuccess(statusCode == HttpStatus.HTTP_OK);
+    };
+
+    /**
+     * 状态消息字段处理器
+     */
+    FieldProcessor STATUS_MESSAGE_PROCESSOR = (result, fieldName, responseSchemaDefinition, data) -> {
+        String statusMessage = Convert.toStr(data.get(fieldName), null);
+        if (responseSchemaDefinition.isRequired()) {
+            ArgumentAssert.notEmpty(statusMessage, "状态消息字段不能为空");
+        }
+        result.setMessage(statusMessage);
+    };
+
+    /**
+     * 错误码字段处理器
+     */
+    FieldProcessor ERROR_CODE_PROCESSOR = (result, fieldName, responseSchemaDefinition, data) -> {
+        String errorCode = Convert.toStr(data.get(fieldName), null);
+        if (responseSchemaDefinition.isRequired()) {
+            ArgumentAssert.notEmpty(errorCode, "错误码字段不能为空");
+        }
+        result.setErrorCode(errorCode);
+    };
+
+    /**
+     * 错误消息字段处理器
+     */
+    FieldProcessor ERROR_MESSAGE_PROCESSOR = (result, fieldName, responseSchemaDefinition, data) -> {
+        String errorMessage = Convert.toStr(data.get(fieldName), null);
+        if (responseSchemaDefinition.isRequired()) {
+            ArgumentAssert.notEmpty(errorMessage, "错误信息字段不能为空");
+        }
+        result.setErrorMessage(errorMessage);
+    };
+
+    /**
+     * 结果数据字段处理器
+     */
+    FieldProcessor RESULT_DATA_PROCESSOR = (result, fieldName, responseSchemaDefinition, data) -> {
+        Object resultData = data.get(fieldName);
+        result.setResult(resultData);
+    };
+}
