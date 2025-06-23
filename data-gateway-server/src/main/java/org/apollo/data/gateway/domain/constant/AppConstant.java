@@ -29,4 +29,5 @@ public interface AppConstant {
      */
     String SIGN = "sign";
 
+    String ACCESS_TOKEN = "access_token";
 }

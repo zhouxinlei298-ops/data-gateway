@@ -1,0 +1,146 @@
+package org.apollo.data.gateway.domain.service.openapi;
+
+import cn.hutool.core.text.StrFormatter;
+import cn.hutool.core.util.RandomUtil;
+import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apollo.data.gateway.application.service.openapi.SmsApiService;
+import org.apollo.data.gateway.domain.constant.MessageCacheConstants;
+import org.apollo.data.gateway.domain.constant.SmsParamConstant;
+import org.apollo.data.gateway.domain.constant.enums.SmsVerificationCodeTypeEnum;
+import org.apollo.data.gateway.domain.model.dto.system.SmsTemplateDTO;
+import org.apollo.data.gateway.domain.repository.system.SmsRecordRepository;
+import org.apollo.data.gateway.infrastructure.entity.system.SmsRecord;
+import org.phoenix.cache.service.GeneralCacheService;
+import org.phoenix.core.context.RequestLocalContextHolder;
+import org.phoenix.core.json.JsonUtils;
+import org.phoenix.core.support.ArgumentAssert;
+import org.phoenix.sms.autoconfigure.SmsProperties;
+import org.phoenix.sms.entity.SmsResult;
+import org.phoenix.sms.request.SendSmsReq;
+import org.phoenix.sms.service.ISmsService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.time.Duration;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
+
+/**
+ * description: 短信发送 服务实现类
+ *
+ * @author zhouxinlei
+ * @since 2023-11-30 10:48:00
+ */
+@Slf4j
+@Service
+public class SmsApiServiceImpl implements SmsApiService {
+
+    @Autowired
+    private GeneralCacheService cacheService;
+    @Autowired
+    private ISmsService smsService;
+    @Autowired
+    private SmsRecordRepository smsRecordRepository;
+    @Autowired
+    private SmsProperties smsProperties;
+
+    @Override
+    public String sendVerificationCode(String mobile, SmsVerificationCodeTypeEnum smsType) {
+        ArgumentAssert.notNull(smsType, "验证码类型不为空");
+        SendSmsReq sendSmsReq = new SendSmsReq();
+        sendSmsReq.setPhones(Sets.newHashSet(mobile));
+        String tenantId = RequestLocalContextHolder.getTenant();
+        String cacheKey = StrFormatter.format("{}:{}:{}:{}", tenantId, MessageCacheConstants.SMS_CACHE_PREFIX_KEY, mobile, smsType.name());
+        Object verificationCode = cacheService.get(cacheKey);
+        ArgumentAssert.isNull(verificationCode, "短信发送超频,请稍后重试");
+        String smsCode = RandomUtil.randomNumbers(6);
+        TreeMap<String, Object> templateParams = Maps.newTreeMap();
+        templateParams.put(SmsParamConstant.CODE, smsCode);
+        sendSmsReq.setTemplateParams(templateParams);
+        sendSmsReq.setTemplateId(smsType.getId());
+        sendSmsReq.setSign(smsProperties.getSign());
+        String templateContent = StrFormatter.format(smsType.getTemplate(), smsProperties.getSign());
+        sendSmsReq.setTemplateContent(templateContent);
+        SmsResult smsResult = smsService.sendSms(sendSmsReq);
+        SmsRecord smsRecord = new SmsRecord();
+        smsRecord.setTitle(smsType.getDesc());
+        smsRecord.setType(smsType.getId());
+        smsRecord.setTypeName(smsType.getDesc());
+        smsRecord.setTemplateParam(JsonUtils.getJson().toJson(templateParams));
+        String format = StrFormatter.format(smsType.getTemplate(), smsProperties.getSign(), smsCode);
+        smsRecord.setContext(format);
+        smsRecord.setReceiver(mobile);
+        if (smsResult.getIsSuccess()) {
+            cacheService.set(cacheKey, smsCode, Duration.ofMillis(1L));
+            log.info("手机号为【{}】的{}短信验证码为：{}", mobile, smsType.name(), smsCode);
+            smsRecord.setStatus(1);
+        } else {
+            smsRecord.setStatus(-1);
+        }
+        smsRecord.setSmsResult(smsResult.getResponse());
+        smsRecordRepository.save(smsRecord);
+        return smsCode;
+    }
+
+    @Override
+    public Boolean sendMessage(SmsTemplateDTO smsTemplateDTO) {
+        try {
+            ArgumentAssert.notNull(smsTemplateDTO, "验证码类型不为空");
+            Set<String> phones = smsTemplateDTO.getPhones();
+            if (CollectionUtils.isEmpty(phones)) {
+                return true;
+            }
+            String smsType = smsTemplateDTO.getSmsType();
+            ArgumentAssert.notEmpty(smsType, "短信模板编号不为空");
+
+            // 过滤无效电话号码
+            Set<String> validPhones = phones.stream()
+                    .filter(phone -> phone != null && !phone.trim().isEmpty())
+                    .collect(Collectors.toSet());
+
+            SendSmsReq sendSmsReq = new SendSmsReq();
+            sendSmsReq.setPhones(validPhones);
+            sendSmsReq.setTemplateParams(smsTemplateDTO.getTemplateParams());
+            sendSmsReq.setTemplateId(smsType);
+            sendSmsReq.setSign(smsProperties.getSign());
+
+            // 验证和转义输入
+            String templateContent = StrFormatter.format(smsTemplateDTO.getTemplate(), smsProperties.getSign());
+            sendSmsReq.setTemplateContent(templateContent);
+
+            SmsResult smsResult = smsService.sendSms(sendSmsReq);
+
+            SmsRecord smsRecord = new SmsRecord();
+            String desc = smsTemplateDTO.getDesc();
+            smsRecord.setTitle(desc);
+            smsRecord.setType(smsType);
+            smsRecord.setTypeName(desc);
+            smsRecord.setTemplateParam(JsonUtils.getJson().toJson(smsTemplateDTO.getTemplateParams()));
+
+            // 格式化上下文并记录日志
+            String context = StrFormatter.format(smsTemplateDTO.getTemplate(), smsProperties.getSign(), "");
+            smsRecord.setContext(context);
+            smsRecord.setReceiver(String.join(",", validPhones));
+
+            if (smsResult.getIsSuccess()) {
+                smsRecord.setStatus(1);
+            } else {
+                smsRecord.setStatus(-1);
+                log.error("发送短信失败: {}", smsResult.getResponse());
+            }
+
+            smsRecord.setSmsResult(smsResult.getResponse());
+            smsRecordRepository.save(smsRecord);
+
+            return smsResult.getIsSuccess();
+        } catch (IllegalArgumentException e) {
+            log.error("参数校验失败: {}", e.getMessage());
+            throw e;
+        }
+    }
+}
