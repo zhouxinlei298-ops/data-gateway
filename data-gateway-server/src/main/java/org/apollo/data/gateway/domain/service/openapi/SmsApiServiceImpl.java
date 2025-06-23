@@ -27,7 +27,6 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -42,11 +41,11 @@ public class SmsApiServiceImpl implements SmsApiService {
 
     @Autowired
     private GeneralCacheService cacheService;
-    @Autowired
+    @Autowired(required = false)
     private ISmsService smsService;
     @Autowired
     private SmsRecordRepository smsRecordRepository;
-    @Autowired
+    @Autowired(required = false)
     private SmsProperties smsProperties;
 
     @Override
