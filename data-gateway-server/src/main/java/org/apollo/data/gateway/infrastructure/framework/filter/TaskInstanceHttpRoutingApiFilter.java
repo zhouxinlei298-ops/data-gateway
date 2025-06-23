@@ -245,7 +245,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
 
             log.debug("开始执行HTTP请求: {} {}", commandType, requestUrl);
 
-            String responseBody = executor.exec(instance.getMaxRetries(), statement, headerMap, paramMap);
+            String responseBody = executor.exec(statement, headerMap, paramMap);
             transformTaskLog.setResponseBody(responseBody);
 
             Map<String, Object> responseMap = JsonUtils.getJson().toMap(responseBody, Object.class);
