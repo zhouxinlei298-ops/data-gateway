@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.resolver;
 
 import cn.hutool.core.convert.Convert;
 import cn.hutool.http.HttpStatus;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestSchemaDefinition;
 import org.apollo.data.gateway.infrastructure.framework.entity.ResponseSchemaDefinition;
@@ -91,6 +92,9 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
 
     @Override
     public R<Object> responseToResult(String schemaDefinition, Map<String, Object> data) {
+        if (StringUtils.isEmpty(schemaDefinition)) {
+            return R.success(data);
+        }
         ResponseSchemaDefinition schema = parseResponseSchema(schemaDefinition);
         R<Object> result = new R<>();
 
