@@ -91,12 +91,12 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     }
 
     @Override
-    public R<Object> responseToResult(String schemaDefinition, Map<String, Object> data) {
+    public R responseToResult(String schemaDefinition, Map<String, Object> data) {
         if (StringUtils.isEmpty(schemaDefinition)) {
             return R.success(data);
         }
         ResponseSchemaDefinition schema = parseResponseSchema(schemaDefinition);
-        R<Object> result = new R<>();
+        R result = new R<>();
 
         for (Map.Entry<String, ResponseSchemaDefinition> entry : schema.getProperties().entrySet()) {
             String fieldName = entry.getKey();

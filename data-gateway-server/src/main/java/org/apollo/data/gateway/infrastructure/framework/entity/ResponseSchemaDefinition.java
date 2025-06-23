@@ -26,6 +26,11 @@ public class ResponseSchemaDefinition implements Serializable {
     private SchemaFieldTypeEnum type;
 
     /**
+     * 匹配值 错误异常码使用，不匹配，则请求业务失败
+     */
+    private String matchValue;
+
+    /**
      * 字段描述
      */
     private String description;

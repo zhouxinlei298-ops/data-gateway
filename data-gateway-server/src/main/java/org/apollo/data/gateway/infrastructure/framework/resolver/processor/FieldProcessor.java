@@ -2,7 +2,9 @@ package org.apollo.data.gateway.infrastructure.framework.resolver.processor;
 
 import cn.hutool.core.convert.Convert;
 import cn.hutool.http.HttpStatus;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.framework.entity.ResponseSchemaDefinition;
+import org.phoenix.core.base.HttpCode;
 import org.phoenix.core.base.result.R;
 import org.phoenix.core.support.ArgumentAssert;
 
@@ -30,7 +32,7 @@ public interface FieldProcessor {
      * 状态码字段处理器
      */
     FieldProcessor STATUS_CODE_PROCESSOR = (result, fieldName, responseSchemaDefinition, data) -> {
-        Integer statusCode = Convert.toInt(data.get(fieldName), null);
+        Integer statusCode = Convert.toInt(data.get(fieldName));
         if (responseSchemaDefinition.isRequired()) {
             ArgumentAssert.notNull(statusCode, "状态码字段不能为空");
         }
@@ -56,6 +58,12 @@ public interface FieldProcessor {
         String errorCode = Convert.toStr(data.get(fieldName), null);
         if (responseSchemaDefinition.isRequired()) {
             ArgumentAssert.notEmpty(errorCode, "错误码字段不能为空");
+        }
+        if (StringUtils.isNotEmpty(responseSchemaDefinition.getMatchValue())) {
+            HttpCode httpCode = StringUtils.equals(responseSchemaDefinition.getMatchValue(), errorCode) ? HttpCode.SUCCESS : HttpCode.FAILURE;
+            result.setCode(httpCode.getCode());
+            result.setMessage(httpCode.getMessage());
+            result.setSuccess(httpCode.getCode() == HttpStatus.HTTP_OK);
         }
         result.setErrorCode(errorCode);
     };
