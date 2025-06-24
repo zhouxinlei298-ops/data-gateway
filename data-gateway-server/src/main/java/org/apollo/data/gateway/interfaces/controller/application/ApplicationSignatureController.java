@@ -31,7 +31,7 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/application-signature")
+@RequestMapping("/admin/application-signature")
 @Api(tags = {"应用签名配置管理"})
 @RequiredArgsConstructor
 public class ApplicationSignatureController {

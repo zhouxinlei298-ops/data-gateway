@@ -31,7 +31,7 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/dict-group")
+@RequestMapping("/admin/dict-group")
 @Api(tags = {"字典类型分组管理"})
 @RequiredArgsConstructor
 public class DictGroupController {

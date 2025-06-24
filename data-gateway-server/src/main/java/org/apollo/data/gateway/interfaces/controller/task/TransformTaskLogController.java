@@ -31,7 +31,7 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/transform-task-log")
+@RequestMapping("/admin/transform-task-log")
 @Api(tags = {"任务调用日志管理"})
 @RequiredArgsConstructor
 public class TransformTaskLogController {

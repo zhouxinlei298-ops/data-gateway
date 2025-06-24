@@ -31,7 +31,7 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/segment-sequence")
+@RequestMapping("/admin/segment-sequence")
 @Api(tags = {"自增序列管理"})
 @RequiredArgsConstructor
 public class SegmentSequenceController {

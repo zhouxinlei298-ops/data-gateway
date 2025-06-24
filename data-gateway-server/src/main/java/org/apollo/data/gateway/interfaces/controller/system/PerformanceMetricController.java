@@ -31,7 +31,7 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/performance-metric")
+@RequestMapping("/admin/performance-metric")
 @Api(tags = {"API性能指标表管理"})
 @RequiredArgsConstructor
 public class PerformanceMetricController {

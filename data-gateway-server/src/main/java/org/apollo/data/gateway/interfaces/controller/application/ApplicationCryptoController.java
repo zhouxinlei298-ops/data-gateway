@@ -31,7 +31,7 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/application-crypto")
+@RequestMapping("/admin/application-crypto")
 @Api(tags = {"应用加密配置管理"})
 @RequiredArgsConstructor
 public class ApplicationCryptoController {

@@ -31,7 +31,7 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/transform-task")
+@RequestMapping("/admin/transform-task")
 @Api(tags = {"数据转换任务表管理"})
 @RequiredArgsConstructor
 public class TransformTaskController {

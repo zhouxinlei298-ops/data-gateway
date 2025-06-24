@@ -31,7 +31,7 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/api-header")
+@RequestMapping("/admin/api-header")
 @Api(tags = {"API请求头定义管理"})
 @RequiredArgsConstructor
 public class ApiHeaderController {

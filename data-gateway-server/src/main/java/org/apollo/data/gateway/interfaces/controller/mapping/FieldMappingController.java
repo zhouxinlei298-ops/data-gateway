@@ -31,7 +31,7 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/field-mapping")
+@RequestMapping("/admin/field-mapping")
 @Api(tags = {"字段映射关系表管理"})
 @RequiredArgsConstructor
 public class FieldMappingController {

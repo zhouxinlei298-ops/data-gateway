@@ -31,7 +31,7 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/dict")
+@RequestMapping("/admin/dict")
 @Api(tags = {"数据词典管理"})
 @RequiredArgsConstructor
 public class DictController {

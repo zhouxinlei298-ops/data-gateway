@@ -31,7 +31,7 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/data-mapping")
+@RequestMapping("/admin/data-mapping")
 @Api(tags = {"数据映射规则管理"})
 @RequiredArgsConstructor
 public class DataMappingController {

@@ -31,7 +31,7 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/tenant-info")
+@RequestMapping("/admin/tenant-info")
 @Api(tags = {"租户信息管理"})
 @RequiredArgsConstructor
 public class TenantInfoController {

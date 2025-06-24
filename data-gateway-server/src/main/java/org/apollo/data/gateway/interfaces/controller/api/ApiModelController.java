@@ -31,7 +31,7 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/api-model")
+@RequestMapping("/admin/api-model")
 @Api(tags = {"API模型管理"})
 @RequiredArgsConstructor
 public class ApiModelController {

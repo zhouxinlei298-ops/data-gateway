@@ -31,7 +31,7 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/api-request-field")
+@RequestMapping("/admin/api-request-field")
 @Api(tags = {"API请求字段定义管理"})
 @RequiredArgsConstructor
 public class ApiRequestFieldController {

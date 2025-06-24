@@ -31,7 +31,7 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/application")
+@RequestMapping("/admin/application")
 @Api(tags = {"应用信息管理"})
 @RequiredArgsConstructor
 public class ApplicationController {
