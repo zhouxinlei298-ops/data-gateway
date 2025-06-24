@@ -13,6 +13,7 @@ import org.apollo.data.gateway.domain.model.dto.system.TenantInfoSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.TenantInfoUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.system.TenantInfoVO;
 import org.phoenix.annotation.response.Response;
+import org.phoenix.log.annotation.HttpRequestLog;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -31,7 +32,7 @@ import java.util.List;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/admin/tenant-info")
+@RequestMapping("/admin/tenant")
 @Api(tags = {"租户信息管理"})
 @RequiredArgsConstructor
 public class TenantInfoController {
@@ -82,6 +83,13 @@ public class TenantInfoController {
         return tenantInfoService.getById(id);
     }
 
+    @ApiOperation(value = "根据租户id查询租户信息详情", httpMethod = "GET", response = TenantInfoVO.class)
+    @HttpRequestLog(value = "根据租户id查询租户信息详情")
+    @GetMapping("/getByTenantId")
+    public TenantInfoVO getByTenantId(@RequestParam(value = "tenantId") String tenantId) {
+        return tenantInfoService.getByTenantId(tenantId);
+    }
+
     /**
      * 租户信息新增
      *
@@ -118,29 +126,6 @@ public class TenantInfoController {
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return tenantInfoService.deleteById(id);
-    }
-
-    /**
-     * Excel导入
-     *
-     * @param multipartFile: 文件
-     * @return Integer
-     */
-    @ApiOperation(value = "Excel导入", httpMethod = "POST", response = Integer.class)
-    @PostMapping("/import")
-    public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
-        return tenantInfoService.importExcel(multipartFile);
-    }
-
-    /**
-     * Excel导出
-     *
-     * @param tenantInfoDto 租户信息导出DTO
-     */
-    @ApiOperation(value = "Excel导出", httpMethod = "POST", response = Integer.class)
-    @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
-    public void exportData(@RequestBody TenantInfoDTO tenantInfoDto, HttpServletResponse response) {
-        tenantInfoService.exportData(tenantInfoDto, response);
     }
 
 }

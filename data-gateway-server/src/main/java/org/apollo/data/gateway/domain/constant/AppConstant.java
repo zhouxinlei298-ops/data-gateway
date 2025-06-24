@@ -30,4 +30,8 @@ public interface AppConstant {
     String SIGN = "sign";
 
     String ACCESS_TOKEN = "access_token";
+
+    String TOKEN_TYPE = "token_type";
+
+    String EXPIRES_IN = "expires_in";
 }

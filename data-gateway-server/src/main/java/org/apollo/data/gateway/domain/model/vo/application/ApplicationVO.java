@@ -31,7 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApplicationVO", description = "应用信息VO对象")
 public class ApplicationVO implements Serializable {
 
-    private static final long serialVersionUID = 7918136405213104985L;
+    private static final long serialVersionUID = 6317728067594498140L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -50,6 +50,9 @@ public class ApplicationVO implements Serializable {
     @ApiModelProperty(value = "应用类型：1-内部系统，2-第三方系统，3-合作伙伴")
     private Integer appType;
 
+    @ApiModelProperty("应用类型名称")
+    private String appTypeName;
+
     @ApiModelProperty(value = "应用描述")
     private String description;
 
@@ -58,6 +61,12 @@ public class ApplicationVO implements Serializable {
 
     @ApiModelProperty(value = "RPC类型：http,dubbo,websocket")
     private String rpcType;
+
+    @ApiModelProperty("状态 0禁用,1启用")
+    private Boolean status;
+
+    @ApiModelProperty("状态名称")
+    private String statusName;
 
     @ApiModelProperty(value = "创建人")
     private String createdBy;
@@ -78,6 +87,10 @@ public class ApplicationVO implements Serializable {
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedAt;
+
+    public String getStatusName() {
+        return this.status ? "启用" : "禁用";
+    }
 
 
 }

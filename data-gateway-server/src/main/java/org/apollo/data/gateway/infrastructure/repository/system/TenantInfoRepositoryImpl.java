@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.infrastructure.repository.system;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.apollo.data.gateway.domain.repository.system.TenantInfoRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantInfo;
@@ -16,5 +17,17 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class TenantInfoRepositoryImpl extends ServiceImpl<TenantInfoMapper, TenantInfo> implements TenantInfoRepository {
+
+    @Override
+    public TenantInfo getByTenantId(String tenantId) {
+        LambdaQueryWrapper<TenantInfo> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        lambdaQueryWrapper.eq(TenantInfo::getTenantId, tenantId);
+        return baseMapper.selectOne(lambdaQueryWrapper);
+    }
+
+    @Override
+    public boolean deleteByTenantId(String tenantId) {
+        return baseMapper.deleteByTenantId(tenantId) > 0;
+    }
 
 }

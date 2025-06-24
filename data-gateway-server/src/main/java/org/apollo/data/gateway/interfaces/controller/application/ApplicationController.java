@@ -13,6 +13,7 @@ import org.apollo.data.gateway.domain.model.dto.application.ApplicationSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationVO;
 import org.phoenix.annotation.response.Response;
+import org.phoenix.log.annotation.HttpRequestLog;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -80,6 +81,13 @@ public class ApplicationController {
     @GetMapping("/getById")
     public ApplicationVO getApplicationById(@RequestParam(value = "id") Long id) {
         return applicationService.getById(id);
+    }
+
+    @ApiOperation(value = "应用ID查询应用详情", httpMethod = "GET", response = ApplicationVO.class)
+    @HttpRequestLog(value = "应用ID查询应用详情")
+    @GetMapping("/getByAppId")
+    public ApplicationVO getApplicationByAppId(@RequestParam(value = "appId") String appId) {
+        return applicationService.getByAppId(appId);
     }
 
     /**

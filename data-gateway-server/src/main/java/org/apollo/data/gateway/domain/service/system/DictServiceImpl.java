@@ -198,6 +198,13 @@ public class DictServiceImpl implements DictService {
         return dictVoList;
     }
 
+    @Override
+    public List<DictVO> listByDataType(String dataType) {
+        List<Dict> dictList = dictRepository.listByDataType(dataType);
+        List<DictVO> dictVoList = convertDictVoList(dictList);
+        return assignment(dictVoList);
+    }
+
     /**
      * 单条条件查询
      *

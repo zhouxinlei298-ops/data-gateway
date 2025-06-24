@@ -20,7 +20,12 @@ import org.springframework.stereotype.Repository;
 public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Application> implements ApplicationRepository {
 
     @Override
-    public ApplicationData getByAppId(String appId) {
+    public ApplicationData getApplicationDataByAppId(String appId) {
+        return baseMapper.selectApplicationDataByAppId(appId);
+    }
+
+    @Override
+    public Application getByAppId(String appId) {
         return baseMapper.selectByAppId(appId);
     }
 }

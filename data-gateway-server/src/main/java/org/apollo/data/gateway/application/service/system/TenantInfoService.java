@@ -50,6 +50,14 @@ public interface TenantInfoService {
     TenantInfoVO getById(Long id);
 
     /**
+     * 根据租户id查询租户信息
+     *
+     * @param tenantId 租户id
+     * @return TenantInfoVO
+     */
+    TenantInfoVO getByTenantId(String tenantId);
+
+    /**
      * 新增租户信息
      *
      * @param tenantInfoSaveDto 租户信息新增DTO
@@ -75,21 +83,4 @@ public interface TenantInfoService {
      */
     boolean deleteById(Long id);
 
-
-    /**
-     * Excel导入
-     *
-     * @param multipartFile 文件
-     * @return Integer
-     */
-    Integer importExcel(MultipartFile multipartFile);
-
-
-    /**
-     * Excel导出
-     *
-     * @param tenantInfoDto 租户信息导出DTO
-     * @param response      http response
-     */
-    void exportData(TenantInfoDTO tenantInfoDto, HttpServletResponse response);
 }

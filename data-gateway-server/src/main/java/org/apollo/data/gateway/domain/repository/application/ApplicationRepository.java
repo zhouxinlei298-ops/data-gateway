@@ -15,10 +15,18 @@ import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData
 public interface ApplicationRepository extends IService<Application> {
 
     /**
+     * 根据appId查询应用信息数据
+     *
+     * @param appId 应用ID
+     * @return ApplicationData
+     */
+    ApplicationData getApplicationDataByAppId(String appId);
+
+    /**
      * 根据appId查询应用信息
      *
      * @param appId 应用ID
      * @return ApplicationData
      */
-    ApplicationData getByAppId(String appId);
+    Application getByAppId(String appId);
 }

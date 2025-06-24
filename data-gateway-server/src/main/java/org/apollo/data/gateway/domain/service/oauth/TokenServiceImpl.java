@@ -61,7 +61,7 @@ public class TokenServiceImpl implements TokenService {
         authUserInfo.setStatus(Boolean.TRUE);
         AccessTokenData accessTokenData = new AccessTokenData();
         accessTokenData.setAccessToken(createJwtToken(authUserInfo));
-        accessTokenData.setExpiration(seconds);
+        accessTokenData.setExpiresIn((int) seconds);
         accessTokenData.setTokenType(BaseContextConstants.BEARER_TOKEN);
         //设置accessToken缓存
         settingCacheToken(accessTokenData, authUserInfo);
@@ -84,7 +84,7 @@ public class TokenServiceImpl implements TokenService {
 
     private void settingCacheToken(AccessTokenData accessTokenData, LoginUserInfo authUserInfo) {
         cacheService.set(KeyGeneratorUtil.generateKey(CacheConstant.AUTH_USER_TOKEN, accessTokenData.getAccessToken()),
-                authUserInfo, Duration.ofSeconds(accessTokenData.getExpiration()));
+                authUserInfo, Duration.ofSeconds(accessTokenData.getExpiresIn()));
     }
 
     @Override

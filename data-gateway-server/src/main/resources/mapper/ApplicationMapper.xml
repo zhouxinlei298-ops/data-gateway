@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="org.apollo.data.gateway.infrastructure.mapper.ApplicationMapper">
 
-    <select id="selectByAppId"
+    <select id="selectApplicationDataByAppId"
             resultType="org.apollo.data.gateway.infrastructure.entity.application.ApplicationData">
         SELECT app.tenant_id,
                app.app_id,
@@ -28,6 +28,6 @@
         FROM sys_application app
                  LEFT JOIN sys_application_crypto app_c ON app_c.app_id = app.app_id
                  LEFT JOIN sys_application_signature app_sign ON app_sign.app_id = app.app_id
-        where app.app_id = #{appId}
+        where app.is_delete = 0 and app.app_id = #{appId}
     </select>
 </mapper>

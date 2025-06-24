@@ -6,6 +6,8 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apollo.data.gateway.domain.constant.EchoConstant;
+import org.phoenix.annotation.echo.EchoField;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -48,7 +50,12 @@ public class Application implements Serializable {
 
     @ApiModelProperty("应用类型：1-内部系统，2-第三方系统，3-合作伙伴")
     @TableField("app_type")
+    @EchoField(target = "appTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "applicationType")
     private Integer appType;
+
+    @ApiModelProperty("应用类型名称")
+    @TableField(exist = false)
+    private String appTypeName;
 
     @ApiModelProperty("应用描述")
     @TableField("description")
@@ -61,6 +68,15 @@ public class Application implements Serializable {
     @ApiModelProperty("RPC类型：http,dubbo,websocket")
     @TableField("rpc_type")
     private String rpcType;
+
+    @ApiModelProperty("状态 0禁用,1启用")
+    @TableField("status")
+    private Boolean status;
+
+    @ApiModelProperty("删除状态（0：未删除，1：删除）")
+    @TableField("is_delete")
+    @TableLogic
+    private Boolean isDelete;
 
     @ApiModelProperty("创建人")
     @TableField(value = "created_by", fill = FieldFill.INSERT)

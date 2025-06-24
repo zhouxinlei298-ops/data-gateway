@@ -237,6 +237,13 @@ public class ApplicationServiceImpl implements ApplicationService {
         return applicationVO;
     }
 
+    @Override
+    public ApplicationVO getByAppId(String appId) {
+        Application application = applicationRepository.getByAppId(appId);
+        ApplicationVO applicationVo = convertApplicationVo(application);
+        return assignment(applicationVo);
+    }
+
     /**
      * 新增应用信息
      *

@@ -13,5 +13,20 @@ import org.apollo.data.gateway.infrastructure.entity.system.TenantInfo;
  */
 public interface TenantInfoRepository extends IService<TenantInfo> {
 
+    /**
+     * 根据租户id查询租户信息
+     *
+     * @param tenantId 租户id
+     * @return TenantInfo
+     */
+    TenantInfo getByTenantId(String tenantId);
+
+    /**
+     * 根据租户id删除租户信息
+     *
+     * @param tenantId 租户id
+     * @return boolean
+     */
+    boolean deleteByTenantId(String tenantId);
 
 }

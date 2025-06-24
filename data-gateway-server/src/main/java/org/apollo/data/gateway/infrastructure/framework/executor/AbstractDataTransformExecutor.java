@@ -85,7 +85,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         String targetAppId = transformTask.getTargetAppId();
         String targetModelCode = transformTask.getTargetModelCode();
 
-        ApplicationData targetApplicationData = applicationRepository.getByAppId(targetAppId);
+        ApplicationData targetApplicationData = applicationRepository.getApplicationDataByAppId(targetAppId);
         ApiData targetApiData = apiRepository.getApiDataByModelCode(targetAppId, targetModelCode);
 
         ArgumentAssert.notNull(targetApplicationData, "目标应用信息不存在，appId: {}", targetAppId);

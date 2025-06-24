@@ -40,6 +40,14 @@ public interface DictService {
      */
     List<DictVO> list(DictDTO dictDto);
 
+    /**
+     * 根据数据类型查询字典项
+     *
+     * @param dataType 字典类别
+     * @return List<DictVO>
+     */
+    List<DictVO> listByDataType(String dataType);
+
 
     /**
      * 根据id查询数据词典

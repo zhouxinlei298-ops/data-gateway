@@ -38,7 +38,7 @@ public class ApplicationApiFilter implements ApiFilter, Ordered {
         ArgumentAssert.notEmpty(appId, "应用ID不存在");
 
         // 获取并验证应用信息
-        ApplicationData applicationData = applicationRepository.getByAppId(appId);
+        ApplicationData applicationData = applicationRepository.getApplicationDataByAppId(appId);
         ArgumentAssert.notNull(applicationData, "应用信息不存在，appId: {}", appId);
 
         // 获取并验证接口信息

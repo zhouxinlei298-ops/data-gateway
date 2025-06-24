@@ -237,6 +237,12 @@ public class TenantInfoServiceImpl implements TenantInfoService {
         return tenantInfoVO;
     }
 
+    @Override
+    public TenantInfoVO getByTenantId(String tenantId) {
+        TenantInfo tenantInfo = tenantInfoRepository.getByTenantId(tenantId);
+        return TenantInfoConvert.INSTANCE.convertTenantInfoVo(tenantInfo);
+    }
+
     /**
      * 新增租户信息
      *
@@ -342,33 +348,11 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
-        return tenantInfoRepository.removeById(id);
+        TenantInfo tenantInfo = tenantInfoRepository.getById(id);
+        ArgumentAssert.notNull(tenantInfo, "租户信息不存在");
+        String tenantId = tenantInfo.getTenantId();
+        return tenantInfoRepository.deleteByTenantId(tenantId);
     }
 
-    /**
-     * Excel导入
-     *
-     * @param multipartFile: 文件
-     * @return Integer
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    public Integer importExcel(MultipartFile multipartFile) {
-        return 0;
-    }
-
-    /**
-     * Excel导出
-     *
-     * @param tenantInfoDto 租户信息导出DTO
-     * @param response      http response
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    public void exportData(TenantInfoDTO tenantInfoDto, HttpServletResponse response) {
-
-    }
 }
 

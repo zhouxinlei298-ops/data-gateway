@@ -50,6 +50,14 @@ public interface ApplicationService {
     ApplicationVO getById(Long id);
 
     /**
+     * 根据应用ID查询应用
+     *
+     * @param appId 应用ID
+     * @return ApplicationVO
+     */
+    ApplicationVO getByAppId(String appId);
+
+    /**
      * 新增应用信息
      *
      * @param applicationSaveDto 应用信息新增DTO
@@ -92,5 +100,4 @@ public interface ApplicationService {
      * @param response       http response
      */
     void exportData(ApplicationDTO applicationDto, HttpServletResponse response);
-
 }

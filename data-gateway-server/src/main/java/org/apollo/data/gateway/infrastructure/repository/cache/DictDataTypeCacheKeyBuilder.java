@@ -1,0 +1,27 @@
+package org.apollo.data.gateway.infrastructure.repository.cache;
+
+import org.apollo.data.gateway.domain.constant.CacheKeyDefinition;
+import org.jetbrains.annotations.NotNull;
+import org.phoenix.core.entity.cache.CacheKeyBuilder;
+
+/**
+ * description: 字典项类型缓存key
+ *
+ * @author zhouxinlei
+ * @since 2024-04-18 11:25:23
+ */
+public class DictDataTypeCacheKeyBuilder implements CacheKeyBuilder {
+
+    @NotNull
+    @Override
+    public String getTenant() {
+        return "";
+    }
+
+    @NotNull
+    @Override
+    public String getPrefix() {
+        return CacheKeyDefinition.DICT_DATA_TYPE;
+    }
+
+}

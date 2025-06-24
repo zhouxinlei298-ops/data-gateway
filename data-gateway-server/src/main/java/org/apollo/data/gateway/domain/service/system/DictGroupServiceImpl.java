@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.system.DictGroupService;
 import org.apollo.data.gateway.domain.convert.system.DictGroupConvert;
 import org.apollo.data.gateway.domain.model.dto.system.DictGroupDTO;
@@ -12,7 +14,11 @@ import org.apollo.data.gateway.domain.model.dto.system.DictGroupSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.DictGroupUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.system.DictGroupVO;
 import org.apollo.data.gateway.domain.repository.system.DictGroupRepository;
+import org.apollo.data.gateway.domain.repository.system.DictRepository;
+import org.apollo.data.gateway.infrastructure.entity.system.Dict;
 import org.apollo.data.gateway.infrastructure.entity.system.DictGroup;
+import org.apollo.data.gateway.infrastructure.repository.cache.DictDataTypeCacheKeyBuilder;
+import org.phoenix.core.entity.cache.CacheKey;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -37,6 +43,7 @@ import java.util.List;
 public class DictGroupServiceImpl implements DictGroupService {
 
     private final DictGroupRepository dictGroupRepository;
+    private final DictRepository dictRepository;
 
     /**
      * 分页条件查询
@@ -288,10 +295,25 @@ public class DictGroupServiceImpl implements DictGroupService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
     public boolean updateById(DictGroupUpdateDTO dictGroupUpdateDto) {
         updateCheck(dictGroupUpdateDto);
-        DictGroup dictGroup = convertUpdateDictGroupModel(dictGroupUpdateDto);
-        LambdaUpdateWrapper<DictGroup> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        buildUpdateWrapper(dictGroup, lambdaUpdateWrapper);
-        return dictGroupRepository.update(dictGroup, lambdaUpdateWrapper);
+        DictGroup dictCategory = convertUpdateDictGroupModel(dictGroupUpdateDto);
+        DictGroup originalDictCategory = dictGroupRepository.getById(dictCategory.getId());
+        boolean updated = dictGroupRepository.updateById(dictCategory);
+        if (updated) {
+            // 判断数据类别编码是否一致，如果不一致，更新字典项
+            if (!StringUtils.equals(originalDictCategory.getCode(), dictCategory.getCode())) {
+                // 查询是否有数据字典，如果存在，更新数据类别编码，使缓存失效
+                List<Dict> dictList = dictRepository.listByDataType(originalDictCategory.getCode());
+                if (CollectionUtils.isNotEmpty(dictList)) {
+                    for (Dict dict : dictList) {
+                        dict.setDataType(dictCategory.getCode());
+                    }
+                    dictRepository.updateBatchById(dictList);
+                    CacheKey cacheKey = new DictDataTypeCacheKeyBuilder().key(dictCategory.getCode());
+                    dictRepository.delCache(cacheKey);
+                }
+            }
+        }
+        return updated;
     }
 
     /**
