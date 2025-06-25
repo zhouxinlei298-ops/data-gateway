@@ -40,22 +40,18 @@ public class Application implements Serializable {
     @TableField("app_id")
     private String appId;
 
-    @ApiModelProperty("应用编码")
-    @TableField("app_code")
-    private String appCode;
-
-    @ApiModelProperty("应用名称")
-    @TableField("app_name")
-    private String appName;
-
-    @ApiModelProperty("应用类型：1-内部系统，2-第三方系统，3-合作伙伴")
+    @ApiModelProperty("应用类型")
     @TableField("app_type")
     @EchoField(target = "appTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "applicationType")
-    private Integer appType;
+    private String appType;
 
     @ApiModelProperty("应用类型名称")
     @TableField(exist = false)
     private String appTypeName;
+
+    @ApiModelProperty("应用名称")
+    @TableField("app_name")
+    private String appName;
 
     @ApiModelProperty("应用描述")
     @TableField("description")

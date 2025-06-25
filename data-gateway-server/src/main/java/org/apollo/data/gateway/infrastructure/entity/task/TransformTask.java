@@ -46,9 +46,9 @@ public class TransformTask implements Serializable {
     @TableField("source_app_id")
     private String sourceAppId;
 
-    @ApiModelProperty("源应用编码")
-    @TableField("source_app_code")
-    private String sourceAppCode;
+    @ApiModelProperty("源应用类型")
+    @TableField("source_app_type")
+    private String sourceAppType;
 
     @ApiModelProperty("源应用名称")
     @TableField("source_app_name")
@@ -58,9 +58,9 @@ public class TransformTask implements Serializable {
     @TableField("target_app_id")
     private String targetAppId;
 
-    @ApiModelProperty("目标应用编码")
-    @TableField("target_app_code")
-    private String targetAppCode;
+    @ApiModelProperty("目标应用类型")
+    @TableField("target_app_type")
+    private String targetAppType;
 
     @ApiModelProperty("目标应用名称")
     @TableField("target_app_name")

@@ -6,7 +6,7 @@
             resultType="org.apollo.data.gateway.infrastructure.entity.application.ApplicationData">
         SELECT app.tenant_id,
                app.app_id,
-               app.app_code,
+               app.app_type,
                app.app_name,
                app.app_type,
                app.description,

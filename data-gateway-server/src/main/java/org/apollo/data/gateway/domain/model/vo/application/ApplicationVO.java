@@ -31,7 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApplicationVO", description = "应用信息VO对象")
 public class ApplicationVO implements Serializable {
 
-    private static final long serialVersionUID = 6317728067594498140L;
+    private static final long serialVersionUID = 6642225916394697907L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -41,14 +41,11 @@ public class ApplicationVO implements Serializable {
     @ApiModelProperty(value = "应用ID")
     private String appId;
 
-    @ApiModelProperty(value = "应用编码")
-    private String appCode;
+    @ApiModelProperty(value = "应用类型")
+    private String appType;
 
     @ApiModelProperty(value = "应用名称")
     private String appName;
-
-    @ApiModelProperty(value = "应用类型：1-内部系统，2-第三方系统，3-合作伙伴")
-    private Integer appType;
 
     @ApiModelProperty("应用类型名称")
     private String appTypeName;

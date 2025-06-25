@@ -24,21 +24,18 @@ import java.io.Serializable;
 @ApiModel(value = "ApplicationUpdateDTO", description = "应用信息更新对象")
 public class ApplicationUpdateDTO implements Serializable {
 
-    private static final long serialVersionUID = 6129315909352041512L;
+    private static final long serialVersionUID = 194536129912675253L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
     @ApiModelProperty(value = "应用ID")
     private String appId;
 
-    @ApiModelProperty(value = "应用编码")
-    private String appCode;
+    @ApiModelProperty(value = "应用类型")
+    private String appType;
 
     @ApiModelProperty(value = "应用名称")
     private String appName;
-
-    @ApiModelProperty(value = "应用类型：1-内部系统，2-第三方系统，3-合作伙伴")
-    private Integer appType;
 
     @ApiModelProperty(value = "应用描述")
     private String description;

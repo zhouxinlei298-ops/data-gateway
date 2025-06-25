@@ -30,8 +30,8 @@ public class ApiData implements Serializable {
     @ApiModelProperty("应用ID")
     private String appId;
 
-    @ApiModelProperty("应用编码")
-    private String appCode;
+    @ApiModelProperty("应用类型")
+    private String appType;
 
     @ApiModelProperty("应用名称")
     private String appName;

@@ -47,8 +47,8 @@ public class TransformTaskVO implements Serializable {
     @ApiModelProperty(value = "源应用ID", example = "1")
     private String sourceAppId;
 
-    @ApiModelProperty(value = "源应用编码")
-    private String sourceAppCode;
+    @ApiModelProperty(value = "源应用类型")
+    private String sourceAppType;
 
     @ApiModelProperty(value = "源应用名称")
     private String sourceAppName;
@@ -56,8 +56,8 @@ public class TransformTaskVO implements Serializable {
     @ApiModelProperty(value = "目标应用ID", example = "1")
     private String targetAppId;
 
-    @ApiModelProperty(value = "目标应用编码")
-    private String targetAppCode;
+    @ApiModelProperty(value = "目标应用类型")
+    private String targetAppType;
 
     @ApiModelProperty(value = "目标应用名称")
     private String targetAppName;

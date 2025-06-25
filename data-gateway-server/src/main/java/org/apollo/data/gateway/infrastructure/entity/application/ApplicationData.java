@@ -22,21 +22,18 @@ import java.io.Serializable;
 @ApiModel(value = "ApplicationData对象", description = "应用数据信息")
 public class ApplicationData implements Serializable {
 
-    private static final long serialVersionUID = 5372931774750169507L;
+    private static final long serialVersionUID = 7473064255037053876L;
     @ApiModelProperty("租户ID")
     private String tenantId;
 
     @ApiModelProperty("应用ID")
     private String appId;
 
-    @ApiModelProperty("应用编码")
-    private String appCode;
+    @ApiModelProperty("应用类型")
+    private String appType;
 
     @ApiModelProperty("应用名称")
     private String appName;
-
-    @ApiModelProperty("应用类型：1-内部系统，2-第三方系统，3-合作伙伴")
-    private Integer appType;
 
     @ApiModelProperty("应用描述")
     private String description;
