@@ -40,6 +40,14 @@ public interface ApiModelService {
      */
     List<ApiModelInfoVO> list(ApiModelInfoDTO apiModelInfoDto);
 
+    /**
+     * 根据编码去重查询API模型集合
+     *
+     * @param apiModelInfoDto API模型DTO查询对象
+     * @return List<ApiModelInfoVO>
+     */
+    List<ApiModelInfoVO> apiModelFilterList(ApiModelInfoDTO apiModelInfoDto);
+
 
     /**
      * 根据id查询API模型

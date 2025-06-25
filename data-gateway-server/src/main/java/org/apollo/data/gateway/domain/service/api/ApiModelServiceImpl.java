@@ -198,6 +198,17 @@ public class ApiModelServiceImpl implements ApiModelService {
         return apiModelInfoVoList;
     }
 
+    @Override
+    public List<ApiModelInfoVO> apiModelFilterList(ApiModelInfoDTO apiModelInfoDto) {
+        queryListCheck(apiModelInfoDto);
+        ApiModelInfo apiModelInfo = convertApiModelListQuery(apiModelInfoDto);
+        QueryWrapper<ApiModelInfo> queryWrapper = new QueryWrapper<>(apiModelInfo);
+        buildListQueryWrapper(apiModelInfo, queryWrapper);
+        queryWrapper.select("DISTINCT(code) as code ", "name", "status");
+        List<ApiModelInfo> apiModelInfoList = apiModelRepository.list(queryWrapper);
+        return convertApiModelVoList(apiModelInfoList);
+    }
+
     /**
      * 单条条件查询
      *

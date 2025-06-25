@@ -23,12 +23,12 @@ public enum FieldTypeEnum {
     LOCAL_DATE_TIME("LOCAL_DATE_TIME", "时间"),
 
     ARRAY("ARRAY", "数组"),
-    ARRAY_STRING("STRING", "数组中字符"),
-    ARRAY_NUMBER("NUMBER", "数组中数字"),
-    ARRAY_BOOLEAN("BOOLEAN", "数组中布尔"),
-    ARRAY_BIG_DECIMAL("BIG_DECIMAL", "数组中浮点数"),
-    ARRAY_LOCAL_DATE("LOCAL_DATE", "数组中日期"),
-    ARRAY_LOCAL_DATE_TIME("LOCAL_DATE_TIME", "数组中时间"),
+    ARRAY_STRING("ARRAY_STRING", "数组-字符"),
+    ARRAY_NUMBER("ARRAY_NUMBER", "数组-数字"),
+    ARRAY_BOOLEAN("ARRAY_BOOLEAN", "数组-布尔"),
+    ARRAY_BIG_DECIMAL("ARRAY_BIG_DECIMAL", "数组-浮点数"),
+    ARRAY_LOCAL_DATE("ARRAY_LOCAL_DATE", "数组-日期"),
+    ARRAY_LOCAL_DATE_TIME("ARRAY_LOCAL_DATE_TIME", "数组-时间"),
 
     ;
 

@@ -63,6 +63,9 @@ public class ApiModelDataVO implements Serializable {
     @ApiModelProperty(value = "是否必填")
     private Boolean required;
 
+    @ApiModelProperty(value = "是否必填名称")
+    private String requiredName;
+
     @ApiModelProperty(value = "最小值", example = "1.00")
     private BigDecimal minimum;
 
@@ -104,4 +107,7 @@ public class ApiModelDataVO implements Serializable {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedAt;
 
+    public String getRequiredName() {
+        return required ? "是" : "否";
+    }
 }

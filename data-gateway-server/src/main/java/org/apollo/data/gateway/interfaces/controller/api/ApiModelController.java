@@ -71,6 +71,18 @@ public class ApiModelController {
     }
 
     /**
+     * API模型列表查询
+     *
+     * @param apiModelInfoDto: API模型DTO列表查询对象
+     * @return List<ApiModelVO>
+     */
+    @ApiOperation(value = "API模型列表查询", httpMethod = "POST", response = ApiModelInfoVO.class)
+    @PostMapping("/filterList")
+    public List<ApiModelInfoVO> apiModelFilterList(@RequestBody ApiModelInfoDTO apiModelInfoDto) {
+        return apiModelService.apiModelFilterList(apiModelInfoDto);
+    }
+
+    /**
      * API模型详情查询
      *
      * @param id id
