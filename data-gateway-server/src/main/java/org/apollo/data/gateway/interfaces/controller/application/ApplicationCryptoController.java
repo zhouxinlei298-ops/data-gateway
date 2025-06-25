@@ -12,7 +12,9 @@ import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoDTO
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationCryptoVO;
+import org.apollo.data.gateway.domain.model.vo.application.ApplicationVO;
 import org.phoenix.annotation.response.Response;
+import org.phoenix.log.annotation.HttpRequestLog;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -82,6 +84,13 @@ public class ApplicationCryptoController {
         return applicationCryptoService.getById(id);
     }
 
+    @ApiOperation(value = "应用ID查询应用加密配置", httpMethod = "GET", response = ApplicationCryptoVO.class)
+    @HttpRequestLog(value = "应用ID查询应用加密配置")
+    @GetMapping("/getByAppId")
+    public ApplicationCryptoVO getApplicationByAppId(@RequestParam(value = "appId") String appId) {
+        return applicationCryptoService.getByAppId(appId);
+    }
+
     /**
      * 应用加密配置新增
      *
@@ -118,29 +127,6 @@ public class ApplicationCryptoController {
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return applicationCryptoService.deleteById(id);
-    }
-
-    /**
-     * Excel导入
-     *
-     * @param multipartFile: 文件
-     * @return Integer
-     */
-    @ApiOperation(value = "Excel导入", httpMethod = "POST", response = Integer.class)
-    @PostMapping("/import")
-    public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
-        return applicationCryptoService.importExcel(multipartFile);
-    }
-
-    /**
-     * Excel导出
-     *
-     * @param applicationCryptoDto 应用加密配置导出DTO
-     */
-    @ApiOperation(value = "Excel导出", httpMethod = "POST", response = Integer.class)
-    @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
-    public void exportData(@RequestBody ApplicationCryptoDTO applicationCryptoDto, HttpServletResponse response) {
-        applicationCryptoService.exportData(applicationCryptoDto, response);
     }
 
 }

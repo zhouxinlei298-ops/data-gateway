@@ -345,30 +345,11 @@ public class ApplicationCryptoServiceImpl implements ApplicationCryptoService {
         return applicationCryptoRepository.removeById(id);
     }
 
-    /**
-     * Excel导入
-     *
-     * @param multipartFile: 文件
-     * @return Integer
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
     @Override
-    public Integer importExcel(MultipartFile multipartFile) {
-        return 0;
-    }
-
-    /**
-     * Excel导出
-     *
-     * @param applicationCryptoDto 应用加密配置导出DTO
-     * @param response             http response
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    public void exportData(ApplicationCryptoDTO applicationCryptoDto, HttpServletResponse response) {
-
+    public ApplicationCryptoVO getByAppId(String appId) {
+        ApplicationCrypto applicationCrypto = applicationCryptoRepository.getByAppId(appId);
+        ApplicationCryptoVO applicationCryptoVo = convertApplicationCryptoVo(applicationCrypto);
+        return assignment(applicationCryptoVo);
     }
 }
 

@@ -31,7 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApplicationCryptoVO", description = "应用加密配置VO对象")
 public class ApplicationCryptoVO implements Serializable {
 
-    private static final long serialVersionUID = -2145671600728830305L;
+    private static final long serialVersionUID = 9207288032904612761L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -58,6 +58,13 @@ public class ApplicationCryptoVO implements Serializable {
 
     @ApiModelProperty(value = "私钥")
     private String privateKey;
+
+    @ApiModelProperty("密钥过期时间")
+    @JsonDeserialize(using = LocalDateTimeDeserializer.class)
+    @JsonSerialize(using = LocalDateTimeSerializer.class)
+    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private LocalDateTime keyExpireTime;
 
     @ApiModelProperty(value = "创建人")
     private String createdBy;

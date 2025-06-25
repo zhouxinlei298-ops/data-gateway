@@ -5,6 +5,7 @@ import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoDTO
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationCryptoVO;
+import org.apollo.data.gateway.domain.model.vo.application.ApplicationVO;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationCrypto;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -75,21 +76,10 @@ public interface ApplicationCryptoService {
      */
     boolean deleteById(Long id);
 
-
     /**
-     * Excel导入
-     *
-     * @param multipartFile 文件
-     * @return Integer
+     * 应用ID查询应用加密配置
+     * @param appId 应用ID
+     * @return ApplicationCryptoVO
      */
-    Integer importExcel(MultipartFile multipartFile);
-
-
-    /**
-     * Excel导出
-     *
-     * @param applicationCryptoDto 应用加密配置导出DTO
-     * @param response             http response
-     */
-    void exportData(ApplicationCryptoDTO applicationCryptoDto, HttpServletResponse response);
+    ApplicationCryptoVO getByAppId(String appId);
 }

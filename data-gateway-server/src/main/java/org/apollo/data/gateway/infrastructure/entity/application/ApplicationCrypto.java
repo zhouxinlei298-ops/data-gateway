@@ -25,7 +25,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApplicationCrypto对象", description = "应用加密配置")
 public class ApplicationCrypto implements Serializable {
 
-    private static final long serialVersionUID = -8843787457575497530L;
+    private static final long serialVersionUID = -9215255605458991027L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -61,6 +61,10 @@ public class ApplicationCrypto implements Serializable {
     @ApiModelProperty("私钥")
     @TableField("private_key")
     private String privateKey;
+
+    @ApiModelProperty("密钥过期时间")
+    @TableField(value = "key_expire_time")
+    private LocalDateTime keyExpireTime;
 
     @ApiModelProperty("创建人")
     @TableField(value = "created_by", fill = FieldFill.INSERT)

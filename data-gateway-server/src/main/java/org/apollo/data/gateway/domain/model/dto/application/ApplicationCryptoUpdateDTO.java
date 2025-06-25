@@ -1,11 +1,18 @@
 package org.apollo.data.gateway.domain.model.dto.application;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
+import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.*;
 import lombok.experimental.Accessors;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 /**
  * <p>
@@ -24,7 +31,7 @@ import java.io.Serializable;
 @ApiModel(value = "ApplicationCryptoUpdateDTO", description = "应用加密配置更新对象")
 public class ApplicationCryptoUpdateDTO implements Serializable {
 
-    private static final long serialVersionUID = -8850694315804047012L;
+    private static final long serialVersionUID = -2718600196579471979L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -48,5 +55,12 @@ public class ApplicationCryptoUpdateDTO implements Serializable {
 
     @ApiModelProperty(value = "私钥")
     private String privateKey;
+
+    @ApiModelProperty("密钥过期时间")
+    @JsonDeserialize(using = LocalDateTimeDeserializer.class)
+    @JsonSerialize(using = LocalDateTimeSerializer.class)
+    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private LocalDateTime keyExpireTime;
 
 }

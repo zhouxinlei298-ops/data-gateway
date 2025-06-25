@@ -13,5 +13,11 @@ import org.apollo.data.gateway.infrastructure.entity.application.ApplicationCryp
  */
 public interface ApplicationCryptoRepository extends IService<ApplicationCrypto> {
 
-
+    /**
+     * 根据应用ID查询应用加密配置
+     *
+     * @param appId 应用ID
+     * @return ApplicationCrypto
+     */
+    ApplicationCrypto getByAppId(String appId);
 }
