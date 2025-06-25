@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.infrastructure.repository.application;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
@@ -17,4 +18,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ApplicationSignatureRepositoryImpl extends ServiceImpl<ApplicationSignatureMapper, ApplicationSignature> implements ApplicationSignatureRepository {
 
+    @Override
+    public ApplicationSignature getByAppId(String appId) {
+        return baseMapper.selectOne(new LambdaQueryWrapper<ApplicationSignature>().eq(ApplicationSignature::getAppId, appId).last("limit 1"));
+    }
 }

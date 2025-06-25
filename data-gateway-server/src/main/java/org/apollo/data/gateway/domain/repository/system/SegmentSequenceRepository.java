@@ -3,6 +3,8 @@ package org.apollo.data.gateway.domain.repository.system;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.apollo.data.gateway.infrastructure.entity.system.SegmentSequence;
 
+import java.math.BigDecimal;
+
 /**
  * <p>
  * 自增序列 仓储类
@@ -13,5 +15,12 @@ import org.apollo.data.gateway.infrastructure.entity.system.SegmentSequence;
  */
 public interface SegmentSequenceRepository extends IService<SegmentSequence> {
 
+    /**
+     * 生成id
+     *
+     * @param type 业务类型
+     * @return BigDecimal
+     */
+    BigDecimal getSegmentSequenceId(String type);
 
 }

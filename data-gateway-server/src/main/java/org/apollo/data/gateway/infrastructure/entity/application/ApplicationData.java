@@ -71,10 +71,10 @@ public class ApplicationData implements Serializable {
     @ApiModelProperty("签名算法")
     private String signAlgorithm;
 
-    @ApiModelProperty("访问密钥")
+    @ApiModelProperty("访问密钥（AK）")
     private String appKey;
 
-    @ApiModelProperty("秘密密钥")
+    @ApiModelProperty("秘密密钥（SK）")
     private String appSecret;
 
     @ApiModelProperty("入参是否需要验签：1-需要验签；0-不需要验签")

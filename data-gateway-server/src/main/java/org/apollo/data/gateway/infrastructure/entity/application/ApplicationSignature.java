@@ -46,11 +46,11 @@ public class ApplicationSignature implements Serializable {
     @TableField("sign_algorithm")
     private String signAlgorithm;
 
-    @ApiModelProperty("访问密钥")
+    @ApiModelProperty("访问密钥（AK）")
     @TableField("app_key")
     private String appKey;
 
-    @ApiModelProperty("秘密密钥")
+    @ApiModelProperty("秘密密钥（SK）")
     @TableField("app_secret")
     private String appSecret;
 

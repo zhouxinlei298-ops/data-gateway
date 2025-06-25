@@ -13,5 +13,11 @@ import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSign
  */
 public interface ApplicationSignatureRepository extends IService<ApplicationSignature> {
 
-
+    /**
+     * 根据应用ID查询应用签名配置
+     *
+     * @param appId 应用ID
+     * @return ApplicationSignature
+     */
+    ApplicationSignature getByAppId(String appId);
 }

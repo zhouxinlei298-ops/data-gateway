@@ -75,21 +75,10 @@ public interface ApplicationSignatureService {
      */
     boolean deleteById(Long id);
 
-
     /**
-     * Excel导入
-     *
-     * @param multipartFile 文件
-     * @return Integer
+     * 应用ID查询应用签名配置
+     * @param appId 应用ID
+     * @return ApplicationSignatureVO
      */
-    Integer importExcel(MultipartFile multipartFile);
-
-
-    /**
-     * Excel导出
-     *
-     * @param applicationSignatureDto 应用签名配置导出DTO
-     * @param response                http response
-     */
-    void exportData(ApplicationSignatureDTO applicationSignatureDto, HttpServletResponse response);
+    ApplicationSignatureVO getByAppId(String appId);
 }

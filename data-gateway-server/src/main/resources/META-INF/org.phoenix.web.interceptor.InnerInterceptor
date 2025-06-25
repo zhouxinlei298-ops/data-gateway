@@ -1,0 +1,1 @@
+preAuth=org.apollo.data.gateway.infrastructure.framework.interceptor.PreAuthInterceptor

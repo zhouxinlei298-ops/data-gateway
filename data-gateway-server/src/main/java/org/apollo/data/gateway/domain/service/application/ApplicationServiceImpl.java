@@ -12,6 +12,7 @@ import org.apollo.data.gateway.domain.model.dto.application.ApplicationSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationVO;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
+import org.apollo.data.gateway.domain.repository.system.SegmentSequenceRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -37,6 +39,7 @@ import java.util.List;
 public class ApplicationServiceImpl implements ApplicationService {
 
     private final ApplicationRepository applicationRepository;
+    private final SegmentSequenceRepository segmentSequenceRepository;
 
     /**
      * 分页条件查询
@@ -257,6 +260,9 @@ public class ApplicationServiceImpl implements ApplicationService {
     public boolean save(ApplicationSaveDTO applicationSaveDto) {
         saveCheck(applicationSaveDto);
         Application application = convertApplicationSaveModel(applicationSaveDto);
+        BigDecimal segmentSequenceId = segmentSequenceRepository.getSegmentSequenceId("application");
+        String applicationId = "AP".concat(String.valueOf(segmentSequenceId));
+        application.setAppId(applicationId);
         return applicationRepository.save(application);
     }
 

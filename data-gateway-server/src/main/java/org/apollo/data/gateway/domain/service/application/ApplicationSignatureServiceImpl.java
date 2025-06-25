@@ -345,30 +345,11 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
         return applicationSignatureRepository.removeById(id);
     }
 
-    /**
-     * Excel导入
-     *
-     * @param multipartFile: 文件
-     * @return Integer
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
     @Override
-    public Integer importExcel(MultipartFile multipartFile) {
-        return 0;
-    }
-
-    /**
-     * Excel导出
-     *
-     * @param applicationSignatureDto 应用签名配置导出DTO
-     * @param response                http response
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    public void exportData(ApplicationSignatureDTO applicationSignatureDto, HttpServletResponse response) {
-
+    public ApplicationSignatureVO getByAppId(String appId) {
+        ApplicationSignature applicationSignature = applicationSignatureRepository.getByAppId(appId);
+        ApplicationSignatureVO applicationSignatureVo = convertApplicationSignatureVo(applicationSignature);
+        return assignment(applicationSignatureVo);
     }
 }
 
