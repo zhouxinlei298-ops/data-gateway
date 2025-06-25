@@ -12,6 +12,7 @@ import lombok.experimental.Accessors;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -31,12 +32,9 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiModelDataVO", description = "API模型数据VO对象")
 public class ApiModelDataVO implements Serializable {
 
-    private static final long serialVersionUID = -5156090564823711861L;
+    private static final long serialVersionUID = 6613007300201140821L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
-
-    @ApiModelProperty(value = "租户ID")
-    private String tenantId;
 
     @ApiModelProperty(value = "模型编码")
     private String modelId;
@@ -50,8 +48,35 @@ public class ApiModelDataVO implements Serializable {
     @ApiModelProperty(value = "字段名称")
     private String fieldName;
 
+    @ApiModelProperty(value = "字段类型：STRING、NUMBER、BOOLEAN、ARRAY、OBJECT等")
+    private String fieldType;
+
+    @ApiModelProperty(value = "字段路径（JSONPath格式）")
+    private String fieldPath;
+
     @ApiModelProperty(value = "默认值")
     private String defaultValue;
+
+    @ApiModelProperty(value = "数据格式：date、date-time、email等")
+    private String dataFormat;
+
+    @ApiModelProperty(value = "是否必填")
+    private Boolean required;
+
+    @ApiModelProperty(value = "最小值", example = "1.00")
+    private BigDecimal minimum;
+
+    @ApiModelProperty(value = "最小长度", example = "1")
+    private Integer minLength;
+
+    @ApiModelProperty(value = "最大值", example = "1.00")
+    private BigDecimal maximum;
+
+    @ApiModelProperty(value = "最大长度", example = "1")
+    private Integer maxLength;
+
+    @ApiModelProperty(value = "枚举值（JSON数组）")
+    private String enumValues;
 
     @ApiModelProperty(value = "版本号")
     private String version;
@@ -78,6 +103,5 @@ public class ApiModelDataVO implements Serializable {
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedAt;
-
 
 }

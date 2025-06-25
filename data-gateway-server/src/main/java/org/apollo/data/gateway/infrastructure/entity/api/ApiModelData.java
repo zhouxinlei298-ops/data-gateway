@@ -8,6 +8,7 @@ import lombok.Setter;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -25,14 +26,10 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiModelData对象", description = "API模型数据")
 public class ApiModelData implements Serializable {
 
-    private static final long serialVersionUID = 8726065469439942324L;
+    private static final long serialVersionUID = -5445096652841870423L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
-
-    @ApiModelProperty("租户ID")
-    @TableField(value = "tenant_id", fill = FieldFill.INSERT)
-    private String tenantId;
 
     @ApiModelProperty("模型编码")
     @TableField("model_id")
@@ -50,9 +47,45 @@ public class ApiModelData implements Serializable {
     @TableField("field_name")
     private String fieldName;
 
+    @ApiModelProperty("字段类型：STRING、NUMBER、BOOLEAN、ARRAY、OBJECT等")
+    @TableField("field_type")
+    private String fieldType;
+
+    @ApiModelProperty("字段路径（JSONPath格式）")
+    @TableField("field_path")
+    private String fieldPath;
+
     @ApiModelProperty("默认值")
     @TableField("default_value")
     private String defaultValue;
+
+    @ApiModelProperty("数据格式：date、date-time、email等")
+    @TableField("data_format")
+    private String dataFormat;
+
+    @ApiModelProperty("是否必填")
+    @TableField("required")
+    private Boolean required;
+
+    @ApiModelProperty("最小值")
+    @TableField("minimum")
+    private BigDecimal minimum;
+
+    @ApiModelProperty("最小长度")
+    @TableField("min_length")
+    private Integer minLength;
+
+    @ApiModelProperty("最大值")
+    @TableField("maximum")
+    private BigDecimal maximum;
+
+    @ApiModelProperty("最大长度")
+    @TableField("max_length")
+    private Integer maxLength;
+
+    @ApiModelProperty("枚举值（JSON数组）")
+    @TableField("enum_values")
+    private String enumValues;
 
     @ApiModelProperty("版本号")
     @TableField("version")
@@ -71,10 +104,10 @@ public class ApiModelData implements Serializable {
     private LocalDateTime createdAt;
 
     @ApiModelProperty("更新人")
-    @TableField(value = "updated_by", fill = FieldFill.INSERT_UPDATE)
+    @TableField("updated_by")
     private String updatedBy;
 
     @ApiModelProperty("更新时间")
-    @TableField(value = "updated_at", fill = FieldFill.INSERT_UPDATE)
+    @TableField("updated_at")
     private LocalDateTime updatedAt;
 }

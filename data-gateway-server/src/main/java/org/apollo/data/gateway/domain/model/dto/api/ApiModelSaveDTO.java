@@ -24,9 +24,12 @@ import java.io.Serializable;
 @ApiModel(value = "ApiModelSaveDTO", description = "API模型保存对象")
 public class ApiModelSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = -8349241395901420091L;
+    private static final long serialVersionUID = -3974518716708100182L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
+
+    @ApiModelProperty(value = "'模型类型'")
+    private String type;
 
     @ApiModelProperty(value = "模型编码")
     private String code;

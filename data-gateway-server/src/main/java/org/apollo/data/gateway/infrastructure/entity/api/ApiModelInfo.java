@@ -25,14 +25,14 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiModel对象", description = "API模型")
 public class ApiModelInfo implements Serializable {
 
-    private static final long serialVersionUID = -6414069196260930822L;
+    private static final long serialVersionUID = -7082773016536853706L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
-    @ApiModelProperty("租户ID")
-    @TableField(value = "tenant_id", fill = FieldFill.INSERT)
-    private String tenantId;
+    @ApiModelProperty("模型类型")
+    @TableField("type")
+    private String type;
 
     @ApiModelProperty("模型编码")
     @TableField("code")
