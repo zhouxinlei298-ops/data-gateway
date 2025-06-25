@@ -92,6 +92,9 @@ public class TransformTaskVO implements Serializable {
     @ApiModelProperty(value = "状态：0-禁用，1-启用")
     private Boolean status;
 
+    @ApiModelProperty("状态 0禁用,1启用")
+    private String statusName;
+
     @ApiModelProperty(value = "最大重试次数", example = "1")
     private Integer maxRetries;
 
@@ -108,6 +111,10 @@ public class TransformTaskVO implements Serializable {
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedAt;
+
+    public String getStatusName() {
+        return status ? "启用" : "禁用";
+    }
 
 
 }

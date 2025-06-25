@@ -5,23 +5,26 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.application.service.system.TenantInfoService;
 import org.apollo.data.gateway.domain.convert.system.TenantInfoConvert;
 import org.apollo.data.gateway.domain.model.dto.system.TenantInfoDTO;
 import org.apollo.data.gateway.domain.model.dto.system.TenantInfoSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.TenantInfoUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.system.TenantInfoVO;
+import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.system.TenantInfoRepository;
+import org.apollo.data.gateway.infrastructure.entity.system.TenantAPI;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantInfo;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -37,6 +40,7 @@ import java.util.List;
 public class TenantInfoServiceImpl implements TenantInfoService {
 
     private final TenantInfoRepository tenantInfoRepository;
+    private final ApiRepository apiRepository;
 
     /**
      * 分页条件查询
@@ -193,8 +197,13 @@ public class TenantInfoServiceImpl implements TenantInfoService {
      * @since 2025-06-09
      */
     private List<TenantInfoVO> assignment(List<TenantInfoVO> tenantInfoVoList) {
-        tenantInfoVoList.forEach(tenantInfoVO -> {
-        });
+        if (CollectionUtils.isNotEmpty(tenantInfoVoList)) {
+            List<String> tenantIdList = tenantInfoVoList.stream().map(TenantInfoVO::getTenantId).collect(Collectors.toList());
+            List<TenantAPI> tenantApiList = apiRepository.listByTenantIdList(tenantIdList);
+            Map<String, Integer> tenantApiMap = tenantApiList.stream().collect(Collectors.toMap(TenantAPI::getTenantId, TenantAPI::getApiCount));
+            tenantInfoVoList.forEach(tenantInfoVO -> tenantInfoVO.setApiCount(tenantApiMap.getOrDefault(tenantInfoVO.getTenantId(), 0)));
+            return tenantInfoVoList;
+        }
         return tenantInfoVoList;
     }
 

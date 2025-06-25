@@ -3,6 +3,10 @@ package org.apollo.data.gateway.domain.repository.api;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
+import org.apollo.data.gateway.infrastructure.entity.system.TenantAPI;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -31,4 +35,13 @@ public interface ApiRepository extends IService<Api> {
      * @return Api
      */
     Api getApiByModelCode(String appId, String modelCode);
+
+    /**
+     * 根据租户ID集合查询API数量
+     *
+     * @param tenantIdList 租户ID集合
+     * @return List<TenantAPI>
+     */
+    List<TenantAPI> listByTenantIdList(List<String> tenantIdList);
+
 }

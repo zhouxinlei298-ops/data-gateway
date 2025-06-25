@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.apollo.data.gateway.domain.convert.api.ApiConvert;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.*;
+import org.apollo.data.gateway.infrastructure.entity.system.TenantAPI;
 import org.apollo.data.gateway.infrastructure.mapper.ApiHeaderMapper;
 import org.apollo.data.gateway.infrastructure.mapper.ApiMapper;
 import org.apollo.data.gateway.infrastructure.mapper.ApiRequestFieldMapper;
@@ -14,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -55,5 +57,10 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
     public Api getApiByModelCode(String appId, String modelCode) {
         return baseMapper.selectOne(new LambdaQueryWrapper<Api>().eq(Api::getAppId, appId)
                 .eq(Api::getModelCode, modelCode).last("limit 1"));
+    }
+
+    @Override
+    public List<TenantAPI> listByTenantIdList(List<String> tenantIdList) {
+        return baseMapper.listByTenantIdList(tenantIdList);
     }
 }
