@@ -19,19 +19,19 @@ import java.util.Map;
 public interface ApiRepository extends IService<Api> {
 
     /**
-     * 根据应用ID和模型编码查询API数据信息
+     * 根据应用ID和API模型编码查询API数据信息
      *
      * @param appId     应用ID
-     * @param modelCode 模型编码
+     * @param modelCode API模型编码
      * @return ApiData
      */
     ApiData getApiDataByModelCode(String appId, String modelCode);
 
     /**
-     * 根据应用ID和模型编码查询API接口定义
+     * 根据应用ID和API模型编码查询API接口定义
      *
      * @param appId     应用ID
-     * @param modelCode 模型编码
+     * @param modelCode API模型编码
      * @return Api
      */
     Api getApiByModelCode(String appId, String modelCode);

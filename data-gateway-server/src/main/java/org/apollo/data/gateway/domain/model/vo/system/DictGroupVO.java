@@ -31,8 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "DictGroupVO", description = "字典类型分组VO对象")
 public class DictGroupVO implements Serializable {
 
-
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = -2461992377033999598L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -50,6 +49,9 @@ public class DictGroupVO implements Serializable {
 
     @ApiModelProperty(value = "状态 0禁用,1启用")
     private Boolean status;
+
+    @ApiModelProperty("状态 0禁用,1启用")
+    private String statusName;
 
     @ApiModelProperty(value = "创建时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)
@@ -71,5 +73,8 @@ public class DictGroupVO implements Serializable {
     @ApiModelProperty(value = "更新人id", example = "1")
     private Long updatedBy;
 
+    public String getStatusName() {
+        return status ? "启用" : "禁用";
+    }
 
 }

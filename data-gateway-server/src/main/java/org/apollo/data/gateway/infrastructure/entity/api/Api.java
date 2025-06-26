@@ -25,7 +25,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "Api对象", description = "API接口定义")
 public class Api implements Serializable {
 
-    private static final long serialVersionUID = 3557604987318306261L;
+    private static final long serialVersionUID = 7323781146814087540L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -46,7 +46,7 @@ public class Api implements Serializable {
     @TableField("app_name")
     private String appName;
 
-    @ApiModelProperty("模型编码")
+    @ApiModelProperty("API模型编码")
     @TableField("model_code")
     private String modelCode;
 
@@ -85,10 +85,6 @@ public class Api implements Serializable {
     @ApiModelProperty("响应结构定义（JSON Schema）")
     @TableField("response_schema_definition")
     private String responseSchemaDefinition;
-
-    @ApiModelProperty("HTTP状态码")
-    @TableField("status_code")
-    private Integer statusCode;
 
     @ApiModelProperty("认证类型：0-无认证，1-API Key，2-OAuth2，3-JWT")
     @TableField("auth_type")

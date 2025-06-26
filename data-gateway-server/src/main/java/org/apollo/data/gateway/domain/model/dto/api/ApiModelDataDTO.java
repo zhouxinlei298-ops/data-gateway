@@ -36,7 +36,7 @@ public class ApiModelDataDTO implements Serializable {
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
-    @ApiModelProperty(value = "模型编码")
+    @ApiModelProperty(value = "API模型ID")
     private String modelId;
 
     @ApiModelProperty(value = "标签")

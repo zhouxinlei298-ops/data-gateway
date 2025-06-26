@@ -24,7 +24,7 @@ import java.io.Serializable;
 @ApiModel(value = "ApiUpdateDTO", description = "API接口定义更新对象")
 public class ApiUpdateDTO implements Serializable {
 
-    private static final long serialVersionUID = -6418491911169260296L;
+    private static final long serialVersionUID = 2577499656021069787L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -37,7 +37,7 @@ public class ApiUpdateDTO implements Serializable {
     @ApiModelProperty(value = "所属应用名称")
     private String appName;
 
-    @ApiModelProperty(value = "模型编码")
+    @ApiModelProperty(value = "API模型编码")
     private String modelCode;
 
     @ApiModelProperty(value = "API名称")
@@ -66,9 +66,6 @@ public class ApiUpdateDTO implements Serializable {
 
     @ApiModelProperty("响应结构定义（JSON Schema）")
     private String responseSchemaDefinition;
-
-    @ApiModelProperty("HTTP状态码")
-    private Integer statusCode;
 
     @ApiModelProperty(value = "认证类型：0-无认证，1-API Key，2-OAuth2，3-JWT")
     private Integer authType;

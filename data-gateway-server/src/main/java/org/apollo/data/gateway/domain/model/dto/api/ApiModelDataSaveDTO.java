@@ -33,7 +33,7 @@ import java.time.LocalDateTime;
 public class ApiModelDataSaveDTO implements Serializable {
 
     private static final long serialVersionUID = -1210922301255637196L;
-    @ApiModelProperty(value = "模型编码")
+    @ApiModelProperty(value = "API模型ID")
     private String modelId;
 
     @ApiModelProperty(value = "标签")

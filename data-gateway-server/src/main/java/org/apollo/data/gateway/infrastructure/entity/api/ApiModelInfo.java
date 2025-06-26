@@ -34,7 +34,7 @@ public class ApiModelInfo implements Serializable {
     @TableField("type")
     private String type;
 
-    @ApiModelProperty("模型编码")
+    @ApiModelProperty("API模型编码")
     @TableField("code")
     private String code;
 
