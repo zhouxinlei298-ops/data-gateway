@@ -6,6 +6,8 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apollo.data.gateway.domain.constant.EchoConstant;
+import org.phoenix.annotation.echo.EchoField;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -57,7 +59,12 @@ public class ApiRequestField implements Serializable {
 
     @ApiModelProperty("参数位置：1-QUERY，2-PATH，3-BODY，4-FORM")
     @TableField("location")
+    @EchoField(target = "locationName", api = EchoConstant.DICT_BEAN_NAME, dictType = "paramLocation")
     private Integer location;
+
+    @ApiModelProperty("参数位置名称")
+    @TableField(exist = false)
+    private String locationName;
 
     @ApiModelProperty("数据格式：date、date-time、email等")
     @TableField("data_format")

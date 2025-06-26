@@ -56,6 +56,9 @@ public class ApiHeaderVO implements Serializable {
     @ApiModelProperty(value = "是否必填")
     private Boolean required;
 
+    @ApiModelProperty(value = "是否必填名称")
+    private String requiredName;
+
     @ApiModelProperty(value = "描述")
     private String description;
 
@@ -90,6 +93,10 @@ public class ApiHeaderVO implements Serializable {
 
     public String getStatusName() {
         return status ? "启用" : "禁用";
+    }
+
+    public String getRequiredName() {
+        return required ? "是" : "否";
     }
 
 

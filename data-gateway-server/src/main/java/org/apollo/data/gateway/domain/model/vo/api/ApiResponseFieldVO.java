@@ -60,6 +60,9 @@ public class ApiResponseFieldVO implements Serializable {
     @ApiModelProperty(value = "是否必填")
     private Boolean required;
 
+    @ApiModelProperty(value = "是否必填名称")
+    private String requiredName;
+
     @ApiModelProperty(value = "默认值")
     private String defaultValue;
 
@@ -82,6 +85,10 @@ public class ApiResponseFieldVO implements Serializable {
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedAt;
+
+    public String getRequiredName() {
+        return required ? "是" : "否";
+    }
 
 
 }
