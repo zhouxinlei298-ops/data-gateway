@@ -32,7 +32,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiResponseFieldVO", description = "API响应字段定义VO对象")
 public class ApiResponseFieldVO implements Serializable {
 
-    private static final long serialVersionUID = 116156677196404299L;
+    private static final long serialVersionUID = 1723320839772861655L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -41,6 +41,9 @@ public class ApiResponseFieldVO implements Serializable {
 
     @ApiModelProperty("关联API ID")
     private Long apiId;
+
+    @ApiModelProperty("关联API模型数据ID")
+    private Long modelDataId;
 
     @ApiModelProperty("字段编码")
     private String fieldCode;

@@ -25,7 +25,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiResponseField对象", description = "API响应字段定义")
 public class ApiResponseField implements Serializable {
 
-    private static final long serialVersionUID = -3819850542969949850L;
+    private static final long serialVersionUID = 4395548602206956576L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -37,6 +37,10 @@ public class ApiResponseField implements Serializable {
     @ApiModelProperty("关联API ID")
     @TableField("api_id")
     private Long apiId;
+
+    @ApiModelProperty("关联API模型数据ID")
+    @TableField("model_data_id")
+    private Long modelDataId;
 
     @ApiModelProperty("字段编码")
     @TableField("field_code")

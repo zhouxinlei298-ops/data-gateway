@@ -1,10 +1,13 @@
 package org.apollo.data.gateway.domain.service.api;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.google.common.collect.Lists;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.api.ApiModelDataService;
 import org.apollo.data.gateway.domain.convert.api.ApiModelDataConvert;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataDTO;
@@ -12,7 +15,9 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelDataVO;
 import org.apollo.data.gateway.domain.repository.api.ApiModelDataRepository;
+import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelData;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -37,6 +42,7 @@ import java.util.List;
 public class ApiModelDataServiceImpl implements ApiModelDataService {
 
     private final ApiModelDataRepository apiModelDataRepository;
+    private final ApiModelRepository apiModelRepository;
 
     /**
      * 分页条件查询
@@ -196,6 +202,24 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
         apiModelDataVoList.forEach(apiModelDataVO -> {
         });
         return apiModelDataVoList;
+    }
+
+    @Override
+    public List<ApiModelDataVO> apiModelDataFilterList(ApiModelDataDTO apiModelDataDto) {
+        if (StringUtils.isEmpty(apiModelDataDto.getModelType()) || StringUtils.isEmpty(apiModelDataDto.getModelCode())) {
+            return Lists.newArrayList();
+        }
+        ArgumentAssert.notEmpty(apiModelDataDto.getModelType(), "API模型类型不能为空");
+        ArgumentAssert.notEmpty(apiModelDataDto.getModelCode(), "API模型编码不能为空");
+        QueryWrapper<ApiModelData> queryWrapper = new QueryWrapper<>();
+        ApiModelInfo apiModelInfo = apiModelRepository.getOne(new LambdaQueryWrapper<ApiModelInfo>()
+                .eq(ApiModelInfo::getType, apiModelDataDto.getModelType())
+                .eq(ApiModelInfo::getCode, apiModelDataDto.getModelCode()).last("limit 1"));
+        ArgumentAssert.notNull(apiModelInfo, "API模型为空");
+        queryWrapper.lambda().eq(ApiModelData::getModelId, apiModelInfo.getId());
+        List<ApiModelData> apiModelDataList = apiModelDataRepository.list(queryWrapper);
+        List<ApiModelDataVO> apiModelDataVoList = convertApiModelDataVoList(apiModelDataList);
+        return assignment(apiModelDataVoList);
     }
 
     /**

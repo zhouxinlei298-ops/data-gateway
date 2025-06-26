@@ -70,6 +70,13 @@ public class ApiModelDataController {
         return apiModelDataService.list(apiModelDataDto);
     }
 
+
+    @ApiOperation(value = "API模型数据列表过滤查询", httpMethod = "POST", response = ApiModelDataVO.class)
+    @PostMapping("/filterList")
+    public List<ApiModelDataVO> apiModelDataFilterList(@RequestBody ApiModelDataDTO apiModelDataDto) {
+        return apiModelDataService.apiModelDataFilterList(apiModelDataDto);
+    }
+
     /**
      * API模型数据详情查询
      *

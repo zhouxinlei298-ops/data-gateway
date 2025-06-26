@@ -28,7 +28,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiRequestField对象", description = "API请求字段定义")
 public class ApiRequestField implements Serializable {
 
-    private static final long serialVersionUID = -3391793596604895156L;
+    private static final long serialVersionUID = -1853560649753340302L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -40,6 +40,10 @@ public class ApiRequestField implements Serializable {
     @ApiModelProperty("关联API ID")
     @TableField("api_id")
     private Long apiId;
+
+    @ApiModelProperty("关联API模型数据ID")
+    @TableField("model_data_id")
+    private Long modelDataId;
 
     @ApiModelProperty("字段编码")
     @TableField("field_code")

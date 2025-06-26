@@ -32,12 +32,18 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiModelDataDTO", description = "API模型数据DTO对象")
 public class ApiModelDataDTO implements Serializable {
 
-    private static final long serialVersionUID = -2257305425248840474L;
+    private static final long serialVersionUID = 7157552364909473172L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
     @ApiModelProperty(value = "API模型ID")
     private String modelId;
+
+    @ApiModelProperty(value = "API模型类型")
+    private String modelType;
+
+    @ApiModelProperty(value = "API模型编码")
+    private String modelCode;
 
     @ApiModelProperty(value = "标签")
     private String tags;

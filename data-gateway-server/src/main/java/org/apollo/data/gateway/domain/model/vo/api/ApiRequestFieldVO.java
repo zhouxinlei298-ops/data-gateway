@@ -42,6 +42,9 @@ public class ApiRequestFieldVO implements Serializable {
     @ApiModelProperty("关联API ID")
     private Long apiId;
 
+    @ApiModelProperty("关联API模型数据ID")
+    private Long modelDataId;
+
     @ApiModelProperty("字段编码")
     private String fieldCode;
 
