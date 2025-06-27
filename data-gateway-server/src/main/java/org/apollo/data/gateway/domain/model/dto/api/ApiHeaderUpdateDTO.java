@@ -24,12 +24,15 @@ import java.io.Serializable;
 @ApiModel(value = "ApiHeaderUpdateDTO", description = "API请求头定义更新对象")
 public class ApiHeaderUpdateDTO implements Serializable {
 
-    private static final long serialVersionUID = 4433986585891384790L;
+    private static final long serialVersionUID = -6678540404216585039L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
     @ApiModelProperty(value = "关联API ID", example = "1")
     private Long apiId;
+
+    @ApiModelProperty("Header键名")
+    private String headerKey;
 
     @ApiModelProperty(value = "Header名称")
     private String headerName;

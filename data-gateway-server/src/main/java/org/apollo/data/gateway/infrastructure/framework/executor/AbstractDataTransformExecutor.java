@@ -126,7 +126,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     protected void addApiHeaders(TaskRequestData requestData, List<ApiHeader> headers) {
         if (CollectionUtils.isNotEmpty(headers)) {
             for (ApiHeader apiHeader : headers) {
-                requestData.addHeader(apiHeader.getHeaderName(), apiHeader.getHeaderValue());
+                requestData.addHeader(apiHeader.getHeaderKey(), apiHeader.getHeaderValue());
             }
         }
     }

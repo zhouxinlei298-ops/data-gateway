@@ -25,7 +25,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiHeader对象", description = "API请求头定义")
 public class ApiHeader implements Serializable {
 
-    private static final long serialVersionUID = -7955391330192712090L;
+    private static final long serialVersionUID = -5969390554549651385L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -37,6 +37,10 @@ public class ApiHeader implements Serializable {
     @ApiModelProperty("关联API ID")
     @TableField("api_id")
     private Long apiId;
+
+    @ApiModelProperty("Header键名")
+    @TableField("header_key")
+    private String headerKey;
 
     @ApiModelProperty("Header名称")
     @TableField("header_name")
