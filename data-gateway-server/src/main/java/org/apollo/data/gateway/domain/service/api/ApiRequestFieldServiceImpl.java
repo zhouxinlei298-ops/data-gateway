@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.service.api;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -11,6 +12,7 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiRequestFieldVO;
+import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.phoenix.core.support.ArgumentAssert;
@@ -37,6 +39,7 @@ import java.util.List;
 public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
 
     private final ApiRequestFieldRepository apiRequestFieldRepository;
+    private final ApiRepository apiRepository;
 
     /**
      * 分页条件查询
@@ -261,7 +264,12 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
      * @since 2025-06-09
      */
     private void saveCheck(ApiRequestFieldSaveDTO apiRequestFieldSaveDto) {
-
+        Long apiId = apiRequestFieldSaveDto.getApiId();
+        long count = apiRequestFieldRepository.count(new LambdaQueryWrapper<ApiRequestField>()
+                .eq(ApiRequestField::getApiId, apiId)
+                .eq(ApiRequestField::getFieldCode, apiRequestFieldSaveDto.getFieldCode())
+                .eq(ApiRequestField::getLocation, apiRequestFieldSaveDto.getLocation()));
+        ArgumentAssert.isTrue(count > 0, "请求字段【{}】重复", apiRequestFieldSaveDto.getFieldCode());
     }
 
     /**
@@ -302,7 +310,13 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
      * @since 2025-06-09
      */
     private void updateCheck(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto) {
-
+        Long apiId = apiRequestFieldUpdateDto.getApiId();
+        long count = apiRequestFieldRepository.count(new LambdaQueryWrapper<ApiRequestField>()
+                .ne(ApiRequestField::getId, apiRequestFieldUpdateDto.getId())
+                .eq(ApiRequestField::getApiId, apiId)
+                .eq(ApiRequestField::getFieldCode, apiRequestFieldUpdateDto.getFieldCode())
+                .eq(ApiRequestField::getLocation, apiRequestFieldUpdateDto.getLocation()));
+        ArgumentAssert.isTrue(count > 0, "请求字段【{}】重复", apiRequestFieldUpdateDto.getFieldCode());
     }
 
     /**
