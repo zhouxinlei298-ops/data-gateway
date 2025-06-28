@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.service.api;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -261,7 +262,11 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
      * @since 2025-06-09
      */
     private void saveCheck(ApiResponseFieldSaveDTO apiResponseFieldSaveDto) {
-
+        Long apiId = apiResponseFieldSaveDto.getApiId();
+        long count = apiResponseFieldRepository.count(new LambdaQueryWrapper<ApiResponseField>()
+                .eq(ApiResponseField::getApiId, apiId)
+                .eq(ApiResponseField::getFieldCode, apiResponseFieldSaveDto.getFieldCode()));
+        ArgumentAssert.isTrue(count == 0, "响应字段【{}】重复", apiResponseFieldSaveDto.getFieldCode());
     }
 
     /**
@@ -302,7 +307,12 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
      * @since 2025-06-09
      */
     private void updateCheck(ApiResponseFieldUpdateDTO apiResponseFieldUpdateDto) {
-
+        Long apiId = apiResponseFieldUpdateDto.getApiId();
+        long count = apiResponseFieldRepository.count(new LambdaQueryWrapper<ApiResponseField>()
+                .ne(ApiResponseField::getId, apiResponseFieldUpdateDto.getId())
+                .eq(ApiResponseField::getApiId, apiId)
+                .eq(ApiResponseField::getFieldCode, apiResponseFieldUpdateDto.getFieldCode()));
+        ArgumentAssert.isTrue(count == 0, "响应字段【{}】重复", apiResponseFieldUpdateDto.getFieldCode());
     }
 
     /**
