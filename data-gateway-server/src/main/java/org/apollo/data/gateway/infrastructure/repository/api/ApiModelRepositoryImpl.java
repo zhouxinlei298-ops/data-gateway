@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.infrastructure.repository.api;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
@@ -17,4 +18,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ApiModelRepositoryImpl extends ServiceImpl<ApiModelMapper, ApiModelInfo> implements ApiModelRepository {
 
+    @Override
+    public ApiModelInfo getByCode(String modelCode) {
+        return baseMapper.selectOne(new LambdaQueryWrapper<ApiModelInfo>().eq(ApiModelInfo::getCode, modelCode).last("limit 1"));
+    }
 }

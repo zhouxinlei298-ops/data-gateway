@@ -5,6 +5,8 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.*;
 import lombok.experimental.Accessors;
 
+import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 
 /**
@@ -26,6 +28,7 @@ public class ApiUpdateDTO implements Serializable {
 
     private static final long serialVersionUID = 2577499656021069787L;
     @ApiModelProperty(value = "主键ID", example = "1")
+    @NotNull(message = "主键ID不能为空")
     private Long id;
 
     @ApiModelProperty(value = "所属应用ID", example = "1")
@@ -38,42 +41,54 @@ public class ApiUpdateDTO implements Serializable {
     private String appName;
 
     @ApiModelProperty(value = "API模型编码")
+    @NotEmpty(message = "API模型不能为空")
     private String modelCode;
 
     @ApiModelProperty(value = "API名称")
+    @NotEmpty(message = "API名称不能为空")
     private String apiName;
 
     @ApiModelProperty(value = "API路径")
+    @NotEmpty(message = "API路径不能为空")
     private String apiPath;
 
     @ApiModelProperty("API请求类型：CREATE-新增，UPDATE-修改，VIEW-查看，PAGE-分页，LIST-列表，DELETE-删除")
+    @NotEmpty(message = "API请求类型不能为空")
     private String apiType;
 
     @ApiModelProperty("是否解密：0-否，1-是")
+    @NotNull(message = "是否解密不能为空")
     private Boolean isDecode;
 
     @ApiModelProperty(value = "RPC类型：http,dubbo,websocket")
+    @NotEmpty(message = "RPC类型不能为空")
     private String rpcType;
 
     @ApiModelProperty(value = "HTTP方法：GET、POST、PUT、DELETE等")
     private String requestMethod;
 
     @ApiModelProperty(value = "请求格式：JSON、XML、FORM等")
+    @NotEmpty(message = "请求格式不能为空")
     private String requestFormat;
 
     @ApiModelProperty("请求结构定义（JSON Schema）")
+    @NotEmpty(message = "请求结构定义不能为空")
     private String requestSchemaDefinition;
 
     @ApiModelProperty("响应结构定义（JSON Schema）")
+    @NotEmpty(message = "响应结构定义不能为空")
     private String responseSchemaDefinition;
 
     @ApiModelProperty(value = "认证类型：0-无认证，1-API Key，2-OAuth2，3-JWT")
+    @NotNull(message = "认证类型不能为空")
     private Integer authType;
 
     @ApiModelProperty(value = "限流值（次/分钟）", example = "1")
+    @NotNull(message = "限流值不能为空")
     private Integer rateLimit;
 
     @ApiModelProperty(value = "状态：0-禁用，1-启用")
+    @NotNull(message = "状态不能为空")
     private Boolean status;
 
     @ApiModelProperty(value = "API描述")

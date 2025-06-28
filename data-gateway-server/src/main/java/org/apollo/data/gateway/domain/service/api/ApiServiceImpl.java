@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.service.api;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -11,8 +12,12 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiVO;
+import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
+import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
+import org.apollo.data.gateway.infrastructure.entity.application.Application;
+import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -37,6 +42,8 @@ import java.util.List;
 public class ApiServiceImpl implements ApiService {
 
     private final ApiRepository apiRepository;
+    private final ApplicationRepository applicationRepository;
+    private final ApiModelRepository apiModelRepository;
 
     /**
      * 分页条件查询
@@ -261,7 +268,17 @@ public class ApiServiceImpl implements ApiService {
      * @since 2025-06-09
      */
     private void saveCheck(ApiSaveDTO apiSaveDto) {
-
+        Application application = applicationRepository.getByAppId(apiSaveDto.getAppId());
+        ArgumentAssert.notNull(application, "应用不存在");
+        apiSaveDto.setAppType(application.getAppType());
+        apiSaveDto.setAppName(application.getAppName());
+        String rpcType = apiSaveDto.getRpcType();
+        if (RpcTypeEnum.HTTP.getCode().equals(rpcType)) {
+            ArgumentAssert.notEmpty(apiSaveDto.getRequestMethod(), "HTTP方法不能为空");
+        }
+        long count = apiRepository.count(new LambdaQueryWrapper<Api>().eq(Api::getAppId, apiSaveDto.getAppId())
+                .eq(Api::getModelCode, apiSaveDto.getModelCode()));
+        ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个API模型接口");
     }
 
     /**
@@ -302,7 +319,18 @@ public class ApiServiceImpl implements ApiService {
      * @since 2025-06-09
      */
     private void updateCheck(ApiUpdateDTO apiUpdateDto) {
-
+        apiUpdateDto.setAppId(null);
+        apiUpdateDto.setAppType(null);
+        apiUpdateDto.setAppName(null);
+        String rpcType = apiUpdateDto.getRpcType();
+        if (RpcTypeEnum.HTTP.getCode().equals(rpcType)) {
+            ArgumentAssert.notEmpty(apiUpdateDto.getRequestMethod(), "HTTP方法不能为空");
+        }
+        long count = apiRepository.count(new LambdaQueryWrapper<Api>()
+                .ne(Api::getId, apiUpdateDto.getId())
+                .eq(Api::getAppId, apiUpdateDto.getAppId())
+                .eq(Api::getModelCode, apiUpdateDto.getModelCode()));
+        ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个API模型接口");
     }
 
     /**

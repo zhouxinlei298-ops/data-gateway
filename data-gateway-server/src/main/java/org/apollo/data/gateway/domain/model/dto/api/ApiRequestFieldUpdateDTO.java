@@ -33,11 +33,11 @@ public class ApiRequestFieldUpdateDTO implements Serializable {
     private Long id;
 
     @ApiModelProperty("关联API ID")
-    @NotNull(message = "关联API ID不能为空")
+    @NotNull(message = "API不能为空")
     private Long apiId;
 
     @ApiModelProperty("关联API模型数据ID")
-    @NotNull(message = "关联API模型数据ID不能为空")
+    @NotNull(message = "API模型数据不能为空")
     private Long modelDataId;
 
     @ApiModelProperty("字段编码")

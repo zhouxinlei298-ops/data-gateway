@@ -13,5 +13,11 @@ import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
  */
 public interface ApiModelRepository extends IService<ApiModelInfo> {
 
-
+    /**
+     * 根据编码查询API模型
+     *
+     * @param modelCode 编码
+     * @return ApiModelInfo
+     */
+    ApiModelInfo getByCode(String modelCode);
 }
