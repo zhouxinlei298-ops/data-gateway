@@ -26,10 +26,7 @@ import java.io.Serializable;
 @ApiModel(value = "ApiResponseFieldSaveDTO", description = "API响应字段定义保存对象")
 public class ApiResponseFieldSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = -5283525427370556893L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = -1770369057361513324L;
     @ApiModelProperty("关联API ID")
     @NotNull(message = "API不能为空")
     private Long apiId;

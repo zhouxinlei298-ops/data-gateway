@@ -24,10 +24,7 @@ import java.io.Serializable;
 @ApiModel(value = "TransformTaskSaveDTO", description = "数据转换任务表保存对象")
 public class TransformTaskSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = 5555728281280503543L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = 1001420964879504181L;
     @ApiModelProperty(value = "任务唯一标识")
     private String taskId;
 

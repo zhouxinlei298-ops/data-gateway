@@ -26,10 +26,7 @@ import java.io.Serializable;
 @ApiModel(value = "ApiModelSaveDTO", description = "API模型保存对象")
 public class ApiModelSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = -3974518716708100182L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = -8061024932006443691L;
     @ApiModelProperty(value = "模型类型")
     @NotEmpty(message = "模型类型不能为空")
     private String type;

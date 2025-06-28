@@ -24,10 +24,7 @@ import java.io.Serializable;
 @ApiModel(value = "SegmentSequenceSaveDTO", description = "自增序列保存对象")
 public class SegmentSequenceSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = -6502558809246822836L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = 7343564033040796707L;
     @ApiModelProperty(value = "类型")
     private String type;
 

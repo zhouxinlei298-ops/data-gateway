@@ -33,7 +33,7 @@ public class ApiModelData implements Serializable {
 
     @ApiModelProperty("API模型ID")
     @TableField("model_id")
-    private String modelId;
+    private Long modelId;
 
     @ApiModelProperty("标签")
     @TableField("tags")

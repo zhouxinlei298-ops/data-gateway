@@ -24,10 +24,7 @@ import java.io.Serializable;
 @ApiModel(value = "ApplicationSignatureSaveDTO", description = "应用签名配置保存对象")
 public class ApplicationSignatureSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = -6658882462937204842L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = 1306052894276654838L;
     @ApiModelProperty(value = "应用ID")
     private String appId;
 

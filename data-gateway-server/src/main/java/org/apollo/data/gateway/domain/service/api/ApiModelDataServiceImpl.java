@@ -285,6 +285,11 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
      * @since 2025-06-09
      */
     private void saveCheck(ApiModelDataSaveDTO apiModelDataSaveDto) {
+        Long modelId = apiModelDataSaveDto.getModelId();
+        long count = apiModelDataRepository.count(new LambdaQueryWrapper<ApiModelData>()
+                .eq(ApiModelData::getModelId, modelId)
+                .eq(ApiModelData::getFieldCode, apiModelDataSaveDto.getFieldCode()));
+        ArgumentAssert.isTrue(count == 0, "API模型字段重复");
 
     }
 
@@ -326,7 +331,12 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
      * @since 2025-06-09
      */
     private void updateCheck(ApiModelDataUpdateDTO apiModelDataUpdateDto) {
-
+        Long modelId = apiModelDataUpdateDto.getModelId();
+        long count = apiModelDataRepository.count(new LambdaQueryWrapper<ApiModelData>()
+                .ne(ApiModelData::getId, apiModelDataUpdateDto.getId())
+                .eq(ApiModelData::getModelId, modelId)
+                .eq(ApiModelData::getFieldCode, apiModelDataUpdateDto.getFieldCode()));
+        ArgumentAssert.isTrue(count == 0, "API模型字段重复");
     }
 
     /**

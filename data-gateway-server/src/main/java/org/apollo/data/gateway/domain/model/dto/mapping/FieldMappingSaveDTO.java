@@ -24,10 +24,7 @@ import java.io.Serializable;
 @ApiModel(value = "FieldMappingSaveDTO", description = "字段映射关系表保存对象")
 public class FieldMappingSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = 8475462019141145474L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = -271186548514373457L;
     @ApiModelProperty(value = "所属映射规则ID", example = "1")
     private Long mappingId;
 

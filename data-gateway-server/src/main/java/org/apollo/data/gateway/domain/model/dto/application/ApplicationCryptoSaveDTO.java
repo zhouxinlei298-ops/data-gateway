@@ -31,10 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApplicationCryptoSaveDTO", description = "应用加密配置保存对象")
 public class ApplicationCryptoSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = 443186141153976170L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = 2912687542815112021L;
     @ApiModelProperty(value = "应用ID")
     private String appId;
 

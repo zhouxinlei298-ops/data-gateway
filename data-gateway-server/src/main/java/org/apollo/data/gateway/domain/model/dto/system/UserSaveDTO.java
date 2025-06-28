@@ -24,10 +24,7 @@ import java.io.Serializable;
 @ApiModel(value = "UsersSaveDTO", description = "系统用户保存对象")
 public class UserSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = 4674209336943237487L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = 7805992594641948930L;
     @ApiModelProperty(value = "用户名")
     private String username;
 

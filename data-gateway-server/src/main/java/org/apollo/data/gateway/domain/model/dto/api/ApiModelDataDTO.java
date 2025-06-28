@@ -1,19 +1,12 @@
 package org.apollo.data.gateway.domain.model.dto.api;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.*;
 import lombok.experimental.Accessors;
-import org.springframework.format.annotation.DateTimeFormat;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 /**
  * <p>
@@ -37,7 +30,7 @@ public class ApiModelDataDTO implements Serializable {
     private Long id;
 
     @ApiModelProperty(value = "API模型ID")
-    private String modelId;
+    private Long modelId;
 
     @ApiModelProperty(value = "API模型类型")
     private String modelType;

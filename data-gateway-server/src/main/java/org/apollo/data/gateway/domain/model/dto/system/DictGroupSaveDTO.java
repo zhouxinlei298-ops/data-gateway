@@ -24,10 +24,7 @@ import java.io.Serializable;
 @ApiModel(value = "DictGroupSaveDTO", description = "字典类型分组保存对象")
 public class DictGroupSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = -4033765149936791869L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = 4356822297147062874L;
     @ApiModelProperty(value = "类型：(system:系统配置,business:业务配置)")
     private String type;
 

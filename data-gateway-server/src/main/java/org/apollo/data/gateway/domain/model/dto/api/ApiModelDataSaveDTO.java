@@ -1,19 +1,14 @@
 package org.apollo.data.gateway.domain.model.dto.api;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.*;
 import lombok.experimental.Accessors;
-import org.springframework.format.annotation.DateTimeFormat;
 
+import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 /**
  * <p>
@@ -34,21 +29,26 @@ public class ApiModelDataSaveDTO implements Serializable {
 
     private static final long serialVersionUID = -1210922301255637196L;
     @ApiModelProperty(value = "API模型ID")
-    private String modelId;
+    @NotNull(message = "API模型不能为空")
+    private Long modelId;
 
     @ApiModelProperty(value = "标签")
     private String tags;
 
     @ApiModelProperty(value = "字段编码")
+    @NotEmpty(message = "字段编码不能为空")
     private String fieldCode;
 
     @ApiModelProperty(value = "字段名称")
+    @NotEmpty(message = "字段名称不能为空")
     private String fieldName;
 
     @ApiModelProperty(value = "字段类型：STRING、NUMBER、BOOLEAN、ARRAY、OBJECT等")
+    @NotEmpty(message = "字段类型不能为空")
     private String fieldType;
 
     @ApiModelProperty(value = "字段路径（JSONPath格式）")
+    @NotEmpty(message = "字段路径不能为空")
     private String fieldPath;
 
     @ApiModelProperty(value = "默认值")
@@ -58,6 +58,7 @@ public class ApiModelDataSaveDTO implements Serializable {
     private String dataFormat;
 
     @ApiModelProperty(value = "是否必填")
+    @NotNull(message = "是否必填不能为空")
     private Boolean required;
 
     @ApiModelProperty(value = "最小值", example = "1.00")
@@ -76,8 +77,10 @@ public class ApiModelDataSaveDTO implements Serializable {
     private String enumValues;
 
     @ApiModelProperty(value = "版本号")
+    @NotEmpty(message = "版本号不能为空")
     private String version;
 
     @ApiModelProperty(value = "状态：1-启用，2-停用，3-已删除")
+    @NotNull(message = "状态不能为空")
     private Boolean status;
 }

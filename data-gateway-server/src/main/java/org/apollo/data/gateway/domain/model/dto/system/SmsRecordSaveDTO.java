@@ -36,10 +36,7 @@ import lombok.experimental.Accessors;
 @ApiModel(value = "SmsRecordSaveDTO", description = "短信消息记录保存对象")
 public class SmsRecordSaveDTO implements Serializable {
 
-
-    private static final long serialVersionUID = 1L;
-    private Long id;
-
+    private static final long serialVersionUID = -6402232317621998735L;
     @ApiModelProperty(value = "消息标题")
     private String title;
 

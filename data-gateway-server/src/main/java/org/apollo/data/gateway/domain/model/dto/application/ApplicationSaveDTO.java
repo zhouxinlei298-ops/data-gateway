@@ -24,10 +24,7 @@ import java.io.Serializable;
 @ApiModel(value = "ApplicationSaveDTO", description = "应用信息保存对象")
 public class ApplicationSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = -2041741826339419029L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = 6200515283240356562L;
     @ApiModelProperty(value = "应用ID")
     private String appId;
 

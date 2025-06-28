@@ -24,10 +24,7 @@ import java.io.Serializable;
 @ApiModel(value = "ApiHeaderSaveDTO", description = "API请求头定义保存对象")
 public class ApiHeaderSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = 8025559862468891179L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = -8802711206949506502L;
     @ApiModelProperty(value = "关联API ID", example = "1")
     private Long apiId;
 

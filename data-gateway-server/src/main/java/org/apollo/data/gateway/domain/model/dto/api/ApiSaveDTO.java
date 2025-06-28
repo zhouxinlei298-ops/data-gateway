@@ -26,10 +26,7 @@ import java.io.Serializable;
 @ApiModel(value = "ApiSaveDTO", description = "API接口定义保存对象")
 public class ApiSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = 1869387547120481815L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = -877298809408521791L;
     @ApiModelProperty(value = "所属应用ID", example = "1")
     @NotEmpty(message = "所属应用不能为空")
     private String appId;

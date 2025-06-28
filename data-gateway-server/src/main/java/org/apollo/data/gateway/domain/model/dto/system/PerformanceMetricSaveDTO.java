@@ -32,10 +32,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "PerformanceMetricSaveDTO", description = "API性能指标表保存对象")
 public class PerformanceMetricSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = 8961896974674858670L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = 1313050645813999933L;
     @ApiModelProperty(value = "应用ID", example = "1")
     private String appId;
 

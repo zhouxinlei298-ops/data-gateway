@@ -31,9 +31,9 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TenantInfoSaveDTO", description = "租户信息保存对象")
 public class TenantInfoSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = 989303006064630037L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
+    private static final long serialVersionUID = 6365329575698718967L;
+    @ApiModelProperty("租户ID")
+    private String tenantId;
 
     @ApiModelProperty(value = "名称")
     private String name;

@@ -31,10 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTaskLogSaveDTO", description = "任务调用日志保存对象")
 public class TransformTaskLogSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = 6606860761205346663L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = 3151150268856956884L;
     @ApiModelProperty(value = "请求ID", example = "1")
     private Long requestId;
 

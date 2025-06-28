@@ -27,10 +27,7 @@ import java.math.BigDecimal;
 @ApiModel(value = "ApiRequestFieldSaveDTO", description = "API请求字段定义保存对象")
 public class ApiRequestFieldSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = 7496829135320490417L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = 4891338072319411034L;
     @ApiModelProperty("关联API ID")
     @NotNull(message = "API不能为空")
     private Long apiId;

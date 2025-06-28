@@ -37,7 +37,7 @@ public class ApiModelDataVO implements Serializable {
     private Long id;
 
     @ApiModelProperty(value = "API模型ID")
-    private String modelId;
+    private Long modelId;
 
     @ApiModelProperty(value = "标签")
     private String tags;
