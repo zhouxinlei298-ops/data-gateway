@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.service.api;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -272,7 +273,10 @@ public class ApiModelServiceImpl implements ApiModelService {
      * @since 2025-06-09
      */
     private void saveCheck(ApiModelSaveDTO apiModelSaveDto) {
-
+        long count = apiModelRepository.count(new LambdaQueryWrapper<ApiModelInfo>()
+                .eq(ApiModelInfo::getType, apiModelSaveDto.getType())
+                .eq(ApiModelInfo::getCode, apiModelSaveDto.getCode()));
+        ArgumentAssert.isTrue(count == 0, "API模型编码重复");
     }
 
     /**
@@ -313,7 +317,11 @@ public class ApiModelServiceImpl implements ApiModelService {
      * @since 2025-06-09
      */
     private void updateCheck(ApiModelUpdateDTO apiModelUpdateDto) {
-
+        long count = apiModelRepository.count(new LambdaQueryWrapper<ApiModelInfo>()
+                .ne(ApiModelInfo::getId, apiModelUpdateDto.getId())
+                .eq(ApiModelInfo::getType, apiModelUpdateDto.getType())
+                .eq(ApiModelInfo::getCode, apiModelUpdateDto.getCode()));
+        ArgumentAssert.isTrue(count == 0, "API模型编码重复");
     }
 
     /**

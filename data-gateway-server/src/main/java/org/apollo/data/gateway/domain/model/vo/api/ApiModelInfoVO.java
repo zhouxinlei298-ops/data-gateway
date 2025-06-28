@@ -35,7 +35,7 @@ public class ApiModelInfoVO implements Serializable {
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
-    @ApiModelProperty(value = "'模型类型'")
+    @ApiModelProperty(value = "模型类型")
     private String type;
 
     @ApiModelProperty(value = "API模型ID")
