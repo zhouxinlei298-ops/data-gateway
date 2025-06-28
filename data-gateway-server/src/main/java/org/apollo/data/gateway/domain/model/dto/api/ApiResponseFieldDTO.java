@@ -24,7 +24,7 @@ import java.io.Serializable;
 @ApiModel(value = "ApiResponseFieldDTO", description = "API响应字段定义DTO对象")
 public class ApiResponseFieldDTO implements Serializable {
 
-    private static final long serialVersionUID = -1828969895274373817L;
+    private static final long serialVersionUID = -553064600198331162L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -45,6 +45,9 @@ public class ApiResponseFieldDTO implements Serializable {
 
     @ApiModelProperty("字段路径（JSONPath格式）")
     private String fieldPath;
+
+    @ApiModelProperty("数据格式：date、date-time、email等")
+    private String dataFormat;
 
     @ApiModelProperty(value = "字段描述")
     private String description;
