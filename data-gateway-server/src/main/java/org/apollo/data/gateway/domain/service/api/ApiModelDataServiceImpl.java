@@ -216,7 +216,8 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
                 .eq(ApiModelInfo::getType, apiModelDataDto.getModelType())
                 .eq(ApiModelInfo::getCode, apiModelDataDto.getModelCode()).last("limit 1"));
         ArgumentAssert.notNull(apiModelInfo, "API模型为空");
-        queryWrapper.lambda().eq(ApiModelData::getModelId, apiModelInfo.getId());
+        queryWrapper.lambda().eq(ApiModelData::getModelId, apiModelInfo.getId())
+                .eq(StringUtils.isNotEmpty(apiModelDataDto.getDataType()), ApiModelData::getDataType, apiModelDataDto.getDataType());
         List<ApiModelData> apiModelDataList = apiModelDataRepository.list(queryWrapper);
         List<ApiModelDataVO> apiModelDataVoList = convertApiModelDataVoList(apiModelDataList);
         return assignment(apiModelDataVoList);
