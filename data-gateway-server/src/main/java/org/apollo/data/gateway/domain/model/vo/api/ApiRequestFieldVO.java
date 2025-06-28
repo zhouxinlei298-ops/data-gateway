@@ -32,7 +32,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiRequestFieldVO", description = "API请求字段定义VO对象")
 public class ApiRequestFieldVO implements Serializable {
 
-    private static final long serialVersionUID = -5395162408728178196L;
+    private static final long serialVersionUID = 9121945059551225885L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -51,8 +51,11 @@ public class ApiRequestFieldVO implements Serializable {
     @ApiModelProperty("字段名称")
     private String fieldName;
 
-    @ApiModelProperty("字段类型：STRING、NUMBER、BOOLEAN、BIG_DECIMAL、LOCAL_DATE、LOCAL_DATE_TIME等")
+    @ApiModelProperty("字段类型：STRING、NUMBER、BOOLEAN、ARRAY、OBJECT等")
     private String fieldType;
+
+    @ApiModelProperty("字段类型名称")
+    private String fieldTypeName;
 
     @ApiModelProperty("字段路径（JSONPath格式）")
     private String fieldPath;
@@ -63,8 +66,11 @@ public class ApiRequestFieldVO implements Serializable {
     @ApiModelProperty("参数位置名称")
     private String locationName;
 
-    @ApiModelProperty(value = "数据格式：date、date-time、email等")
+    @ApiModelProperty("数据格式：date、date-time、email等")
     private String dataFormat;
+
+    @ApiModelProperty("数据格式名称")
+    private String dataFormatName;
 
     @ApiModelProperty(value = "是否必填")
     private Boolean required;

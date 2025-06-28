@@ -32,7 +32,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiModelDataVO", description = "API模型数据VO对象")
 public class ApiModelDataVO implements Serializable {
 
-    private static final long serialVersionUID = 6613007300201140821L;
+    private static final long serialVersionUID = 4127122115894398307L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -42,14 +42,23 @@ public class ApiModelDataVO implements Serializable {
     @ApiModelProperty(value = "标签")
     private String tags;
 
+    @ApiModelProperty(value = "数据类型：request-请求参数，response-响应参数")
+    private String dataType;
+
+    @ApiModelProperty(value = "数据类型名称")
+    private String dataTypeName;
+
     @ApiModelProperty(value = "字段编码")
     private String fieldCode;
 
     @ApiModelProperty(value = "字段名称")
     private String fieldName;
 
-    @ApiModelProperty(value = "字段类型：STRING、NUMBER、BOOLEAN、ARRAY、OBJECT等")
+    @ApiModelProperty("字段类型：STRING、NUMBER、BOOLEAN、ARRAY、OBJECT等")
     private String fieldType;
+
+    @ApiModelProperty("字段类型名称")
+    private String fieldTypeName;
 
     @ApiModelProperty(value = "字段路径（JSONPath格式）")
     private String fieldPath;
@@ -57,8 +66,11 @@ public class ApiModelDataVO implements Serializable {
     @ApiModelProperty(value = "默认值")
     private String defaultValue;
 
-    @ApiModelProperty(value = "数据格式：date、date-time、email等")
+    @ApiModelProperty("数据格式：date、date-time、email等")
     private String dataFormat;
+
+    @ApiModelProperty("数据格式名称")
+    private String dataFormatName;
 
     @ApiModelProperty(value = "是否必填")
     private Boolean required;

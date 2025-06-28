@@ -6,6 +6,8 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apollo.data.gateway.domain.constant.EchoConstant;
+import org.phoenix.annotation.echo.EchoField;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -25,7 +27,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiResponseField对象", description = "API响应字段定义")
 public class ApiResponseField implements Serializable {
 
-    private static final long serialVersionUID = 2780113068657177890L;
+    private static final long serialVersionUID = 6790322731393425138L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -50,9 +52,14 @@ public class ApiResponseField implements Serializable {
     @TableField("field_name")
     private String fieldName;
 
-    @ApiModelProperty("字段类型：STRING、NUMBER、BOOLEAN、BIG_DECIMAL、LOCAL_DATE、LOCAL_DATE_TIME等")
+    @ApiModelProperty("字段类型：STRING、NUMBER、BOOLEAN、ARRAY、OBJECT等")
     @TableField("field_type")
+    @EchoField(target = "fieldTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "fieldType")
     private String fieldType;
+
+    @ApiModelProperty("字段类型名称")
+    @TableField(exist = false)
+    private String fieldTypeName;
 
     @ApiModelProperty("字段路径（JSONPath格式）")
     @TableField("field_path")
@@ -60,7 +67,12 @@ public class ApiResponseField implements Serializable {
 
     @ApiModelProperty("数据格式：date、date-time、email等")
     @TableField("data_format")
+    @EchoField(target = "dataFormatName", api = EchoConstant.DICT_BEAN_NAME, dictType = "fieldDataFormat")
     private String dataFormat;
+
+    @ApiModelProperty("数据格式名称")
+    @TableField(exist = false)
+    private String dataFormatName;
 
     @ApiModelProperty("字段描述")
     @TableField("description")

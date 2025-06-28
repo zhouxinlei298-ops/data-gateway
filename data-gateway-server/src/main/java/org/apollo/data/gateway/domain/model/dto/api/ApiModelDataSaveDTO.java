@@ -35,6 +35,10 @@ public class ApiModelDataSaveDTO implements Serializable {
     @ApiModelProperty(value = "标签")
     private String tags;
 
+    @ApiModelProperty(value = "数据类型：request-请求参数，response-响应参数")
+    @NotEmpty(message = "数据类型不能为空")
+    private String dataType;
+
     @ApiModelProperty(value = "字段编码")
     @NotEmpty(message = "字段编码不能为空")
     private String fieldCode;

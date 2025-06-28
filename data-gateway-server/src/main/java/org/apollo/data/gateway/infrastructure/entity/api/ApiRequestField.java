@@ -28,7 +28,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiRequestField对象", description = "API请求字段定义")
 public class ApiRequestField implements Serializable {
 
-    private static final long serialVersionUID = -1853560649753340302L;
+    private static final long serialVersionUID = -2006096963818488397L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -53,9 +53,14 @@ public class ApiRequestField implements Serializable {
     @TableField("field_name")
     private String fieldName;
 
-    @ApiModelProperty("字段类型：STRING、NUMBER、BOOLEAN、BIG_DECIMAL、LOCAL_DATE、LOCAL_DATE_TIME等")
+    @ApiModelProperty("字段类型：STRING、NUMBER、BOOLEAN、ARRAY、OBJECT等")
     @TableField("field_type")
+    @EchoField(target = "fieldTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "fieldType")
     private String fieldType;
+
+    @ApiModelProperty("字段类型名称")
+    @TableField(exist = false)
+    private String fieldTypeName;
 
     @ApiModelProperty("字段路径（JSONPath格式）")
     @TableField("field_path")
@@ -72,7 +77,12 @@ public class ApiRequestField implements Serializable {
 
     @ApiModelProperty("数据格式：date、date-time、email等")
     @TableField("data_format")
+    @EchoField(target = "dataFormatName", api = EchoConstant.DICT_BEAN_NAME, dictType = "fieldDataFormat")
     private String dataFormat;
+
+    @ApiModelProperty("数据格式名称")
+    @TableField(exist = false)
+    private String dataFormatName;
 
     @ApiModelProperty("是否必填")
     @TableField("required")

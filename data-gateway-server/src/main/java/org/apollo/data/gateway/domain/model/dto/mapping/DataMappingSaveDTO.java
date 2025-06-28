@@ -28,8 +28,8 @@ public class DataMappingSaveDTO implements Serializable {
     @ApiModelProperty(value = "映射名称")
     private String mappingName;
 
-    @ApiModelProperty(value = "映射类型：1-API到API，2-文件到API，3-API到文件")
-    private Integer mappingType;
+    @ApiModelProperty(value = "映射类型：request-请求参数，response-响应参数")
+    private String mappingType;
 
     @ApiModelProperty(value = "状态：0-禁用，1-启用")
     private Boolean status;

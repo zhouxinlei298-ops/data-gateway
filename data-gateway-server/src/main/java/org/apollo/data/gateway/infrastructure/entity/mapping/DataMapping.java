@@ -38,9 +38,9 @@ public class DataMapping implements Serializable {
     @TableField("mapping_name")
     private String mappingName;
 
-    @ApiModelProperty("映射类型：1-API到API，2-文件到API，3-API到文件")
+    @ApiModelProperty("映射类型：request-请求参数，response-响应参数")
     @TableField("mapping_type")
-    private Integer mappingType;
+    private String mappingType;
 
     @ApiModelProperty("状态：0-禁用，1-启用")
     @TableField("status")

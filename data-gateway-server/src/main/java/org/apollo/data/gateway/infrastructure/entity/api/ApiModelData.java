@@ -6,6 +6,8 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apollo.data.gateway.domain.constant.EchoConstant;
+import org.phoenix.annotation.echo.EchoField;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -26,7 +28,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiModelData对象", description = "API模型数据")
 public class ApiModelData implements Serializable {
 
-    private static final long serialVersionUID = -5445096652841870423L;
+    private static final long serialVersionUID = 7249447366636127044L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -39,6 +41,15 @@ public class ApiModelData implements Serializable {
     @TableField("tags")
     private String tags;
 
+    @ApiModelProperty(value = "数据类型：request-请求参数，response-响应参数")
+    @TableField("data_type")
+    @EchoField(target = "dataTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "modelDataType")
+    private String dataType;
+
+    @ApiModelProperty(value = "数据类型名称")
+    @TableField(exist = false)
+    private String dataTypeName;
+
     @ApiModelProperty("字段编码")
     @TableField("field_code")
     private String fieldCode;
@@ -49,7 +60,12 @@ public class ApiModelData implements Serializable {
 
     @ApiModelProperty("字段类型：STRING、NUMBER、BOOLEAN、ARRAY、OBJECT等")
     @TableField("field_type")
+    @EchoField(target = "fieldTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "fieldType")
     private String fieldType;
+
+    @ApiModelProperty("字段类型名称")
+    @TableField(exist = false)
+    private String fieldTypeName;
 
     @ApiModelProperty("字段路径（JSONPath格式）")
     @TableField("field_path")
@@ -61,7 +77,12 @@ public class ApiModelData implements Serializable {
 
     @ApiModelProperty("数据格式：date、date-time、email等")
     @TableField("data_format")
+    @EchoField(target = "dataFormatName", api = EchoConstant.DICT_BEAN_NAME, dictType = "fieldDataFormat")
     private String dataFormat;
+
+    @ApiModelProperty("数据格式名称")
+    @TableField(exist = false)
+    private String dataFormatName;
 
     @ApiModelProperty("是否必填")
     @TableField("required")
