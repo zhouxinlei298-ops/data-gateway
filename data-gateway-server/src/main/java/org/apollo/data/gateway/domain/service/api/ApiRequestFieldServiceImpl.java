@@ -269,7 +269,7 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
                 .eq(ApiRequestField::getApiId, apiId)
                 .eq(ApiRequestField::getFieldCode, apiRequestFieldSaveDto.getFieldCode())
                 .eq(ApiRequestField::getLocation, apiRequestFieldSaveDto.getLocation()));
-        ArgumentAssert.isTrue(count > 0, "请求字段【{}】重复", apiRequestFieldSaveDto.getFieldCode());
+        ArgumentAssert.isTrue(count == 0, "请求字段【{}】重复", apiRequestFieldSaveDto.getFieldCode());
     }
 
     /**
@@ -316,7 +316,7 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
                 .eq(ApiRequestField::getApiId, apiId)
                 .eq(ApiRequestField::getFieldCode, apiRequestFieldUpdateDto.getFieldCode())
                 .eq(ApiRequestField::getLocation, apiRequestFieldUpdateDto.getLocation()));
-        ArgumentAssert.isTrue(count > 0, "请求字段【{}】重复", apiRequestFieldUpdateDto.getFieldCode());
+        ArgumentAssert.isTrue(count == 0, "请求字段【{}】重复", apiRequestFieldUpdateDto.getFieldCode());
     }
 
     /**
