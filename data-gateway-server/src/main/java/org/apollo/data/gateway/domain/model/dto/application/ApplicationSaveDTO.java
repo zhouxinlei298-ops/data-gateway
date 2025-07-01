@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.*;
 import lombok.experimental.Accessors;
 
+import javax.validation.constraints.NotEmpty;
 import java.io.Serializable;
 
 /**
@@ -29,6 +30,7 @@ public class ApplicationSaveDTO implements Serializable {
     private String appId;
 
     @ApiModelProperty(value = "应用类型")
+    @NotEmpty(message = "应用类型不能为空")
     private String appType;
 
     @ApiModelProperty(value = "应用名称")

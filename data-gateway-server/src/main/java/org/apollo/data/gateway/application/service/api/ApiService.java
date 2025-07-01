@@ -9,6 +9,7 @@ import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -80,9 +81,10 @@ public interface ApiService {
      * Excel导入
      *
      * @param multipartFile 文件
-     * @return Integer
+     * @return Boolean
+     * @throws IOException IOException
      */
-    Integer importExcel(MultipartFile multipartFile);
+    Boolean importExcel(MultipartFile multipartFile) throws IOException;
 
 
     /**

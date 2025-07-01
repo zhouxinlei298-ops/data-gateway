@@ -80,4 +80,12 @@ public interface ApiConvert {
      * @return ApiData
      */
     ApiData convertApiData(Api api);
+
+    /**
+     * API接口定义对象转换为API数据信息对象
+     *
+     * @param apiList API接口定义对象列表
+     * @return ApiData
+     */
+    List<ApiData> convertApiDataList(List<Api> apiList);
 }

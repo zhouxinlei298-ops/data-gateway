@@ -28,4 +28,9 @@ public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Ap
     public Application getByAppId(String appId) {
         return baseMapper.selectByAppId(appId);
     }
+
+    @Override
+    public Application getByAppType(String appType) {
+        return baseMapper.selectOne(new LambdaQueryWrapper<Application>().eq(Application::getAppType, appType).last("limit 1"));
+    }
 }

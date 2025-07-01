@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.service.application;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -274,7 +275,9 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @since 2025-06-09
      */
     private void saveCheck(ApplicationSaveDTO applicationSaveDto) {
-
+        String appType = applicationSaveDto.getAppType();
+        long count = applicationRepository.count(new LambdaQueryWrapper<Application>().eq(Application::getAppType, appType));
+        ArgumentAssert.isTrue(count == 0, "应用类型【{}】重复", appType);
     }
 
     /**
@@ -315,7 +318,10 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @since 2025-06-09
      */
     private void updateCheck(ApplicationUpdateDTO applicationUpdateDto) {
-
+        String appType = applicationUpdateDto.getAppType();
+        long count = applicationRepository.count(new LambdaQueryWrapper<Application>().ne(Application::getId, applicationUpdateDto.getId())
+                .eq(Application::getAppType, appType));
+        ArgumentAssert.isTrue(count == 0, "应用类型【{}】重复", appType);
     }
 
     /**

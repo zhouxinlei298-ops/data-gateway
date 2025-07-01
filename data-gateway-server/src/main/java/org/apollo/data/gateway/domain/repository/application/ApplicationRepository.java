@@ -29,4 +29,12 @@ public interface ApplicationRepository extends IService<Application> {
      * @return ApplicationData
      */
     Application getByAppId(String appId);
+
+    /**
+     * 根据应用类型查询应用信息
+     *
+     * @param appType 应用类型
+     * @return Application
+     */
+    Application getByAppType(String appType);
 }

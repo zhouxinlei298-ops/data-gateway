@@ -23,7 +23,10 @@ import java.util.List;
 @ApiModel(value = "ApiData对象", description = "API数据信息")
 public class ApiData implements Serializable {
 
-    private static final long serialVersionUID = 149612650242727775L;
+    private static final long serialVersionUID = -6108695641821008934L;
+    @ApiModelProperty("主键ID")
+    private Long id;
+
     @ApiModelProperty("租户ID")
     private String tenantId;
 
@@ -44,6 +47,9 @@ public class ApiData implements Serializable {
 
     @ApiModelProperty("API路径")
     private String apiPath;
+
+    @ApiModelProperty("API请求类型：CREATE-新增，UPDATE-修改，VIEW-查看，PAGE-分页，LIST-列表，DELETE-删除")
+    private String apiType;
 
     @ApiModelProperty("是否解密：0-否，1-是")
     private Boolean isDecode;

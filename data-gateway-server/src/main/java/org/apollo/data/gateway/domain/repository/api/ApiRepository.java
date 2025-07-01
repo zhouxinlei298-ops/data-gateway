@@ -6,7 +6,6 @@ import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantAPI;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * <p>
@@ -26,6 +25,14 @@ public interface ApiRepository extends IService<Api> {
      * @return ApiData
      */
     ApiData getApiDataByModelCode(String appId, String modelCode);
+
+    /**
+     * 查询API数据信息集合
+     *
+     * @param api API接口定义
+     * @return List<ApiData>
+     */
+    List<ApiData> getApiDataList(Api api);
 
     /**
      * 根据应用ID和API模型编码查询API接口定义

@@ -1,7 +1,10 @@
 package org.apollo.data.gateway.infrastructure.repository.api;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.compress.utils.Lists;
 import org.apollo.data.gateway.domain.convert.api.ApiConvert;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.*;
@@ -16,6 +19,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -51,6 +55,36 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
                 .eq(ApiResponseField::getApiId, api.getId()));
         apiData.setResponseFields(responseFields);
         return apiData;
+    }
+
+
+    @Override
+    public List<ApiData> getApiDataList(Api api) {
+        List<Api> apiList = baseMapper.selectList(new QueryWrapper<>(api));
+        if (CollectionUtils.isEmpty(apiList)){
+            return Lists.newArrayList();
+        }
+        List<ApiData> apiDataList = ApiConvert.INSTANCE.convertApiDataList(apiList);
+        List<Long> apiIdList = apiList.stream().map(Api::getId).collect(Collectors.toList());
+        List<ApiHeader> apiHeaders = apiHeaderMapper.selectList(new LambdaQueryWrapper<ApiHeader>()
+                .in(ApiHeader::getApiId, apiIdList));
+        Map<Long, List<ApiHeader>> apiHeaderMap = apiHeaders.stream().collect(Collectors.groupingBy(ApiHeader::getApiId));
+        List<ApiRequestField> requestFields = apiRequestFieldMapper.selectList(new LambdaQueryWrapper<ApiRequestField>()
+                .in(ApiRequestField::getApiId, apiIdList));
+        Map<Long, List<ApiRequestField>> requestFieldMap = requestFields.stream().collect(Collectors.groupingBy(ApiRequestField::getApiId));
+        List<ApiResponseField> responseFields = apiResponseFieldMapper.selectList(new LambdaQueryWrapper<ApiResponseField>()
+                .in(ApiResponseField::getApiId, apiIdList));
+        Map<Long, List<ApiResponseField>> responseFieldMap = responseFields.stream().collect(Collectors.groupingBy(ApiResponseField::getApiId));
+        apiDataList.forEach(apiData -> {
+            Long apiId = apiData.getId();
+            List<ApiHeader> apiHeaderList = apiHeaderMap.getOrDefault(apiId, null);
+            apiData.setHeaders(apiHeaderList);
+            List<ApiRequestField> requestFieldList = requestFieldMap.getOrDefault(apiId, null);
+            apiData.setRequestFields(requestFieldList);
+            List<ApiResponseField> responseFieldList = responseFieldMap.getOrDefault(apiId, null);
+            apiData.setResponseFields(responseFieldList);
+        });
+        return apiDataList;
     }
 
     @Override

@@ -12,7 +12,6 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiRequestFieldVO;
-import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.phoenix.core.support.ArgumentAssert;
@@ -39,7 +38,6 @@ import java.util.List;
 public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
 
     private final ApiRequestFieldRepository apiRequestFieldRepository;
-    private final ApiRepository apiRepository;
 
     /**
      * 分页条件查询

@@ -106,13 +106,13 @@ public class ApplicationController {
     /**
      * 应用信息修改
      *
-     * @param applicationUpdateDTO: 应用信息修改DTO
+     * @param applicationUpdateDto: 应用信息修改DTO
      * @return boolean
      */
     @ApiOperation(value = "应用信息修改", httpMethod = "POST", response = boolean.class)
     @PostMapping("/update")
-    public boolean updateApplication(@Validated @RequestBody ApplicationUpdateDTO applicationUpdateDTO) {
-        return applicationService.updateById(applicationUpdateDTO);
+    public boolean updateApplication(@Validated @RequestBody ApplicationUpdateDTO applicationUpdateDto) {
+        return applicationService.updateById(applicationUpdateDto);
     }
 
 

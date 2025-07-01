@@ -1,23 +1,35 @@
 package org.apollo.data.gateway.domain.service.api;
 
+import cn.hutool.core.io.IoUtil;
+import cn.hutool.core.util.IdUtil;
+import com.alibaba.fastjson.JSONArray;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.compress.utils.FileNameUtils;
+import org.apache.commons.compress.utils.Lists;
+import org.apache.http.entity.ContentType;
 import org.apollo.data.gateway.application.service.api.ApiService;
 import org.apollo.data.gateway.domain.convert.api.ApiConvert;
 import org.apollo.data.gateway.domain.model.dto.api.ApiDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiVO;
-import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
+import org.apollo.data.gateway.domain.repository.api.ApiHeaderRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
+import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
+import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.Api;
+import org.apollo.data.gateway.infrastructure.entity.api.*;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
+import org.phoenix.core.context.RequestLocalContextHolder;
+import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -25,8 +37,14 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * <p>
@@ -42,8 +60,10 @@ import java.util.List;
 public class ApiServiceImpl implements ApiService {
 
     private final ApiRepository apiRepository;
+    private final ApiHeaderRepository apiHeaderRepository;
+    private final ApiRequestFieldRepository apiRequestFieldRepository;
+    private final ApiResponseFieldRepository apiResponseFieldRepository;
     private final ApplicationRepository applicationRepository;
-    private final ApiModelRepository apiModelRepository;
 
     /**
      * 分页条件查询
@@ -382,8 +402,94 @@ public class ApiServiceImpl implements ApiService {
      * @since 2025-06-09
      */
     @Override
-    public Integer importExcel(MultipartFile multipartFile) {
-        return 0;
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    public Boolean importExcel(MultipartFile multipartFile) throws IOException {
+        String originalFilename = multipartFile.getOriginalFilename();
+        String extension = FileNameUtils.getExtension(originalFilename);
+        ArgumentAssert.isTrue(extension.equals("json"), "不是json文件,校验失败");
+        String apiJson = IoUtil.read(multipartFile.getInputStream(), StandardCharsets.UTF_8);
+        List<ApiData> apiDataList = JSONArray.parseArray(apiJson, ApiData.class);
+        List<ApiRequestField> finalRequestFieldList = Lists.newArrayList();
+        List<Api> finalApiList = Lists.newArrayList();
+        List<ApiHeader> finalApiHeaderList = Lists.newArrayList();
+        List<ApiResponseField> finalResponseFieldList = Lists.newArrayList();
+        String tenantId = RequestLocalContextHolder.getTenant();
+        for (ApiData apiData : apiDataList) {
+            long apiId = IdUtil.getSnowflakeNextId();
+            Api api = new Api();
+            api.setId(apiId);
+            Application application = applicationRepository.getByAppType(apiData.getAppType());
+            ArgumentAssert.notNull(application,"应用不存在");
+            api.setTenantId(tenantId);
+            api.setAppId(application.getAppId());
+            api.setAppType(application.getAppType());
+            api.setAppName(application.getAppName());
+            api.setModelCode(apiData.getModelCode());
+            api.setApiName(apiData.getApiName());
+            api.setApiPath(apiData.getApiPath());
+            api.setApiType(apiData.getApiType());
+            api.setIsDecode(apiData.getIsDecode());
+            api.setRpcType(apiData.getRpcType());
+            api.setRequestMethod(apiData.getRequestMethod());
+            api.setRequestFormat(apiData.getRequestFormat());
+            api.setRequestSchemaDefinition(apiData.getRequestSchemaDefinition());
+            api.setResponseSchemaDefinition(apiData.getResponseSchemaDefinition());
+            api.setAuthType(apiData.getAuthType());
+            api.setRateLimit(apiData.getRateLimit());
+            finalApiList.add(api);
+            List<ApiHeader> apiHeaders = apiData.getHeaders();
+            if (CollectionUtils.isNotEmpty(apiHeaders)) {
+                for (ApiHeader apiHeader : apiHeaders) {
+                    apiHeader.setId(null);
+                    apiHeader.setTenantId(tenantId);
+                    apiHeader.setApiId(apiId);
+                    apiHeader.setCreatedBy("admin");
+                    apiHeader.setCreatedAt(null);
+                    apiHeader.setUpdatedBy("admin");
+                    apiHeader.setUpdatedAt(null);
+                    finalApiHeaderList.add(apiHeader);
+                }
+            }
+            List<ApiRequestField> requestFields = apiData.getRequestFields();
+            if (CollectionUtils.isNotEmpty(requestFields)) {
+                for (ApiRequestField requestField : requestFields) {
+                    requestField.setId(null);
+                    requestField.setTenantId(tenantId);
+                    requestField.setApiId(apiId);
+                    requestField.setCreatedBy("admin");
+                    requestField.setCreatedAt(null);
+                    requestField.setUpdatedBy("admin");
+                    requestField.setUpdatedAt(null);
+                    finalRequestFieldList.add(requestField);
+                }
+            }
+            List<ApiResponseField> responseFields = apiData.getResponseFields();
+            if (CollectionUtils.isNotEmpty(responseFields)) {
+                for (ApiResponseField responseField : responseFields) {
+                    responseField.setId(null);
+                    responseField.setTenantId(tenantId);
+                    responseField.setApiId(apiId);
+                    responseField.setCreatedBy("admin");
+                    responseField.setCreatedAt(null);
+                    responseField.setUpdatedBy("admin");
+                    responseField.setUpdatedAt(null);
+                    finalResponseFieldList.add(responseField);
+                }
+            }
+        }
+        if (CollectionUtils.isNotEmpty(finalApiList)) {
+            apiRepository.saveBatch(finalApiList);
+        }
+        if (CollectionUtils.isNotEmpty(finalRequestFieldList)) {
+            apiRequestFieldRepository.saveBatch(finalRequestFieldList);
+        }
+        if (CollectionUtils.isNotEmpty(finalApiHeaderList)) {
+            apiHeaderRepository.saveBatch(finalApiHeaderList);
+        }
+        if (CollectionUtils.isNotEmpty(finalResponseFieldList)) {
+            apiResponseFieldRepository.saveBatch(finalResponseFieldList);
+        }
+        return Boolean.TRUE;
     }
 
     /**
@@ -395,8 +501,36 @@ public class ApiServiceImpl implements ApiService {
      * @since 2025-06-09
      */
     @Override
+    @SneakyThrows(IOException.class)
     public void exportData(ApiDTO apiDto, HttpServletResponse response) {
-
+        Api api = ApiConvert.INSTANCE.convertApi(apiDto);
+        List<ApiData> apiDataList = apiRepository.getApiDataList(api);
+        String json = JsonUtils.getJson().toJsonPretty(apiDataList);
+        InputStream inputStream = IoUtil.toUtf8Stream(json);
+        ServletOutputStream outputStream = null;
+        try {
+            // 清空response
+            response.reset();
+            response.setContentType(ContentType.APPLICATION_OCTET_STREAM.getMimeType());
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            String filename = "api-data-".concat(System.currentTimeMillis() + ".json");
+            response.setHeader("Content-disposition", "attachment;filename=" + URLEncoder.encode(filename, StandardCharsets.UTF_8.name()));
+            outputStream = response.getOutputStream();
+            int length;
+            byte[] bs = new byte[1024];
+            while ((length = inputStream.read(bs)) != -1) {
+                outputStream.write(bs, 0, length);
+            }
+        } catch (IOException e) {
+            log.error("导出菜单JSON失败：{}", e.getMessage());
+        } finally {
+            if (Objects.nonNull(outputStream)) {
+                outputStream.close();
+            }
+            if (Objects.nonNull(inputStream)) {
+                inputStream.close();
+            }
+        }
     }
 }
 
