@@ -22,11 +22,13 @@ import org.apollo.data.gateway.domain.model.dto.task.TransformTaskSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskExportVO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskVO;
+import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.mapping.DataMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
+import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
@@ -67,6 +69,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     private final DataMappingRepository dataMappingRepository;
     private final FieldMappingRepository fieldMappingRepository;
     private final ApiRequestFieldRepository apiRequestFieldRepository;
+    private final ApiRepository apiRepository;
     private final ApplicationRepository applicationRepository;
 
     /**
@@ -439,14 +442,21 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                         fieldMapping.setCreatedAt(null);
                         fieldMapping.setUpdatedBy("admin");
                         fieldMapping.setUpdatedAt(null);
+                        Api sourceApi = apiRepository.getApiByModelCode(sourceApplication.getAppId(), taskExportVo.getSourceModelCode());
                         ApiRequestField sourceRequestField = fieldMapping.getSourceRequestField();
                         String fieldPath = sourceRequestField.getFieldPath();
-                        ApiRequestField source = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>().eq(ApiRequestField::getFieldPath, fieldPath));
+                        ApiRequestField source = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>()
+                                .eq(ApiRequestField::getApiId, sourceApi.getId())
+                                .eq(ApiRequestField::getFieldPath, fieldPath));
                         ArgumentAssert.notNull(source, "源API请求字段定义不存在");
                         fieldMapping.setSourceRequestFieldId(source.getId());
+                        Api targetApi = apiRepository.getApiByModelCode(targetApplication.getAppId(), taskExportVo.getTargetModelCode());
+
                         ApiRequestField targetRequestField = fieldMapping.getTargetRequestField();
                         String targetFieldPath = targetRequestField.getFieldPath();
-                        ApiRequestField target = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>().eq(ApiRequestField::getFieldPath, targetFieldPath));
+                        ApiRequestField target = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>()
+                                .eq(ApiRequestField::getApiId, targetApi.getId())
+                                .eq(ApiRequestField::getFieldPath, targetFieldPath));
                         ArgumentAssert.notNull(target, "目标API请求字段定义不存在");
                         fieldMapping.setTargetRequestFieldId(target.getId());
                         finalFieldMappingList.add(fieldMapping);
