@@ -1,18 +1,29 @@
 package org.apollo.data.gateway.domain.service.task;
 
+import cn.hutool.core.io.IoUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.compress.utils.Lists;
+import org.apache.http.entity.ContentType;
 import org.apollo.data.gateway.application.service.task.TransformTaskService;
 import org.apollo.data.gateway.domain.convert.task.TransformTaskConvert;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.task.TransformTaskExportVO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskVO;
+import org.apollo.data.gateway.domain.repository.mapping.DataMappingRepository;
+import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
+import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
+import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -20,8 +31,15 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * <p>
@@ -37,6 +55,8 @@ import java.util.List;
 public class TransformTaskServiceImpl implements TransformTaskService {
 
     private final TransformTaskRepository transformTaskRepository;
+    private final DataMappingRepository dataMappingRepository;
+    private final FieldMappingRepository fieldMappingRepository;
 
     /**
      * 分页条件查询
@@ -367,8 +387,53 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * @since 2025-06-09
      */
     @Override
+    @SneakyThrows(IOException.class)
     public void exportData(TransformTaskDTO transformTaskDto, HttpServletResponse response) {
-
+        TransformTask transformTask = TransformTaskConvert.INSTANCE.convertTransformTask(transformTaskDto);
+        List<TransformTask> transformTaskList = transformTaskRepository.list(new QueryWrapper<>(transformTask));
+        List<TransformTaskExportVO> transformTaskExportVoList = Lists.newArrayList();
+        if (CollectionUtils.isNotEmpty(transformTaskList)) {
+            for (TransformTask task : transformTaskList) {
+                TransformTaskExportVO taskExportVo = TransformTaskConvert.INSTANCE.convertTransformTaskExportVo(task);
+                Long requestMappingId = task.getRequestMappingId();
+                DataMapping requestDataMapping = dataMappingRepository.getById(requestMappingId);
+                taskExportVo.setRequestDataMapping(requestDataMapping);
+                List<FieldMapping> requestFieldMappingList = fieldMappingRepository.listByMappingId(requestMappingId);
+                taskExportVo.setRequestFieldMappingList(requestFieldMappingList);
+                Long responseMappingId = task.getResponseMappingId();
+                DataMapping responseDataMapping = dataMappingRepository.getById(responseMappingId);
+                taskExportVo.setResponseDataMapping(responseDataMapping);
+                List<FieldMapping> responseFieldMappingList = fieldMappingRepository.listByMappingId(responseMappingId);
+                taskExportVo.setResponseFieldMappingList(responseFieldMappingList);
+                transformTaskExportVoList.add(taskExportVo);
+            }
+        }
+        String json = JsonUtils.getJson().toJsonPretty(transformTaskExportVoList);
+        InputStream inputStream = IoUtil.toUtf8Stream(json);
+        ServletOutputStream outputStream = null;
+        try {
+            // 清空response
+            response.reset();
+            response.setContentType(ContentType.APPLICATION_OCTET_STREAM.getMimeType());
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            String filename = "transform-task-".concat(System.currentTimeMillis() + ".json");
+            response.setHeader("Content-disposition", "attachment;filename=" + URLEncoder.encode(filename, StandardCharsets.UTF_8.name()));
+            outputStream = response.getOutputStream();
+            int length;
+            byte[] bs = new byte[1024];
+            while ((length = inputStream.read(bs)) != -1) {
+                outputStream.write(bs, 0, length);
+            }
+        } catch (IOException e) {
+            log.error("导出菜单JSON失败：{}", e.getMessage());
+        } finally {
+            if (Objects.nonNull(outputStream)) {
+                outputStream.close();
+            }
+            if (Objects.nonNull(inputStream)) {
+                inputStream.close();
+            }
+        }
     }
 }
 

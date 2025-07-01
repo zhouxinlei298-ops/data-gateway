@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.task.TransformTaskExportVO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskVO;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.mapstruct.Mapper;
@@ -71,4 +72,6 @@ public interface TransformTaskConvert {
      * @return Page<TransformTaskVO>
      */
     Page<TransformTaskVO> convertTransformTaskVoPage(Page<TransformTask> transformTaskPage);
+
+    TransformTaskExportVO convertTransformTaskExportVo(TransformTask transformTask);
 }
