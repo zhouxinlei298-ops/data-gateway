@@ -24,6 +24,7 @@ public interface ApplicationMapper extends BaseMapper<Application> {
      * @param appId 应用ID
      * @return ApplicationData
      */
+    @InterceptorIgnore(tenantLine = "true")
     ApplicationData selectApplicationDataByAppId(String appId);
 
     @InterceptorIgnore(tenantLine = "true")
