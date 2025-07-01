@@ -9,6 +9,7 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -80,9 +81,10 @@ public interface TransformTaskService {
      * Excel导入
      *
      * @param multipartFile 文件
-     * @return Integer
+     * @exception IOException IOException
+     * @return Boolean
      */
-    Integer importExcel(MultipartFile multipartFile);
+    Boolean importExcel(MultipartFile multipartFile) throws IOException;
 
 
     /**

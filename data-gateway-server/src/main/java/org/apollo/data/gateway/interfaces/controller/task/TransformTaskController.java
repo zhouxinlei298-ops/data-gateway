@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -128,7 +129,7 @@ public class TransformTaskController {
      */
     @ApiOperation(value = "Excel导入", httpMethod = "POST", response = Integer.class)
     @PostMapping("/import")
-    public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
+    public Boolean importData(@RequestParam("file") MultipartFile multipartFile) throws IOException {
         return transformTaskService.importExcel(multipartFile);
     }
 

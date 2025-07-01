@@ -1,6 +1,9 @@
 package org.apollo.data.gateway.domain.service.task;
 
 import cn.hutool.core.io.IoUtil;
+import cn.hutool.core.util.IdUtil;
+import com.alibaba.fastjson.JSONArray;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -8,7 +11,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.compress.utils.FileNameUtils;
 import org.apache.commons.compress.utils.Lists;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.http.entity.ContentType;
 import org.apollo.data.gateway.application.service.task.TransformTaskService;
 import org.apollo.data.gateway.domain.convert.task.TransformTaskConvert;
@@ -17,12 +22,17 @@ import org.apollo.data.gateway.domain.model.dto.task.TransformTaskSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskExportVO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskVO;
+import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
+import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.mapping.DataMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
+import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.phoenix.core.context.RequestLocalContextHolder;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
@@ -37,7 +47,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -57,6 +66,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     private final TransformTaskRepository transformTaskRepository;
     private final DataMappingRepository dataMappingRepository;
     private final FieldMappingRepository fieldMappingRepository;
+    private final ApiRequestFieldRepository apiRequestFieldRepository;
+    private final ApplicationRepository applicationRepository;
 
     /**
      * 分页条件查询
@@ -374,8 +385,123 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * @since 2025-06-09
      */
     @Override
-    public Integer importExcel(MultipartFile multipartFile) {
-        return 0;
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    public Boolean importExcel(MultipartFile multipartFile) throws IOException {
+        String originalFilename = multipartFile.getOriginalFilename();
+        String extension = FileNameUtils.getExtension(originalFilename);
+        ArgumentAssert.isTrue(extension.equals("json"), "不是json文件,校验失败");
+        String apiJson = IoUtil.read(multipartFile.getInputStream(), StandardCharsets.UTF_8);
+        List<TransformTaskExportVO> transformTaskExportVoList = JSONArray.parseArray(apiJson, TransformTaskExportVO.class);
+        List<TransformTask> finalTransformTaskList = Lists.newArrayList();
+        List<DataMapping> finalDataMappingList = Lists.newArrayList();
+        List<FieldMapping> finalFieldMappingList = Lists.newArrayList();
+        String tenantId = RequestLocalContextHolder.getTenant();
+        for (TransformTaskExportVO taskExportVo : transformTaskExportVoList) {
+            long apiId = IdUtil.getSnowflakeNextId();
+            TransformTask transformTask = new TransformTask();
+            transformTask.setId(apiId);
+            String sourceAppType = taskExportVo.getSourceAppType();
+            Application sourceApplication = applicationRepository.getByAppType(sourceAppType);
+            ArgumentAssert.notNull(sourceApplication, "源应用不存在");
+            transformTask.setTenantId(tenantId);
+            transformTask.setTaskId(IdUtil.fastSimpleUUID());
+            transformTask.setTaskName(taskExportVo.getTaskName());
+            transformTask.setSourceAppId(sourceApplication.getAppId());
+            transformTask.setSourceAppType(sourceApplication.getAppType());
+            transformTask.setSourceAppName(sourceApplication.getAppName());
+            transformTask.setSourceModelCode(taskExportVo.getSourceModelCode());
+            transformTask.setSourceModelName(taskExportVo.getSourceModelName());
+            String targetAppType = taskExportVo.getTargetAppType();
+            Application targetApplication = applicationRepository.getByAppType(targetAppType);
+            ArgumentAssert.notNull(targetApplication, "目标应用不存在");
+            transformTask.setTargetAppId(targetApplication.getAppId());
+            transformTask.setTargetAppType(targetApplication.getAppType());
+            transformTask.setTargetAppName(targetApplication.getAppName());
+            transformTask.setTargetModelCode(taskExportVo.getTargetModelCode());
+            transformTask.setTargetModelName(taskExportVo.getTargetModelName());
+            transformTask.setRequestTransform(taskExportVo.getRequestTransform());
+            DataMapping requestDataMapping = taskExportVo.getRequestDataMapping();
+            long requestDataMappingId = IdUtil.getSnowflakeNextId();
+            if (ObjectUtils.isNotEmpty(requestDataMapping)) {
+                requestDataMapping.setId(requestDataMappingId);
+                requestDataMapping.setTenantId(tenantId);
+                requestDataMapping.setCreatedBy("admin");
+                requestDataMapping.setCreatedAt(null);
+                requestDataMapping.setUpdatedBy("admin");
+                requestDataMapping.setUpdatedAt(null);
+                List<FieldMapping> requestFieldMappingList = taskExportVo.getRequestFieldMappingList();
+                if (CollectionUtils.isNotEmpty(requestFieldMappingList)) {
+                    for (FieldMapping fieldMapping : requestFieldMappingList) {
+                        fieldMapping.setId(null);
+                        fieldMapping.setMappingId(requestDataMappingId);
+                        fieldMapping.setTenantId(tenantId);
+                        fieldMapping.setCreatedBy("admin");
+                        fieldMapping.setCreatedAt(null);
+                        fieldMapping.setUpdatedBy("admin");
+                        fieldMapping.setUpdatedAt(null);
+                        ApiRequestField sourceRequestField = fieldMapping.getSourceRequestField();
+                        String fieldPath = sourceRequestField.getFieldPath();
+                        ApiRequestField source = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>().eq(ApiRequestField::getFieldPath, fieldPath));
+                        ArgumentAssert.notNull(source, "源API请求字段定义不存在");
+                        fieldMapping.setSourceRequestFieldId(source.getId());
+                        ApiRequestField targetRequestField = fieldMapping.getTargetRequestField();
+                        String targetFieldPath = targetRequestField.getFieldPath();
+                        ApiRequestField target = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>().eq(ApiRequestField::getFieldPath, targetFieldPath));
+                        ArgumentAssert.notNull(target, "目标API请求字段定义不存在");
+                        fieldMapping.setTargetRequestFieldId(target.getId());
+                        finalFieldMappingList.add(fieldMapping);
+                    }
+                }
+                finalDataMappingList.add(requestDataMapping);
+            }
+
+            DataMapping responseDataMapping = taskExportVo.getResponseDataMapping();
+            long responseDataMappingId = IdUtil.getSnowflakeNextId();
+            if (ObjectUtils.isNotEmpty(responseDataMapping)) {
+                responseDataMapping.setId(responseDataMappingId);
+                responseDataMapping.setTenantId(tenantId);
+                responseDataMapping.setCreatedBy("admin");
+                responseDataMapping.setCreatedAt(null);
+                responseDataMapping.setUpdatedBy("admin");
+                responseDataMapping.setUpdatedAt(null);
+                List<FieldMapping> responseFieldMappingList = taskExportVo.getResponseFieldMappingList();
+                if (CollectionUtils.isNotEmpty(responseFieldMappingList)) {
+                    for (FieldMapping fieldMapping : responseFieldMappingList) {
+                        fieldMapping.setId(null);
+                        fieldMapping.setMappingId(responseDataMappingId);
+                        fieldMapping.setTenantId(tenantId);
+                        fieldMapping.setCreatedBy("admin");
+                        fieldMapping.setCreatedAt(null);
+                        fieldMapping.setUpdatedBy("admin");
+                        fieldMapping.setUpdatedAt(null);
+                        ApiRequestField sourceRequestField = fieldMapping.getSourceRequestField();
+                        String fieldPath = sourceRequestField.getFieldPath();
+                        ApiRequestField source = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>().eq(ApiRequestField::getFieldPath, fieldPath));
+                        ArgumentAssert.notNull(source, "源API请求字段定义不存在");
+                        fieldMapping.setSourceRequestFieldId(source.getId());
+                        ApiRequestField targetRequestField = fieldMapping.getTargetRequestField();
+                        String targetFieldPath = targetRequestField.getFieldPath();
+                        ApiRequestField target = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>().eq(ApiRequestField::getFieldPath, targetFieldPath));
+                        ArgumentAssert.notNull(target, "目标API请求字段定义不存在");
+                        fieldMapping.setTargetRequestFieldId(target.getId());
+                        finalFieldMappingList.add(fieldMapping);
+                    }
+                }
+                finalDataMappingList.add(responseDataMapping);
+            }
+            finalTransformTaskList.add(transformTask);
+        }
+
+        if (CollectionUtils.isNotEmpty(finalTransformTaskList)) {
+            transformTaskRepository.saveBatch(finalTransformTaskList);
+        }
+        if (CollectionUtils.isNotEmpty(finalDataMappingList)) {
+            dataMappingRepository.saveBatch(finalDataMappingList);
+        }
+        if (CollectionUtils.isNotEmpty(finalFieldMappingList)) {
+            fieldMappingRepository.saveBatch(finalFieldMappingList);
+        }
+        return Boolean.TRUE;
     }
 
     /**
