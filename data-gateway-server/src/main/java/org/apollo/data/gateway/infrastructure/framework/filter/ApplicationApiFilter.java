@@ -9,6 +9,7 @@ import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.phoenix.core.context.RequestLocalContextHolder;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
@@ -40,6 +41,7 @@ public class ApplicationApiFilter implements ApiFilter, Ordered {
         // 获取并验证应用信息
         ApplicationData applicationData = applicationRepository.getApplicationDataByAppId(appId);
         ArgumentAssert.notNull(applicationData, "应用信息不存在，appId: {}", appId);
+        RequestLocalContextHolder.setTenant(applicationData.getTenantId());
 
         // 获取并验证接口信息
         String code = requestDataParam.getCode();
