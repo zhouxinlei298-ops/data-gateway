@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.datasource;
 
 import cn.hutool.core.net.URLEncodeUtil;
 import cn.hutool.core.net.url.UrlBuilder;
+import cn.hutool.core.text.StrFormatter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.MapUtils;
 import org.apollo.data.gateway.infrastructure.framework.client.WebClientNamedContextFactory;
@@ -84,6 +85,15 @@ public class HttpRpcExecutor implements RpcExecutor {
         log.info("HTTP请求响应 - 状态码: {}", status);
         if (status.is2xxSuccessful()) {
             return response.bodyToMono(String.class);
+        } else if (status == HttpStatus.FOUND) {
+            // 处理302重定向
+            String location = response.headers().header("Location").stream()
+                    .findFirst()
+                    .orElseThrow(() -> new DataGatewayResponseException("302重定向但缺少Location头"));
+
+            String errorMessage = StrFormatter.format("检测到302重定向，新URL: {}", location);
+            log.info(errorMessage);
+            return Mono.error(new DataGatewayResponseException(String.format("HTTP请求失败，状态码: %d，详情: %s", status.value(), errorMessage)));
         } else {
             return response.bodyToMono(String.class).flatMap(body -> {
                 String errorMsg = String.format("HTTP请求失败，状态码: %d",
