@@ -432,8 +432,8 @@ public class ApiServiceImpl implements ApiService {
             api.setRpcType(apiData.getRpcType());
             api.setRequestMethod(apiData.getRequestMethod());
             api.setRequestFormat(apiData.getRequestFormat());
-            api.setRequestSchemaDefinition(apiData.getRequestSchemaDefinition());
-            api.setResponseSchemaDefinition(apiData.getResponseSchemaDefinition());
+            api.setRequestDataSchemaDefinition(apiData.getRequestDataSchemaDefinition());
+            api.setResponseDataSchemaDefinition(apiData.getResponseDataSchemaDefinition());
             api.setAuthType(apiData.getAuthType());
             api.setRateLimit(apiData.getRateLimit());
             finalApiList.add(api);

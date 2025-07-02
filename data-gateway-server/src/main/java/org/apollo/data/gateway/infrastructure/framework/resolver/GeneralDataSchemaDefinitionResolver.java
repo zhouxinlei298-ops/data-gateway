@@ -46,8 +46,8 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     }
 
     @Override
-    public RequestBodyData resolver2RequestData(String schemaDefinition, Map<String, Object> data) {
-        RequestSchemaDefinition schema = parseRequestSchema(schemaDefinition);
+    public RequestBodyData resolver2RequestData(String requestDataSchemaDefinition, Map<String, Object> data) {
+        RequestSchemaDefinition schema = parseRequestSchema(requestDataSchemaDefinition);
         RequestBodyData bodyData = new RequestBodyData();
 
         for (Map.Entry<String, RequestSchemaDefinition> entry : schema.getProperties().entrySet()) {

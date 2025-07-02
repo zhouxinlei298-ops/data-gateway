@@ -249,7 +249,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
             transformTaskLog.setResponseBody(responseBody);
 
             Map<String, Object> responseMap = JsonUtils.getJson().toMap(responseBody, Object.class);
-            R responseResult = dataSchemaDefinitionResolver.responseToResult(instance.getTargetResponseSchemaDefinition(), responseMap);
+            R responseResult = dataSchemaDefinitionResolver.responseToResult(instance.getTargetResponseDataSchemaDefinition(), responseMap);
 
             LocalDateTime endTime = LocalDateTime.now();
             long duration = ChronoUnit.MILLIS.between(startTime, endTime);

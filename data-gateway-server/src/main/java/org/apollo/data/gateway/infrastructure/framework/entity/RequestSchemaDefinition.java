@@ -3,8 +3,8 @@ package org.apollo.data.gateway.infrastructure.framework.entity;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
-import org.apollo.data.gateway.infrastructure.framework.enums.ResponseSchemaRoleEnum;
 
 import java.io.Serializable;
 import java.util.Map;
@@ -38,10 +38,17 @@ public class RequestSchemaDefinition implements Serializable {
     /**
      * 字段用途
      *
-     * @see ResponseSchemaRoleEnum
+     * @see RequestSchemaRoleEnum
      */
     @JsonProperty(value = "x-role")
     private String xRole;
+
+    /**
+     * 数据来源
+     *
+     * @see RequestSchemaRoleEnum
+     */
+    private String datasource;
 
     private Map<String, RequestSchemaDefinition> properties;
 

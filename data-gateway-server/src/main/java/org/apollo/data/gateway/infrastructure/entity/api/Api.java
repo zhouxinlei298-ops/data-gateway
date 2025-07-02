@@ -78,13 +78,13 @@ public class Api implements Serializable {
     @TableField("request_format")
     private String requestFormat;
 
-    @ApiModelProperty("请求结构定义（JSON Schema）")
-    @TableField("request_schema_definition")
-    private String requestSchemaDefinition;
+    @ApiModelProperty("请求数据定义（JSON Schema）")
+    @TableField("request_data_schema_definition")
+    private String requestDataSchemaDefinition;
 
-    @ApiModelProperty("响应结构定义（JSON Schema）")
-    @TableField("response_schema_definition")
-    private String responseSchemaDefinition;
+    @ApiModelProperty("响应数据定义（JSON Schema）")
+    @TableField("response_data_schema_definition")
+    private String responseDataSchemaDefinition;
 
     @ApiModelProperty("认证类型：0-无认证，1-API Key，2-OAuth2，3-JWT")
     @TableField("auth_type")

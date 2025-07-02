@@ -41,19 +41,19 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
         RequestBodyData requestBodyData = requestData.getBody();
         ArgumentAssert.notNull(requestBodyData, "请求体不能为空");
 
-        String schemaDefinition = Opt.ofNullable(applicationApiData)
+        String requestDataSchemaDefinition = Opt.ofNullable(applicationApiData)
                 .map(ApplicationAPIData::getApi)
-                .map(Api::getRequestSchemaDefinition)
+                .map(Api::getRequestDataSchemaDefinition)
                 .orElse("");
 
-        ArgumentAssert.notEmpty(schemaDefinition, "请求Schema定义不能为空");
+        ArgumentAssert.notEmpty(requestDataSchemaDefinition, "请求Schema定义不能为空");
 
         // 解析JSON并存储原始数据
         Map<String, Object> data = parseRequestBody(requestBodyData);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, data);
 
         // 应用Schema验证和转换
-        RequestBodyData processedBodyData = processRequestBody(schemaDefinition, data);
+        RequestBodyData processedBodyData = processRequestBody(requestDataSchemaDefinition, data);
         requestData.setBody(processedBodyData);
 
         // 更新请求数据并继续过滤器链
@@ -78,12 +78,12 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
     /**
      * 处理请求体数据，应用Schema定义并验证
      *
-     * @param schemaDefinition Schema定义
-     * @param data             请求数据
+     * @param requestDataSchemaDefinition Schema定义
+     * @param data                        请求数据
      * @return RequestBodyData
      */
-    private RequestBodyData processRequestBody(String schemaDefinition, Map<String, Object> data) {
-        RequestBodyData bodyData = dataSchemaDefinitionResolver.resolver2RequestData(schemaDefinition, data);
+    private RequestBodyData processRequestBody(String requestDataSchemaDefinition, Map<String, Object> data) {
+        RequestBodyData bodyData = dataSchemaDefinitionResolver.resolver2RequestData(requestDataSchemaDefinition, data);
         Object body = bodyData.getBody();
         ArgumentAssert.notNull(body, "处理后的请求体不能为空");
         return bodyData;

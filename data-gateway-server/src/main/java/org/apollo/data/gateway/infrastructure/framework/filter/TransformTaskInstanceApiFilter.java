@@ -84,9 +84,9 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
         }
 
         // 设置响应模式定义
-        String targetResponseSchema = targetApiData.getResponseSchemaDefinition();
-        ArgumentAssert.notEmpty(targetResponseSchema, "响应信息模型未设置");
-        transformTaskInstance.setTargetResponseSchemaDefinition(targetResponseSchema);
+        String targetresponseDataSchemaDefinition = targetApiData.getResponseDataSchemaDefinition();
+        ArgumentAssert.notEmpty(targetresponseDataSchemaDefinition, "响应数据模型未设置");
+        transformTaskInstance.setTargetResponseDataSchemaDefinition(targetresponseDataSchemaDefinition);
 
         // 设置源数据
         RequestDataParam requestDataParam = exchange.getRequestDataParam();

@@ -16,11 +16,11 @@ public interface DataSchemaDefinitionResolver {
     /**
      * 解析请求参数至请求Body数据
      *
-     * @param schemaDefinition Schema定义
+     * @param requestDataSchemaDefinition Schema定义
      * @param data             请求数据
      * @return RequestBodyData
      */
-    RequestBodyData resolver2RequestData(String schemaDefinition, Map<String, Object> data);
+    RequestBodyData resolver2RequestData(String requestDataSchemaDefinition, Map<String, Object> data);
 
     /**
      * 处理JSON Schema定义并将数据放入指定字段
