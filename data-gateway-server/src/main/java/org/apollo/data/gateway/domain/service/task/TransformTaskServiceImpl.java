@@ -462,6 +462,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                         finalFieldMappingList.add(fieldMapping);
                     }
                 }
+                transformTask.setRequestMappingId(requestDataMappingId);
                 finalDataMappingList.add(requestDataMapping);
             }
 
@@ -497,6 +498,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                         finalFieldMappingList.add(fieldMapping);
                     }
                 }
+                transformTask.setResponseMappingId(responseDataMappingId);
                 finalDataMappingList.add(responseDataMapping);
             }
             finalTransformTaskList.add(transformTask);
