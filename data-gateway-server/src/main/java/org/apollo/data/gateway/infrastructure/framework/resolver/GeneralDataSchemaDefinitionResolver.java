@@ -84,7 +84,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
 
                 // 校验必填字段
                 if (fieldDef.isRequired()) {
-                    ArgumentAssert.notNull(fieldValue, "请求数据字段[{}]不能为空", fieldName);
+                    ArgumentAssert.notNull(fieldValue, "请求数据字段【{}】不能为空", fieldName);
                 }
 
                 bodyData.setBody(fieldValue);
@@ -266,7 +266,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
             ResponseSchemaRoleEnum roleEnum = ResponseSchemaRoleEnum.get(xRole);
 
             // 验证角色类型是否存在
-            ArgumentAssert.notNull(roleEnum, "响应结构定义字段类型[{}]不存在", xRole);
+            ArgumentAssert.notNull(roleEnum, "响应结构定义字段类型【{}】不存在", xRole);
 
             // 获取对应的处理器并执行处理
             FieldProcessor processor = responseProcessorMap.get(xRole);

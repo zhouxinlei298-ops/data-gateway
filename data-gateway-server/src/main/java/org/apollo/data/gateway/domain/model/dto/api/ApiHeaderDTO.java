@@ -52,7 +52,7 @@ public class ApiHeaderDTO implements Serializable {
     @ApiModelProperty(value = "描述")
     private String description;
 
-    @ApiModelProperty(value = "版本")
+    @ApiModelProperty(value = "版本号")
     private String version;
 
     @ApiModelProperty(value = "状态：0-禁用，1-启用")

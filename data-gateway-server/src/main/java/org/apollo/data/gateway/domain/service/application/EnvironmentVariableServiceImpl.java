@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.service.application;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -11,7 +12,9 @@ import org.apollo.data.gateway.domain.model.dto.application.EnvironmentVariableD
 import org.apollo.data.gateway.domain.model.dto.application.EnvironmentVariableSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.application.EnvironmentVariableUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.application.EnvironmentVariableVO;
+import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.application.EnvironmentVariableRepository;
+import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
@@ -37,6 +40,7 @@ import java.util.List;
 public class EnvironmentVariableServiceImpl implements EnvironmentVariableService {
 
     private final EnvironmentVariableRepository environmentVariableRepository;
+    private final ApplicationRepository applicationRepository;
 
     /**
      * 分页条件查询
@@ -261,7 +265,14 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
      * @since 2025-07-02
      */
     private void saveCheck(EnvironmentVariableSaveDTO environmentVariableSaveDto) {
-
+        long count = environmentVariableRepository.count(new LambdaQueryWrapper<EnvironmentVariable>()
+                .eq(EnvironmentVariable::getAppId, environmentVariableSaveDto.getAppId())
+                .eq(EnvironmentVariable::getVariableKey, environmentVariableSaveDto.getVariableKey()));
+        ArgumentAssert.isTrue(count == 0, "环境变量字段【{}】重复", environmentVariableSaveDto.getVariableKey());
+        Application application = applicationRepository.getByAppId(environmentVariableSaveDto.getAppId());
+        ArgumentAssert.notNull(application, "应用不存在");
+        environmentVariableSaveDto.setAppType(application.getAppType());
+        environmentVariableSaveDto.setAppName(application.getAppName());
     }
 
     /**
@@ -302,7 +313,14 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
      * @since 2025-07-02
      */
     private void updateCheck(EnvironmentVariableUpdateDTO environmentVariableUpdateDto) {
-
+        long count = environmentVariableRepository.count(new LambdaQueryWrapper<EnvironmentVariable>()
+                .ne(EnvironmentVariable::getId, environmentVariableUpdateDto.getId())
+                .eq(EnvironmentVariable::getAppId, environmentVariableUpdateDto.getAppId())
+                .eq(EnvironmentVariable::getVariableKey, environmentVariableUpdateDto.getVariableKey()));
+        ArgumentAssert.isTrue(count == 0, "环境变量字段【{}】重复", environmentVariableUpdateDto.getVariableKey());
+        environmentVariableUpdateDto.setAppId(null);
+        environmentVariableUpdateDto.setAppType(null);
+        environmentVariableUpdateDto.setAppName(null);
     }
 
     /**

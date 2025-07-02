@@ -463,7 +463,7 @@ public class DataMappingRequestResolver {
         }
 
         FieldTypeEnum fieldTypeEnum = FieldTypeEnum.get(paramType);
-        ArgumentAssert.notNull(fieldTypeEnum, "字段类型[{}]无法解析", paramType);
+        ArgumentAssert.notNull(fieldTypeEnum, "字段类型【{}】无法解析", paramType);
         try {
             switch (fieldTypeEnum) {
                 case BOOLEAN:

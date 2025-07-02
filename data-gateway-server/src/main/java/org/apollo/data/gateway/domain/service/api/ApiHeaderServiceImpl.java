@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.service.api;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -261,7 +262,10 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
      * @since 2025-06-09
      */
     private void saveCheck(ApiHeaderSaveDTO apiHeaderSaveDto) {
-
+        long count = apiHeaderRepository.count(new LambdaQueryWrapper<ApiHeader>()
+                .eq(ApiHeader::getApiId, apiHeaderSaveDto.getApiId())
+                .eq(ApiHeader::getHeaderKey, apiHeaderSaveDto.getHeaderKey()));
+        ArgumentAssert.isTrue(count == 0, "API接口header字段【{}】重复", apiHeaderSaveDto.getHeaderKey());
     }
 
     /**
@@ -302,7 +306,11 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
      * @since 2025-06-09
      */
     private void updateCheck(ApiHeaderUpdateDTO apiHeaderUpdateDto) {
-
+        long count = apiHeaderRepository.count(new LambdaQueryWrapper<ApiHeader>()
+                .ne(ApiHeader::getId, apiHeaderUpdateDto.getId())
+                .eq(ApiHeader::getApiId, apiHeaderUpdateDto.getApiId())
+                .eq(ApiHeader::getHeaderKey, apiHeaderUpdateDto.getHeaderKey()));
+        ArgumentAssert.isTrue(count == 0, "API接口header字段【{}】重复", apiHeaderUpdateDto.getHeaderKey());
     }
 
     /**

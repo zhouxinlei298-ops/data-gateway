@@ -19,6 +19,9 @@ import lombok.AllArgsConstructor;
 import lombok.ToString;
 import lombok.experimental.Accessors;
 
+import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.NotNull;
+
 /**
  * <p>
  * API请求头定义保存对象
@@ -36,11 +39,12 @@ import lombok.experimental.Accessors;
 @ApiModel(value = "EnvironmentVariableSaveDTO", description = "API请求头定义保存对象")
 public class EnvironmentVariableSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = -3310471142426556480L;
+    private static final long serialVersionUID = 271630216927039896L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
     @ApiModelProperty(value = "所属应用ID")
+    @NotEmpty(message = "所属应用ID不能为空")
     private String appId;
 
     @ApiModelProperty(value = "所属应用类型")
@@ -50,53 +54,35 @@ public class EnvironmentVariableSaveDTO implements Serializable {
     private String appName;
 
     @ApiModelProperty(value = "变量键名")
+    @NotEmpty(message = "变量键名不能为空")
     private String variableKey;
 
     @ApiModelProperty(value = "变量名称")
+    @NotEmpty(message = "变量名称不能为空")
     private String variableName;
 
     @ApiModelProperty(value = "变量固定值（可选）")
     private String variableValue;
 
     @ApiModelProperty(value = "值类型：1-固定值，2-动态生成，3-用户传入")
+    @NotNull(message = "值类型不能为空")
     private Integer valueType;
 
     @ApiModelProperty(value = "动态生成表达式")
     private String generatorExpr;
 
     @ApiModelProperty(value = "是否必填")
+    @NotNull(message = "是否必填不能为空")
     private Boolean required;
 
     @ApiModelProperty(value = "描述")
     private String description;
 
-    @ApiModelProperty(value = "版本")
+    @ApiModelProperty(value = "版本号")
     private String version;
 
     @ApiModelProperty(value = "状态：0-禁用，1-启用")
+    @NotNull(message = "状态不能为空")
     private Boolean status;
-
-    @ApiModelProperty(value = "创建人")
-    private String createdBy;
-
-    @ApiModelProperty(value = "创建时间")
-    @JsonDeserialize(using = LocalDateTimeDeserializer.class)
-    @JsonSerialize(using = LocalDateTimeSerializer.class)
-    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
-    private LocalDateTime createdAt;
-
-    @ApiModelProperty(value = "更新人")
-    private String updatedBy;
-
-    @ApiModelProperty(value = "更新时间")
-    @JsonDeserialize(using = LocalDateTimeDeserializer.class)
-    @JsonSerialize(using = LocalDateTimeSerializer.class)
-    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
-    private LocalDateTime updatedAt;
-
-
-
 
 }

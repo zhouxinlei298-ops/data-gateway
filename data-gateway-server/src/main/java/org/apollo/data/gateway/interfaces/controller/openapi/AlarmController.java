@@ -49,7 +49,7 @@ public class AlarmController {
                 .execute()
                 .body();
         if (log.isDebugEnabled()) {
-            log.debug("dingtalk send message call [{}], param:{}, resp:{}", urlBuilder, jsonObject.toJSONString(), body);
+            log.debug("dingtalk send message call 【{}】, param:{}, resp:{}", urlBuilder, jsonObject.toJSONString(), body);
         }
         return true;
     }
@@ -73,7 +73,7 @@ public class AlarmController {
                 .execute()
                 .body();
         if (log.isDebugEnabled()) {
-            log.debug("wechat send message call [{}], param:{}, resp:{}", urlBuilder, jsonObject.toJSONString(), body);
+            log.debug("wechat send message call 【{}】, param:{}, resp:{}", urlBuilder, jsonObject.toJSONString(), body);
         }
         return true;
     }

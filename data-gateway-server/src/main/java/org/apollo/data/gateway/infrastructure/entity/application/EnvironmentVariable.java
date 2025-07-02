@@ -81,7 +81,7 @@ public class EnvironmentVariable implements Serializable {
     @TableField("description")
     private String description;
 
-    @ApiModelProperty("版本")
+    @ApiModelProperty("版本号")
     @TableField("version")
     private String version;
 

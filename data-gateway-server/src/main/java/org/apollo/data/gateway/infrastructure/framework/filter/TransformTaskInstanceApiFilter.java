@@ -108,7 +108,7 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
 
         // 解析请求Body数据至请求结构
         String requestStructureDefinition = apiData.getRequestStructureDefinition();
-        ArgumentAssert.notEmpty(requestStructureDefinition, "API接口[{}]请求结构定义不能为空", apiData.getApiName());
+        ArgumentAssert.notEmpty(requestStructureDefinition, "API接口【{}】请求结构定义不能为空", apiData.getApiName());
         Object requestStructureData = dataSchemaDefinitionResolver.resolver2RequestStructureData(requestStructureDefinition, requestDataParam, targetRequestData);
         transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(requestStructureData));
 
