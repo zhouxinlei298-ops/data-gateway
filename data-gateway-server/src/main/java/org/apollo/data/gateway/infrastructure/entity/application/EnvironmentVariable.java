@@ -6,6 +6,8 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apollo.data.gateway.domain.constant.EchoConstant;
+import org.phoenix.annotation.echo.EchoField;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -60,6 +62,7 @@ public class EnvironmentVariable implements Serializable {
 
     @ApiModelProperty("值类型：1-固定值，2-动态生成，3-用户传入")
     @TableField("variable_type")
+    @EchoField(target = "valueTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "fieldValueType")
     private Integer valueType;
 
     @ApiModelProperty("值类型名称")
@@ -101,4 +104,5 @@ public class EnvironmentVariable implements Serializable {
     @ApiModelProperty("更新时间")
     @TableField("updated_at")
     private LocalDateTime updatedAt;
+
 }
