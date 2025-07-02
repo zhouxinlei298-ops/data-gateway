@@ -72,7 +72,7 @@ public class ApiVO implements Serializable {
     private String requestFormat;
 
     @ApiModelProperty("请求数据定义（JSON Schema）")
-    private String requestDataSchemaDefinition;
+    private String requestDataDefinition;
 
     @ApiModelProperty("响应结构定义（JSON Schema）")
     private String responseStructureDefinition;

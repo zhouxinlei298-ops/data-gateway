@@ -52,7 +52,7 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
         SchemaFieldTypeEnum bodyType = requestBodyData.getBodyType();
         Object body = requestBodyData.getBody();
         ApiData targetApiData = taskRequestData.getApiData();
-        String schemaDefinition = Opt.ofNullable(targetApiData).map(ApiData::getRequestDataSchemaDefinition).orElse("");
+        String schemaDefinition = Opt.ofNullable(targetApiData).map(ApiData::getRequestDataDefinition).orElse("");
 
         // 根据不同的内容类型处理请求体
         Map<String, Object> bodyDataMap = processRequestBody(body, bodyType, fieldMappingList, schemaDefinition);

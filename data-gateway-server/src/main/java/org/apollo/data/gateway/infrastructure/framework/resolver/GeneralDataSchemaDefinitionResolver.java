@@ -68,9 +68,9 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     }
 
     @Override
-    public RequestBodyData resolver2RequestData(String requestDataSchemaDefinition, Map<String, Object> data) {
+    public RequestBodyData resolver2RequestData(String requestDataDefinition, Map<String, Object> data) {
         // 解析请求Schema定义
-        RequestSchemaDefinition schema = parseRequestSchema(requestDataSchemaDefinition);
+        RequestSchemaDefinition schema = parseRequestSchema(requestDataDefinition);
         RequestBodyData bodyData = new RequestBodyData();
 
         // 查找并处理REQUEST_DATA角色的字段
