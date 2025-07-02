@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import cn.hutool.core.convert.Convert;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignFinalRequest;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
@@ -100,8 +101,14 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
         transformTaskInstance.setTargetDecryptData(convertBodyToString(body));
 
         // 设置签名请求数据
-        OpenApiDataSignRequest dataSignRequest = buildDataSignRequest(requestDataParam, targetRequestData);
-        transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(dataSignRequest));
+        String targetAppType = transformTask.getTargetAppType();
+        if ("financial-service".equals(targetAppType)) {
+            OpenApiDataSignFinalRequest dataSignRequest = buildDataSignFinalRequest(requestDataParam, targetRequestData);
+            transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(dataSignRequest));
+        } else {
+            OpenApiDataSignRequest dataSignRequest = buildDataSignRequest(requestDataParam, targetRequestData);
+            transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(dataSignRequest));
+        }
 
         // 设置状态
         transformTaskInstance.setStatus(1);
@@ -121,6 +128,33 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
             return Convert.toStr(body);
         }
         return JsonUtils.getJson().toJson(body);
+    }
+
+    /**
+     * 构建请求参数
+     *
+     * @param requestDataParam  请求数据参数实体类
+     * @param targetRequestData 目标请求数据
+     * @return OpenApiDataSignRequest
+     */
+    private OpenApiDataSignFinalRequest buildDataSignFinalRequest(RequestDataParam requestDataParam, TaskRequestData targetRequestData) {
+        OpenApiDataSignFinalRequest dataSignRequest = new OpenApiDataSignFinalRequest();
+        dataSignRequest.setNonce(requestDataParam.getNonce());
+        dataSignRequest.setTimestamp(requestDataParam.getTimestamp());
+        dataSignRequest.setSign(requestDataParam.getSign());
+        RequestBodyData finalBody = ObjectUtils.isNotEmpty(targetRequestData.getEncryptBody())
+                ? targetRequestData.getEncryptBody()
+                : targetRequestData.getBody();
+
+        OpenApiDataSignFinalRequest.BodyData body = new OpenApiDataSignFinalRequest.BodyData();
+        body.setParam(convertBodyToString(finalBody));
+        body.setCode(requestDataParam.getCode());
+        dataSignRequest.setBody(body);
+        dataSignRequest.setSignType("SM4");
+        dataSignRequest.setCstNo("XEJGPT");
+        dataSignRequest.setVersion("1.0");
+        dataSignRequest.setPlatNo("XEUP100000003");
+        return dataSignRequest;
     }
 
     /**
