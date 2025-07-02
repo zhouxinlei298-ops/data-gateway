@@ -67,7 +67,8 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
     private TransformTaskInstance buildTransformTaskInstance(ServerApiDataExchange exchange, TaskRequestData targetRequestData) {
         TransformTaskInstance transformTaskInstance = new TransformTaskInstance();
         TransformTask transformTask = targetRequestData.getTransformTask();
-        ApiData targetApiData = targetRequestData.getApiData();
+        ApiData apiData = targetRequestData.getApiData();
+        ApiData targetApiData = apiData;
 
         // 设置基本信息
         transformTaskInstance.setTenantId(transformTask.getTenantId());
@@ -106,7 +107,9 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
         transformTaskInstance.setTargetDecryptData(convertBodyToString(body));
 
         // 解析请求Body数据至请求结构
-        Object requestStructureData = dataSchemaDefinitionResolver.resolver2RequestStructureData(transformTask.getRequestStructureDefinition(), requestDataParam, targetRequestData);
+        String requestStructureDefinition = apiData.getRequestStructureDefinition();
+        ArgumentAssert.notEmpty(requestStructureDefinition, "API接口[{}]请求结构定义不能为空", apiData.getApiName());
+        Object requestStructureData = dataSchemaDefinitionResolver.resolver2RequestStructureData(requestStructureDefinition, requestDataParam, targetRequestData);
         transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(requestStructureData));
 
         // 设置状态

@@ -31,7 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTaskVO", description = "数据转换任务表VO对象")
 public class TransformTaskVO implements Serializable {
 
-    private static final long serialVersionUID = 9013625311899858817L;
+    private static final long serialVersionUID = 4894996604906378453L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -85,9 +85,6 @@ public class TransformTaskVO implements Serializable {
 
     @ApiModelProperty("请求数据是否加密：0-否，1-是")
     private Boolean requestEncryptStatus;
-
-    @ApiModelProperty("请求结构定义")
-    private String requestStructureDefinition;
 
     @ApiModelProperty("请求数据是否加密名称")
     private String requestEncryptStatusName;
