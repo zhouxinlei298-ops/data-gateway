@@ -67,8 +67,8 @@ public class ApiDTO implements Serializable {
     @ApiModelProperty("请求数据定义（JSON Schema）")
     private String requestDataSchemaDefinition;
 
-    @ApiModelProperty("响应数据定义（JSON Schema）")
-    private String responseDataSchemaDefinition;
+    @ApiModelProperty("响应结构定义（JSON Schema）")
+    private String responseStructureDefinition;
 
     @ApiModelProperty(value = "认证类型：0-无认证，1-API Key，2-OAuth2，3-JWT")
     private Integer authType;

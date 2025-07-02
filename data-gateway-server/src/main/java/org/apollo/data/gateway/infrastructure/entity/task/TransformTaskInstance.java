@@ -112,5 +112,5 @@ public class TransformTaskInstance implements Serializable {
 
     @ApiModelProperty("目标API响应Schema定义")
     @TableField(exist = false)
-    private String targetResponseDataSchemaDefinition;
+    private String targetResponseStructureDefinition;
 }

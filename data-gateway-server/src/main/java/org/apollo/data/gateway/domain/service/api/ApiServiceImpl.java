@@ -419,7 +419,7 @@ public class ApiServiceImpl implements ApiService {
             Api api = new Api();
             api.setId(apiId);
             Application application = applicationRepository.getByAppType(apiData.getAppType());
-            ArgumentAssert.notNull(application,"应用不存在");
+            ArgumentAssert.notNull(application, "应用不存在");
             api.setTenantId(tenantId);
             api.setAppId(application.getAppId());
             api.setAppType(application.getAppType());
@@ -432,8 +432,9 @@ public class ApiServiceImpl implements ApiService {
             api.setRpcType(apiData.getRpcType());
             api.setRequestMethod(apiData.getRequestMethod());
             api.setRequestFormat(apiData.getRequestFormat());
+            api.setResponseStructureDefinition(apiData.getResponseStructureDefinition());
             api.setRequestDataSchemaDefinition(apiData.getRequestDataSchemaDefinition());
-            api.setResponseDataSchemaDefinition(apiData.getResponseDataSchemaDefinition());
+            api.setResponseStructureDefinition(apiData.getResponseStructureDefinition());
             api.setAuthType(apiData.getAuthType());
             api.setRateLimit(apiData.getRateLimit());
             finalApiList.add(api);

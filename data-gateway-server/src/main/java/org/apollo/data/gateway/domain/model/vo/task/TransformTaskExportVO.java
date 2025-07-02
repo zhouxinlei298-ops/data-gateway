@@ -33,8 +33,8 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = false)
 @ApiModel(value = "TransformTaskExportVO", description = "数据转换任务表导出VO对象")
 public class TransformTaskExportVO implements Serializable {
-
-    private static final long serialVersionUID = -49234949959813236L;
+    private static final long serialVersionUID = 6588815216599137899L;
+    ;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -91,6 +91,9 @@ public class TransformTaskExportVO implements Serializable {
 
     @ApiModelProperty("请求数据是否加密：0-否，1-是")
     private Boolean requestEncryptStatus;
+
+    @ApiModelProperty("请求结构定义")
+    private String requestStructureDefinition;
 
     @ApiModelProperty("响应数据转换：0-禁用（直接透传），1-启用（映射转换）")
     private Boolean responseTransform;

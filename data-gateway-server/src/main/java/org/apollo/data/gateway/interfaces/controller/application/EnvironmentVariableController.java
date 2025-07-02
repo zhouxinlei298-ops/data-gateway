@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.interfaces.controller;
+package org.apollo.data.gateway.interfaces.controller.application;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.annotations.ApiImplicitParam;
@@ -32,7 +32,7 @@ import javax.servlet.http.HttpServletResponse;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/environment-variable")
+@RequestMapping("/admin/environment-variable")
 @Api(tags = {"API请求头定义管理"})
 @RequiredArgsConstructor
 public class EnvironmentVariableController {
