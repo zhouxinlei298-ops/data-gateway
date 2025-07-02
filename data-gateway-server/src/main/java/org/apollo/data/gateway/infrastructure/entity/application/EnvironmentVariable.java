@@ -60,7 +60,11 @@ public class EnvironmentVariable implements Serializable {
 
     @ApiModelProperty("值类型：1-固定值，2-动态生成，3-用户传入")
     @TableField("variable_type")
-    private Byte variableType;
+    private Integer valueType;
+
+    @ApiModelProperty("值类型名称")
+    @TableField(exist = false)
+    private String valueTypeName;
 
     @ApiModelProperty("动态生成表达式")
     @TableField("generator_expr")
@@ -80,7 +84,7 @@ public class EnvironmentVariable implements Serializable {
 
     @ApiModelProperty("状态：0-禁用，1-启用")
     @TableField("status")
-    private Byte status;
+    private Boolean status;
 
     @ApiModelProperty("创建人")
     @TableField(value = "created_by", fill = FieldFill.INSERT)

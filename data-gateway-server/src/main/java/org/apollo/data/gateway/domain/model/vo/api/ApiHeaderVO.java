@@ -31,7 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiHeaderVO", description = "API请求头定义VO对象")
 public class ApiHeaderVO implements Serializable {
 
-    private static final long serialVersionUID = 1295087033667178634L;
+    private static final long serialVersionUID = -7787014198230498029L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -52,6 +52,9 @@ public class ApiHeaderVO implements Serializable {
 
     @ApiModelProperty(value = "值类型：1-固定值，2-动态生成，3-用户传入")
     private Integer valueType;
+
+    @ApiModelProperty("值类型名称")
+    private String valueTypeName;
 
     @ApiModelProperty(value = "动态生成表达式")
     private String generatorExpr;

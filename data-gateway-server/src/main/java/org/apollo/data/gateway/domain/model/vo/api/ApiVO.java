@@ -31,7 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiVO", description = "API接口定义VO对象")
 public class ApiVO implements Serializable {
 
-    private static final long serialVersionUID = 58983047253810073L;
+    private static final long serialVersionUID = 3195500241628460282L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -70,6 +70,9 @@ public class ApiVO implements Serializable {
 
     @ApiModelProperty(value = "请求格式：JSON、XML、FORM等")
     private String requestFormat;
+
+    @ApiModelProperty("请求结构定义（JSON Schema）")
+    private String requestStructureDefinition;
 
     @ApiModelProperty("请求数据定义（JSON Schema）")
     private String requestDataDefinition;

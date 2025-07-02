@@ -54,7 +54,7 @@ public class EnvironmentVariableDTO implements Serializable {
     private String variableValue;
 
     @ApiModelProperty(value = "值类型：1-固定值，2-动态生成，3-用户传入")
-    private Byte variableType;
+    private Integer valueType;
 
     @ApiModelProperty(value = "动态生成表达式")
     private String generatorExpr;
@@ -69,7 +69,7 @@ public class EnvironmentVariableDTO implements Serializable {
     private String version;
 
     @ApiModelProperty(value = "状态：0-禁用，1-启用")
-    private Byte status;
+    private Boolean status;
 
     @ApiModelProperty(value = "创建人")
     private String createdBy;

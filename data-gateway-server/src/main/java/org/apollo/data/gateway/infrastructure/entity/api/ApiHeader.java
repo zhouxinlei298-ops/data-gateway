@@ -6,6 +6,8 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apollo.data.gateway.domain.constant.EchoConstant;
+import org.phoenix.annotation.echo.EchoField;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -25,7 +27,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiHeader对象", description = "API请求头定义")
 public class ApiHeader implements Serializable {
 
-    private static final long serialVersionUID = -5969390554549651385L;
+    private static final long serialVersionUID = -290181580281149652L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -52,7 +54,12 @@ public class ApiHeader implements Serializable {
 
     @ApiModelProperty("值类型：1-固定值，2-动态生成，3-用户传入")
     @TableField("value_type")
+    @EchoField(target = "valueTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "fieldValueType")
     private Integer valueType;
+
+    @ApiModelProperty("值类型名称")
+    @TableField(exist = false)
+    private String valueTypeName;
 
     @ApiModelProperty("动态生成表达式")
     @TableField("generator_expr")
