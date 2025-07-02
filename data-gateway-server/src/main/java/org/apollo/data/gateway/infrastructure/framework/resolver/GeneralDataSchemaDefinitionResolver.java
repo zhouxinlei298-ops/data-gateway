@@ -69,7 +69,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
 
     @Override
     public RequestBodyData resolver2RequestData(String requestDataDefinition, Map<String, Object> data) {
-        // 解析请求Schema定义
+        // 解析请求数据定义
         RequestSchemaDefinition schema = parseRequestSchema(requestDataDefinition);
         RequestBodyData bodyData = new RequestBodyData();
 
@@ -284,7 +284,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     }
 
     /**
-     * 解析请求Schema
+     * 解析请求数据定义
      */
     private RequestSchemaDefinition parseRequestSchema(String schemaDefinition) {
         return JsonUtils.getJson().toJavaObject(schemaDefinition, RequestSchemaDefinition.class);

@@ -46,7 +46,7 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
                 .map(Api::getRequestDataDefinition)
                 .orElse("");
 
-        ArgumentAssert.notEmpty(requestDataDefinition, "请求Schema定义不能为空");
+        ArgumentAssert.notEmpty(requestDataDefinition, "请求数据定义不能为空");
 
         // 解析JSON并存储原始数据
         Map<String, Object> data = parseRequestBody(requestBodyData);
