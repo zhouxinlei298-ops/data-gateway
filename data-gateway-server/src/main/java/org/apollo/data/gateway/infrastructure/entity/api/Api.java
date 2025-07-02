@@ -78,6 +78,10 @@ public class Api implements Serializable {
     @TableField("request_format")
     private String requestFormat;
 
+    @ApiModelProperty("请求结构定义（JSON Schema）")
+    @TableField("request_structure_definition")
+    private String requestStructureDefinition;
+
     @ApiModelProperty("请求数据定义（JSON Schema）")
     @TableField("request_data_schema_definition")
     private String requestDataSchemaDefinition;

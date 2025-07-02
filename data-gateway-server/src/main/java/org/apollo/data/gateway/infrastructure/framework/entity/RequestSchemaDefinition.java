@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaDatasourceEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 
 import java.io.Serializable;
@@ -46,7 +47,7 @@ public class RequestSchemaDefinition implements Serializable {
     /**
      * 数据来源
      *
-     * @see RequestSchemaRoleEnum
+     * @see RequestSchemaDatasourceEnum
      */
     private String datasource;
 

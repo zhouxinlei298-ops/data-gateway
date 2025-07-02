@@ -1,0 +1,374 @@
+package org.apollo.data.gateway.domain.service.application;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.application.service.application.EnvironmentVariableService;
+import org.apollo.data.gateway.domain.convert.application.EnvironmentVariableConvert;
+import org.apollo.data.gateway.domain.model.dto.application.EnvironmentVariableDTO;
+import org.apollo.data.gateway.domain.model.dto.application.EnvironmentVariableSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.application.EnvironmentVariableUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.application.EnvironmentVariableVO;
+import org.apollo.data.gateway.domain.repository.application.EnvironmentVariableRepository;
+import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
+import org.phoenix.core.support.ArgumentAssert;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.servlet.http.HttpServletResponse;
+import java.util.List;
+
+/**
+ * <p>
+ * API请求头定义 服务实现类
+ * </p>
+ *
+ * @author zhouxinlei
+ * @since 2025-07-02
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class EnvironmentVariableServiceImpl implements EnvironmentVariableService {
+
+    private final EnvironmentVariableRepository environmentVariableRepository;
+
+    /**
+     * 分页条件查询
+     *
+     * @param environmentVariableDto: API请求头定义DTO对象
+     * @param page:                   分页入参
+     * @return Page<EnvironmentVariableVO>
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    @Override
+    public Page<EnvironmentVariableVO> page(Page<EnvironmentVariable> page, EnvironmentVariableDTO environmentVariableDto) {
+        queryPageCheck(environmentVariableDto);
+        EnvironmentVariable environmentVariable = convertPageQueryEnvironmentVariable(environmentVariableDto);
+        QueryWrapper<EnvironmentVariable> queryWrapper = new QueryWrapper<>(environmentVariable);
+        buildPageQueryWrapper(environmentVariable, queryWrapper);
+        Page<EnvironmentVariable> environmentVariablePage = environmentVariableRepository.page(page, queryWrapper);
+        return assignment(convertEnvironmentVariableVoPage(environmentVariablePage));
+    }
+
+    /**
+     * 分页条件检查
+     *
+     * @param environmentVariableDto: API请求头定义DTO对象
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    private void queryPageCheck(EnvironmentVariableDTO environmentVariableDto) {
+
+    }
+
+    /**
+     * 分页查询模型转换
+     *
+     * @param environmentVariableDto: API请求头定义DTO对象
+     * @return EnvironmentVariable
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    private EnvironmentVariable convertPageQueryEnvironmentVariable(EnvironmentVariableDTO environmentVariableDto) {
+        return EnvironmentVariableConvert.INSTANCE.convertEnvironmentVariable(environmentVariableDto);
+    }
+
+    /**
+     * 构建分页查询条件
+     *
+     * @param environmentVariable: API请求头定义
+     * @param queryWrapper:        查询Wrapper
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    private void buildPageQueryWrapper(EnvironmentVariable environmentVariable, QueryWrapper<EnvironmentVariable> queryWrapper) {
+
+    }
+
+    /**
+     * 分页,增强返回参数追加
+     *
+     * @param environmentVariableVOPage: 分页显示VO
+     * @return Page<EnvironmentVariable>
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    private Page<EnvironmentVariableVO> assignment(Page<EnvironmentVariableVO> environmentVariableVOPage) {
+        environmentVariableVOPage.getRecords().forEach(environmentVariableVO -> {
+        });
+        return environmentVariableVOPage;
+    }
+
+    /**
+     * 分页显示模型转换
+     *
+     * @param page: 分页显示VO
+     * @return Page<EnvironmentVariable>
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    private Page<EnvironmentVariableVO> convertEnvironmentVariableVoPage(Page<EnvironmentVariable> page) {
+        return EnvironmentVariableConvert.INSTANCE.convertEnvironmentVariableVoPage(page);
+    }
+
+    /**
+     * 集合条件查询
+     *
+     * @param environmentVariableDto: API请求头定义DTO对象
+     * @return List<EnvironmentVariableVO>
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    @Override
+    public List<EnvironmentVariableVO> list(EnvironmentVariableDTO environmentVariableDto) {
+        queryListCheck(environmentVariableDto);
+        EnvironmentVariable environmentVariable = convertEnvironmentVariableListQuery(environmentVariableDto);
+        QueryWrapper<EnvironmentVariable> queryWrapper = new QueryWrapper<>(environmentVariable);
+        buildListQueryWrapper(environmentVariable, queryWrapper);
+        List<EnvironmentVariable> environmentVariableList = environmentVariableRepository.list(queryWrapper);
+        List<EnvironmentVariableVO> environmentVariableVoList = convertEnvironmentVariableVoList(environmentVariableList);
+        return assignment(environmentVariableVoList);
+    }
+
+    /**
+     * 集合条件检查
+     *
+     * @param environmentVariableDto: API请求头定义DTO对象
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    private void queryListCheck(EnvironmentVariableDTO environmentVariableDto) {
+
+    }
+
+    /**
+     * 列表查询模型转换
+     *
+     * @param environmentVariableDto: API请求头定义DTO对象
+     * @return Page<EnvironmentVariable>
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    private EnvironmentVariable convertEnvironmentVariableListQuery(EnvironmentVariableDTO environmentVariableDto) {
+        return EnvironmentVariableConvert.INSTANCE.convertEnvironmentVariable(environmentVariableDto);
+    }
+
+    /**
+     * 构建列表查询条件
+     *
+     * @param environmentVariable: API请求头定义
+     * @param queryWrapper:        查询Wrapper
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    private void buildListQueryWrapper(EnvironmentVariable environmentVariable, QueryWrapper<EnvironmentVariable> queryWrapper) {
+
+    }
+
+    /**
+     * 列表显示模型转换
+     *
+     * @param environmentVariableList: API请求头定义列表
+     * @return List<EnvironmentVariableVO>
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    public List<EnvironmentVariableVO> convertEnvironmentVariableVoList(List<EnvironmentVariable> environmentVariableList) {
+        return EnvironmentVariableConvert.INSTANCE.convertEnvironmentVariableVoList(environmentVariableList);
+    }
+
+    /**
+     * 集合,增强返回参数追加
+     *
+     * @param environmentVariableVoList: API请求头定义VO列表
+     * @return List<EnvironmentVariable>
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    private List<EnvironmentVariableVO> assignment(List<EnvironmentVariableVO> environmentVariableVoList) {
+        environmentVariableVoList.forEach(environmentVariableVO -> {
+        });
+        return environmentVariableVoList;
+    }
+
+    /**
+     * 单条条件查询
+     *
+     * @param id: id
+     * @return EnvironmentVariableVO
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    @Override
+    public EnvironmentVariableVO getById(Long id) {
+        EnvironmentVariable environmentVariable = environmentVariableRepository.getById(id);
+        EnvironmentVariableVO environmentVariableVo = convertEnvironmentVariableVo(environmentVariable);
+        return assignment(environmentVariableVo);
+    }
+
+    /**
+     * 详情显示模型转换
+     *
+     * @param environmentVariable: API请求头定义
+     * @return EnvironmentVariableVO
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    private EnvironmentVariableVO convertEnvironmentVariableVo(EnvironmentVariable environmentVariable) {
+        return EnvironmentVariableConvert.INSTANCE.convertEnvironmentVariableVo(environmentVariable);
+    }
+
+    /**
+     * 单条，增强返回参数追加
+     *
+     * @param environmentVariableVO: API请求头定义VO
+     * @return EnvironmentVariable
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    private EnvironmentVariableVO assignment(EnvironmentVariableVO environmentVariableVO) {
+        return environmentVariableVO;
+    }
+
+    /**
+     * 新增API请求头定义
+     *
+     * @param environmentVariableSaveDto API请求头定义新增对象
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    public boolean save(EnvironmentVariableSaveDTO environmentVariableSaveDto) {
+        saveCheck(environmentVariableSaveDto);
+        EnvironmentVariable environmentVariable = convertEnvironmentVariableSaveModel(environmentVariableSaveDto);
+        return environmentVariableRepository.save(environmentVariable);
+    }
+
+    /**
+     * 保存检查
+     *
+     * @param environmentVariableSaveDto: API请求头定义保存Dto
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    private void saveCheck(EnvironmentVariableSaveDTO environmentVariableSaveDto) {
+
+    }
+
+    /**
+     * 新增模型转换
+     *
+     * @param environmentVariableSaveDto: API请求头定义保存Dto
+     * @return EnvironmentVariable
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    private EnvironmentVariable convertEnvironmentVariableSaveModel(EnvironmentVariableSaveDTO environmentVariableSaveDto) {
+        return EnvironmentVariableConvert.INSTANCE.convertEnvironmentVariable(environmentVariableSaveDto);
+    }
+
+    /**
+     * 修改API请求头定义
+     *
+     * @param environmentVariableUpdateDto API请求头定义修改Dto
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    public boolean updateById(EnvironmentVariableUpdateDTO environmentVariableUpdateDto) {
+        updateCheck(environmentVariableUpdateDto);
+        EnvironmentVariable environmentVariable = convertUpdateEnvironmentVariableModel(environmentVariableUpdateDto);
+        LambdaUpdateWrapper<EnvironmentVariable> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
+        buildUpdateWrapper(environmentVariable, lambdaUpdateWrapper);
+        return environmentVariableRepository.update(environmentVariable, lambdaUpdateWrapper);
+    }
+
+    /**
+     * 更新检查
+     *
+     * @param environmentVariableUpdateDto: API请求头定义更新对象
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    private void updateCheck(EnvironmentVariableUpdateDTO environmentVariableUpdateDto) {
+
+    }
+
+    /**
+     * 构建修改条件
+     *
+     * @param environmentVariable: API请求头定义
+     * @param updateWrapper:       更新Wrapper
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    private void buildUpdateWrapper(EnvironmentVariable environmentVariable, LambdaUpdateWrapper<EnvironmentVariable> updateWrapper) {
+        // 更新条件以及设值
+        updateWrapper.eq(EnvironmentVariable::getId, environmentVariable.getId());
+    }
+
+    /**
+     * 修改模型转换
+     *
+     * @param environmentVariableUpdateDto: API请求头定义更新对象
+     * @return EnvironmentVariable
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    public EnvironmentVariable convertUpdateEnvironmentVariableModel(EnvironmentVariableUpdateDTO environmentVariableUpdateDto) {
+        ArgumentAssert.notNull(environmentVariableUpdateDto.getId(), "id不能为空");
+        return EnvironmentVariableConvert.INSTANCE.convertEnvironmentVariable(environmentVariableUpdateDto);
+    }
+
+    /**
+     * 删除
+     *
+     * @param id: id
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    public boolean deleteById(Long id) {
+        return environmentVariableRepository.removeById(id);
+    }
+
+    /**
+     * Excel导入
+     *
+     * @param multipartFile: 文件
+     * @return Integer
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    @Override
+    public Integer importExcel(MultipartFile multipartFile) {
+        return 0;
+    }
+
+    /**
+     * Excel导出
+     *
+     * @param environmentVariableDto API请求头定义导出DTO
+     * @param response               http response
+     * @author zhouxinlei
+     * @since 2025-07-02
+     */
+    @Override
+    public void exportData(EnvironmentVariableDTO environmentVariableDto, HttpServletResponse response) {
+
+    }
+}
+

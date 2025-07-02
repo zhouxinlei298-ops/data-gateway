@@ -24,7 +24,7 @@ import java.io.Serializable;
 @ApiModel(value = "ApiDTO", description = "API接口定义DTO对象")
 public class ApiDTO implements Serializable {
 
-    private static final long serialVersionUID = 887212490148659818L;
+    private static final long serialVersionUID = 7353169681941120696L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -60,6 +60,9 @@ public class ApiDTO implements Serializable {
 
     @ApiModelProperty(value = "请求格式：JSON、XML、FORM等")
     private String requestFormat;
+
+    @ApiModelProperty("请求结构定义（JSON Schema）")
+    private String requestStructureDefinition;
 
     @ApiModelProperty("请求数据定义（JSON Schema）")
     private String requestDataSchemaDefinition;

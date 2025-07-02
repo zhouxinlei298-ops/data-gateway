@@ -68,12 +68,16 @@ public class ApiSaveDTO implements Serializable {
     @NotEmpty(message = "请求格式不能为空")
     private String requestFormat;
 
-    @ApiModelProperty("请求数据定义（JSON Schema）")
+    @ApiModelProperty("请求结构定义（JSON Schema）")
     @NotEmpty(message = "请求结构定义不能为空")
+    private String requestStructureDefinition;
+
+    @ApiModelProperty("请求数据定义（JSON Schema）")
+    @NotEmpty(message = "请求数据定义不能为空")
     private String requestDataSchemaDefinition;
 
     @ApiModelProperty("响应数据定义（JSON Schema）")
-    @NotEmpty(message = "响应结构定义不能为空")
+    @NotEmpty(message = "响应数据定义不能为空")
     private String responseDataSchemaDefinition;
 
     @ApiModelProperty(value = "认证类型：0-无认证，1-API Key，2-OAuth2，3-JWT")

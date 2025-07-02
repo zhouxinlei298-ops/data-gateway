@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import cn.hutool.core.convert.Convert;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignFinalRequest;
@@ -15,6 +16,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
@@ -31,11 +33,14 @@ import java.util.stream.Collectors;
  * @author zhouxinlei
  * @since 2025-06-10 16:46:18
  */
+@Slf4j
 @Component
 public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
 
     @Autowired
     private TransformTaskInstanceRepository transformTaskInstanceRepository;
+    @Autowired
+    private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
@@ -100,15 +105,9 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
         RequestBodyData body = targetRequestData.getBody();
         transformTaskInstance.setTargetDecryptData(convertBodyToString(body));
 
-        // 设置签名请求数据
-        String targetAppType = transformTask.getTargetAppType();
-        if ("financial-service".equals(targetAppType)) {
-            OpenApiDataSignFinalRequest dataSignRequest = buildDataSignFinalRequest(requestDataParam, targetRequestData);
-            transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(dataSignRequest));
-        } else {
-            OpenApiDataSignRequest dataSignRequest = buildDataSignRequest(requestDataParam, targetRequestData);
-            transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(dataSignRequest));
-        }
+        // 解析请求Body数据至请求结构
+        Object requestStructureData = dataSchemaDefinitionResolver.resolver2RequestStructureData(transformTask.getRequestStructureDefinition(), requestDataParam, targetRequestData);
+        transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(requestStructureData));
 
         // 设置状态
         transformTaskInstance.setStatus(1);
