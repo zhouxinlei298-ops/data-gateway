@@ -74,8 +74,11 @@ public class TransformTaskVO implements Serializable {
     @ApiModelProperty(value = "目标API模型名称")
     private String targetModelName;
 
-    @ApiModelProperty("请求数据转换：0-禁用（直接透传），1-启用（执行映射转换）")
+    @ApiModelProperty("请求数据转换：0-禁用（直接透传），1-启用（映射转换）")
     private Boolean requestTransform;
+
+    @ApiModelProperty("请求数据转换名称")
+    private String requestTransformName;
 
     @ApiModelProperty("请求数据映射配置ID")
     private Long requestMappingId;
@@ -83,8 +86,14 @@ public class TransformTaskVO implements Serializable {
     @ApiModelProperty("请求数据是否加密：0-否，1-是")
     private Boolean requestEncryptStatus;
 
-    @ApiModelProperty("响应数据转换：0-禁用（直接透传），1-启用（执行映射转换）")
+    @ApiModelProperty("请求数据是否加密名称")
+    private String requestEncryptStatusName;
+
+    @ApiModelProperty("响应数据转换：0-禁用（直接透传），1-启用（映射转换）")
     private Boolean responseTransform;
+
+    @ApiModelProperty("请求数据是否加密名称")
+    private String responseTransformName;
 
     @ApiModelProperty("响应数据映射配置ID")
     private Long responseMappingId;
@@ -114,6 +123,18 @@ public class TransformTaskVO implements Serializable {
 
     public String getStatusName() {
         return status ? "启用" : "禁用";
+    }
+
+    public String getRequestTransformName() {
+        return requestTransform ? "映射转换" : "直接透传";
+    }
+
+    public String getRequestEncryptStatusName() {
+        return requestEncryptStatus ? "是" : "否";
+    }
+
+    public String getResponseTransformName() {
+        return responseTransform ? "映射转换" : "直接透传";
     }
 
 

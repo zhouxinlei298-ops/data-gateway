@@ -64,7 +64,7 @@ public class TransformTaskUpdateDTO implements Serializable {
     @ApiModelProperty(value = "目标API模型名称")
     private String targetModelName;
 
-    @ApiModelProperty("请求数据转换：0-禁用（直接透传），1-启用（执行映射转换）")
+    @ApiModelProperty("请求数据转换：0-禁用（直接透传），1-启用（映射转换）")
     private Boolean requestTransform;
 
     @ApiModelProperty("请求数据映射配置ID")
@@ -73,7 +73,7 @@ public class TransformTaskUpdateDTO implements Serializable {
     @ApiModelProperty("请求数据是否加密：0-否，1-是")
     private Boolean requestEncryptStatus;
 
-    @ApiModelProperty("响应数据转换：0-禁用（直接透传），1-启用（执行映射转换）")
+    @ApiModelProperty("响应数据转换：0-禁用（直接透传），1-启用（映射转换）")
     private Boolean responseTransform;
 
     @ApiModelProperty("响应数据映射配置ID")

@@ -31,12 +31,15 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiModelVO", description = "API模型VO对象")
 public class ApiModelInfoVO implements Serializable {
 
-    private static final long serialVersionUID = -2771821551766878698L;
+    private static final long serialVersionUID = 3101743576343260597L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
     @ApiModelProperty(value = "模型类型")
     private String type;
+
+    @ApiModelProperty("模型类型名称")
+    private String typeName;
 
     @ApiModelProperty(value = "API模型ID")
     private String code;

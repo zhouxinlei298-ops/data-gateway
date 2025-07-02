@@ -6,6 +6,8 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apollo.data.gateway.domain.constant.EchoConstant;
+import org.phoenix.annotation.echo.EchoField;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -25,14 +27,19 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiModel对象", description = "API模型")
 public class ApiModelInfo implements Serializable {
 
-    private static final long serialVersionUID = -7082773016536853706L;
+    private static final long serialVersionUID = -785919702569039836L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
     @ApiModelProperty("模型类型")
     @TableField("type")
+    @EchoField(target = "typeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "applicationType")
     private String type;
+
+    @ApiModelProperty("模型类型名称")
+    @TableField(exist = false)
+    private String typeName;
 
     @ApiModelProperty("API模型编码")
     @TableField("code")

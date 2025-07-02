@@ -82,7 +82,7 @@ public class TransformTask implements Serializable {
     @TableField("target_model_name")
     private String targetModelName;
 
-    @ApiModelProperty("请求数据转换：0-禁用（直接透传），1-启用（执行映射转换）")
+    @ApiModelProperty("请求数据转换：0-禁用（直接透传），1-启用（映射转换）")
     @TableField("request_transform")
     private Boolean requestTransform;
 
@@ -94,7 +94,7 @@ public class TransformTask implements Serializable {
     @TableField("request_encrypt_status")
     private Boolean requestEncryptStatus;
 
-    @ApiModelProperty("响应数据转换：0-禁用（直接透传），1-启用（执行映射转换）")
+    @ApiModelProperty("响应数据转换：0-禁用（直接透传），1-启用（映射转换）")
     @TableField("response_transform")
     private Boolean responseTransform;
 
