@@ -264,6 +264,13 @@ public class ApiServiceImpl implements ApiService {
         return apiVO;
     }
 
+    @Override
+    public ApiVO getApiByModelCode(String appId, String modelCode) {
+        Api api = apiRepository.getApiByModelCode(appId, modelCode);
+        ApiVO apiVo = convertApiVo(api);
+        return assignment(apiVo);
+    }
+
     /**
      * 新增API接口定义
      *

@@ -83,6 +83,13 @@ public class ApiController {
         return apiService.getById(id);
     }
 
+    @ApiOperation(value = "根据应用ID和API模型编码查询API接口定义", httpMethod = "GET", response = ApiVO.class)
+    @GetMapping("/getByModelCode")
+    public ApiVO getApiByModelCode(@RequestParam(value = "appId") String appId,
+                                   @RequestParam(value = "modelCode") String modelCode) {
+        return apiService.getApiByModelCode(appId, modelCode);
+    }
+
     /**
      * API接口定义新增
      *
