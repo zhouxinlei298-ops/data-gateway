@@ -24,9 +24,12 @@ import java.io.Serializable;
 @ApiModel(value = "DataMappingUpdateDTO", description = "数据映射规则更新对象")
 public class DataMappingUpdateDTO implements Serializable {
 
-    private static final long serialVersionUID = -2640192749155774312L;
+    private static final long serialVersionUID = 2517381451467558141L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
+
+    @ApiModelProperty("API模型编码")
+    private String modelCode;
 
     @ApiModelProperty(value = "映射名称")
     private String mappingName;

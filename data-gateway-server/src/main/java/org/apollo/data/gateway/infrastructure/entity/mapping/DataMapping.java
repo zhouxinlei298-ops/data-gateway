@@ -25,7 +25,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "DataMapping对象", description = "数据映射规则")
 public class DataMapping implements Serializable {
 
-    private static final long serialVersionUID = 6504085879656033427L;
+    private static final long serialVersionUID = 5514735776052780351L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -33,6 +33,10 @@ public class DataMapping implements Serializable {
     @ApiModelProperty("租户ID")
     @TableField(value = "tenant_id", fill = FieldFill.INSERT)
     private String tenantId;
+
+    @ApiModelProperty("API模型编码")
+    @TableField("model_code")
+    private String modelCode;
 
     @ApiModelProperty("映射名称")
     @TableField("mapping_name")

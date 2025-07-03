@@ -31,13 +31,15 @@ import java.time.LocalDateTime;
 @ApiModel(value = "DataMappingVO", description = "数据映射规则VO对象")
 public class DataMappingVO implements Serializable {
 
-
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = -532092807893652941L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
     @ApiModelProperty(value = "租户ID")
     private String tenantId;
+
+    @ApiModelProperty("API模型编码")
+    private String modelCode;
 
     @ApiModelProperty(value = "映射名称")
     private String mappingName;

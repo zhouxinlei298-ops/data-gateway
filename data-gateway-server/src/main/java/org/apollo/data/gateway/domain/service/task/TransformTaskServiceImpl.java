@@ -36,6 +36,7 @@ import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
 import org.phoenix.core.context.RequestLocalContextHolder;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
@@ -308,6 +309,24 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         transformTask.setSourceModelName(apiModelInfo.getName());
         transformTask.setTargetModelCode(apiModelInfo.getCode());
         transformTask.setTargetModelName(apiModelInfo.getName());
+
+        Boolean requestTransform = transformTask.getRequestTransform();
+        if (requestTransform) {
+            DataMapping dataMapping = dataMappingRepository.getOne(new LambdaQueryWrapper<DataMapping>()
+                    .eq(DataMapping::getModelCode, modelCode)
+                    .eq(DataMapping::getMappingType, MappingTypeEnum.REQUEST.getCode()));
+            ArgumentAssert.notNull(dataMapping, "请求数据映射规则未设置，请先设置数据映射");
+            transformTask.setRequestMappingId(dataMapping.getId());
+        }
+        Boolean responseTransform = transformTask.getResponseTransform();
+        if (responseTransform) {
+            DataMapping dataMapping = dataMappingRepository.getOne(new LambdaQueryWrapper<DataMapping>()
+                    .eq(DataMapping::getModelCode, modelCode)
+                    .eq(DataMapping::getMappingType, MappingTypeEnum.RESPONSE.getCode()));
+            ArgumentAssert.notNull(dataMapping, "响应数据映射规则未设置，请先设置数据映射");
+            transformTask.setResponseMappingId(dataMapping.getId());
+        }
+
         return transformTaskRepository.save(transformTask);
     }
 
@@ -319,14 +338,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * @since 2025-06-09
      */
     private void saveCheck(TransformTaskSaveDTO transformTaskSaveDto) {
-        Boolean requestTransform = transformTaskSaveDto.getRequestTransform();
-        if (requestTransform) {
-            ArgumentAssert.notNull(transformTaskSaveDto.getRequestMappingId(), "请求数据映射配置不能为空");
-        }
-        Boolean responseTransform = transformTaskSaveDto.getResponseTransform();
-        if (responseTransform) {
-            ArgumentAssert.notNull(transformTaskSaveDto.getResponseMappingId(), "响应数据映射配置不能为空");
-        }
+
     }
 
     /**
@@ -354,6 +366,43 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     public boolean updateById(TransformTaskUpdateDTO transformTaskUpdateDto) {
         updateCheck(transformTaskUpdateDto);
         TransformTask transformTask = convertUpdateTransformTaskModel(transformTaskUpdateDto);
+        String sourceAppId = transformTaskUpdateDto.getSourceAppId();
+        Application sourceApplication = applicationRepository.getByAppId(sourceAppId);
+        ArgumentAssert.notNull(sourceApplication, "源应用不存在");
+        transformTask.setSourceAppType(sourceApplication.getAppType());
+        transformTask.setSourceAppName(sourceApplication.getAppName());
+        String targetAppId = transformTaskUpdateDto.getTargetAppId();
+        Application targetApplication = applicationRepository.getByAppId(targetAppId);
+        ArgumentAssert.notNull(targetApplication, "目标应用不存在");
+        transformTask.setTargetAppType(targetApplication.getAppType());
+        transformTask.setTargetAppName(targetApplication.getAppName());
+        String modelCode = transformTaskUpdateDto.getModelCode();
+        Long sourceApiCount = apiRepository.countApiByModelCode(sourceAppId, modelCode);
+        ArgumentAssert.isFalse(sourceApiCount == 0, "源API接口不存在");
+        Long targetApiCount = apiRepository.countApiByModelCode(targetAppId, modelCode);
+        ArgumentAssert.isFalse(targetApiCount == 0, "目标API接口不存在");
+        ApiModelInfo apiModelInfo = apiModelRepository.getByCode(sourceApplication.getAppType(), modelCode);
+        transformTask.setSourceModelCode(apiModelInfo.getCode());
+        transformTask.setSourceModelName(apiModelInfo.getName());
+        transformTask.setTargetModelCode(apiModelInfo.getCode());
+        transformTask.setTargetModelName(apiModelInfo.getName());
+
+        Boolean requestTransform = transformTask.getRequestTransform();
+        if (requestTransform) {
+            DataMapping dataMapping = dataMappingRepository.getOne(new LambdaQueryWrapper<DataMapping>()
+                    .eq(DataMapping::getModelCode, modelCode)
+                    .eq(DataMapping::getMappingType, MappingTypeEnum.REQUEST.getCode()));
+            ArgumentAssert.notNull(dataMapping, "请求数据映射规则未设置，请先设置数据映射");
+            transformTask.setRequestMappingId(dataMapping.getId());
+        }
+        Boolean responseTransform = transformTask.getResponseTransform();
+        if (responseTransform) {
+            DataMapping dataMapping = dataMappingRepository.getOne(new LambdaQueryWrapper<DataMapping>()
+                    .eq(DataMapping::getModelCode, modelCode)
+                    .eq(DataMapping::getMappingType, MappingTypeEnum.RESPONSE.getCode()));
+            ArgumentAssert.notNull(dataMapping, "响应数据映射规则未设置，请先设置数据映射");
+            transformTask.setResponseMappingId(dataMapping.getId());
+        }
         LambdaUpdateWrapper<TransformTask> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(transformTask, lambdaUpdateWrapper);
         return transformTaskRepository.update(transformTask, lambdaUpdateWrapper);

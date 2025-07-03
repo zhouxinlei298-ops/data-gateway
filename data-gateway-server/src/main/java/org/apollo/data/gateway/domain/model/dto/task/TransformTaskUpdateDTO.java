@@ -26,7 +26,7 @@ import java.io.Serializable;
 @ApiModel(value = "TransformTaskUpdateDTO", description = "数据转换任务表更新对象")
 public class TransformTaskUpdateDTO implements Serializable {
 
-    private static final long serialVersionUID = -1906212300494161034L;
+    private static final long serialVersionUID = 4747216739532203869L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -53,9 +53,6 @@ public class TransformTaskUpdateDTO implements Serializable {
     @NotNull(message = "请求数据转换不能为空")
     private Boolean requestTransform;
 
-    @ApiModelProperty("请求数据映射配置ID")
-    private Long requestMappingId;
-
     @ApiModelProperty("请求数据是否加密：0-否，1-是")
     @NotNull(message = "请求数据是否加密不能为空")
     private Boolean requestEncryptStatus;
@@ -63,9 +60,6 @@ public class TransformTaskUpdateDTO implements Serializable {
     @ApiModelProperty("响应数据转换：0-禁用（直接透传），1-启用（映射转换）")
     @NotNull(message = "响应数据转换不能为空")
     private Boolean responseTransform;
-
-    @ApiModelProperty("响应数据映射配置ID")
-    private Long responseMappingId;
 
     @ApiModelProperty(value = "状态：0-禁用，1-启用")
     @NotNull(message = "状态不能为空")
