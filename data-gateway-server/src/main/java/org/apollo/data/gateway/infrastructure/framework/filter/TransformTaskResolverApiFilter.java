@@ -43,8 +43,9 @@ public class TransformTaskResolverApiFilter implements ApiFilter, Ordered {
         ApplicationData applicationData = applicationApiData.getApplicationData();
         List<TransformTask> transformTaskList = transformTaskRepository.list(new LambdaQueryWrapper<TransformTask>()
                 .eq(TransformTask::getSourceAppId, applicationData.getAppId())
-                .eq(TransformTask::getSourceModelCode, api.getModelCode()));
-        ArgumentAssert.notNull(transformTaskList, "数据转换任务不存在,请联系管理员");
+                .eq(TransformTask::getSourceModelCode, api.getModelCode())
+                .eq(TransformTask::getStatus, Boolean.TRUE));
+        ArgumentAssert.notNull(transformTaskList, "数据转换任务不存在或已禁用,请联系管理员");
 
         // 执行请求转换
         List<TaskRequestData> targetRequestDataList = transformTaskList.stream()

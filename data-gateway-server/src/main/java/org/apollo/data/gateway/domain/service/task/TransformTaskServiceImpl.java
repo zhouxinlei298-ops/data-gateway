@@ -407,7 +407,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             Application sourceApplication = applicationRepository.getByAppType(sourceAppType);
             ArgumentAssert.notNull(sourceApplication, "源应用不存在");
             transformTask.setTenantId(tenantId);
-            transformTask.setTaskId(IdUtil.fastSimpleUUID());
+            transformTask.setTaskId(IdUtil.objectId());
             transformTask.setTaskName(taskExportVo.getTaskName());
             transformTask.setSourceAppId(sourceApplication.getAppId());
             transformTask.setSourceAppType(sourceApplication.getAppType());
