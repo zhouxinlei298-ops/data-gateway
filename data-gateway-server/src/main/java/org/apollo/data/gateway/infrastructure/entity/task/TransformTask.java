@@ -25,7 +25,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTask对象", description = "数据转换任务表")
 public class TransformTask implements Serializable {
 
-    private static final long serialVersionUID = 8447129495934884837L;
+    private static final long serialVersionUID = 5654269363992428138L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -105,10 +105,6 @@ public class TransformTask implements Serializable {
     @ApiModelProperty("状态：0-禁用，1-启用")
     @TableField("status")
     private Boolean status;
-
-    @ApiModelProperty("重试次数")
-    @TableField("retry_count")
-    private Integer retryCount;
 
     @ApiModelProperty("最大重试次数")
     @TableField("max_retries")

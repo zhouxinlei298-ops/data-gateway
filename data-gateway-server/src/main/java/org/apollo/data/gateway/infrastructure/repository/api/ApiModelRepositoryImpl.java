@@ -19,7 +19,10 @@ import org.springframework.stereotype.Repository;
 public class ApiModelRepositoryImpl extends ServiceImpl<ApiModelMapper, ApiModelInfo> implements ApiModelRepository {
 
     @Override
-    public ApiModelInfo getByCode(String modelCode) {
-        return baseMapper.selectOne(new LambdaQueryWrapper<ApiModelInfo>().eq(ApiModelInfo::getCode, modelCode).last("limit 1"));
+    public ApiModelInfo getByCode(String type, String modelCode) {
+        return baseMapper.selectOne(new LambdaQueryWrapper<ApiModelInfo>()
+                .eq(ApiModelInfo::getType, type)
+                .eq(ApiModelInfo::getCode, modelCode)
+                .last("limit 1"));
     }
 }

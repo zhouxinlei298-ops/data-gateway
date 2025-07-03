@@ -44,6 +44,15 @@ public interface ApiRepository extends IService<Api> {
     Api getApiByModelCode(String appId, String modelCode);
 
     /**
+     * 根据应用ID和API模型编码统计API接口定义数量
+     *
+     * @param appId     应用ID
+     * @param modelCode API模型编码
+     * @return Long
+     */
+    Long countApiByModelCode(String appId, String modelCode);
+
+    /**
      * 根据租户ID集合查询API数量
      *
      * @param tenantIdList 租户ID集合

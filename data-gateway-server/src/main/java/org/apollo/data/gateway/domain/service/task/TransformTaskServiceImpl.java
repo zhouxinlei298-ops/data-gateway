@@ -22,6 +22,7 @@ import org.apollo.data.gateway.domain.model.dto.task.TransformTaskSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskExportVO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskVO;
+import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
@@ -29,6 +30,7 @@ import org.apollo.data.gateway.domain.repository.mapping.DataMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
@@ -71,6 +73,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     private final ApiRequestFieldRepository apiRequestFieldRepository;
     private final ApiRepository apiRepository;
     private final ApplicationRepository applicationRepository;
+    private final ApiModelRepository apiModelRepository;
 
     /**
      * 分页条件查询
@@ -284,6 +287,27 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     public boolean save(TransformTaskSaveDTO transformTaskSaveDto) {
         saveCheck(transformTaskSaveDto);
         TransformTask transformTask = convertTransformTaskSaveModel(transformTaskSaveDto);
+        transformTask.setTaskId(IdUtil.objectId());
+        String sourceAppId = transformTaskSaveDto.getSourceAppId();
+        Application sourceApplication = applicationRepository.getByAppId(sourceAppId);
+        ArgumentAssert.notNull(sourceApplication, "源应用不存在");
+        transformTask.setSourceAppType(sourceApplication.getAppType());
+        transformTask.setSourceAppName(sourceApplication.getAppName());
+        String targetAppId = transformTaskSaveDto.getTargetAppId();
+        Application targetApplication = applicationRepository.getByAppId(targetAppId);
+        ArgumentAssert.notNull(targetApplication, "目标应用不存在");
+        transformTask.setTargetAppType(targetApplication.getAppType());
+        transformTask.setTargetAppName(targetApplication.getAppName());
+        String modelCode = transformTaskSaveDto.getModelCode();
+        Long sourceApiCount = apiRepository.countApiByModelCode(sourceAppId, modelCode);
+        ArgumentAssert.isFalse(sourceApiCount == 0, "源API接口不存在");
+        Long targetApiCount = apiRepository.countApiByModelCode(targetAppId, modelCode);
+        ArgumentAssert.isFalse(targetApiCount == 0, "目标API接口不存在");
+        ApiModelInfo apiModelInfo = apiModelRepository.getByCode(sourceApplication.getAppType(), modelCode);
+        transformTask.setSourceModelCode(apiModelInfo.getCode());
+        transformTask.setSourceModelName(apiModelInfo.getName());
+        transformTask.setTargetModelCode(apiModelInfo.getCode());
+        transformTask.setTargetModelName(apiModelInfo.getName());
         return transformTaskRepository.save(transformTask);
     }
 
@@ -295,7 +319,14 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * @since 2025-06-09
      */
     private void saveCheck(TransformTaskSaveDTO transformTaskSaveDto) {
-
+        Boolean requestTransform = transformTaskSaveDto.getRequestTransform();
+        if (requestTransform) {
+            ArgumentAssert.notNull(transformTaskSaveDto.getRequestMappingId(), "请求数据映射配置不能为空");
+        }
+        Boolean responseTransform = transformTaskSaveDto.getResponseTransform();
+        if (responseTransform) {
+            ArgumentAssert.notNull(transformTaskSaveDto.getResponseMappingId(), "响应数据映射配置不能为空");
+        }
     }
 
     /**

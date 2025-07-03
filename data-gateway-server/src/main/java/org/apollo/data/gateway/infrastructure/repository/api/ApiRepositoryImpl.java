@@ -61,7 +61,7 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
     @Override
     public List<ApiData> getApiDataList(Api api) {
         List<Api> apiList = baseMapper.selectList(new QueryWrapper<>(api));
-        if (CollectionUtils.isEmpty(apiList)){
+        if (CollectionUtils.isEmpty(apiList)) {
             return Lists.newArrayList();
         }
         List<ApiData> apiDataList = ApiConvert.INSTANCE.convertApiDataList(apiList);
@@ -91,6 +91,12 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
     public Api getApiByModelCode(String appId, String modelCode) {
         return baseMapper.selectOne(new LambdaQueryWrapper<Api>().eq(Api::getAppId, appId)
                 .eq(Api::getModelCode, modelCode).last("limit 1"));
+    }
+
+    @Override
+    public Long countApiByModelCode(String appId, String modelCode) {
+        return baseMapper.selectCount(new LambdaQueryWrapper<Api>().eq(Api::getAppId, appId)
+                .eq(Api::getModelCode, modelCode));
     }
 
     @Override

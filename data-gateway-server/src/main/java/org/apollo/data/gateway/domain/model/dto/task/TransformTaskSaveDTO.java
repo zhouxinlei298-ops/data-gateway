@@ -5,6 +5,8 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.*;
 import lombok.experimental.Accessors;
 
+import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 
 /**
@@ -29,57 +31,45 @@ public class TransformTaskSaveDTO implements Serializable {
     private String taskId;
 
     @ApiModelProperty(value = "任务名称")
+    @NotEmpty(message = "任务名称不能为空")
     private String taskName;
 
     @ApiModelProperty(value = "源应用ID", example = "1")
+    @NotEmpty(message = "源应用不能为空")
     private String sourceAppId;
 
-    @ApiModelProperty(value = "源应用类型")
-    private String sourceAppType;
-
-    @ApiModelProperty(value = "源应用名称")
-    private String sourceAppName;
-
     @ApiModelProperty(value = "目标应用ID", example = "1")
+    @NotEmpty(message = "目标应用不能为空")
     private String targetAppId;
 
-    @ApiModelProperty(value = "目标应用类型")
-    private String targetAppType;
-
-    @ApiModelProperty(value = "目标应用名称")
-    private String targetAppName;
-
-    @ApiModelProperty(value = "源API模型编码")
-    private String sourceModelCode;
-
-    @ApiModelProperty(value = "源API模型名称")
-    private String sourceModelName;
-
-    @ApiModelProperty(value = "目标API模型编码")
-    private String targetModelCode;
-
-    @ApiModelProperty(value = "目标API模型名称")
-    private String targetModelName;
+    @ApiModelProperty(value = "API模型编码")
+    @NotEmpty(message = "API模型不能为空")
+    private String modelCode;
 
     @ApiModelProperty("请求数据转换：0-禁用（直接透传），1-启用（映射转换）")
+    @NotNull(message = "请求数据转换不能为空")
     private Boolean requestTransform;
 
     @ApiModelProperty("请求数据映射配置ID")
     private Long requestMappingId;
 
     @ApiModelProperty("请求数据是否加密：0-否，1-是")
+    @NotNull(message = "请求数据是否加密不能为空")
     private Boolean requestEncryptStatus;
 
     @ApiModelProperty("响应数据转换：0-禁用（直接透传），1-启用（映射转换）")
+    @NotNull(message = "响应数据转换不能为空")
     private Boolean responseTransform;
 
     @ApiModelProperty("响应数据映射配置ID")
     private Long responseMappingId;
 
     @ApiModelProperty(value = "状态：0-禁用，1-启用")
+    @NotNull(message = "状态不能为空")
     private Boolean status;
 
     @ApiModelProperty(value = "最大重试次数", example = "1")
+    @NotNull(message = "最大重试次数不能为空")
     private Integer maxRetries;
 
 }
