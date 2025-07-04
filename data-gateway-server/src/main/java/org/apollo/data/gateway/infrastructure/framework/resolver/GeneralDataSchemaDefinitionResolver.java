@@ -21,6 +21,7 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -40,12 +41,12 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     /**
      * 字段角色到处理器的映射
      */
-    private final Map<String, FieldProcessor> responseProcessorMap = new HashMap<>();
+    private final Map<String, FieldProcessor> responseProcessorMap = new LinkedHashMap<>();
 
     /**
      * 字段值获取到处理器的映射
      */
-    private final Map<String, FieldGetValueProcessor> fieldGetValueProcessorMap = new HashMap<>();
+    private final Map<String, FieldGetValueProcessor> fieldGetValueProcessorMap = new LinkedHashMap<>();
     @Autowired
     private EnvironmentVariableRepository environmentVariableRepository;
 
@@ -274,6 +275,20 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
                 processor.process(result, fieldName, fieldDef, data);
             }
         }
+
+        if (result.isSuccess()) {
+            return result;
+        }
+
+        // 设置错误码（如果为空）
+        result.setErrorCode(StringUtils.isEmpty(result.getErrorCode())
+                ? String.valueOf(result.getCode())
+                : result.getErrorCode());
+
+        // 设置错误信息（如果为空）
+        result.setErrorMessage(StringUtils.isEmpty(result.getErrorMessage())
+                ? result.getMessage()
+                : result.getErrorMessage());
 
         return result;
     }
