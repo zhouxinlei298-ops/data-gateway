@@ -310,23 +310,56 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         transformTask.setTargetModelCode(apiModelInfo.getCode());
         transformTask.setTargetModelName(apiModelInfo.getName());
 
+        List<DataMapping> dataMappingList = Lists.newArrayList();
+        List<FieldMapping> fieldMappingList = Lists.newArrayList();
         Boolean requestTransform = transformTask.getRequestTransform();
         if (requestTransform) {
-            DataMapping dataMapping = dataMappingRepository.getOne(new LambdaQueryWrapper<DataMapping>()
-                    .eq(DataMapping::getModelCode, modelCode)
-                    .eq(DataMapping::getMappingType, MappingTypeEnum.REQUEST.getCode()));
-            ArgumentAssert.notNull(dataMapping, "请求数据映射规则未设置，请先设置数据映射");
-            transformTask.setRequestMappingId(dataMapping.getId());
+            long requestMappingId = IdUtil.getSnowflakeNextId();
+            DataMapping dataMapping = new DataMapping();
+            dataMapping.setId(requestMappingId);
+            dataMapping.setModelCode(apiModelInfo.getCode());
+            dataMapping.setMappingName(apiModelInfo.getName() + "-请求字段映射");
+            dataMapping.setMappingType(MappingTypeEnum.REQUEST.getCode());
+            dataMappingList.add(dataMapping);
+            transformTask.setRequestMappingId(requestMappingId);
+            List<TransformTaskSaveDTO.FieldMappingDTO> requestFieldMappingList = transformTaskSaveDto.getRequestFieldMappingList();
+            ArgumentAssert.notNull(requestFieldMappingList, "请求字段映射列表不能为空");
+            for (TransformTaskSaveDTO.FieldMappingDTO fieldMappingDTO : requestFieldMappingList) {
+                FieldMapping fieldMapping = new FieldMapping();
+                fieldMapping.setMappingId(requestMappingId);
+                fieldMapping.setSourceRequestFieldId(fieldMappingDTO.getSourceFieldId());
+                fieldMapping.setTargetRequestFieldId(fieldMappingDTO.getTargetFieldId());
+                fieldMappingList.add(fieldMapping);
+            }
         }
         Boolean responseTransform = transformTask.getResponseTransform();
         if (responseTransform) {
-            DataMapping dataMapping = dataMappingRepository.getOne(new LambdaQueryWrapper<DataMapping>()
-                    .eq(DataMapping::getModelCode, modelCode)
-                    .eq(DataMapping::getMappingType, MappingTypeEnum.RESPONSE.getCode()));
-            ArgumentAssert.notNull(dataMapping, "响应数据映射规则未设置，请先设置数据映射");
+            long requestMappingId = IdUtil.getSnowflakeNextId();
+            DataMapping dataMapping = new DataMapping();
+            dataMapping.setId(requestMappingId);
+            dataMapping.setModelCode(apiModelInfo.getCode());
+            dataMapping.setMappingName(apiModelInfo.getName() + "-响应字段映射");
+            dataMapping.setMappingType(MappingTypeEnum.RESPONSE.getCode());
+            dataMappingList.add(dataMapping);
             transformTask.setResponseMappingId(dataMapping.getId());
+            List<TransformTaskSaveDTO.FieldMappingDTO> responseFieldMappingList = transformTaskSaveDto.getResponseFieldMappingList();
+            ArgumentAssert.notNull(responseFieldMappingList, "响应字段映射列表不能为空");
+            for (TransformTaskSaveDTO.FieldMappingDTO fieldMappingDTO : responseFieldMappingList) {
+                FieldMapping fieldMapping = new FieldMapping();
+                fieldMapping.setMappingId(requestMappingId);
+                fieldMapping.setSourceRequestFieldId(fieldMappingDTO.getSourceFieldId());
+                fieldMapping.setTargetRequestFieldId(fieldMappingDTO.getTargetFieldId());
+                fieldMappingList.add(fieldMapping);
+            }
         }
 
+        if (CollectionUtils.isNotEmpty(dataMappingList)) {
+            dataMappingRepository.saveBatch(dataMappingList);
+        }
+
+        if (CollectionUtils.isNotEmpty(fieldMappingList)) {
+            fieldMappingRepository.saveBatch(fieldMappingList);
+        }
         return transformTaskRepository.save(transformTask);
     }
 
