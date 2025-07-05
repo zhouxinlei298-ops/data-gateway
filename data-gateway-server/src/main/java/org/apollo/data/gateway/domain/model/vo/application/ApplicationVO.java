@@ -31,7 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApplicationVO", description = "应用信息VO对象")
 public class ApplicationVO implements Serializable {
 
-    private static final long serialVersionUID = 6642225916394697907L;
+    private static final long serialVersionUID = 6655330518656208148L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -58,6 +58,9 @@ public class ApplicationVO implements Serializable {
 
     @ApiModelProperty(value = "RPC类型：http,dubbo,websocket")
     private String rpcType;
+
+    @ApiModelProperty("RPC类型名称")
+    private String rpcTypeName;
 
     @ApiModelProperty("状态 0禁用,1启用")
     private Boolean status;

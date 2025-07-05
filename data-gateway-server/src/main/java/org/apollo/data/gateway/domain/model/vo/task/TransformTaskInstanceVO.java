@@ -31,7 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTaskInstanceVO", description = "数据转换任务实例VO对象")
 public class TransformTaskInstanceVO implements Serializable {
 
-    private static final long serialVersionUID = 7646785217023025591L;
+    private static final long serialVersionUID = 2807526226682137790L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -44,14 +44,23 @@ public class TransformTaskInstanceVO implements Serializable {
     @ApiModelProperty(value = "RPC类型：http,dubbo,websocket")
     private String rpcType;
 
+    @ApiModelProperty("RPC类型名称")
+    private String rpcTypeName;
+
     @ApiModelProperty(value = "请求URL")
     private String requestUrl;
 
     @ApiModelProperty(value = "请求格式：JSON、XML、FORM等")
     private String requestFormat;
 
+    @ApiModelProperty("请求格式名称")
+    private String requestFormatName;
+
     @ApiModelProperty(value = "请求方法：GET、POST、PUT、DELETE等")
     private String requestMethod;
+
+    @ApiModelProperty("请求方法名称")
+    private String requestMethodName;
 
     @ApiModelProperty(value = "请求头")
     private String requestHeaders;
@@ -77,6 +86,9 @@ public class TransformTaskInstanceVO implements Serializable {
     @ApiModelProperty(value = "状态：1-待处理，2-处理中，3-成功，4-失败")
     private Integer status;
 
+    @ApiModelProperty(value = "状态名称")
+    private String statusName;
+
     @ApiModelProperty(value = "创建时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)
     @JsonSerialize(using = LocalDateTimeSerializer.class)
@@ -90,6 +102,19 @@ public class TransformTaskInstanceVO implements Serializable {
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedAt;
+
+    public String getStatusName() {
+        if (status == null || status == 1) {
+            return "待处理";
+        } else if (status == 2) {
+            return "处理中";
+        } else if (status == 3) {
+            return "成功";
+        } else if (status == 4) {
+            return "失败";
+        }
+        return null;
+    }
 
 
 }

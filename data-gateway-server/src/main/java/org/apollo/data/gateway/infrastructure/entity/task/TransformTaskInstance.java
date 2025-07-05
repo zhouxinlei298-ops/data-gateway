@@ -6,6 +6,8 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apollo.data.gateway.domain.constant.EchoConstant;
+import org.phoenix.annotation.echo.EchoField;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -25,7 +27,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTaskInstance对象", description = "数据转换任务实例")
 public class TransformTaskInstance implements Serializable {
 
-    private static final long serialVersionUID = -3882489050628214620L;
+    private static final long serialVersionUID = 167908050975579483L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -40,7 +42,12 @@ public class TransformTaskInstance implements Serializable {
 
     @ApiModelProperty("RPC类型：http,dubbo,websocket")
     @TableField("rpc_type")
+    @EchoField(target = "rpcTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "rpcType")
     private String rpcType;
+
+    @ApiModelProperty("RPC类型名称")
+    @TableField(exist = false)
+    private String rpcTypeName;
 
     @ApiModelProperty("请求URL")
     @TableField("request_url")
@@ -48,11 +55,21 @@ public class TransformTaskInstance implements Serializable {
 
     @ApiModelProperty("请求格式：JSON、XML、FORM等")
     @TableField("request_format")
+    @EchoField(target = "requestFormatName", api = EchoConstant.DICT_BEAN_NAME, dictType = "requestFormat")
     private String requestFormat;
+
+    @ApiModelProperty("请求格式名称")
+    @TableField(exist = false)
+    private String requestFormatName;
 
     @ApiModelProperty("请求方法：GET、POST、PUT、DELETE等")
     @TableField("request_method")
+    @EchoField(target = "requestMethodName", api = EchoConstant.DICT_BEAN_NAME, dictType = "requestMethod")
     private String requestMethod;
+
+    @ApiModelProperty("请求方法名称")
+    @TableField(exist = false)
+    private String requestMethodName;
 
     @ApiModelProperty("请求头")
     @TableField("request_headers")

@@ -63,7 +63,12 @@ public class Application implements Serializable {
 
     @ApiModelProperty("RPC类型：http,dubbo,websocket")
     @TableField("rpc_type")
+    @EchoField(target = "rpcTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "rpcType")
     private String rpcType;
+
+    @ApiModelProperty("RPC类型名称")
+    @TableField(exist = false)
+    private String rpcTypeName;
 
     @ApiModelProperty("状态 0禁用,1启用")
     @TableField("status")

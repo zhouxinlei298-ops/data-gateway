@@ -6,6 +6,8 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apollo.data.gateway.domain.constant.EchoConstant;
+import org.phoenix.annotation.echo.EchoField;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -67,9 +69,14 @@ public class TransformTaskLog implements Serializable {
     @TableField("duration")
     private Long duration;
 
-    @ApiModelProperty("HTTP方法：GET、POST、PUT、DELETE等")
+    @ApiModelProperty("请求方法：GET、POST、PUT、DELETE等")
     @TableField("request_method")
+    @EchoField(target = "requestMethodName", api = EchoConstant.DICT_BEAN_NAME, dictType = "requestMethod")
     private String requestMethod;
+
+    @ApiModelProperty("请求方法名称")
+    @TableField(exist = false)
+    private String requestMethodName;
 
     @ApiModelProperty("请求URL")
     @TableField("request_url")

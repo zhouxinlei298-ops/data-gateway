@@ -31,8 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTaskLogVO", description = "任务调用日志VO对象")
 public class TransformTaskLogVO implements Serializable {
 
-
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 1416037839545275580L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -73,6 +72,9 @@ public class TransformTaskLogVO implements Serializable {
 
     @ApiModelProperty(value = "HTTP方法：GET、POST、PUT、DELETE等")
     private String requestMethod;
+
+    @ApiModelProperty("请求方法名称")
+    private String requestMethodName;
 
     @ApiModelProperty(value = "请求URL")
     private String requestUrl;
