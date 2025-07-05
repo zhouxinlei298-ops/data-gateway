@@ -26,7 +26,7 @@ public class AutoMetaDataHandler extends MetaDataHandler {
         super.insertCommonColumn(metaObject);
         injectField(metaObject, "createdAt", null);
         injectField(metaObject, "updatedAt", null);
-        injectField(metaObject, "createdBy", BaseContextConstants.JWT_KEY_USER_ID);
-        injectField(metaObject, "updatedBy", BaseContextConstants.JWT_KEY_USER_ID);
+        injectField(metaObject, "createdBy", BaseContextConstants.JWT_KEY_NAME);
+        injectField(metaObject, "updatedBy", BaseContextConstants.JWT_KEY_NAME);
     }
 }
