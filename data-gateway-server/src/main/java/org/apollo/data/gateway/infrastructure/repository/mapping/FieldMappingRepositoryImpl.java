@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.repository.mapping;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.collect.Lists;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
@@ -33,6 +34,9 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
 
     @Override
     public List<FieldMapping> listByMappingId(Long mappingId) {
+        if (ObjectUtils.isEmpty(mappingId)) {
+            return Lists.newArrayList();
+        }
         LambdaQueryWrapper<FieldMapping> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(FieldMapping::getMappingId, mappingId);
         List<FieldMapping> fieldMappingList = baseMapper.selectList(queryWrapper);
