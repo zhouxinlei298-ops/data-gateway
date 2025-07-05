@@ -13,6 +13,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * <p>
@@ -31,7 +32,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTaskVO", description = "数据转换任务表VO对象")
 public class TransformTaskVO implements Serializable {
 
-    private static final long serialVersionUID = 4894996604906378453L;
+    private static final long serialVersionUID = 3528085857975219375L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -83,6 +84,9 @@ public class TransformTaskVO implements Serializable {
     @ApiModelProperty("请求数据映射配置ID")
     private Long requestMappingId;
 
+    @ApiModelProperty("请求字段映射列表")
+    private List<TaskFieldMappingVO> requestFieldMappingList;
+
     @ApiModelProperty("请求数据是否加密：0-否，1-是")
     private Boolean requestEncryptStatus;
 
@@ -97,6 +101,9 @@ public class TransformTaskVO implements Serializable {
 
     @ApiModelProperty("响应数据映射配置ID")
     private Long responseMappingId;
+
+    @ApiModelProperty("响应字段映射列表")
+    private List<TaskFieldMappingVO> responseFieldMappingList;
 
     @ApiModelProperty(value = "状态：0-禁用，1-启用")
     private Boolean status;

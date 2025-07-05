@@ -8,6 +8,7 @@ import lombok.experimental.Accessors;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * <p>
@@ -26,7 +27,7 @@ import java.io.Serializable;
 @ApiModel(value = "TransformTaskUpdateDTO", description = "数据转换任务表更新对象")
 public class TransformTaskUpdateDTO implements Serializable {
 
-    private static final long serialVersionUID = 4747216739532203869L;
+    private static final long serialVersionUID = 1639412477561585332L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -53,6 +54,9 @@ public class TransformTaskUpdateDTO implements Serializable {
     @NotNull(message = "请求数据转换不能为空")
     private Boolean requestTransform;
 
+    @ApiModelProperty("请求字段映射列表")
+    private List<TaskFieldMappingDTO> requestFieldMappingList;
+
     @ApiModelProperty("请求数据是否加密：0-否，1-是")
     @NotNull(message = "请求数据是否加密不能为空")
     private Boolean requestEncryptStatus;
@@ -60,6 +64,9 @@ public class TransformTaskUpdateDTO implements Serializable {
     @ApiModelProperty("响应数据转换：0-禁用（直接透传），1-启用（映射转换）")
     @NotNull(message = "响应数据转换不能为空")
     private Boolean responseTransform;
+
+    @ApiModelProperty("响应字段映射列表")
+    private List<TaskFieldMappingDTO> responseFieldMappingList;
 
     @ApiModelProperty(value = "状态：0-禁用，1-启用")
     @NotNull(message = "状态不能为空")

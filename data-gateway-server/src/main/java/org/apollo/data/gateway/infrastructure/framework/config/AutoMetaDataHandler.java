@@ -24,8 +24,6 @@ public class AutoMetaDataHandler extends MetaDataHandler {
     @Override
     public void insertCommonColumn(MetaObject metaObject) {
         super.insertCommonColumn(metaObject);
-        Long sourceOrgId = RequestLocalContextHolder.get(BaseContextConstants.SOURCE_ORG_ID, Long.TYPE);
-        log.info("Inserting common column sourceOrgId value: {}", sourceOrgId);
         injectField(metaObject, "createdAt", null);
         injectField(metaObject, "updatedAt", null);
         injectField(metaObject, "createdBy", BaseContextConstants.JWT_KEY_USER_ID);

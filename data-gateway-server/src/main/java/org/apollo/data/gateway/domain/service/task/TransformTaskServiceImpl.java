@@ -17,9 +17,11 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apache.http.entity.ContentType;
 import org.apollo.data.gateway.application.service.task.TransformTaskService;
 import org.apollo.data.gateway.domain.convert.task.TransformTaskConvert;
+import org.apollo.data.gateway.domain.model.dto.task.TaskFieldMappingDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.task.TaskFieldMappingVO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskExportVO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskVO;
 import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
@@ -133,15 +135,15 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param transformTaskVOPage: 分页显示VO
+     * @param transformTaskVoPage: 分页显示VO
      * @return Page<TransformTask>
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private Page<TransformTaskVO> assignment(Page<TransformTaskVO> transformTaskVOPage) {
-        transformTaskVOPage.getRecords().forEach(transformTaskVO -> {
+    private Page<TransformTaskVO> assignment(Page<TransformTaskVO> transformTaskVoPage) {
+        transformTaskVoPage.getRecords().forEach(transformTaskVo -> {
         });
-        return transformTaskVOPage;
+        return transformTaskVoPage;
     }
 
     /**
@@ -231,7 +233,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * @since 2025-06-09
      */
     private List<TransformTaskVO> assignment(List<TransformTaskVO> transformTaskVoList) {
-        transformTaskVoList.forEach(transformTaskVO -> {
+        transformTaskVoList.forEach(transformTaskVo -> {
         });
         return transformTaskVoList;
     }
@@ -266,13 +268,52 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param transformTaskVO: 数据转换任务表VO
+     * @param transformTaskVo: 数据转换任务表VO
      * @return TransformTask
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private TransformTaskVO assignment(TransformTaskVO transformTaskVO) {
-        return transformTaskVO;
+    private TransformTaskVO assignment(TransformTaskVO transformTaskVo) {
+        if (ObjectUtils.isEmpty(transformTaskVo)) {
+            return transformTaskVo;
+        }
+        Long requestMappingId = transformTaskVo.getRequestMappingId();
+        if (ObjectUtils.isNotEmpty(requestMappingId)) {
+            transformTaskVo.setRequestFieldMappingList(buildTaskFieldMapping(requestMappingId));
+        }
+        Long responseMappingId = transformTaskVo.getResponseMappingId();
+        if (ObjectUtils.isNotEmpty(responseMappingId)) {
+            transformTaskVo.setResponseFieldMappingList(buildTaskFieldMapping(responseMappingId));
+        }
+        return transformTaskVo;
+    }
+
+    /**
+     * 组装任务字段映射列表
+     *
+     * @param mappingId 映射id
+     * @return List<TaskFieldMappingVO>
+     */
+    private List<TaskFieldMappingVO> buildTaskFieldMapping(Long mappingId) {
+        List<TaskFieldMappingVO> requestFieldMappingList = Lists.newArrayList();
+        List<FieldMapping> fieldMappingList = fieldMappingRepository.listByMappingId(mappingId);
+        for (FieldMapping fieldMapping : fieldMappingList) {
+            TaskFieldMappingVO taskFieldMappingVo = new TaskFieldMappingVO();
+            ApiRequestField sourceRequestField = fieldMapping.getSourceRequestField();
+            if (ObjectUtils.isNotEmpty(sourceRequestField)) {
+                taskFieldMappingVo.setSourceFieldId(sourceRequestField.getId());
+                taskFieldMappingVo.setSourceFieldCode(sourceRequestField.getFieldCode());
+                taskFieldMappingVo.setSourceFieldName(sourceRequestField.getFieldName());
+            }
+            ApiRequestField targetRequestField = fieldMapping.getTargetRequestField();
+            if (ObjectUtils.isNotEmpty(targetRequestField)) {
+                taskFieldMappingVo.setTargetFieldId(targetRequestField.getId());
+                taskFieldMappingVo.setTargetFieldCode(targetRequestField.getFieldCode());
+                taskFieldMappingVo.setTargetFieldName(targetRequestField.getFieldName());
+            }
+            requestFieldMappingList.add(taskFieldMappingVo);
+        }
+        return requestFieldMappingList;
     }
 
     /**
@@ -322,13 +363,13 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             dataMapping.setMappingType(MappingTypeEnum.REQUEST.getCode());
             dataMappingList.add(dataMapping);
             transformTask.setRequestMappingId(requestMappingId);
-            List<TransformTaskSaveDTO.FieldMappingDTO> requestFieldMappingList = transformTaskSaveDto.getRequestFieldMappingList();
+            List<TaskFieldMappingDTO> requestFieldMappingList = transformTaskSaveDto.getRequestFieldMappingList();
             ArgumentAssert.notNull(requestFieldMappingList, "请求字段映射列表不能为空");
-            for (TransformTaskSaveDTO.FieldMappingDTO fieldMappingDTO : requestFieldMappingList) {
+            for (TaskFieldMappingDTO taskFieldMappingDto : requestFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(requestMappingId);
-                fieldMapping.setSourceFieldId(fieldMappingDTO.getSourceFieldId());
-                fieldMapping.setTargetFieldId(fieldMappingDTO.getTargetFieldId());
+                fieldMapping.setSourceFieldId(taskFieldMappingDto.getSourceFieldId());
+                fieldMapping.setTargetFieldId(taskFieldMappingDto.getTargetFieldId());
                 fieldMappingList.add(fieldMapping);
             }
         }
@@ -342,13 +383,13 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             dataMapping.setMappingType(MappingTypeEnum.RESPONSE.getCode());
             dataMappingList.add(dataMapping);
             transformTask.setResponseMappingId(dataMapping.getId());
-            List<TransformTaskSaveDTO.FieldMappingDTO> responseFieldMappingList = transformTaskSaveDto.getResponseFieldMappingList();
+            List<TaskFieldMappingDTO> responseFieldMappingList = transformTaskSaveDto.getResponseFieldMappingList();
             ArgumentAssert.notNull(responseFieldMappingList, "响应字段映射列表不能为空");
-            for (TransformTaskSaveDTO.FieldMappingDTO fieldMappingDTO : responseFieldMappingList) {
+            for (TaskFieldMappingDTO taskFieldMappingDto : responseFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(requestMappingId);
-                fieldMapping.setSourceFieldId(fieldMappingDTO.getSourceFieldId());
-                fieldMapping.setTargetFieldId(fieldMappingDTO.getTargetFieldId());
+                fieldMapping.setSourceFieldId(taskFieldMappingDto.getSourceFieldId());
+                fieldMapping.setTargetFieldId(taskFieldMappingDto.getTargetFieldId());
                 fieldMappingList.add(fieldMapping);
             }
         }
@@ -399,6 +440,20 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     public boolean updateById(TransformTaskUpdateDTO transformTaskUpdateDto) {
         updateCheck(transformTaskUpdateDto);
         TransformTask transformTask = convertUpdateTransformTaskModel(transformTaskUpdateDto);
+        Long transformTaskId = transformTaskUpdateDto.getId();
+        TransformTask originalTransformTask = transformTaskRepository.getById(transformTaskId);
+        Long originalRequestMappingId = originalTransformTask.getRequestMappingId();
+        if (ObjectUtils.isNotEmpty(originalRequestMappingId)) {
+            dataMappingRepository.removeById(originalRequestMappingId);
+            fieldMappingRepository.remove(new LambdaQueryWrapper<FieldMapping>()
+                    .eq(FieldMapping::getMappingId, originalRequestMappingId));
+        }
+        Long originalResponseMappingId = originalTransformTask.getResponseMappingId();
+        if (ObjectUtils.isNotEmpty(originalResponseMappingId)) {
+            dataMappingRepository.removeById(originalResponseMappingId);
+            fieldMappingRepository.remove(new LambdaQueryWrapper<FieldMapping>()
+                    .eq(FieldMapping::getMappingId, originalResponseMappingId));
+        }
         String sourceAppId = transformTaskUpdateDto.getSourceAppId();
         Application sourceApplication = applicationRepository.getByAppId(sourceAppId);
         ArgumentAssert.notNull(sourceApplication, "源应用不存在");
@@ -420,21 +475,55 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         transformTask.setTargetModelCode(apiModelInfo.getCode());
         transformTask.setTargetModelName(apiModelInfo.getName());
 
+        List<DataMapping> dataMappingList = Lists.newArrayList();
+        List<FieldMapping> fieldMappingList = Lists.newArrayList();
         Boolean requestTransform = transformTask.getRequestTransform();
         if (requestTransform) {
-            DataMapping dataMapping = dataMappingRepository.getOne(new LambdaQueryWrapper<DataMapping>()
-                    .eq(DataMapping::getModelCode, modelCode)
-                    .eq(DataMapping::getMappingType, MappingTypeEnum.REQUEST.getCode()));
-            ArgumentAssert.notNull(dataMapping, "请求数据映射规则未设置，请先设置数据映射");
-            transformTask.setRequestMappingId(dataMapping.getId());
+            long requestMappingId = IdUtil.getSnowflakeNextId();
+            DataMapping dataMapping = new DataMapping();
+            dataMapping.setId(requestMappingId);
+            dataMapping.setModelCode(apiModelInfo.getCode());
+            dataMapping.setMappingName(apiModelInfo.getName() + "-请求字段映射");
+            dataMapping.setMappingType(MappingTypeEnum.REQUEST.getCode());
+            dataMappingList.add(dataMapping);
+            transformTask.setRequestMappingId(requestMappingId);
+            List<TaskFieldMappingDTO> requestFieldMappingList = transformTaskUpdateDto.getRequestFieldMappingList();
+            ArgumentAssert.notNull(requestFieldMappingList, "请求字段映射列表不能为空");
+            for (TaskFieldMappingDTO taskFieldMappingDto : requestFieldMappingList) {
+                FieldMapping fieldMapping = new FieldMapping();
+                fieldMapping.setMappingId(requestMappingId);
+                fieldMapping.setSourceFieldId(taskFieldMappingDto.getSourceFieldId());
+                fieldMapping.setTargetFieldId(taskFieldMappingDto.getTargetFieldId());
+                fieldMappingList.add(fieldMapping);
+            }
         }
         Boolean responseTransform = transformTask.getResponseTransform();
         if (responseTransform) {
-            DataMapping dataMapping = dataMappingRepository.getOne(new LambdaQueryWrapper<DataMapping>()
-                    .eq(DataMapping::getModelCode, modelCode)
-                    .eq(DataMapping::getMappingType, MappingTypeEnum.RESPONSE.getCode()));
-            ArgumentAssert.notNull(dataMapping, "响应数据映射规则未设置，请先设置数据映射");
+            long requestMappingId = IdUtil.getSnowflakeNextId();
+            DataMapping dataMapping = new DataMapping();
+            dataMapping.setId(requestMappingId);
+            dataMapping.setModelCode(apiModelInfo.getCode());
+            dataMapping.setMappingName(apiModelInfo.getName() + "-响应字段映射");
+            dataMapping.setMappingType(MappingTypeEnum.RESPONSE.getCode());
+            dataMappingList.add(dataMapping);
             transformTask.setResponseMappingId(dataMapping.getId());
+            List<TaskFieldMappingDTO> responseFieldMappingList = transformTaskUpdateDto.getResponseFieldMappingList();
+            ArgumentAssert.notNull(responseFieldMappingList, "响应字段映射列表不能为空");
+            for (TaskFieldMappingDTO taskFieldMappingDto : responseFieldMappingList) {
+                FieldMapping fieldMapping = new FieldMapping();
+                fieldMapping.setMappingId(requestMappingId);
+                fieldMapping.setSourceFieldId(taskFieldMappingDto.getSourceFieldId());
+                fieldMapping.setTargetFieldId(taskFieldMappingDto.getTargetFieldId());
+                fieldMappingList.add(fieldMapping);
+            }
+        }
+
+        if (CollectionUtils.isNotEmpty(dataMappingList)) {
+            dataMappingRepository.saveBatch(dataMappingList);
+        }
+
+        if (CollectionUtils.isNotEmpty(fieldMappingList)) {
+            fieldMappingRepository.saveBatch(fieldMappingList);
         }
         LambdaUpdateWrapper<TransformTask> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(transformTask, lambdaUpdateWrapper);
