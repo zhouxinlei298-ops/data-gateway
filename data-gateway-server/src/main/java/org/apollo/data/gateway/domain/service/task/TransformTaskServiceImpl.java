@@ -327,8 +327,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             for (TransformTaskSaveDTO.FieldMappingDTO fieldMappingDTO : requestFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(requestMappingId);
-                fieldMapping.setSourceRequestFieldId(fieldMappingDTO.getSourceFieldId());
-                fieldMapping.setTargetRequestFieldId(fieldMappingDTO.getTargetFieldId());
+                fieldMapping.setSourceFieldId(fieldMappingDTO.getSourceFieldId());
+                fieldMapping.setTargetFieldId(fieldMappingDTO.getTargetFieldId());
                 fieldMappingList.add(fieldMapping);
             }
         }
@@ -347,8 +347,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             for (TransformTaskSaveDTO.FieldMappingDTO fieldMappingDTO : responseFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(requestMappingId);
-                fieldMapping.setSourceRequestFieldId(fieldMappingDTO.getSourceFieldId());
-                fieldMapping.setTargetRequestFieldId(fieldMappingDTO.getTargetFieldId());
+                fieldMapping.setSourceFieldId(fieldMappingDTO.getSourceFieldId());
+                fieldMapping.setTargetFieldId(fieldMappingDTO.getTargetFieldId());
                 fieldMappingList.add(fieldMapping);
             }
         }
@@ -564,7 +564,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                                 .eq(ApiRequestField::getApiId, sourceApi.getId())
                                 .eq(ApiRequestField::getFieldPath, fieldPath));
                         ArgumentAssert.notNull(source, "源API请求字段定义不存在");
-                        fieldMapping.setSourceRequestFieldId(source.getId());
+                        fieldMapping.setSourceFieldId(source.getId());
                         Api targetApi = apiRepository.getApiByModelCode(targetApplication.getAppId(), taskExportVo.getTargetModelCode());
 
                         ApiRequestField targetRequestField = fieldMapping.getTargetRequestField();
@@ -573,7 +573,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                                 .eq(ApiRequestField::getApiId, targetApi.getId())
                                 .eq(ApiRequestField::getFieldPath, targetFieldPath));
                         ArgumentAssert.notNull(target, "目标API请求字段定义不存在");
-                        fieldMapping.setTargetRequestFieldId(target.getId());
+                        fieldMapping.setTargetFieldId(target.getId());
                         finalFieldMappingList.add(fieldMapping);
                     }
                 }
@@ -604,12 +604,12 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                         String fieldPath = sourceRequestField.getFieldPath();
                         ApiRequestField source = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>().eq(ApiRequestField::getFieldPath, fieldPath));
                         ArgumentAssert.notNull(source, "源API请求字段定义不存在");
-                        fieldMapping.setSourceRequestFieldId(source.getId());
+                        fieldMapping.setSourceFieldId(source.getId());
                         ApiRequestField targetRequestField = fieldMapping.getTargetRequestField();
                         String targetFieldPath = targetRequestField.getFieldPath();
                         ApiRequestField target = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>().eq(ApiRequestField::getFieldPath, targetFieldPath));
                         ArgumentAssert.notNull(target, "目标API请求字段定义不存在");
-                        fieldMapping.setTargetRequestFieldId(target.getId());
+                        fieldMapping.setTargetFieldId(target.getId());
                         finalFieldMappingList.add(fieldMapping);
                     }
                 }

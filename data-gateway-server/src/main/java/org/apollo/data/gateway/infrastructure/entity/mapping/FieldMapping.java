@@ -41,7 +41,7 @@ public class FieldMapping implements Serializable {
 
     @ApiModelProperty("源API请求字段定义ID")
     @TableField("source_request_field_id")
-    private Long sourceRequestFieldId;
+    private Long sourceFieldId;
 
     @ApiModelProperty("源API请求字段定义对象")
     @TableField(exist = false)
@@ -49,7 +49,7 @@ public class FieldMapping implements Serializable {
 
     @ApiModelProperty("目标API请求字段定义ID")
     @TableField("target_request_field_id")
-    private Long targetRequestFieldId;
+    private Long targetFieldId;
 
     @ApiModelProperty("目标API请求字段定义对象")
     @TableField(exist = false)

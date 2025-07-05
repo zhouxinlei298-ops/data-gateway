@@ -29,10 +29,10 @@ public class FieldMappingSaveDTO implements Serializable {
     private Long mappingId;
 
     @ApiModelProperty("源API请求字段定义ID")
-    private Long sourceRequestFieldId;
+    private Long sourceFieldId;
 
     @ApiModelProperty("目标API请求字段定义ID")
-    private Long targetRequestFieldId;
+    private Long targetFieldId;
 
     @ApiModelProperty(value = "映射类型（1-普通字段，2-集合字段）")
     private String mappingType;
