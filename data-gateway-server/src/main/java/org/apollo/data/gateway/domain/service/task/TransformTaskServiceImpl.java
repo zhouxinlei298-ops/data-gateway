@@ -442,18 +442,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         TransformTask transformTask = convertUpdateTransformTaskModel(transformTaskUpdateDto);
         Long transformTaskId = transformTaskUpdateDto.getId();
         TransformTask originalTransformTask = transformTaskRepository.getById(transformTaskId);
-        Long originalRequestMappingId = originalTransformTask.getRequestMappingId();
-        if (ObjectUtils.isNotEmpty(originalRequestMappingId)) {
-            dataMappingRepository.removeById(originalRequestMappingId);
-            fieldMappingRepository.remove(new LambdaQueryWrapper<FieldMapping>()
-                    .eq(FieldMapping::getMappingId, originalRequestMappingId));
-        }
-        Long originalResponseMappingId = originalTransformTask.getResponseMappingId();
-        if (ObjectUtils.isNotEmpty(originalResponseMappingId)) {
-            dataMappingRepository.removeById(originalResponseMappingId);
-            fieldMappingRepository.remove(new LambdaQueryWrapper<FieldMapping>()
-                    .eq(FieldMapping::getMappingId, originalResponseMappingId));
-        }
+        clearFieldMappingData(originalTransformTask);
         String sourceAppId = transformTaskUpdateDto.getSourceAppId();
         Application sourceApplication = applicationRepository.getByAppId(sourceAppId);
         ArgumentAssert.notNull(sourceApplication, "源应用不存在");
@@ -578,7 +567,32 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
-        return transformTaskRepository.removeById(id);
+        TransformTask transformTask = transformTaskRepository.getById(id);
+        if (ObjectUtils.isNotEmpty(transformTask)) {
+            clearFieldMappingData(transformTask);
+            return transformTaskRepository.removeById(id);
+        }
+        return Boolean.TRUE;
+    }
+
+    /**
+     * 删除数据映射
+     *
+     * @param transformTask 数据转换任务表
+     */
+    private void clearFieldMappingData(TransformTask transformTask) {
+        Long originalRequestMappingId = transformTask.getRequestMappingId();
+        if (ObjectUtils.isNotEmpty(originalRequestMappingId)) {
+            dataMappingRepository.removeById(originalRequestMappingId);
+            fieldMappingRepository.remove(new LambdaQueryWrapper<FieldMapping>()
+                    .eq(FieldMapping::getMappingId, originalRequestMappingId));
+        }
+        Long originalResponseMappingId = transformTask.getResponseMappingId();
+        if (ObjectUtils.isNotEmpty(originalResponseMappingId)) {
+            dataMappingRepository.removeById(originalResponseMappingId);
+            fieldMappingRepository.remove(new LambdaQueryWrapper<FieldMapping>()
+                    .eq(FieldMapping::getMappingId, originalResponseMappingId));
+        }
     }
 
     /**
