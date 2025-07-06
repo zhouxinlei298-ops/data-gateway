@@ -368,6 +368,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
     }
 
     @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
     public boolean executeData(TransformTaskInstanceExecuteDataDTO executeDataDto) {
         Long id = executeDataDto.getId();
         TransformTaskInstance instance = transformTaskInstanceRepository.getById(id);
@@ -383,8 +384,8 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         transformTaskLog.setRequestId(IdUtil.getSnowflakeNextId());
         transformTaskLog.setTaskId(instance.getTaskId());
         transformTaskLog.setInstanceId(instance.getId());
-        transformTaskLog.setModelCode(instance.getTargetModelCode());
-        transformTaskLog.setModelName(instance.getTargetModelName());
+        transformTaskLog.setModelCode(transformTask.getTargetModelCode());
+        transformTaskLog.setModelName(transformTask.getTargetModelName());
         String requestUrl = executeDataDto.getRequestUrl();
         transformTaskLog.setRequestUrl(requestUrl);
         transformTaskLog.setRequestMethod(instance.getRequestMethod());
@@ -397,14 +398,13 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
             HttpCommandType commandType = HttpCommandType.get(instance.getRequestMethod());
             HttpStatement statement = new HttpStatement(requestUrl, commandType, false);
 
-            String requestHeaders = instance.getRequestHeaders();
-            transformTaskLog.setRequestHeaders(requestHeaders);
-
-            String requestBody = instance.getTargetData();
-            transformTaskLog.setRequestBody(requestBody);
+            String requestHeaders = executeDataDto.getRequestHeaders();
+            String requestBody = executeDataDto.getTargetData();
 
             Map<String, String> headerMap = JsonUtils.getJson().toMap(requestHeaders, String.class);
             Map<String, Object> paramMap = JsonUtils.getJson().toMap(requestBody, Object.class);
+            transformTaskLog.setRequestHeaders(JsonUtils.getJson().toJson(headerMap));
+            transformTaskLog.setRequestBody(JsonUtils.getJson().toJson(paramMap));
 
             log.debug("开始执行HTTP请求: {} {}", commandType, requestUrl);
 
