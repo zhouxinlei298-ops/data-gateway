@@ -89,7 +89,7 @@ public class TransformTaskLogServiceImpl implements TransformTaskLogService {
      * @since 2025-06-09
      */
     private void buildPageQueryWrapper(TransformTaskLog transformTaskLog, QueryWrapper<TransformTaskLog> queryWrapper) {
-
+        queryWrapper.lambda().orderByDesc(TransformTaskLog::getCreatedAt);
     }
 
     /**
