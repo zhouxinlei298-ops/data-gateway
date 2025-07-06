@@ -67,12 +67,12 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
     private TransformTaskInstance buildTransformTaskInstance(ServerApiDataExchange exchange, TaskRequestData targetRequestData) {
         TransformTaskInstance transformTaskInstance = new TransformTaskInstance();
         TransformTask transformTask = targetRequestData.getTransformTask();
-        ApiData apiData = targetRequestData.getApiData();
-        ApiData targetApiData = apiData;
+        ApiData targetApiData = targetRequestData.getApiData();
 
         // 设置基本信息
         transformTaskInstance.setTenantId(transformTask.getTenantId());
         transformTaskInstance.setTaskId(transformTask.getTaskId());
+        transformTaskInstance.setTaskName(transformTask.getTaskName());
         transformTaskInstance.setRpcType(targetApiData.getRpcType());
         transformTaskInstance.setRequestUrl(targetRequestData.getUrl());
         transformTaskInstance.setRequestFormat(targetApiData.getRequestFormat());
@@ -107,8 +107,8 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
         transformTaskInstance.setTargetDecryptData(convertBodyToString(body));
 
         // 解析请求Body数据至请求结构
-        String requestStructureDefinition = apiData.getRequestStructureDefinition();
-        ArgumentAssert.notEmpty(requestStructureDefinition, "API接口【{}】请求结构定义不能为空", apiData.getApiName());
+        String requestStructureDefinition = targetApiData.getRequestStructureDefinition();
+        ArgumentAssert.notEmpty(requestStructureDefinition, "API接口【{}】请求结构定义不能为空", targetApiData.getApiName());
         Object requestStructureData = dataSchemaDefinitionResolver.resolver2RequestStructureData(requestStructureDefinition, requestDataParam, targetRequestData);
         transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(requestStructureData));
 

@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.task.TransformTaskInstanceService;
 import org.apollo.data.gateway.domain.convert.task.TransformTaskInstanceConvert;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceDTO;
@@ -51,8 +53,12 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
     public Page<TransformTaskInstanceVO> page(Page<TransformTaskInstance> page, TransformTaskInstanceDTO transformTaskInstanceDto) {
         queryPageCheck(transformTaskInstanceDto);
         TransformTaskInstance transformTaskInstance = convertPageQueryTransformTaskInstance(transformTaskInstanceDto);
-        QueryWrapper<TransformTaskInstance> queryWrapper = new QueryWrapper<>(transformTaskInstance);
+        QueryWrapper<TransformTaskInstance> queryWrapper = new QueryWrapper<>();
         buildPageQueryWrapper(transformTaskInstance, queryWrapper);
+        queryWrapper.lambda().eq(StringUtils.isNotEmpty(transformTaskInstanceDto.getTaskId()),TransformTaskInstance::getTaskId, transformTaskInstanceDto.getTaskId());
+        queryWrapper.lambda().like(StringUtils.isNotEmpty(transformTaskInstanceDto.getSourceDecryptData()), TransformTaskInstance::getSourceDecryptData, transformTaskInstanceDto.getSourceDecryptData());
+        queryWrapper.lambda().like(StringUtils.isNotEmpty(transformTaskInstanceDto.getRequestUrl()), TransformTaskInstance::getRequestUrl, transformTaskInstanceDto.getRequestUrl());
+        queryWrapper.lambda().like(ObjectUtils.isNotEmpty(transformTaskInstanceDto.getStatus()), TransformTaskInstance::getStatus, transformTaskInstanceDto.getStatus());
         Page<TransformTaskInstance> transformTaskInstancePage = transformTaskInstanceRepository.page(page, queryWrapper);
         return assignment(convertTransformTaskInstanceVoPage(transformTaskInstancePage));
     }
@@ -89,7 +95,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
      * @since 2025-06-09
      */
     private void buildPageQueryWrapper(TransformTaskInstance transformTaskInstance, QueryWrapper<TransformTaskInstance> queryWrapper) {
-
+        queryWrapper.lambda().orderByDesc(TransformTaskInstance::getCreatedAt);
     }
 
     /**

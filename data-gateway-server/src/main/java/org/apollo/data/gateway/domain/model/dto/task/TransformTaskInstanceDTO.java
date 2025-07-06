@@ -25,12 +25,15 @@ import java.io.Serializable;
 @ApiModel(value = "TransformTaskInstanceDTO", description = "数据转换任务实例DTO对象")
 public class TransformTaskInstanceDTO implements Serializable {
 
-    private static final long serialVersionUID = 3128234081853175697L;
+    private static final long serialVersionUID = 8036636747126218214L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
     @ApiModelProperty(value = "任务唯一标识")
     private String taskId;
+
+    @ApiModelProperty("任务名称")
+    private String taskName;
 
     @ApiModelProperty(value = "RPC类型：http,dubbo,websocket")
     private String rpcType;

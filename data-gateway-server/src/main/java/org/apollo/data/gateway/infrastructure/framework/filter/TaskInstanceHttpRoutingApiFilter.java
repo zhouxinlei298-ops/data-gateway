@@ -292,7 +292,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
                 transformTaskLog.setErrorCode(responseResult.getErrorCode());
                 transformTaskLog.setErrorMessage(responseResult.getErrorMessage());
                 // 失败状态
-                updateTaskStatus(instance, 2);
+                updateTaskStatus(instance, 4);
                 totalFailed.incrementAndGet();
             }
 
@@ -326,7 +326,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
 
             taskLogs.add(transformTaskLog);
             // 失败状态
-            updateTaskStatus(instance, 2);
+            updateTaskStatus(instance, 4);
             totalFailed.incrementAndGet();
             return result;
         }

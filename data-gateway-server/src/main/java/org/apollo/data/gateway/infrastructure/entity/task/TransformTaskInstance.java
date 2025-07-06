@@ -40,6 +40,10 @@ public class TransformTaskInstance implements Serializable {
     @TableField("task_id")
     private String taskId;
 
+    @ApiModelProperty("任务名称")
+    @TableField("task_name")
+    private String taskName;
+
     @ApiModelProperty("RPC类型：http,dubbo,websocket")
     @TableField("rpc_type")
     @EchoField(target = "rpcTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "rpcType")

@@ -31,7 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTaskInstanceVO", description = "数据转换任务实例VO对象")
 public class TransformTaskInstanceVO implements Serializable {
 
-    private static final long serialVersionUID = 2807526226682137790L;
+    private static final long serialVersionUID = 4106104293542142617L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -40,6 +40,9 @@ public class TransformTaskInstanceVO implements Serializable {
 
     @ApiModelProperty(value = "任务唯一标识")
     private String taskId;
+
+    @ApiModelProperty("任务名称")
+    private String taskName;
 
     @ApiModelProperty(value = "RPC类型：http,dubbo,websocket")
     private String rpcType;
