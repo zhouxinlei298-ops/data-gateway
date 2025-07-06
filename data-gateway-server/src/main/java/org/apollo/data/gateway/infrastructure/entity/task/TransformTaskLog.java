@@ -43,7 +43,7 @@ public class TransformTaskLog implements Serializable {
 
     @ApiModelProperty("任务ID")
     @TableField("task_id")
-    private Long taskId;
+    private String taskId;
 
     @ApiModelProperty("任务实例ID")
     @TableField("instance_id")

@@ -13,5 +13,11 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
  */
 public interface TransformTaskRepository extends IService<TransformTask> {
 
-
+    /**
+     * 根据任务ID查询数据转换任务
+     *
+     * @param taskId 任务ID
+     * @return TransformTask
+     */
+    TransformTask getByTaskId(String taskId);
 }

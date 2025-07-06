@@ -2,6 +2,7 @@ package org.apollo.data.gateway.application.service.task;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceDTO;
+import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceExecuteDataDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
@@ -66,6 +67,13 @@ public interface TransformTaskInstanceService {
      */
     boolean updateById(TransformTaskInstanceUpdateDTO transformTaskInstanceUpdateDto);
 
+    /**
+     * 执行任务实例
+     *
+     * @param executeDataDto 数据转换任务实例执行对象
+     * @return boolean
+     */
+    boolean executeData(TransformTaskInstanceExecuteDataDTO executeDataDto);
 
     /**
      * 根据id删除数据转换任务实例
@@ -92,4 +100,5 @@ public interface TransformTaskInstanceService {
      * @param response                 http response
      */
     void exportData(TransformTaskInstanceDTO transformTaskInstanceDto, HttpServletResponse response);
+
 }

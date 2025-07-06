@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.task.TransformTaskInstanceService;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceDTO;
+import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceExecuteDataDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
@@ -105,6 +106,12 @@ public class TransformTaskInstanceController {
     @PostMapping("/update")
     public boolean updateTransformTaskInstance(@Validated @RequestBody TransformTaskInstanceUpdateDTO transformTaskInstanceUpdateDTO) {
         return transformTaskInstanceService.updateById(transformTaskInstanceUpdateDTO);
+    }
+
+    @ApiOperation(value = "执行任务实例", httpMethod = "POST", response = boolean.class)
+    @PostMapping("/executeData")
+    public boolean executeData(@Validated @RequestBody TransformTaskInstanceExecuteDataDTO executeDataDto) {
+        return transformTaskInstanceService.executeData(executeDataDto);
     }
 
 

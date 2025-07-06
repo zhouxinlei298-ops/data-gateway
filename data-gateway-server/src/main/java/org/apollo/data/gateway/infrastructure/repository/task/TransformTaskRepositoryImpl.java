@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.infrastructure.repository.task;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
@@ -17,4 +18,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class TransformTaskRepositoryImpl extends ServiceImpl<TransformTaskMapper, TransformTask> implements TransformTaskRepository {
 
+    @Override
+    public TransformTask getByTaskId(String taskId) {
+        return baseMapper.selectOne(new LambdaQueryWrapper<>(TransformTask.class).eq(TransformTask::getTaskId, taskId).last("limit 1"));
+    }
 }

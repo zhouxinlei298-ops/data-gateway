@@ -42,7 +42,7 @@ public class TransformTaskLogVO implements Serializable {
     private Long requestId;
 
     @ApiModelProperty(value = "任务ID", example = "1")
-    private Long taskId;
+    private String taskId;
 
     @ApiModelProperty(value = "任务实例ID")
     private Long instanceId;

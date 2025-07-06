@@ -217,7 +217,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
         LocalDateTime startTime = LocalDateTime.now();
         TransformTaskLog transformTaskLog = new TransformTaskLog();
         transformTaskLog.setRequestId(IdUtil.getSnowflakeNextId());
-        transformTaskLog.setTaskId(instance.getId());
+        transformTaskLog.setTaskId(instance.getTaskId());
         transformTaskLog.setInstanceId(instance.getId());
         transformTaskLog.setModelCode(instance.getTargetModelCode());
         transformTaskLog.setModelName(instance.getTargetModelName());
