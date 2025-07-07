@@ -37,7 +37,13 @@ public interface FieldProcessor {
             ArgumentAssert.notNull(statusCode, "状态码字段不能为空");
         }
         result.setCode(statusCode);
-        result.setSuccess(statusCode == HttpStatus.HTTP_OK);
+        if (statusCode == HttpStatus.HTTP_OK){
+            result.setSuccess(true);
+            result.setMessage(HttpCode.SUCCESS.getMessage());
+        }else {
+            result.setMessage(HttpCode.FAILURE.getMessage());
+            result.setSuccess(false);
+        }
     };
 
     /**
