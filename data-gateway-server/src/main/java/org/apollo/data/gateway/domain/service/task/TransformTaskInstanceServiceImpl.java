@@ -2,6 +2,7 @@ package org.apollo.data.gateway.domain.service.task;
 
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.http.HttpStatus;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -477,6 +478,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
+        transformTaskLogRepository.remove(new LambdaQueryWrapper<TransformTaskLog>().eq(TransformTaskLog::getInstanceId, id));
         return transformTaskInstanceRepository.removeById(id);
     }
 
