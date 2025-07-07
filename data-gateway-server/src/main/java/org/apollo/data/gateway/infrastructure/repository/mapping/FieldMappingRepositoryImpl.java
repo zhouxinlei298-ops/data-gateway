@@ -52,8 +52,8 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
         List<ApiRequestField> requestFieldList = apiRequestFieldMapper.selectBatchIds(requestFieldIdList);
         Map<Long, ApiRequestField> requestFieldMap = requestFieldList.stream().collect(Collectors.toMap(ApiRequestField::getId, Function.identity(), (k1, k2) -> k2));
         fieldMappingList.forEach(fieldMapping -> {
-            fieldMapping.setSourceRequestField(requestFieldMap.get(fieldMapping.getSourceFieldId()));
-            fieldMapping.setTargetRequestField(requestFieldMap.get(fieldMapping.getTargetFieldId()));
+            fieldMapping.setSourceField(requestFieldMap.get(fieldMapping.getSourceFieldId()));
+            fieldMapping.setTargetField(requestFieldMap.get(fieldMapping.getTargetFieldId()));
         });
         return fieldMappingList;
     }

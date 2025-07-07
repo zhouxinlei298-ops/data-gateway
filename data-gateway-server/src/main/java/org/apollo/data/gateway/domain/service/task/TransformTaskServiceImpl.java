@@ -299,17 +299,17 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         List<FieldMapping> fieldMappingList = fieldMappingRepository.listByMappingId(mappingId);
         for (FieldMapping fieldMapping : fieldMappingList) {
             TaskFieldMappingVO taskFieldMappingVo = new TaskFieldMappingVO();
-            ApiRequestField sourceRequestField = fieldMapping.getSourceRequestField();
-            if (ObjectUtils.isNotEmpty(sourceRequestField)) {
-                taskFieldMappingVo.setSourceFieldId(sourceRequestField.getId());
-                taskFieldMappingVo.setSourceFieldCode(sourceRequestField.getFieldCode());
-                taskFieldMappingVo.setSourceFieldName(sourceRequestField.getFieldName());
+            ApiRequestField sourceField = fieldMapping.getSourceField();
+            if (ObjectUtils.isNotEmpty(sourceField)) {
+                taskFieldMappingVo.setSourceFieldId(sourceField.getId());
+                taskFieldMappingVo.setSourceFieldCode(sourceField.getFieldCode());
+                taskFieldMappingVo.setSourceFieldName(sourceField.getFieldName());
             }
-            ApiRequestField targetRequestField = fieldMapping.getTargetRequestField();
-            if (ObjectUtils.isNotEmpty(targetRequestField)) {
-                taskFieldMappingVo.setTargetFieldId(targetRequestField.getId());
-                taskFieldMappingVo.setTargetFieldCode(targetRequestField.getFieldCode());
-                taskFieldMappingVo.setTargetFieldName(targetRequestField.getFieldName());
+            ApiRequestField targetField = fieldMapping.getTargetField();
+            if (ObjectUtils.isNotEmpty(targetField)) {
+                taskFieldMappingVo.setTargetFieldId(targetField.getId());
+                taskFieldMappingVo.setTargetFieldCode(targetField.getFieldCode());
+                taskFieldMappingVo.setTargetFieldName(targetField.getFieldName());
             }
             requestFieldMappingList.add(taskFieldMappingVo);
         }
@@ -661,8 +661,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                         fieldMapping.setUpdatedBy("admin");
                         fieldMapping.setUpdatedAt(null);
                         Api sourceApi = apiRepository.getApiByModelCode(sourceApplication.getAppId(), taskExportVo.getSourceModelCode());
-                        ApiRequestField sourceRequestField = fieldMapping.getSourceRequestField();
-                        String fieldPath = sourceRequestField.getFieldPath();
+                        ApiRequestField sourceField = fieldMapping.getSourceField();
+                        String fieldPath = sourceField.getFieldPath();
                         ApiRequestField source = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>()
                                 .eq(ApiRequestField::getApiId, sourceApi.getId())
                                 .eq(ApiRequestField::getFieldPath, fieldPath));
@@ -670,8 +670,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                         fieldMapping.setSourceFieldId(source.getId());
                         Api targetApi = apiRepository.getApiByModelCode(targetApplication.getAppId(), taskExportVo.getTargetModelCode());
 
-                        ApiRequestField targetRequestField = fieldMapping.getTargetRequestField();
-                        String targetFieldPath = targetRequestField.getFieldPath();
+                        ApiRequestField targetField = fieldMapping.getTargetField();
+                        String targetFieldPath = targetField.getFieldPath();
                         ApiRequestField target = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>()
                                 .eq(ApiRequestField::getApiId, targetApi.getId())
                                 .eq(ApiRequestField::getFieldPath, targetFieldPath));
@@ -703,13 +703,13 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                         fieldMapping.setCreatedAt(null);
                         fieldMapping.setUpdatedBy("admin");
                         fieldMapping.setUpdatedAt(null);
-                        ApiRequestField sourceRequestField = fieldMapping.getSourceRequestField();
-                        String fieldPath = sourceRequestField.getFieldPath();
+                        ApiRequestField sourceField = fieldMapping.getSourceField();
+                        String fieldPath = sourceField.getFieldPath();
                         ApiRequestField source = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>().eq(ApiRequestField::getFieldPath, fieldPath));
                         ArgumentAssert.notNull(source, "源API请求字段定义不存在");
                         fieldMapping.setSourceFieldId(source.getId());
-                        ApiRequestField targetRequestField = fieldMapping.getTargetRequestField();
-                        String targetFieldPath = targetRequestField.getFieldPath();
+                        ApiRequestField targetField = fieldMapping.getTargetField();
+                        String targetFieldPath = targetField.getFieldPath();
                         ApiRequestField target = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>().eq(ApiRequestField::getFieldPath, targetFieldPath));
                         ArgumentAssert.notNull(target, "目标API请求字段定义不存在");
                         fieldMapping.setTargetFieldId(target.getId());

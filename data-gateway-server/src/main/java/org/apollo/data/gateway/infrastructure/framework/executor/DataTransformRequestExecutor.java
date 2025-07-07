@@ -79,7 +79,7 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
     public Object transformResponse(ServerApiDataExchange exchange, TaskResponseData taskResponseData, List<ApiResponseField> responseSchemaFields) {
         Object data = taskResponseData.getData();
         ArgumentAssert.notNull(responseSchemaFields, "响应体结构字段集合配置为空");
-        List<DataFieldMapping> dataFieldMappingList = responseFieldToRequestFieldMappingList(responseSchemaFields);
+        List<DataFieldMapping> dataFieldMappingList = responseFieldToDataFieldMappingList(responseSchemaFields);
         String jsonBody = JsonUtils.getJson().toJson(data);
         return DataMappingRequestResolver.parseJsonToMap(jsonBody, dataFieldMappingList);
     }

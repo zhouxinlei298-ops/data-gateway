@@ -40,20 +40,20 @@ public class FieldMapping implements Serializable {
     private Long mappingId;
 
     @ApiModelProperty("源API请求字段定义ID")
-    @TableField("source_request_field_id")
+    @TableField("source_field_id")
     private Long sourceFieldId;
 
     @ApiModelProperty("源API请求字段定义对象")
     @TableField(exist = false)
-    private ApiRequestField sourceRequestField;
+    private ApiRequestField sourceField;
 
     @ApiModelProperty("目标API请求字段定义ID")
-    @TableField("target_request_field_id")
+    @TableField("target_field_id")
     private Long targetFieldId;
 
     @ApiModelProperty("目标API请求字段定义对象")
     @TableField(exist = false)
-    private ApiRequestField targetRequestField;
+    private ApiRequestField targetField;
 
     @ApiModelProperty("创建人")
     @TableField(value = "created_by", fill = FieldFill.INSERT)

@@ -22,9 +22,9 @@ import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithm
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.RSAEncryptAlgorithm;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.Sm4EncryptAlgorithm;
+import org.apollo.data.gateway.infrastructure.framework.entity.DataFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestData;
-import org.apollo.data.gateway.infrastructure.framework.entity.DataFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
@@ -209,7 +209,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         String jsonBody = convertToJsonString(body);
 
         // 转换字段映射配置
-        List<DataFieldMapping> dataFieldMappingList = getRequestFieldMappingList(fieldMappingList);
+        List<DataFieldMapping> dataFieldMappingList = getDataFieldMappingList(fieldMappingList);
 
         // 应用字段映射
         Map<String, Object> resultDataMap = Collections.emptyMap();
@@ -291,17 +291,17 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @param fieldMappingList 字段映射关系集合
      * @return List<RequestFieldMapping>
      */
-    protected List<DataFieldMapping> getRequestFieldMappingList(List<FieldMapping> fieldMappingList) {
+    protected List<DataFieldMapping> getDataFieldMappingList(List<FieldMapping> fieldMappingList) {
         List<DataFieldMapping> dataFieldMappingList = Lists.newArrayList();
         for (FieldMapping fieldMapping : fieldMappingList) {
             DataFieldMapping dataFieldMapping = new DataFieldMapping();
-            ApiRequestField targetRequestField = fieldMapping.getTargetRequestField();
-            ApiRequestField sourceRequestField = fieldMapping.getSourceRequestField();
-            dataFieldMapping.setParamCode(targetRequestField.getFieldCode());
-            dataFieldMapping.setParamPath(sourceRequestField.getFieldPath());
-            dataFieldMapping.setParamType(targetRequestField.getFieldType());
-            dataFieldMapping.setRequired(targetRequestField.getRequired());
-            dataFieldMapping.setDefaultValue(targetRequestField.getDefaultValue());
+            ApiRequestField targetField = fieldMapping.getTargetField();
+            ApiRequestField sourceField = fieldMapping.getSourceField();
+            dataFieldMapping.setParamCode(targetField.getFieldCode());
+            dataFieldMapping.setParamType(targetField.getFieldType());
+            dataFieldMapping.setRequired(targetField.getRequired());
+            dataFieldMapping.setParamPath(sourceField.getFieldPath());
+            dataFieldMapping.setDefaultValue(targetField.getDefaultValue());
             dataFieldMappingList.add(dataFieldMapping);
         }
         return dataFieldMappingList;
@@ -310,18 +310,18 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     /**
      * 响应字段转换RequestFieldMapping
      *
-     * @param fieldMappingList 字段映射关系集合
+     * @param responseFieldList API响应字段定义集合
      * @return List<RequestFieldMapping>
      */
-    protected List<DataFieldMapping> responseFieldToRequestFieldMappingList(List<ApiResponseField> fieldMappingList) {
+    protected List<DataFieldMapping> responseFieldToDataFieldMappingList(List<ApiResponseField> responseFieldList) {
         List<DataFieldMapping> dataFieldMappingList = Lists.newArrayList();
-        for (ApiResponseField fieldMapping : fieldMappingList) {
+        for (ApiResponseField responseField : responseFieldList) {
             DataFieldMapping dataFieldMapping = new DataFieldMapping();
-            dataFieldMapping.setParamCode(fieldMapping.getFieldCode());
-            dataFieldMapping.setParamPath(fieldMapping.getFieldPath());
-            dataFieldMapping.setParamType(fieldMapping.getFieldType());
-            dataFieldMapping.setRequired(fieldMapping.getRequired());
-            dataFieldMapping.setDefaultValue(fieldMapping.getDefaultValue());
+            dataFieldMapping.setParamCode(responseField.getFieldCode());
+            dataFieldMapping.setParamType(responseField.getFieldType());
+            dataFieldMapping.setParamPath(responseField.getFieldPath());
+            dataFieldMapping.setRequired(responseField.getRequired());
+            dataFieldMapping.setDefaultValue(responseField.getDefaultValue());
             dataFieldMappingList.add(dataFieldMapping);
         }
         return dataFieldMappingList;
