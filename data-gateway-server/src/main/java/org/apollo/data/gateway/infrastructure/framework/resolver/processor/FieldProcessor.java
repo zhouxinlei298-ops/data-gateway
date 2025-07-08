@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.resolver.processor;
 
 import cn.hutool.core.convert.Convert;
 import cn.hutool.http.HttpStatus;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.framework.entity.ResponseSchemaDefinition;
 import org.phoenix.core.base.HttpCode;
@@ -37,10 +38,10 @@ public interface FieldProcessor {
             ArgumentAssert.notNull(statusCode, "状态码字段不能为空");
         }
         result.setCode(statusCode);
-        if (statusCode == HttpStatus.HTTP_OK){
+        if (statusCode == HttpStatus.HTTP_OK) {
             result.setSuccess(true);
             result.setMessage(HttpCode.SUCCESS.getMessage());
-        }else {
+        } else {
             result.setMessage(HttpCode.FAILURE.getMessage());
             result.setSuccess(false);
         }
@@ -90,6 +91,8 @@ public interface FieldProcessor {
      */
     FieldProcessor RESULT_DATA_PROCESSOR = (result, fieldName, responseSchemaDefinition, data) -> {
         Object resultData = data.get(fieldName);
-        result.setResult(resultData);
+        if (ObjectUtils.isEmpty(resultData)) {
+            result.setResult(resultData);
+        }
     };
 }
