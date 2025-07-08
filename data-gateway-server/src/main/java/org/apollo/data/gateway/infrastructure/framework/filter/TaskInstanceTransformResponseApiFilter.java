@@ -1,11 +1,13 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
+import cn.hutool.core.convert.Convert;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
+import org.apollo.data.gateway.infrastructure.framework.decrypt.ApiDataDecryptExecutor;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
@@ -76,9 +78,15 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
 
         // 执行响应转换
         if (transformTask.getResponseTransform()) {
-            ApiData apiData = taskRequestData.getApiData();
-            List<ApiResponseField> responseSchemaFields = apiData.getResponseFields();
+            ApiData targetApiData = taskRequestData.getTargetApiData();
+            List<ApiResponseField> responseSchemaFields = targetApiData.getResponseFields();
             ArgumentAssert.notNull(responseSchemaFields, "响应体结构字段集合配置为空");
+            if (taskResponseData.getData() instanceof String) {
+                String decryptedRequestBody = ApiDataDecryptExecutor.decryptRequestBody(targetApiData.getIsDecode(), taskRequestData.getTargetApplicationData(), Convert.toStr(taskResponseData.getData()));
+                taskResponseData.setData(decryptedRequestBody);
+            } else {
+                log.error("暂不支持其他类型的响应数据解密");
+            }
             return executor.transformResponse(exchange, taskResponseData, responseSchemaFields);
         } else {
             return executor.transformResponse(exchange, taskResponseData, null);

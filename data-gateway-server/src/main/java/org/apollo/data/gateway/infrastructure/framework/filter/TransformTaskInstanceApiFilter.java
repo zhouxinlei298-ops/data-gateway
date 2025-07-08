@@ -67,7 +67,7 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
     private TransformTaskInstance buildTransformTaskInstance(ServerApiDataExchange exchange, TaskRequestData targetRequestData) {
         TransformTaskInstance transformTaskInstance = new TransformTaskInstance();
         TransformTask transformTask = targetRequestData.getTransformTask();
-        ApiData targetApiData = targetRequestData.getApiData();
+        ApiData targetApiData = targetRequestData.getTargetApiData();
 
         // 设置基本信息
         transformTaskInstance.setTenantId(transformTask.getTenantId());

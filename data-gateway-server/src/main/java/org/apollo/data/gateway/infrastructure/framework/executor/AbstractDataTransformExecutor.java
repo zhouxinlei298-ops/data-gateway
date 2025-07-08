@@ -94,7 +94,8 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         currentApplicationData.set(targetApplicationData);
 
         // 设置API请求信息
-        taskRequestData.setApiData(targetApiData);
+        taskRequestData.setTargetApiData(targetApiData);
+        taskRequestData.setTargetApplicationData(targetApplicationData);
         taskRequestData.setUrl(buildApiUrl(targetApplicationData.getEndpoint(), targetApiData.getApiPath()));
         taskRequestData.setMethod(HttpMethod.resolve(targetApiData.getRequestMethod()));
 
