@@ -76,17 +76,19 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
 
         DataTransformExecutor executor = dataTransformExecutorFactory.getExecutor(executorCode);
 
+        // 执行响应数据解密
+        ApiData targetApiData = taskRequestData.getTargetApiData();
+        if (taskResponseData.getData() instanceof String) {
+            String decryptedRequestBody = ApiDataDecryptExecutor.decryptRequestBody(targetApiData.getIsDecode(), taskRequestData.getTargetApplicationData(), Convert.toStr(taskResponseData.getData()));
+            taskResponseData.setData(decryptedRequestBody);
+        } else {
+            log.error("暂不支持其他类型的响应数据解密");
+        }
+
         // 执行响应转换
         if (transformTask.getResponseTransform()) {
-            ApiData targetApiData = taskRequestData.getTargetApiData();
             List<ApiResponseField> responseSchemaFields = targetApiData.getResponseFields();
             ArgumentAssert.notNull(responseSchemaFields, "响应体结构字段集合配置为空");
-            if (taskResponseData.getData() instanceof String) {
-                String decryptedRequestBody = ApiDataDecryptExecutor.decryptRequestBody(targetApiData.getIsDecode(), taskRequestData.getTargetApplicationData(), Convert.toStr(taskResponseData.getData()));
-                taskResponseData.setData(decryptedRequestBody);
-            } else {
-                log.error("暂不支持其他类型的响应数据解密");
-            }
             return executor.transformResponse(exchange, taskResponseData, responseSchemaFields);
         } else {
             return executor.transformResponse(exchange, taskResponseData, null);
