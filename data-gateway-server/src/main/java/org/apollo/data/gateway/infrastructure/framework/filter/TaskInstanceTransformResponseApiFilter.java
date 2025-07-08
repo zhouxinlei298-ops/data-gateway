@@ -15,6 +15,7 @@ import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
@@ -77,20 +78,27 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
 
         DataTransformExecutor executor = dataTransformExecutorFactory.getExecutor(executorCode);
 
-        // 执行响应数据解密
-        ApiData targetApiData = taskRequestData.getTargetApiData();
-        if (ObjectUtils.isNotEmpty(taskResponseData.getData()) && taskResponseData.getData() instanceof String) {
-            String decryptedRequestBody = ApiDataDecryptExecutor.decryptRequestBody(targetApiData.getIsDecode(), taskRequestData.getTargetApplicationData(), Convert.toStr(taskResponseData.getData()));
-            taskResponseData.setData(decryptedRequestBody);
-        } else {
-            log.error("暂不支持其他类型的响应数据解密");
-        }
-
         // 执行响应转换
+        Object transformResponse;
         if (transformTask.getResponseTransform()) {
+            // 执行响应数据解密
+            ApiData targetApiData = taskRequestData.getTargetApiData();
+            if (ObjectUtils.isNotEmpty(taskResponseData.getData()) && taskResponseData.getData() instanceof String) {
+                String decryptedRequestBody = ApiDataDecryptExecutor.decryptData(targetApiData.getIsDecode(), taskRequestData.getTargetApplicationData(), Convert.toStr(taskResponseData.getData()));
+                taskResponseData.setData(decryptedRequestBody);
+            } else {
+                log.error("暂不支持其他类型的响应数据解密");
+            }
             List<ApiResponseField> responseSchemaFields = targetApiData.getResponseFields();
             ArgumentAssert.notNull(responseSchemaFields, "响应体结构字段集合配置为空");
-            return executor.transformResponse(exchange, taskResponseData, responseSchemaFields);
+            transformResponse = executor.transformResponse(exchange, taskResponseData, responseSchemaFields);
+            if (ObjectUtils.isEmpty(transformResponse)) {
+                return null;
+            }
+            return ApiDataDecryptExecutor.encryptData(
+                    targetApiData.getIsDecode(),
+                    taskRequestData.getTargetApplicationData(),
+                    JsonUtils.getJson().toJson(transformResponse));
         } else {
             return executor.transformResponse(exchange, taskResponseData, null);
         }
