@@ -4,6 +4,9 @@ server:
   shutdown: graceful
   port: 8082
 spring:
+  datasource:
+    driver-class-name: org.apache.shardingsphere.driver.ShardingSphereDriver
+    url: jdbc:shardingsphere:classpath:sharding-jdbc.yaml
   profiles:
     active: dev #默认为开发环境
   main:

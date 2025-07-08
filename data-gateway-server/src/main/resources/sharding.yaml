@@ -1,0 +1,132 @@
+mode:
+  type: Standalone
+  repository:
+    type: JDBC
+databaseName: apollo_data_gateway
+dataSources:
+  ds_basic:
+    dataSourceClassName: com.alibaba.druid.pool.DruidDataSource
+    driverClassName: com.mysql.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/apollo_data_gateway?characterEncoding=utf-8&allowPublicKeyRetrieval=true&useSSL=false
+    username: apollo-user
+    password: 123456
+    initialSize: 1
+    minIdle: 1
+    maxActive: 64
+    maxWait: 20000
+    validationQuery: SELECT 1 FROM DUAL
+    validationQueryTimeout: 30000
+    minEvictableIdleTimeMillis: 300000
+    maxEvictableIdleTimeMillis: 600000
+    timeBetweenEvictionRunsMillis: 300000
+    testOnBorrow: true
+    testWhileIdle: true
+    filters: config, stat, wall
+    connectProperties:
+      connectTimeout: 5000
+      socketTimeout: '20000'
+rules:
+  # 数据分片
+  - !SHARDING
+    tables:
+      t_claim_case_mdtrt:
+        actualDataNodes: sys_transform_task_log_000$->{0..9}
+        tableStrategy:
+          standard:
+            shardingColumn: transaction_no
+            shardingAlgorithmName: t_claim_case_mdtrt_inline
+        keyGenerateStrategy:
+          column: id
+          keyGeneratorName: snowflake
+      t_claim_case_info:
+        actualDataNodes: ds$->{['0000','0001']}.t_claim_case_info_000$->{0..9}
+        tableStrategy:
+          standard:
+            shardingColumn: transaction_no
+            shardingAlgorithmName: t_claim_case_info_inline
+        keyGenerateStrategy:
+          column: id
+          keyGeneratorName: snowflake
+
+    defaultShardingColumn: transaction_no
+    bindingTables:
+      - t_claim_case_mdtrt, t_claim_case_info
+    defaultDatabaseStrategy:
+      standard:
+        shardingColumn: transaction_no
+        shardingAlgorithmName: database_inline
+    defaultTableStrategy:
+      none:
+    shardingAlgorithms:
+      database_inline:
+        type: INLINE
+        props:
+          algorithm-expression: ds$->{transaction_no[-8..-5]}
+      t_claim_case_mdtrt_inline:
+        type: INLINE
+        props:
+          algorithm-expression: t_claim_case_mdtrt_$->{transaction_no[-4..-1]}
+      t_claim_case_info_inline:
+        type: INLINE
+        props:
+          algorithm-expression: t_claim_case_info_$->{transaction_no[-4..-1]}
+    keyGenerators:
+      snowflake:
+        type: SNOWFLAKE
+
+  #数据加密
+  - !ENCRYPT
+    tables:
+      t_claim_case_info:
+        columns:
+          appl_mobile:
+            cipher:
+              name: appl_mobile
+              encryptorName: sm4_encryptor
+          opsnId_no:
+            cipher:
+              name: opsnId_no
+              encryptorName: sm4_encryptor
+          rpter_id_no:
+            cipher:
+              name: rpter_id_no
+              encryptorName: sm4_encryptor
+          rpter_mobile:
+            cipher:
+              name: rpter_mobile
+              encryptorName: sm4_encryptor
+    encryptors:
+      sm4_encryptor:
+        type: SM4
+        props:
+          sm4-key: 86C63180C2806ED1F43A859DE501215C
+          sm4-mode: ECB
+          sm4-padding: PKCS5Padding
+  # 单表
+  - !SINGLE
+    tables:
+      - ds_basic.*
+
+  # 读写分离
+  - !READWRITE_SPLITTING
+    dataSources:
+      ds0000:
+        writeDataSourceName: ds0000
+        readDataSourceNames:
+          - ds0000_slave
+        transactionalReadQueryStrategy: PRIMARY
+        loadBalancerName: random
+      ds0001:
+        writeDataSourceName: ds0001
+        readDataSourceNames:
+          - ds0001_slave
+        transactionalReadQueryStrategy: PRIMARY
+        loadBalancerName: random
+    loadBalancers:
+      random:
+        type: RANDOM
+
+
+props:
+  sql-show: true
+  max-connections-size-per-query: 5
