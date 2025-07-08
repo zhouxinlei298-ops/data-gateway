@@ -55,7 +55,9 @@ public interface FieldProcessor {
         if (responseSchemaDefinition.isRequired()) {
             ArgumentAssert.notEmpty(statusMessage, "状态消息字段不能为空");
         }
-        result.setMessage(statusMessage);
+        if (StringUtils.isNotEmpty(statusMessage) && StringUtils.isEmpty(result.getMessage())) {
+            result.setMessage(statusMessage);
+        }
     };
 
     /**
@@ -72,7 +74,9 @@ public interface FieldProcessor {
             result.setMessage(httpCode.getMessage());
             result.setSuccess(httpCode.getCode() == HttpStatus.HTTP_OK);
         }
-        result.setErrorCode(errorCode);
+        if (StringUtils.isNotEmpty(errorCode) && StringUtils.isEmpty(result.getErrorCode())) {
+            result.setErrorCode(errorCode);
+        }
     };
 
     /**
@@ -83,7 +87,9 @@ public interface FieldProcessor {
         if (responseSchemaDefinition.isRequired()) {
             ArgumentAssert.notEmpty(errorMessage, "错误信息字段不能为空");
         }
-        result.setErrorMessage(errorMessage);
+        if (StringUtils.isNotEmpty(errorMessage) && StringUtils.isEmpty(result.getErrorMessage())) {
+            result.setErrorMessage(errorMessage);
+        }
     };
 
     /**
@@ -91,7 +97,7 @@ public interface FieldProcessor {
      */
     FieldProcessor RESULT_DATA_PROCESSOR = (result, fieldName, responseSchemaDefinition, data) -> {
         Object resultData = data.get(fieldName);
-        if (ObjectUtils.isEmpty(resultData)) {
+        if (ObjectUtils.isNotEmpty(resultData) && ObjectUtils.isEmpty(result.getResult())) {
             result.setResult(resultData);
         }
     };
