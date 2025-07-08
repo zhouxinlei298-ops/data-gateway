@@ -70,7 +70,7 @@ public class ApiDataDecryptExecutor {
                 );
 
             default:
-                throw new ArgumentException("不支持的加密类型: " + cryptoType);
+                throw new ArgumentException("不支持的加解密类型: " + cryptoType);
         }
     }
 
