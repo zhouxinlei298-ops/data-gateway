@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.executor;
 
 import cn.hutool.core.lang.Opt;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
@@ -78,6 +79,9 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
     @Override
     public Object transformResponse(ServerApiDataExchange exchange, TaskResponseData taskResponseData, List<ApiResponseField> responseSchemaFields) {
         Object data = taskResponseData.getData();
+        if (ObjectUtils.isEmpty(data)){
+            return data;
+        }
         ArgumentAssert.notNull(responseSchemaFields, "响应体结构字段集合配置为空");
         List<DataFieldMapping> dataFieldMappingList = responseFieldToDataFieldMappingList(responseSchemaFields);
         String jsonBody = JsonUtils.getJson().toJson(data);

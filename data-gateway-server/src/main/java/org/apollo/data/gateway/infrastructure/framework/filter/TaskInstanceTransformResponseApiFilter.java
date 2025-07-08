@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import cn.hutool.core.convert.Convert;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
@@ -78,7 +79,7 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
 
         // 执行响应数据解密
         ApiData targetApiData = taskRequestData.getTargetApiData();
-        if (taskResponseData.getData() instanceof String) {
+        if (ObjectUtils.isNotEmpty(taskResponseData.getData()) && taskResponseData.getData() instanceof String) {
             String decryptedRequestBody = ApiDataDecryptExecutor.decryptRequestBody(targetApiData.getIsDecode(), taskRequestData.getTargetApplicationData(), Convert.toStr(taskResponseData.getData()));
             taskResponseData.setData(decryptedRequestBody);
         } else {

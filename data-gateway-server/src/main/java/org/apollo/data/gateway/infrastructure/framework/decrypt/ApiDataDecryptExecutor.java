@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.decrypt;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.RSAEncryptAlgorithm;
@@ -27,7 +28,9 @@ public class ApiDataDecryptExecutor {
         if (!isDecode) {
             return encryptedParam;
         }
-
+        if (StringUtils.isEmpty(encryptedParam)) {
+            return null;
+        }
         String cryptoType = applicationData.getCryptoType();
         EncryptTypeEnum encryptTypeEnum = EncryptTypeEnum.getEnumByCode(cryptoType);
 
