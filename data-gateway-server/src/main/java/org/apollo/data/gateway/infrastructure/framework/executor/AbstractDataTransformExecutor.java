@@ -53,7 +53,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     /**
      * 声明ThreadLocal变量，用于存储当前线程的ApplicationData
      */
-    private static final ThreadLocal<ApplicationData> currentApplicationData = new TransmittableThreadLocal<>();
+    private static final ThreadLocal<ApplicationData> CURRENT_APPLICATION_DATA = new TransmittableThreadLocal<>();
 
 
     @Autowired
@@ -91,7 +91,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         ArgumentAssert.notNull(targetApplicationData, "目标应用信息不存在，appId: {}", targetAppId);
         ArgumentAssert.notNull(targetApiData, "目标API信息不存在，appId: {}, modelCode: {}", targetAppId, targetModelCode);
         // 将ApplicationData存储到ThreadLocal中
-        currentApplicationData.set(targetApplicationData);
+        CURRENT_APPLICATION_DATA.set(targetApplicationData);
 
         // 设置API请求信息
         taskRequestData.setTargetApiData(targetApiData);
@@ -332,7 +332,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * 获取当前线程的ApplicationData
      */
     protected ApplicationData getCurrentApplicationData() {
-        return currentApplicationData.get();
+        return CURRENT_APPLICATION_DATA.get();
     }
 
     /**
@@ -340,11 +340,11 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * 应在请求处理完成后调用，防止内存泄漏
      */
     protected void clearCurrentApplicationData() {
-        currentApplicationData.remove();
+        CURRENT_APPLICATION_DATA.remove();
     }
 
     @Override
     public void cleanup() {
-        currentApplicationData.remove();
+        CURRENT_APPLICATION_DATA.remove();
     }
 }
