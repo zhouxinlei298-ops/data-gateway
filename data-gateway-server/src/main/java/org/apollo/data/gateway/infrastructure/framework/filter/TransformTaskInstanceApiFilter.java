@@ -4,7 +4,6 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.IdUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.MapUtils;
-import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
@@ -36,8 +35,6 @@ import java.util.stream.Collectors;
 public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
 
     @Autowired
-    private TransformTaskInstanceRepository transformTaskInstanceRepository;
-    @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
     @Override
@@ -48,8 +45,6 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
         List<TransformTaskInstance> transformTaskInstanceList = targetRequestDataList.stream()
                 .map(targetRequestData -> buildTransformTaskInstance(exchange, targetRequestData))
                 .collect(Collectors.toList());
-
-        transformTaskInstanceRepository.saveBatch(transformTaskInstanceList);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST, transformTaskInstanceList);
 
         return chain.filter(exchange);
