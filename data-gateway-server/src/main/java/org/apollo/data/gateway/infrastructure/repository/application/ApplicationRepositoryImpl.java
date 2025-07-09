@@ -1,12 +1,20 @@
 package org.apollo.data.gateway.infrastructure.repository.application;
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.apollo.data.gateway.domain.constant.CacheKeyDefinition;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
 import org.apollo.data.gateway.infrastructure.mapper.ApplicationMapper;
+import org.phoenix.cache.service.GeneralCacheService;
+import org.phoenix.core.context.RequestLocalContextHolder;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
+
+import java.time.Duration;
+import java.util.function.Function;
 
 /**
  * <p>
@@ -19,18 +27,45 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Application> implements ApplicationRepository {
 
+    @Autowired
+    private GeneralCacheService generalCacheService;
+
     @Override
     public ApplicationData getApplicationDataByAppId(String appId) {
-        return baseMapper.selectApplicationDataByAppId(appId);
+        String applicationDataCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION_DATA, RequestLocalContextHolder.getTenant(), appId);
+        Function<String, ApplicationData> loader = k -> baseMapper.selectApplicationDataByAppId(appId);
+        return generalCacheService.get(applicationDataCacheId, loader, Duration.ofDays(2));
     }
 
     @Override
     public Application getByAppId(String appId) {
-        return baseMapper.selectByAppId(appId);
+        String applicationCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION, RequestLocalContextHolder.getTenant(), appId);
+        Function<String, Application> loader = k -> baseMapper.selectByAppId(appId);
+        return generalCacheService.get(applicationCacheId, loader, Duration.ofDays(2));
     }
 
     @Override
     public Application getByAppType(String appType) {
         return baseMapper.selectOne(new LambdaQueryWrapper<Application>().eq(Application::getAppType, appType).last("limit 1"));
+    }
+
+    @Override
+    public void clearApplicationDataCache(String appId) {
+        String applicationDataCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION_DATA, RequestLocalContextHolder.getTenant(), appId);
+        if (generalCacheService.exists(applicationDataCacheId)) {
+            generalCacheService.del(applicationDataCacheId);
+        }
+    }
+
+    @Override
+    public void clearApplicationCache(String appId) {
+        String applicationCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION, RequestLocalContextHolder.getTenant(), appId);
+        if (generalCacheService.exists(applicationCacheId)) {
+            generalCacheService.del(applicationCacheId);
+        }
+        String applicationDataCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION_DATA, RequestLocalContextHolder.getTenant(), appId);
+        if (generalCacheService.exists(applicationDataCacheId)) {
+            generalCacheService.del(applicationDataCacheId);
+        }
     }
 }

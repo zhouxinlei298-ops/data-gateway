@@ -3,6 +3,8 @@ package org.apollo.data.gateway.domain.repository.task;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 
+import java.util.List;
+
 /**
  * <p>
  * 数据转换任务表 仓储类
@@ -20,4 +22,13 @@ public interface TransformTaskRepository extends IService<TransformTask> {
      * @return TransformTask
      */
     TransformTask getByTaskId(String taskId);
+
+    /**
+     * 根据应用ID和API模型编码查询数据转换任务列表
+     *
+     * @param appId     应用ID
+     * @param modelCode API模型编码
+     * @return List<TransformTask>
+     */
+    List<TransformTask> listByAppIdAndModelCode(String appId, String modelCode);
 }

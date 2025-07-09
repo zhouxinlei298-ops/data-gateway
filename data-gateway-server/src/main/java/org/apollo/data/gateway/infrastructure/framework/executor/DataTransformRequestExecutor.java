@@ -79,7 +79,7 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
     @Override
     public Object transformResponse(ServerApiDataExchange exchange, TaskResponseData taskResponseData, List<ApiResponseField> responseSchemaFields) {
         Object data = taskResponseData.getData();
-        if (ObjectUtils.isEmpty(data)){
+        if (ObjectUtils.isEmpty(data)) {
             return data;
         }
         ArgumentAssert.notNull(responseSchemaFields, "响应体结构字段集合配置为空");

@@ -11,15 +11,12 @@ import org.apollo.data.gateway.application.service.application.ApplicationSignat
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignatureDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignatureSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignatureUpdateDTO;
-import org.apollo.data.gateway.domain.model.vo.application.ApplicationCryptoVO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationSignatureVO;
 import org.phoenix.annotation.response.Response;
 import org.phoenix.log.annotation.HttpRequestLog;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**

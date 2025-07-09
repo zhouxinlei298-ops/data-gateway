@@ -8,6 +8,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIDat
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.core.Ordered;
@@ -39,6 +40,7 @@ public class RequestDataDecryptApiFilter implements ApiFilter, Ordered {
         String decryptBody = ApiDataDecryptExecutor.decryptData(api.getIsDecode(), applicationApiData.getApplicationData(), param);
 
         // 设置解密后的请求体并继续过滤器链
+        bodyData.setBodyType(SchemaFieldTypeEnum.STRING);
         bodyData.setBody(decryptBody);
         requestData.setBody(bodyData);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, requestData);

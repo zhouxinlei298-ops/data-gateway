@@ -7,6 +7,8 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.mapper.TransformTaskMapper;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 /**
  * <p>
  * 数据转换任务表 仓储实现类
@@ -21,5 +23,13 @@ public class TransformTaskRepositoryImpl extends ServiceImpl<TransformTaskMapper
     @Override
     public TransformTask getByTaskId(String taskId) {
         return baseMapper.selectOne(new LambdaQueryWrapper<>(TransformTask.class).eq(TransformTask::getTaskId, taskId).last("limit 1"));
+    }
+
+    @Override
+    public List<TransformTask> listByAppIdAndModelCode(String appId, String modelCode) {
+        return baseMapper.selectList(new LambdaQueryWrapper<TransformTask>()
+                .eq(TransformTask::getSourceAppId, appId)
+                .eq(TransformTask::getSourceModelCode, modelCode)
+                .eq(TransformTask::getStatus, Boolean.TRUE).last("limit 1"));
     }
 }

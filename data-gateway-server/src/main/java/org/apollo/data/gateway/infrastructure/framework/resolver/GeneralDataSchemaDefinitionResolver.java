@@ -70,9 +70,13 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
 
     @Override
     public RequestBodyData resolver2RequestData(String requestDataDefinition, Map<String, Object> data) {
+        RequestBodyData bodyData = new RequestBodyData();
+        if (StringUtils.isBlank(requestDataDefinition)) {
+            bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
+            bodyData.setBody(data);
+        }
         // 解析请求数据定义
         RequestSchemaDefinition schema = parseRequestSchema(requestDataDefinition);
-        RequestBodyData bodyData = new RequestBodyData();
 
         // 查找并处理REQUEST_DATA角色的字段
         for (Map.Entry<String, RequestSchemaDefinition> entry : schema.getProperties().entrySet()) {

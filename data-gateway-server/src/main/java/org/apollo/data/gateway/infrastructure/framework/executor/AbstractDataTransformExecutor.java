@@ -55,13 +55,10 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      */
     private static final ThreadLocal<ApplicationData> CURRENT_APPLICATION_DATA = new TransmittableThreadLocal<>();
 
-
     @Autowired
     protected ApplicationRepository applicationRepository;
-
     @Autowired
     protected ApiRepository apiRepository;
-
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
@@ -138,7 +135,8 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @param taskRequestData 任务请求数据
      * @param exchange        exchange
      */
-    protected void setupRequestBodyFormats(TaskRequestData taskRequestData, ServerApiDataExchange exchange) {
+    protected void setupRequestBodyFormats(TaskRequestData taskRequestData,
+                                           ServerApiDataExchange exchange) {
         RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
         ArgumentAssert.notNull(requestData, "API请求数据不能为空");
         RequestBodyData requestBody = requestData.getBody();
@@ -181,8 +179,10 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @param schemaDefinition Schema定义
      * @return Map<String, Object>
      */
-    protected Map<String, Object> processRequestBody(Object body, SchemaFieldTypeEnum bodyType,
-                                                     List<FieldMapping> fieldMappingList, String schemaDefinition) {
+    protected Map<String, Object> processRequestBody(Object body,
+                                                     SchemaFieldTypeEnum bodyType,
+                                                     List<FieldMapping> fieldMappingList,
+                                                     String schemaDefinition) {
         if (bodyType == null) {
             return Collections.emptyMap();
         }

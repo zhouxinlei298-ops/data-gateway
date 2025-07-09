@@ -11,6 +11,8 @@ import lombok.*;
 import lombok.experimental.Accessors;
 import org.springframework.format.annotation.DateTimeFormat;
 
+import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
@@ -33,12 +35,15 @@ public class ApplicationCryptoUpdateDTO implements Serializable {
 
     private static final long serialVersionUID = -2718600196579471979L;
     @ApiModelProperty(value = "主键ID", example = "1")
+    @NotNull(message = "主键ID不能为空")
     private Long id;
 
     @ApiModelProperty(value = "应用ID")
+    @NotEmpty(message = "应用ID不能为空")
     private String appId;
 
     @ApiModelProperty(value = "加密类型（RSA,SM4,AES）")
+    @NotEmpty(message = "加密类型不能为空")
     private String cryptoType;
 
     @ApiModelProperty(value = "算法名称")

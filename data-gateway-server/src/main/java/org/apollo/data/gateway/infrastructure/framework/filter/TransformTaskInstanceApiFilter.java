@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import cn.hutool.core.convert.Convert;
+import cn.hutool.core.util.IdUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.MapUtils;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
@@ -63,6 +64,7 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
      */
     private TransformTaskInstance buildTransformTaskInstance(ServerApiDataExchange exchange, TaskRequestData targetRequestData) {
         TransformTaskInstance transformTaskInstance = new TransformTaskInstance();
+        transformTaskInstance.setId(IdUtil.getSnowflakeNextId());
         TransformTask transformTask = targetRequestData.getTransformTask();
         ApiData targetApiData = targetRequestData.getTargetApiData();
 

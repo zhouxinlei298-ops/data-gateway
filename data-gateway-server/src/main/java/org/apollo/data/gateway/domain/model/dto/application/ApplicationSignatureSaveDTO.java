@@ -5,6 +5,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.*;
 import lombok.experimental.Accessors;
 
+import javax.validation.constraints.NotEmpty;
 import java.io.Serializable;
 
 /**
@@ -26,18 +27,23 @@ public class ApplicationSignatureSaveDTO implements Serializable {
 
     private static final long serialVersionUID = 1306052894276654838L;
     @ApiModelProperty(value = "应用ID")
+    @NotEmpty(message = "应用ID不能为空")
     private String appId;
 
     @ApiModelProperty(value = "签名模式:STANDARD_SIGNATURE,PARAMETER_ENCRYPTION,CUSTOM_ENCRYPTION")
+    @NotEmpty(message = "签名模式不能为空")
     private String signType;
 
     @ApiModelProperty(value = "签名算法")
+    @NotEmpty(message = "签名算法不能为空")
     private String signAlgorithm;
 
     @ApiModelProperty(value = "访问密钥（AK）")
+    @NotEmpty(message = "访问密钥不能为空")
     private String appKey;
 
     @ApiModelProperty(value = "秘密密钥（SK）")
+    @NotEmpty(message = "秘密密钥不能为空")
     private String appSecret;
 
     @ApiModelProperty(value = "入参是否需要验签：1-需要验签；0-不需要验签")

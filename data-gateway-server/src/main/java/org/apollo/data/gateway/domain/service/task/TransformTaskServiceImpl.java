@@ -586,12 +586,14 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             dataMappingRepository.removeById(originalRequestMappingId);
             fieldMappingRepository.remove(new LambdaQueryWrapper<FieldMapping>()
                     .eq(FieldMapping::getMappingId, originalRequestMappingId));
+            fieldMappingRepository.clearFieldMappingCache(originalRequestMappingId);
         }
         Long originalResponseMappingId = transformTask.getResponseMappingId();
         if (ObjectUtils.isNotEmpty(originalResponseMappingId)) {
             dataMappingRepository.removeById(originalResponseMappingId);
             fieldMappingRepository.remove(new LambdaQueryWrapper<FieldMapping>()
                     .eq(FieldMapping::getMappingId, originalResponseMappingId));
+            fieldMappingRepository.clearFieldMappingCache(originalResponseMappingId);
         }
     }
 

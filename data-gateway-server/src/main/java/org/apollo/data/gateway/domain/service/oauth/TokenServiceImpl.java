@@ -1,10 +1,12 @@
 package org.apollo.data.gateway.domain.service.oauth;
 
 import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.util.StrUtil;
 import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.oauth.TokenService;
 import org.apollo.data.gateway.domain.constant.CacheConstant;
+import org.apollo.data.gateway.domain.constant.CacheKeyDefinition;
 import org.apollo.data.gateway.infrastructure.entity.common.AccessTokenData;
 import org.apollo.data.gateway.infrastructure.entity.common.AuthRequest;
 import org.apollo.data.gateway.infrastructure.entity.common.LoginUserInfo;
@@ -83,14 +85,14 @@ public class TokenServiceImpl implements TokenService {
     }
 
     private void settingCacheToken(AccessTokenData accessTokenData, LoginUserInfo authUserInfo) {
-        cacheService.set(KeyGeneratorUtil.generateKey(CacheConstant.AUTH_USER_TOKEN, accessTokenData.getAccessToken()),
+        cacheService.set(StrUtil.format(CacheKeyDefinition.AUTH_USER_TOKEN, accessTokenData.getAccessToken()),
                 authUserInfo, Duration.ofSeconds(accessTokenData.getExpiresIn()));
     }
 
     @Override
     public LoginUserInfo userinfo(String accessToken) {
         String token = StringUtils.removeStartIgnoreCase(accessToken, BaseContextConstants.BEARER_TOKEN);
-        String generateKey = KeyGeneratorUtil.generateKey(CacheConstant.AUTH_USER_TOKEN, token);
+        String generateKey = StrUtil.format(CacheKeyDefinition.AUTH_USER_TOKEN, token);
         LoginUserInfo loginUserInfo = cacheService.get(generateKey);
         ArgumentAssert.notNull(loginUserInfo, LoginExpireException::new);
         return loginUserInfo;
@@ -101,7 +103,7 @@ public class TokenServiceImpl implements TokenService {
         HttpServletRequest httpServletRequest = RequestContextHolderUtils.getRequest();
         String token = RequestContextHolderUtils.getHeader(httpServletRequest, "token");
         String accessToken = StringUtils.removeStartIgnoreCase(token, BaseContextConstants.BEARER_TOKEN);
-        String generateKey = KeyGeneratorUtil.generateKey(CacheConstant.AUTH_USER_TOKEN, accessToken);
+        String generateKey = StrUtil.format(CacheKeyDefinition.AUTH_USER_TOKEN, accessToken);
         cacheService.del(generateKey);
         return true;
     }

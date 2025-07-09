@@ -12,6 +12,7 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiRequestFieldVO;
+import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.phoenix.core.support.ArgumentAssert;
@@ -38,6 +39,7 @@ import java.util.List;
 public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
 
     private final ApiRequestFieldRepository apiRequestFieldRepository;
+    private final ApiRepository apiRepository;
 
     /**
      * 分页条件查询
@@ -251,6 +253,7 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
     public boolean save(ApiRequestFieldSaveDTO apiRequestFieldSaveDto) {
         saveCheck(apiRequestFieldSaveDto);
         ApiRequestField apiRequestField = convertApiRequestFieldSaveModel(apiRequestFieldSaveDto);
+        apiRepository.clearApiDataCache(apiRequestField.getApiId());
         return apiRequestFieldRepository.save(apiRequestField);
     }
 
@@ -262,9 +265,8 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
      * @since 2025-06-09
      */
     private void saveCheck(ApiRequestFieldSaveDTO apiRequestFieldSaveDto) {
-        Long apiId = apiRequestFieldSaveDto.getApiId();
         long count = apiRequestFieldRepository.count(new LambdaQueryWrapper<ApiRequestField>()
-                .eq(ApiRequestField::getApiId, apiId)
+                .eq(ApiRequestField::getApiId, apiRequestFieldSaveDto.getApiId())
                 .eq(ApiRequestField::getFieldCode, apiRequestFieldSaveDto.getFieldCode())
                 .eq(ApiRequestField::getLocation, apiRequestFieldSaveDto.getLocation()));
         ArgumentAssert.isTrue(count == 0, "请求字段【{}】重复", apiRequestFieldSaveDto.getFieldCode());
@@ -297,6 +299,7 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
         ApiRequestField apiRequestField = convertUpdateApiRequestFieldModel(apiRequestFieldUpdateDto);
         LambdaUpdateWrapper<ApiRequestField> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(apiRequestField, lambdaUpdateWrapper);
+        apiRepository.clearApiDataCache(apiRequestField.getApiId());
         return apiRequestFieldRepository.update(apiRequestField, lambdaUpdateWrapper);
     }
 
@@ -354,6 +357,9 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
+        ApiRequestField apiRequestField = apiRequestFieldRepository.getById(id);
+        ArgumentAssert.notNull(apiRequestField, "API请求字段定义不存在，无法删除");
+        apiRepository.clearApiDataCache(apiRequestField.getApiId());
         return apiRequestFieldRepository.removeById(id);
     }
 

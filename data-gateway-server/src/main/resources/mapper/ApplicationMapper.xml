@@ -8,7 +8,6 @@
                app.app_id,
                app.app_type,
                app.app_name,
-               app.app_type,
                app.description,
                app.endpoint,
                app.rpc_type,
@@ -28,6 +27,7 @@
         FROM sys_application app
                  LEFT JOIN sys_application_crypto app_c ON app_c.app_id = app.app_id
                  LEFT JOIN sys_application_signature app_sign ON app_sign.app_id = app.app_id
-        where app.is_delete = 0 and app.app_id = #{appId}
+        WHERE app.is_delete = 0
+          AND app.app_id = #{appId}
     </select>
 </mapper>
