@@ -20,6 +20,7 @@ import com.baomidou.mybatisplus.generator.engine.FreemarkerTemplateEngine;
 import com.baomidou.mybatisplus.generator.fill.Property;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
+import org.apache.ibatis.annotations.Mapper;
 
 import java.io.File;
 import java.util.Arrays;
@@ -59,7 +60,7 @@ public class MybatisPlusGenerator {
                         .Builder("jdbc:mysql://172.16.200.248:3306/apollo_data_gateway",
                         "apollo-user",
                         "123456"))
-                .globalConfig((scanner, builder) -> builder.fileOverride()
+                .globalConfig((scanner, builder) -> builder
                         .outputDir(serverModule.concat("/src/main/java"))
                         .author(scanner.apply("请输入作者名称？"))
                         .enableSwagger()
@@ -228,6 +229,7 @@ public class MybatisPlusGenerator {
         builder.addInclude(getTables(scanner.apply("请输入表名，多个英文逗号分隔？所有输入 all")))
                 .addTablePrefix("sys_")
                 .entityBuilder()
+                .enableFileOverride()
                 .idType(IdType.ASSIGN_ID)
                 .enableLombok()
                 .enableChainModel()
@@ -239,8 +241,10 @@ public class MybatisPlusGenerator {
                 .columnNaming(NamingStrategy.underline_to_camel)
                 .idType(IdType.ASSIGN_ID)
                 .mapperBuilder()
-                .enableMapperAnnotation()
+                .mapperAnnotation(Mapper.class)
+                .enableFileOverride()
                 .serviceBuilder()
+                .enableFileOverride()
                 .formatServiceFileName("%sRepository")
                 .formatServiceImplFileName("%sRepositoryImpl")
                 .build()

@@ -610,7 +610,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     public Boolean importExcel(MultipartFile multipartFile) throws IOException {
         String originalFilename = multipartFile.getOriginalFilename();
         String extension = FileNameUtils.getExtension(originalFilename);
-        ArgumentAssert.isTrue(extension.equals("json"), "不是json文件,校验失败");
+        ArgumentAssert.isTrue("json".equals(extension), "不是json文件,校验失败");
         String apiJson = IoUtil.read(multipartFile.getInputStream(), StandardCharsets.UTF_8);
         List<TransformTaskExportVO> transformTaskExportVoList = JSONArray.parseArray(apiJson, TransformTaskExportVO.class);
         List<TransformTask> finalTransformTaskList = Lists.newArrayList();
