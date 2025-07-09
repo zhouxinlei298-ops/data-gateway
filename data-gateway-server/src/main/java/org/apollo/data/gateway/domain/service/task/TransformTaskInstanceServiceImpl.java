@@ -43,6 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -90,6 +91,11 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         queryWrapper.lambda().like(StringUtils.isNotEmpty(transformTaskInstanceDto.getSourceDecryptData()), TransformTaskInstance::getSourceDecryptData, transformTaskInstanceDto.getSourceDecryptData());
         queryWrapper.lambda().like(StringUtils.isNotEmpty(transformTaskInstanceDto.getRequestUrl()), TransformTaskInstance::getRequestUrl, transformTaskInstanceDto.getRequestUrl());
         queryWrapper.lambda().like(ObjectUtils.isNotEmpty(transformTaskInstanceDto.getStatus()), TransformTaskInstance::getStatus, transformTaskInstanceDto.getStatus());
+        if (ObjectUtils.isNotEmpty(transformTaskInstanceDto.getMonth())) {
+            queryWrapper.lambda().eq(TransformTaskInstance::getMonth, transformTaskInstanceDto.getMonth());
+        }else {
+            queryWrapper.lambda().eq(TransformTaskInstance::getMonth, LocalDate.now());
+        }
         Page<TransformTaskInstance> transformTaskInstancePage = transformTaskInstanceRepository.page(page, queryWrapper);
         return assignment(convertTransformTaskInstanceVoPage(transformTaskInstancePage));
     }
