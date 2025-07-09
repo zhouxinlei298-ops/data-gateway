@@ -1,6 +1,6 @@
 package org.apollo.data.gateway.domain.service.openapi;
 
-import cn.hutool.core.convert.Convert;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.application.service.openapi.RequestAPIService;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
@@ -42,14 +42,18 @@ public class RequestAPIServiceImpl implements RequestAPIService {
         requestDataParam.setParam(signRequest.getParam());
         ServerApiDataExchange exchange = new DefaultServerApiDataExchange(requestDataParam, request, response);
         Object handleResult = apiDataHandler.handle(exchange);
+
+        // 处理列表类型结果
         if (handleResult instanceof List) {
-            List<Object> list = Convert.toList(Object.class, handleResult);
-            if (list.size() == 1) {
-                return R.success(list.get(0));
-            } else {
-                return R.success(list);
+            List<?> resultList = (List<?>) handleResult;
+            if (CollectionUtils.isNotEmpty(resultList)) {
+                return resultList.size() == 1
+                        ? R.success(resultList.get(0))
+                        : R.success(resultList);
             }
         }
-        return R.success(handleResult);
+        return handleResult != null
+                ? R.success(handleResult)
+                : R.success();
     }
 }
