@@ -10,6 +10,7 @@ import org.apollo.data.gateway.domain.constant.EchoConstant;
 import org.phoenix.annotation.echo.EchoField;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -27,8 +28,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTaskLog对象", description = "任务调用日志")
 public class TransformTaskLog implements Serializable {
 
-    private static final long serialVersionUID = 1L;
-
+    private static final long serialVersionUID = -2984786903669252670L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -36,6 +36,10 @@ public class TransformTaskLog implements Serializable {
     @ApiModelProperty("租户ID")
     @TableField(value = "tenant_id", fill = FieldFill.INSERT)
     private String tenantId;
+
+    @ApiModelProperty("年月")
+    @TableField(value = "month")
+    private LocalDate month;
 
     @ApiModelProperty("请求ID")
     @TableField("request_id")

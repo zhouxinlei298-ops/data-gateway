@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.application.service.task.TransformTaskLogService;
 import org.apollo.data.gateway.domain.convert.task.TransformTaskLogConvert;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskLogDTO;
@@ -12,6 +13,7 @@ import org.apollo.data.gateway.domain.model.dto.task.TransformTaskLogSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskLogUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskLogVO;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskLogRepository;
+import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskLog;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
@@ -21,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -53,6 +56,11 @@ public class TransformTaskLogServiceImpl implements TransformTaskLogService {
         TransformTaskLog transformTaskLog = convertPageQueryTransformTaskLog(transformTaskLogDto);
         QueryWrapper<TransformTaskLog> queryWrapper = new QueryWrapper<>(transformTaskLog);
         buildPageQueryWrapper(transformTaskLog, queryWrapper);
+        if (ObjectUtils.isNotEmpty(transformTaskLogDto.getMonth())) {
+            queryWrapper.lambda().eq(TransformTaskLog::getMonth, transformTaskLogDto.getMonth());
+        }else {
+            queryWrapper.lambda().eq(TransformTaskLog::getMonth, LocalDate.now());
+        }
         Page<TransformTaskLog> transformTaskLogPage = transformTaskLogRepository.page(page, queryWrapper);
         return assignment(convertTransformTaskLogVoPage(transformTaskLogPage));
     }

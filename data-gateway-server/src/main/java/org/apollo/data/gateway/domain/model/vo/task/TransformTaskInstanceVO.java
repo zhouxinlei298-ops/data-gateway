@@ -34,7 +34,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTaskInstanceVO", description = "数据转换任务实例VO对象")
 public class TransformTaskInstanceVO implements Serializable {
 
-    private static final long serialVersionUID = -8510064760767070826L;
+    private static final long serialVersionUID = 7891251889092857772L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 

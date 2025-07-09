@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.model.dto.task;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
@@ -12,6 +13,7 @@ import lombok.experimental.Accessors;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -31,12 +33,16 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTaskLogDTO", description = "任务调用日志DTO对象")
 public class TransformTaskLogDTO implements Serializable {
 
-    private static final long serialVersionUID = 8812829404989390740L;
+    private static final long serialVersionUID = 3476777228030362845L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
     @ApiModelProperty(value = "请求ID", example = "1")
     private Long requestId;
+
+    @ApiModelProperty("年月")
+    @TableField(value = "month")
+    private LocalDate month;
 
     @ApiModelProperty(value = "任务ID", example = "1")
     private String taskId;

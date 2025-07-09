@@ -1,4 +1,4 @@
-CREATE TABLE `sys_transform_task_log_template`
+CREATE TABLE IF NOT EXISTS `sys_transform_task_log_template`
 (
     `id`              bigint(20) NOT NULL COMMENT '主键ID',
     `tenant_id`       varchar(255) NOT NULL COMMENT '租户ID',

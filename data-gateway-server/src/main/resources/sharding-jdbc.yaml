@@ -27,12 +27,24 @@ rules:
           standard:
             shardingColumn: month
             shardingAlgorithmName: sys_transform_task_instance_half_month_algorithm
+      sys_transform_task_log:
+        actualDataNodes: ds.sys_transform_task_log_$->{2025071..2027122}
+        tableStrategy:
+          standard:
+            shardingColumn: month
+            shardingAlgorithmName: sys_transform_task_log_half_month_algorithm
     shardingAlgorithms:
       sys_transform_task_instance_half_month_algorithm:
         type: CLASS_BASED
         props:
           strategy: standard
           table-prefix: sys_transform_task_instance_
+          algorithmClassName: org.apollo.data.gateway.infrastructure.framework.sharding.HalfMonthShardingAlgorithm  # 自定义算法类
+      sys_transform_task_log_half_month_algorithm:
+        type: CLASS_BASED
+        props:
+          strategy: standard
+          table-prefix: sys_transform_task_log_
           algorithmClassName: org.apollo.data.gateway.infrastructure.framework.sharding.HalfMonthShardingAlgorithm  # 自定义算法类
 
     # 库的路由
@@ -43,11 +55,13 @@ rules:
     # 表的路由
     bindingTables:
       - sys_transform_task_instance
+      - sys_transform_task_log
   # 单表
   - !SINGLE
     defaultDataSource: ds # 默认数据源，仅在执行 CREATE TABLE 创建单表时有效。缺失值为空，表示随机单播路由。
     tables:
       - ds.sys_transform_task_instance_template
+      - ds.sys_transform_task_log_template
       - ds.sys_api
       - ds.sys_api_header
       - ds.sys_api_model
@@ -66,7 +80,6 @@ rules:
       - ds.sys_segment_sequence
       - ds.sys_sms_record
       - ds.sys_transform_task
-      - ds.sys_transform_task_log
       - ds.sys_users
       - ds.tenant_info
 props:
