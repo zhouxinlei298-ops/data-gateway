@@ -23,7 +23,7 @@ rules:
   - !SHARDING
     tables:
       sys_transform_task_instance:
-        actualDataNodes: ds.sys_transform_task_instance_$->{2025011..2027122}
+        actualDataNodes: ds.sys_transform_task_instance_$->{2025071..2027122}
         tableStrategy:
           standard:
             shardingColumn: month
