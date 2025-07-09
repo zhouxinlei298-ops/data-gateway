@@ -5,7 +5,6 @@ import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.InitializingBean;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
 import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
@@ -63,10 +62,13 @@ public class ShardingTableInitializer implements InitializingBean {
     }
 
     private void createTemplateTable() throws Exception {
-        String sql = ResourceUtil.readUtf8Str("db/migration/sys_transform_task_instance_template.sql");
+        String sql1 = ResourceUtil.readUtf8Str("db/migration/sys_transform_task_instance_template.sql");
+        String sql2 = ResourceUtil.readUtf8Str("db/migration/sys_transform_task_log_template.sql");
+
         try (Connection conn = dataSource.getConnection();
              Statement stmt = conn.createStatement()) {
-            stmt.execute(sql);
+            stmt.execute(sql1);
+            stmt.execute(sql2);
         }
     }
 
@@ -77,34 +79,36 @@ public class ShardingTableInitializer implements InitializingBean {
         for (int year = startYear; year <= endYear; year++) {
             for (int month = 1; month <= 12; month++) {
                 String monthStr = monthFormatter.format(LocalDate.of(year, month, 1));
-                String table1 = "sys_transform_task_instance_" + year + monthStr + "1";
-                String table2 = "sys_transform_task_instance_" + year + monthStr + "2";
+                String instanceTable1 = "sys_transform_task_instance_" + year + monthStr + "1";
+                String instanceTable2 = "sys_transform_task_instance_" + year + monthStr + "2";
+                String logTable1 = "sys_transform_task_log_" + year + monthStr + "1";
+                String logTable2 = "sys_transform_task_log_" + year + monthStr + "2";
 
                 try (Connection conn = dataSource.getConnection();
                      Statement stmt = conn.createStatement()) {
 
-                    if (!tableExists(table1)) {
-                        stmt.execute("CREATE TABLE `" + table1 + "` LIKE `sys_transform_task_instance_template`");
-                        log.debug("创建表: {}", table1);
-                    } else {
-                        log.debug("表已存在: {}", table1);
-                    }
-
-                    if (!tableExists(table2)) {
-                        stmt.execute("CREATE TABLE `" + table2 + "` LIKE `sys_transform_task_instance_template`");
-                        log.debug("创建表: {}", table2);
-                    } else {
-                        log.debug("表已存在: {}", table2);
-                    }
+                    createTableIfNotExists(stmt, instanceTable1, "sys_transform_task_instance_template");
+                    createTableIfNotExists(stmt, instanceTable2, "sys_transform_task_instance_template");
+                    createTableIfNotExists(stmt, logTable1, "sys_transform_task_log_template");
+                    createTableIfNotExists(stmt, logTable2, "sys_transform_task_log_template");
                 } catch (SQLException e) {
-                    log.error("创建分片表失败: {}", table1, e);
+                    log.error("创建分片表失败", e);
                     throw e;
                 }
             }
         }
 
-        int totalTables = (endYear - startYear + 1) * 24;
+        int totalTables = (endYear - startYear + 1) * 48;
         log.info("分片表创建完成，共创建 {} 张表", totalTables);
+    }
+
+    private void createTableIfNotExists(Statement stmt, String tableName, String templateTable) throws Exception {
+        if (!tableExists(tableName)) {
+            stmt.execute("CREATE TABLE `" + tableName + "` LIKE `" + templateTable + "`");
+            log.debug("创建表: {}", tableName);
+        } else {
+            log.debug("表已存在: {}", tableName);
+        }
     }
 
     private void validateTablesCreated(int startYear, int endYear) throws Exception {
@@ -115,18 +119,14 @@ public class ShardingTableInitializer implements InitializingBean {
         for (int year = startYear; year <= endYear; year++) {
             for (int month = 1; month <= 12; month++) {
                 String monthStr = monthFormatter.format(LocalDate.of(year, month, 1));
-                String table1 = "sys_transform_task_instance_" + year + monthStr + "1";
-                String table2 = "sys_transform_task_instance_" + year + monthStr + "2";
-
-                if (!tableExists(table1)) {
-                    log.error("验证失败：表 {} 不存在", table1);
-                    missingCount++;
-                }
-
-                if (!tableExists(table2)) {
-                    log.error("验证失败：表 {} 不存在", table2);
-                    missingCount++;
-                }
+                String instanceTable1 = "sys_transform_task_instance_" + year + monthStr + "1";
+                String instanceTable2 = "sys_transform_task_instance_" + year + monthStr + "2";
+                String logTable1 = "sys_transform_task_log_" + year + monthStr + "1";
+                String logTable2 = "sys_transform_task_log_" + year + monthStr + "2";
+                missingCount += validateTableExists(instanceTable1) ? 0 : 1;
+                missingCount += validateTableExists(instanceTable2) ? 0 : 1;
+                missingCount += validateTableExists(logTable1) ? 0 : 1;
+                missingCount += validateTableExists(logTable2) ? 0 : 1;
             }
         }
 
@@ -135,6 +135,19 @@ public class ShardingTableInitializer implements InitializingBean {
         }
 
         log.info("所有分片表验证通过");
+    }
+
+    private boolean validateTableExists(String tableName) {
+        try {
+            if (!tableExists(tableName)) {
+                log.error("验证失败：表 {} 不存在", tableName);
+                return false;
+            }
+            return true;
+        } catch (Exception e) {
+            log.error("验证表存在性时出错: {}", tableName, e);
+            return false;
+        }
     }
 
     private boolean tableExists(String tableName) throws Exception {
