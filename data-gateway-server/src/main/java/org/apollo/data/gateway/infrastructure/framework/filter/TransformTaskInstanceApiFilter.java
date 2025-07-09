@@ -3,9 +3,6 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import cn.hutool.core.convert.Convert;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.MapUtils;
-import org.apache.commons.lang3.ObjectUtils;
-import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignFinalRequest;
-import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
@@ -130,54 +127,6 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
             return Convert.toStr(body);
         }
         return JsonUtils.getJson().toJson(body);
-    }
-
-    /**
-     * 构建请求参数
-     *
-     * @param requestDataParam  请求数据参数实体类
-     * @param targetRequestData 目标请求数据
-     * @return OpenApiDataSignRequest
-     */
-    private OpenApiDataSignFinalRequest buildDataSignFinalRequest(RequestDataParam requestDataParam, TaskRequestData targetRequestData) {
-        OpenApiDataSignFinalRequest dataSignRequest = new OpenApiDataSignFinalRequest();
-        dataSignRequest.setNonce(requestDataParam.getNonce());
-        dataSignRequest.setTimestamp(requestDataParam.getTimestamp());
-        dataSignRequest.setSign(requestDataParam.getSign());
-        RequestBodyData finalBody = ObjectUtils.isNotEmpty(targetRequestData.getEncryptBody())
-                ? targetRequestData.getEncryptBody()
-                : targetRequestData.getBody();
-
-        OpenApiDataSignFinalRequest.BodyData body = new OpenApiDataSignFinalRequest.BodyData();
-        body.setParam(convertBodyToString(finalBody));
-        body.setCode(requestDataParam.getCode());
-        dataSignRequest.setBody(body);
-        dataSignRequest.setSignType("SM4");
-        dataSignRequest.setCstNo("XEJGPT");
-        dataSignRequest.setVersion("1.0");
-        dataSignRequest.setPlatNo("XEUP100000003");
-        return dataSignRequest;
-    }
-
-    /**
-     * 构建请求参数
-     *
-     * @param requestDataParam  请求数据参数实体类
-     * @param targetRequestData 目标请求数据
-     * @return OpenApiDataSignRequest
-     */
-    private OpenApiDataSignRequest buildDataSignRequest(RequestDataParam requestDataParam, TaskRequestData targetRequestData) {
-        OpenApiDataSignRequest dataSignRequest = new OpenApiDataSignRequest();
-        dataSignRequest.setNonce(requestDataParam.getNonce());
-        dataSignRequest.setTimestamp(requestDataParam.getTimestamp());
-        dataSignRequest.setCode(requestDataParam.getCode());
-
-        RequestBodyData finalBody = ObjectUtils.isNotEmpty(targetRequestData.getEncryptBody())
-                ? targetRequestData.getEncryptBody()
-                : targetRequestData.getBody();
-
-        dataSignRequest.setParam(convertBodyToString(finalBody));
-        return dataSignRequest;
     }
 
     @Override
