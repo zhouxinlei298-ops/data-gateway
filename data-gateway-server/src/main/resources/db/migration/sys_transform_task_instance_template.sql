@@ -1,0 +1,26 @@
+CREATE TABLE IF NOT EXISTS `sys_transform_task_instance_template`
+(
+    `id`                  bigint(20) NOT NULL COMMENT '主键ID',
+    `tenant_id`           varchar(255) NOT NULL COMMENT '租户ID',
+    `month`               date                  DEFAULT NULL COMMENT '年月',
+    `task_id`             varchar(64)  NOT NULL COMMENT '任务唯一标识',
+    `task_name`           varchar(255) NOT NULL COMMENT '任务名称',
+    `rpc_type`            varchar(32)  NOT NULL DEFAULT 'http' COMMENT 'RPC类型：http,dubbo,websocket',
+    `request_url`         varchar(256)          DEFAULT NULL COMMENT '请求URL',
+    `request_format`      varchar(32)  NOT NULL DEFAULT 'JSON' COMMENT '请求格式：JSON、XML、FORM等',
+    `request_method`      varchar(16)           DEFAULT NULL COMMENT '请求方法：GET、POST、PUT、DELETE等',
+    `request_headers`     text COMMENT '请求头',
+    `source_data`         mediumtext   NOT NULL COMMENT '源数据',
+    `source_decrypt_data` mediumtext COMMENT '源解密数据',
+    `target_data`         mediumtext COMMENT '目标数据',
+    `target_decrypt_data` mediumtext COMMENT '目标解密数据',
+    `retry_count`         int(11) NOT NULL DEFAULT '1' COMMENT '重试次数',
+    `max_retries`         int(11) NOT NULL DEFAULT '5' COMMENT '最大重试次数',
+    `status`              tinyint(4) NOT NULL DEFAULT '1' COMMENT '状态：1-待处理，2-处理中，3-成功，4-失败',
+    `created_at`          datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at`          datetime              DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    KEY                   `idx_status` (`status`),
+    KEY                   `idx_created_at` (`created_at`),
+    KEY                   `idx_transform_task_instance_tenant_id_month` (`tenant_id`,`month`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据转换任务实例模板';

@@ -18,7 +18,6 @@ dataSources:
     maxLifetimeMilliseconds: 1800000
     maxPoolSize: 15
     minPoolSize: 5
-
 rules:
   - !SHARDING
     tables:
@@ -48,6 +47,7 @@ rules:
   - !SINGLE
     defaultDataSource: ds # 默认数据源，仅在执行 CREATE TABLE 创建单表时有效。缺失值为空，表示随机单播路由。
     tables:
+      - ds.sys_transform_task_instance_template
       - ds.sys_api
       - ds.sys_api_header
       - ds.sys_api_model

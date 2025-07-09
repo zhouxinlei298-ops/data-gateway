@@ -5,6 +5,11 @@ server:
   port: 8082
 spring:
   datasource:
+    migration:
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      url: jdbc:mysql://172.16.200.248:3306/apollo_data_gateway?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
+      username: apollo-user
+      password: 123456
     driver-class-name: org.apache.shardingsphere.driver.ShardingSphereDriver
     url: jdbc:shardingsphere:classpath:sharding-jdbc.yaml
   profiles:
@@ -41,3 +46,6 @@ spring:
             refresh: true
         enable-remote-sync-config: true
         refresh-enabled: true
+logging:
+  level:
+    org.flywaydb: debug

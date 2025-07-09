@@ -22,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -70,6 +71,7 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
 
         // 设置基本信息
         transformTaskInstance.setTenantId(transformTask.getTenantId());
+        transformTaskInstance.setMonth(LocalDate.now());
         transformTaskInstance.setTaskId(transformTask.getTaskId());
         transformTaskInstance.setTaskName(transformTask.getTaskName());
         transformTaskInstance.setRpcType(targetApiData.getRpcType());
