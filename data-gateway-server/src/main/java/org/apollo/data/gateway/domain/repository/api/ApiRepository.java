@@ -60,4 +60,10 @@ public interface ApiRepository extends IService<Api> {
      */
     List<TenantAPI> listByTenantIdList(List<String> tenantIdList);
 
+    /**
+     * 清除API数据缓存
+     * @param apiId API接口定义ID
+     */
+    void clearApiDataCache(Long apiId);
+
 }

@@ -1,9 +1,11 @@
 package org.apollo.data.gateway.infrastructure.framework.interceptor;
 
+import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.domain.constant.CacheConstant;
+import org.apollo.data.gateway.domain.constant.CacheKeyDefinition;
 import org.apollo.data.gateway.infrastructure.entity.common.LoginUserInfo;
 import org.phoenix.cache.service.GeneralCacheService;
 import org.phoenix.constant.BaseContextConstants;
@@ -34,7 +36,7 @@ public class PreAuthInterceptor extends AbstractInnerInterceptor {
         String token = StringUtils.remove(accessToken, BaseContextConstants.BEARER_TOKEN);
         RequestLocalContextHolder.setToken(token);
         GeneralCacheService generalCacheService = SpringContextUtils.getBean(GeneralCacheService.class);
-        String userTokenKey = KeyGeneratorUtil.generateKey(CacheConstant.AUTH_USER_TOKEN, token);
+        String userTokenKey = StrUtil.format(CacheKeyDefinition.AUTH_USER_TOKEN, token);
         Object val = generalCacheService.get(userTokenKey);
         LoginUserInfo userinfo = JsonUtils.getJson().toJavaObject(val, LoginUserInfo.class);
         if (ObjectUtils.isNotEmpty(userinfo)) {

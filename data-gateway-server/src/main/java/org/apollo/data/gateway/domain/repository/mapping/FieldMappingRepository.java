@@ -22,4 +22,11 @@ public interface FieldMappingRepository extends IService<FieldMapping> {
      * @return List<FieldMapping>
      */
     List<FieldMapping> listByMappingId(Long mappingId);
+
+    /**
+     * 删除字段映射缓存
+     *
+     * @param mappingId 映射id
+     */
+    void clearFieldMappingCache(Long mappingId);
 }

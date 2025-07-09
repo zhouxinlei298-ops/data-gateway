@@ -37,4 +37,18 @@ public interface ApplicationRepository extends IService<Application> {
      * @return Application
      */
     Application getByAppType(String appType);
+
+    /**
+     * 删除应用数据缓存
+     *
+     * @param appId 应用ID
+     */
+    void clearApplicationDataCache(String appId);
+
+    /**
+     * 删除应用缓存
+     *
+     * @param appId 应用ID
+     */
+    void clearApplicationCache(String appId);
 }

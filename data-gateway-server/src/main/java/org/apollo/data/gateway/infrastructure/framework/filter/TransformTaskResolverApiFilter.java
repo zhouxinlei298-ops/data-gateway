@@ -1,13 +1,12 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
@@ -39,12 +38,10 @@ public class TransformTaskResolverApiFilter implements ApiFilter, Ordered {
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
         ArgumentAssert.notNull(applicationApiData, "API请求上下文数据不能为空");
-        Api api = applicationApiData.getApi();
+        RequestDataParam requestDataParam = exchange.getRequestDataParam();
+        String modelCode = requestDataParam.getCode();
         ApplicationData applicationData = applicationApiData.getApplicationData();
-        List<TransformTask> transformTaskList = transformTaskRepository.list(new LambdaQueryWrapper<TransformTask>()
-                .eq(TransformTask::getSourceAppId, applicationData.getAppId())
-                .eq(TransformTask::getSourceModelCode, api.getModelCode())
-                .eq(TransformTask::getStatus, Boolean.TRUE));
+        List<TransformTask> transformTaskList = transformTaskRepository.listByAppIdAndModelCode(applicationData.getAppId(), modelCode);
         ArgumentAssert.notNull(transformTaskList, "数据转换任务不存在或已禁用,请联系管理员");
 
         // 执行请求转换

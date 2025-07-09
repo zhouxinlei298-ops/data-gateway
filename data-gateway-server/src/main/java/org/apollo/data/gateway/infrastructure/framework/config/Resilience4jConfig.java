@@ -10,11 +10,11 @@ import org.springframework.context.annotation.Configuration;
 
 import java.time.Duration;
 
-/*
- * description:Resilience4jConfig 配置类
+/**
+ * description: Resilience4jConfig 配置类
  *
  * @author zhouxinlei
- * @since 2025-06-16 17:24:39
+ * @since 2025-07-09 12:38:45
  */
 @Configuration
 @ConfigurationProperties(prefix = "resilience4j")
@@ -28,9 +28,10 @@ public class Resilience4jConfig {
                 // 熔断开启时间
                 .waitDurationInOpenState(Duration.ofSeconds(30))
                 // 半开状态下的环形缓冲区大小
-                .ringBufferSizeInHalfOpenState(5)
+                .permittedNumberOfCallsInHalfOpenState(5)
                 // 关闭状态下的环形缓冲区大小
-                .ringBufferSizeInClosedState(100)
+                .slidingWindow(100, 100,
+                        CircuitBreakerConfig.SlidingWindowType.COUNT_BASED)
                 // 记录所有异常
                 .recordExceptions(Exception.class)
                 .build();

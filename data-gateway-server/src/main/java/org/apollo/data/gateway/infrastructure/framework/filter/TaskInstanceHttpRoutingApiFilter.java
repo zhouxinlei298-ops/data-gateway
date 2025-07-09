@@ -3,15 +3,8 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.http.HttpStatus;
 import com.alibaba.ttl.threadpool.TtlExecutors;
-import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
-import io.github.resilience4j.core.ConfigurationNotFoundException;
-import io.github.resilience4j.retry.Retry;
-import io.github.resilience4j.retry.RetryConfig;
-import io.github.resilience4j.retry.RetryRegistry;
-import io.netty.handler.timeout.ReadTimeoutException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.concurrent.BasicThreadFactory;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskLogRepository;
@@ -36,13 +29,9 @@ import org.phoenix.core.support.ArgumentAssert;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
-import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
-import org.springframework.web.reactive.function.client.WebClientRequestException;
-import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import javax.annotation.PreDestroy;
-import java.net.URI;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -354,16 +343,16 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
     }
 
     private void saveTaskStatusAndLogs(List<TransformTaskInstance> taskInstances, List<TransformTaskLog> taskLogs) {
-        if (!CollectionUtils.isEmpty(taskInstances)) {
+        if (CollectionUtils.isNotEmpty(taskInstances)) {
             try {
-                transformTaskInstanceRepository.updateBatchById(taskInstances);
+                transformTaskInstanceRepository.saveBatch(taskInstances);
                 log.debug("成功批量更新 {} 个任务实例状态", taskInstances.size());
             } catch (Exception e) {
                 log.error("批量更新任务实例状态失败", e);
             }
         }
 
-        if (!CollectionUtils.isEmpty(taskLogs)) {
+        if (CollectionUtils.isNotEmpty(taskLogs)) {
             try {
                 transformTaskLogRepository.saveBatch(taskLogs);
                 log.debug("成功保存 {} 条任务日志", taskLogs.size());
@@ -374,89 +363,6 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
                 alarmSendNoticeService.sendNotice(taskLog);
             }
         }
-    }
-
-
-    /**
-     * 配置重试策略，根据HTTP方法和错误类型定制重试条件
-     *
-     * @param serviceName   服务名称
-     * @param retryRegistry 重试
-     * @return Retry
-     */
-    private Retry configureRetryPolicy(String serviceName, RetryRegistry retryRegistry) {
-        Retry baseRetry;
-        try {
-            baseRetry = retryRegistry.retry(serviceName, serviceName);
-        } catch (ConfigurationNotFoundException e) {
-            log.warn("使用默认重试配置，找不到配置: {}", serviceName);
-            baseRetry = retryRegistry.retry(serviceName);
-        }
-        return Retry.of(serviceName, RetryConfig.from(baseRetry.getRetryConfig())
-                .retryOnException(this::shouldRetry)
-                .build());
-    }
-
-    /**
-     * 判断是否应该重试
-     *
-     * @param throwable 异常
-     * @return boolean
-     */
-    private boolean shouldRetry(Throwable throwable) {
-        if (throwable instanceof WebClientResponseException) {
-            log.info("响应异常，将重试: {}", throwable.getMessage());
-            return true;
-        }
-
-        //断路器异常重试，因为请求没有发出去
-        if (throwable instanceof CallNotPermittedException) {
-            log.info("断路器异常异常，将重试: {}", throwable.getMessage());
-            return true;
-        }
-
-        if (throwable instanceof WebClientRequestException) {
-            WebClientRequestException requestException = (WebClientRequestException) throwable;
-            HttpMethod method = requestException.getMethod();
-            URI uri = requestException.getUri();
-
-            boolean isResponseTimeout = isResponseTimeoutException(throwable);
-
-            // GET请求或配置了可重试的路径始终重试
-            boolean isRetryablePath = method == HttpMethod.GET;
-
-            log.info("请求异常 - 方法: {}, 路径: {}, 是否响应超时: {}, 是否重试: {}",
-                    method, uri, isResponseTimeout, isRetryablePath || !isResponseTimeout);
-
-            return isRetryablePath || !isResponseTimeout;
-        }
-
-        return false;
-    }
-
-    /**
-     * 判断是否是响应超时异常
-     *
-     * @param throwable 异常
-     * @return boolean
-     */
-    private boolean isResponseTimeoutException(Throwable throwable) {
-        Throwable cause = throwable.getCause();
-
-        // Netty读取超时
-        if (cause instanceof ReadTimeoutException) {
-            log.info("检测到ReadTimeoutException，属于响应超时");
-            return true;
-        }
-
-        // 其他类型的超时
-        String message = throwable.getMessage();
-        if (StringUtils.isNotBlank(message)) {
-            String normalizedMsg = message.replace(" ", "").toLowerCase();
-            return normalizedMsg.contains("readtimeout") || normalizedMsg.contains("connectionreset");
-        }
-
-        return false;
     }
 
     @PreDestroy

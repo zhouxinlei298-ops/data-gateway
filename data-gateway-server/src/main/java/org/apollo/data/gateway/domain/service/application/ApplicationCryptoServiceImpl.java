@@ -12,15 +12,16 @@ import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoSav
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationCryptoVO;
 import org.apollo.data.gateway.domain.repository.application.ApplicationCryptoRepository;
+import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationCrypto;
+import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptTypeEnum;
 import org.phoenix.core.support.ArgumentAssert;
+import org.phoenix.core.support.ArgumentException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**
@@ -37,6 +38,7 @@ import java.util.List;
 public class ApplicationCryptoServiceImpl implements ApplicationCryptoService {
 
     private final ApplicationCryptoRepository applicationCryptoRepository;
+    private final ApplicationRepository applicationRepository;
 
     /**
      * 分页条件查询
@@ -250,6 +252,7 @@ public class ApplicationCryptoServiceImpl implements ApplicationCryptoService {
     public boolean save(ApplicationCryptoSaveDTO applicationCryptoSaveDto) {
         saveCheck(applicationCryptoSaveDto);
         ApplicationCrypto applicationCrypto = convertApplicationCryptoSaveModel(applicationCryptoSaveDto);
+        applicationRepository.clearApplicationDataCache(applicationCrypto.getAppId());
         return applicationCryptoRepository.save(applicationCrypto);
     }
 
@@ -261,6 +264,30 @@ public class ApplicationCryptoServiceImpl implements ApplicationCryptoService {
      * @since 2025-06-09
      */
     private void saveCheck(ApplicationCryptoSaveDTO applicationCryptoSaveDto) {
+        String cryptoType = applicationCryptoSaveDto.getCryptoType();
+        EncryptTypeEnum encryptTypeEnum = EncryptTypeEnum.getEnumByCode(cryptoType);
+        // 验证加密类型
+        ArgumentAssert.notNull(encryptTypeEnum, "未知加密算法");
+        switch (encryptTypeEnum) {
+            case SM4:
+                // 验证SM4加密所需参数
+                ArgumentAssert.notEmpty(applicationCryptoSaveDto.getAlgorithmName(), "加密算法名称不能为空");
+                ArgumentAssert.notEmpty(applicationCryptoSaveDto.getCryptoKey(), "加密key不能为空");
+                ArgumentAssert.notEmpty(applicationCryptoSaveDto.getCryptoIv(), "加密向量不能为空");
+                applicationCryptoSaveDto.setPublicKey(null);
+                applicationCryptoSaveDto.setPrivateKey(null);
+                break;
+            case RSA:
+                // 验证RSA加密所需参数
+                ArgumentAssert.notEmpty(applicationCryptoSaveDto.getPublicKey(), "公钥不能为空");
+                ArgumentAssert.notEmpty(applicationCryptoSaveDto.getPrivateKey(), "私钥不能为空");
+                applicationCryptoSaveDto.setAlgorithmName(null);
+                applicationCryptoSaveDto.setCryptoKey(null);
+                applicationCryptoSaveDto.setCryptoIv(null);
+                break;
+            default:
+                throw new ArgumentException("暂不支持该加密算法");
+        }
 
     }
 
@@ -291,6 +318,7 @@ public class ApplicationCryptoServiceImpl implements ApplicationCryptoService {
         ApplicationCrypto applicationCrypto = convertUpdateApplicationCryptoModel(applicationCryptoUpdateDto);
         LambdaUpdateWrapper<ApplicationCrypto> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(applicationCrypto, lambdaUpdateWrapper);
+        applicationRepository.clearApplicationDataCache(applicationCrypto.getAppId());
         return applicationCryptoRepository.update(applicationCrypto, lambdaUpdateWrapper);
     }
 
@@ -302,7 +330,30 @@ public class ApplicationCryptoServiceImpl implements ApplicationCryptoService {
      * @since 2025-06-09
      */
     private void updateCheck(ApplicationCryptoUpdateDTO applicationCryptoUpdateDto) {
-
+        String cryptoType = applicationCryptoUpdateDto.getCryptoType();
+        EncryptTypeEnum encryptTypeEnum = EncryptTypeEnum.getEnumByCode(cryptoType);
+        // 验证加密类型
+        ArgumentAssert.notNull(encryptTypeEnum, "未知加密算法");
+        switch (encryptTypeEnum) {
+            case SM4:
+                // 验证SM4加密所需参数
+                ArgumentAssert.notEmpty(applicationCryptoUpdateDto.getAlgorithmName(), "加密算法名称不能为空");
+                ArgumentAssert.notEmpty(applicationCryptoUpdateDto.getCryptoKey(), "加密key不能为空");
+                ArgumentAssert.notEmpty(applicationCryptoUpdateDto.getCryptoIv(), "加密向量不能为空");
+                applicationCryptoUpdateDto.setPublicKey(null);
+                applicationCryptoUpdateDto.setPrivateKey(null);
+                break;
+            case RSA:
+                // 验证RSA加密所需参数
+                ArgumentAssert.notEmpty(applicationCryptoUpdateDto.getPublicKey(), "公钥不能为空");
+                ArgumentAssert.notEmpty(applicationCryptoUpdateDto.getPrivateKey(), "私钥不能为空");
+                applicationCryptoUpdateDto.setAlgorithmName(null);
+                applicationCryptoUpdateDto.setCryptoKey(null);
+                applicationCryptoUpdateDto.setCryptoIv(null);
+                break;
+            default:
+                throw new ArgumentException("暂不支持该加密算法");
+        }
     }
 
     /**
@@ -342,6 +393,9 @@ public class ApplicationCryptoServiceImpl implements ApplicationCryptoService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
+        ApplicationCrypto applicationCrypto = applicationCryptoRepository.getById(id);
+        ArgumentAssert.notNull(applicationCrypto, "应用加密配置为空，无法删除");
+        applicationRepository.clearApplicationDataCache(applicationCrypto.getAppId());
         return applicationCryptoRepository.removeById(id);
     }
 

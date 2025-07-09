@@ -53,15 +53,12 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     /**
      * 声明ThreadLocal变量，用于存储当前线程的ApplicationData
      */
-    private static final ThreadLocal<ApplicationData> currentApplicationData = new TransmittableThreadLocal<>();
-
+    private static final ThreadLocal<ApplicationData> CURRENT_APPLICATION_DATA = new TransmittableThreadLocal<>();
 
     @Autowired
     protected ApplicationRepository applicationRepository;
-
     @Autowired
     protected ApiRepository apiRepository;
-
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
@@ -91,10 +88,11 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         ArgumentAssert.notNull(targetApplicationData, "目标应用信息不存在，appId: {}", targetAppId);
         ArgumentAssert.notNull(targetApiData, "目标API信息不存在，appId: {}, modelCode: {}", targetAppId, targetModelCode);
         // 将ApplicationData存储到ThreadLocal中
-        currentApplicationData.set(targetApplicationData);
+        CURRENT_APPLICATION_DATA.set(targetApplicationData);
 
         // 设置API请求信息
-        taskRequestData.setApiData(targetApiData);
+        taskRequestData.setTargetApiData(targetApiData);
+        taskRequestData.setTargetApplicationData(targetApplicationData);
         taskRequestData.setUrl(buildApiUrl(targetApplicationData.getEndpoint(), targetApiData.getApiPath()));
         taskRequestData.setMethod(HttpMethod.resolve(targetApiData.getRequestMethod()));
 
@@ -137,7 +135,8 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @param taskRequestData 任务请求数据
      * @param exchange        exchange
      */
-    protected void setupRequestBodyFormats(TaskRequestData taskRequestData, ServerApiDataExchange exchange) {
+    protected void setupRequestBodyFormats(TaskRequestData taskRequestData,
+                                           ServerApiDataExchange exchange) {
         RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
         ArgumentAssert.notNull(requestData, "API请求数据不能为空");
         RequestBodyData requestBody = requestData.getBody();
@@ -180,8 +179,10 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @param schemaDefinition Schema定义
      * @return Map<String, Object>
      */
-    protected Map<String, Object> processRequestBody(Object body, SchemaFieldTypeEnum bodyType,
-                                                     List<FieldMapping> fieldMappingList, String schemaDefinition) {
+    protected Map<String, Object> processRequestBody(Object body,
+                                                     SchemaFieldTypeEnum bodyType,
+                                                     List<FieldMapping> fieldMappingList,
+                                                     String schemaDefinition) {
         if (bodyType == null) {
             return Collections.emptyMap();
         }
@@ -331,7 +332,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * 获取当前线程的ApplicationData
      */
     protected ApplicationData getCurrentApplicationData() {
-        return currentApplicationData.get();
+        return CURRENT_APPLICATION_DATA.get();
     }
 
     /**
@@ -339,11 +340,11 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * 应在请求处理完成后调用，防止内存泄漏
      */
     protected void clearCurrentApplicationData() {
-        currentApplicationData.remove();
+        CURRENT_APPLICATION_DATA.remove();
     }
 
     @Override
     public void cleanup() {
-        currentApplicationData.remove();
+        CURRENT_APPLICATION_DATA.remove();
     }
 }

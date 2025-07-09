@@ -35,7 +35,7 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
         // 获取并验证请求数据
         ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
         RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
-        ArgumentAssert.notNull(requestData, "API请求数据不能为空");
+        ArgumentAssert.notNull(requestData, "API请求体数据不能为空");
 
         // 获取请求体和Schema定义
         RequestBodyData requestBodyData = requestData.getBody();
@@ -45,9 +45,6 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
                 .map(ApplicationAPIData::getApi)
                 .map(Api::getRequestDataDefinition)
                 .orElse("");
-
-        ArgumentAssert.notEmpty(requestDataDefinition, "请求数据定义不能为空");
-
         // 解析JSON并存储原始数据
         Map<String, Object> data = parseRequestBody(requestBodyData);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, data);
@@ -79,7 +76,7 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
      * 处理请求体数据，应用Schema定义并验证
      *
      * @param requestDataDefinition Schema定义
-     * @param data                        请求数据
+     * @param data                  请求数据
      * @return RequestBodyData
      */
     private RequestBodyData processRequestBody(String requestDataDefinition, Map<String, Object> data) {

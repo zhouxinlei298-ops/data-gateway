@@ -12,6 +12,7 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiResponseFieldDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiResponseFieldSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiResponseFieldUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiResponseFieldVO;
+import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.phoenix.core.support.ArgumentAssert;
@@ -38,6 +39,7 @@ import java.util.List;
 public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
 
     private final ApiResponseFieldRepository apiResponseFieldRepository;
+    private final ApiRepository apiRepository;
 
     /**
      * 分页条件查询
@@ -251,6 +253,7 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
     public boolean save(ApiResponseFieldSaveDTO apiResponseFieldSaveDto) {
         saveCheck(apiResponseFieldSaveDto);
         ApiResponseField apiResponseField = convertApiResponseFieldSaveModel(apiResponseFieldSaveDto);
+        apiRepository.clearApiDataCache(apiResponseField.getApiId());
         return apiResponseFieldRepository.save(apiResponseField);
     }
 
@@ -296,6 +299,7 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
         ApiResponseField apiResponseField = convertUpdateApiResponseFieldModel(apiResponseFieldUpdateDto);
         LambdaUpdateWrapper<ApiResponseField> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(apiResponseField, lambdaUpdateWrapper);
+        apiRepository.clearApiDataCache(apiResponseField.getApiId());
         return apiResponseFieldRepository.update(apiResponseField, lambdaUpdateWrapper);
     }
 
@@ -352,6 +356,9 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
+        ApiResponseField apiResponseField = apiResponseFieldRepository.getById(id);
+        ArgumentAssert.notNull(apiResponseField, "API响应字段定义不存在，无法删除");
+        apiRepository.clearApiDataCache(apiResponseField.getApiId());
         return apiResponseFieldRepository.removeById(id);
     }
 

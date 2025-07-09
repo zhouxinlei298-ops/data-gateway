@@ -32,6 +32,7 @@ public class ApiUpdateDTO implements Serializable {
     private Long id;
 
     @ApiModelProperty(value = "所属应用ID", example = "1")
+    @NotEmpty(message = "所属应用ID不能为空")
     private String appId;
 
     @ApiModelProperty(value = "应用类型")

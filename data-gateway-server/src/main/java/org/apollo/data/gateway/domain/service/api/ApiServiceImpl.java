@@ -335,6 +335,7 @@ public class ApiServiceImpl implements ApiService {
         Api api = convertUpdateApiModel(apiUpdateDto);
         LambdaUpdateWrapper<Api> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(api, lambdaUpdateWrapper);
+        apiRepository.clearApiDataCache(api.getId());
         return apiRepository.update(api, lambdaUpdateWrapper);
     }
 
@@ -346,9 +347,6 @@ public class ApiServiceImpl implements ApiService {
      * @since 2025-06-09
      */
     private void updateCheck(ApiUpdateDTO apiUpdateDto) {
-        apiUpdateDto.setAppId(null);
-        apiUpdateDto.setAppType(null);
-        apiUpdateDto.setAppName(null);
         String rpcType = apiUpdateDto.getRpcType();
         if (RpcTypeEnum.HTTP.getCode().equals(rpcType)) {
             ArgumentAssert.notEmpty(apiUpdateDto.getRequestMethod(), "HTTP方法不能为空");
@@ -383,7 +381,11 @@ public class ApiServiceImpl implements ApiService {
      */
     public Api convertUpdateApiModel(ApiUpdateDTO apiUpdateDto) {
         ArgumentAssert.notNull(apiUpdateDto.getId(), "id不能为空");
-        return ApiConvert.INSTANCE.convertApi(apiUpdateDto);
+        Api api = ApiConvert.INSTANCE.convertApi(apiUpdateDto);
+        api.setAppId(null);
+        api.setAppType(null);
+        api.setAppName(null);
+        return api;
     }
 
     /**
@@ -397,6 +399,7 @@ public class ApiServiceImpl implements ApiService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
+        apiRepository.clearApiDataCache(id);
         return apiRepository.removeById(id);
     }
 
@@ -413,7 +416,7 @@ public class ApiServiceImpl implements ApiService {
     public Boolean importExcel(MultipartFile multipartFile) throws IOException {
         String originalFilename = multipartFile.getOriginalFilename();
         String extension = FileNameUtils.getExtension(originalFilename);
-        ArgumentAssert.isTrue(extension.equals("json"), "不是json文件,校验失败");
+        ArgumentAssert.isTrue("json".equals(extension), "不是json文件,校验失败");
         String apiJson = IoUtil.read(multipartFile.getInputStream(), StandardCharsets.UTF_8);
         List<ApiData> apiDataList = JSONArray.parseArray(apiJson, ApiData.class);
         List<ApiRequestField> finalRequestFieldList = Lists.newArrayList();

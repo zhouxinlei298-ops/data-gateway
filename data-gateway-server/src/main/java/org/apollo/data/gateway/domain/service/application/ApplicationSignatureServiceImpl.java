@@ -11,6 +11,7 @@ import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignature
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignatureSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignatureUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationSignatureVO;
+import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
 import org.phoenix.core.support.ArgumentAssert;
@@ -18,9 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**
@@ -37,6 +36,7 @@ import java.util.List;
 public class ApplicationSignatureServiceImpl implements ApplicationSignatureService {
 
     private final ApplicationSignatureRepository applicationSignatureRepository;
+    private final ApplicationRepository applicationRepository;
 
     /**
      * 分页条件查询
@@ -250,6 +250,7 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     public boolean save(ApplicationSignatureSaveDTO applicationSignatureSaveDto) {
         saveCheck(applicationSignatureSaveDto);
         ApplicationSignature applicationSignature = convertApplicationSignatureSaveModel(applicationSignatureSaveDto);
+        applicationRepository.clearApplicationDataCache(applicationSignature.getAppId());
         return applicationSignatureRepository.save(applicationSignature);
     }
 
@@ -291,6 +292,7 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
         ApplicationSignature applicationSignature = convertUpdateApplicationSignatureModel(applicationSignatureUpdateDto);
         LambdaUpdateWrapper<ApplicationSignature> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(applicationSignature, lambdaUpdateWrapper);
+        applicationRepository.clearApplicationDataCache(applicationSignature.getAppId());
         return applicationSignatureRepository.update(applicationSignature, lambdaUpdateWrapper);
     }
 
@@ -342,6 +344,9 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
+        ApplicationSignature applicationSignature = applicationSignatureRepository.getById(id);
+        ArgumentAssert.notNull(applicationSignature, "应用签名配置为空，无法删除");
+        applicationRepository.clearApplicationDataCache(applicationSignature.getAppId());
         return applicationSignatureRepository.removeById(id);
     }
 

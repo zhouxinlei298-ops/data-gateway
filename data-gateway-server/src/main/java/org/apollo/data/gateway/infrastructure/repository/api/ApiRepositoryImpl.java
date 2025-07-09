@@ -1,10 +1,12 @@
 package org.apollo.data.gateway.infrastructure.repository.api;
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.compress.utils.Lists;
+import org.apollo.data.gateway.domain.constant.CacheKeyDefinition;
 import org.apollo.data.gateway.domain.convert.api.ApiConvert;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.*;
@@ -13,12 +15,16 @@ import org.apollo.data.gateway.infrastructure.mapper.ApiHeaderMapper;
 import org.apollo.data.gateway.infrastructure.mapper.ApiMapper;
 import org.apollo.data.gateway.infrastructure.mapper.ApiRequestFieldMapper;
 import org.apollo.data.gateway.infrastructure.mapper.ApiResponseFieldMapper;
+import org.phoenix.cache.service.GeneralCacheService;
+import org.phoenix.core.context.RequestLocalContextHolder;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -38,23 +44,30 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
     private ApiRequestFieldMapper apiRequestFieldMapper;
     @Autowired
     private ApiResponseFieldMapper apiResponseFieldMapper;
+    @Autowired
+    private GeneralCacheService generalCacheService;
 
     @Override
     public ApiData getApiDataByModelCode(String appId, String modelCode) {
-        Api api = baseMapper.selectOne(new LambdaQueryWrapper<Api>().eq(Api::getAppId, appId)
-                .eq(Api::getModelCode, modelCode).last("limit 1"));
-        ArgumentAssert.notNull(api, "API接口定义不存在");
-        ApiData apiData = ApiConvert.INSTANCE.convertApiData(api);
-        List<ApiHeader> apiHeaders = apiHeaderMapper.selectList(new LambdaQueryWrapper<ApiHeader>()
-                .eq(ApiHeader::getApiId, api.getId()));
-        apiData.setHeaders(apiHeaders);
-        List<ApiRequestField> requestFields = apiRequestFieldMapper.selectList(new LambdaQueryWrapper<ApiRequestField>()
-                .eq(ApiRequestField::getApiId, api.getId()));
-        apiData.setRequestFields(requestFields);
-        List<ApiResponseField> responseFields = apiResponseFieldMapper.selectList(new LambdaQueryWrapper<ApiResponseField>()
-                .eq(ApiResponseField::getApiId, api.getId()));
-        apiData.setResponseFields(responseFields);
-        return apiData;
+        String apiDataCacheId = StrUtil.format(CacheKeyDefinition.API_DATA, RequestLocalContextHolder.getTenant(), appId, modelCode);
+        Function<String, ApiData> loader = k -> {
+            Api api = getApiByModelCode(appId, modelCode);
+            ArgumentAssert.notNull(api, "API接口定义不存在");
+            ApiData apiData = ApiConvert.INSTANCE.convertApiData(api);
+            List<ApiHeader> apiHeaders = apiHeaderMapper.selectList(new LambdaQueryWrapper<ApiHeader>()
+                    .eq(ApiHeader::getApiId, api.getId()));
+            apiData.setHeaders(apiHeaders);
+            List<ApiRequestField> requestFields = apiRequestFieldMapper.selectList(new LambdaQueryWrapper<ApiRequestField>()
+                    .eq(ApiRequestField::getApiId, api.getId()));
+            apiData.setRequestFields(requestFields);
+            List<ApiResponseField> responseFields = apiResponseFieldMapper.selectList(new LambdaQueryWrapper<ApiResponseField>()
+                    .eq(ApiResponseField::getApiId, api.getId()));
+            apiData.setResponseFields(responseFields);
+            return apiData;
+        };
+        return generalCacheService.get(apiDataCacheId, loader, Duration.ofDays(2));
+
+
     }
 
 
@@ -102,5 +115,17 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
     @Override
     public List<TenantAPI> listByTenantIdList(List<String> tenantIdList) {
         return baseMapper.listByTenantIdList(tenantIdList);
+    }
+
+    @Override
+    public void clearApiDataCache(Long apiId) {
+        Api api = getById(apiId);
+        ArgumentAssert.notNull(api, "API接口定义不存在");
+        String appId = api.getAppId();
+        String modelCode = api.getModelCode();
+        String apiDataCacheId = StrUtil.format(CacheKeyDefinition.API_DATA, RequestLocalContextHolder.getTenant(), appId, modelCode);
+        if (generalCacheService.exists(apiDataCacheId)) {
+            generalCacheService.del(apiDataCacheId);
+        }
     }
 }

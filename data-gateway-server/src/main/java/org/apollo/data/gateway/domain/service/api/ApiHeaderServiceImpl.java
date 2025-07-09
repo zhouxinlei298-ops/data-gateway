@@ -13,7 +13,9 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiHeaderSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiHeaderUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiHeaderVO;
 import org.apollo.data.gateway.domain.repository.api.ApiHeaderRepository;
+import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
+import org.phoenix.cache.service.GeneralCacheService;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -38,6 +40,8 @@ import java.util.List;
 public class ApiHeaderServiceImpl implements ApiHeaderService {
 
     private final ApiHeaderRepository apiHeaderRepository;
+    private final ApiRepository apiRepository;
+    private final GeneralCacheService generalCacheService;
 
     /**
      * 分页条件查询
@@ -251,6 +255,7 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
     public boolean save(ApiHeaderSaveDTO apiHeaderSaveDto) {
         saveCheck(apiHeaderSaveDto);
         ApiHeader apiHeader = convertApiHeaderSaveModel(apiHeaderSaveDto);
+        apiRepository.clearApiDataCache(apiHeader.getApiId());
         return apiHeaderRepository.save(apiHeader);
     }
 
@@ -295,6 +300,7 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
         ApiHeader apiHeader = convertUpdateApiHeaderModel(apiHeaderUpdateDto);
         LambdaUpdateWrapper<ApiHeader> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(apiHeader, lambdaUpdateWrapper);
+        apiRepository.clearApiDataCache(apiHeader.getApiId());
         return apiHeaderRepository.update(apiHeader, lambdaUpdateWrapper);
     }
 
@@ -350,6 +356,9 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
+        ApiHeader apiHeader = apiHeaderRepository.getById(id);
+        ArgumentAssert.notNull(apiHeader, "API请求头定义不存在，无法删除");
+        apiRepository.clearApiDataCache(apiHeader.getApiId());
         return apiHeaderRepository.removeById(id);
     }
 

@@ -2,7 +2,6 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.MapUtils;
-import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -48,15 +46,11 @@ public class TaskInstanceWriteResponseFilter implements ApiFilter, Ordered {
                         throw new DataGatewayResponseException(taskResult.getErrorMessage());
                     }
                     // 成功任务且有数据，转换为响应数据
-                    if (ObjectUtils.isNotEmpty(taskResult.getData())) {
-                        TaskResponseData responseData = new TaskResponseData();
-                        responseData.setTaskId(taskResult.getTaskId());
-                        responseData.setData(taskResult.getData());
-                        return responseData;
-                    }
-                    return null;
+                    TaskResponseData responseData = new TaskResponseData();
+                    responseData.setTaskId(taskResult.getTaskId());
+                    responseData.setData(taskResult.getData());
+                    return responseData;
                 })
-                .filter(Objects::nonNull)
                 .collect(Collectors.toList());
 
         // 将处理后的数据存入上下文
