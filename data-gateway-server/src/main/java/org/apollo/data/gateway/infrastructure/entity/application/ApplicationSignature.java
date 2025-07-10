@@ -70,15 +70,15 @@ public class ApplicationSignature implements Serializable {
     @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 
-    @ApiModelProperty("创建人id")
+    @ApiModelProperty("创建人")
     @TableField(value = "created_by", fill = FieldFill.INSERT)
-    private Long createdBy;
+    private String createdBy;
 
     @ApiModelProperty("更新时间")
     @TableField(value = "updated_at", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
 
-    @ApiModelProperty("更新人id")
+    @ApiModelProperty("更新人")
     @TableField(value = "updated_by", fill = FieldFill.INSERT_UPDATE)
-    private Long updatedBy;
+    private String updatedBy;
 }

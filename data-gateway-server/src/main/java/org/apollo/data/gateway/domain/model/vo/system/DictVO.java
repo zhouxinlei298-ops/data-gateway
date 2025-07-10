@@ -75,8 +75,8 @@ public class DictVO implements Serializable {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime createdAt;
 
-    @ApiModelProperty(value = "创建人id", example = "1")
-    private Long createdBy;
+    @ApiModelProperty(value = "创建人", example = "1")
+    private String createdBy;
 
     @ApiModelProperty(value = "更新时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)
@@ -85,8 +85,8 @@ public class DictVO implements Serializable {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedAt;
 
-    @ApiModelProperty(value = "更新人id", example = "1")
-    private Long updatedBy;
+    @ApiModelProperty(value = "更新人", example = "1")
+    private String updatedBy;
 
     public String getStatusName() {
         return status ? "启用" : "禁用";
