@@ -46,10 +46,11 @@ public interface TransformTaskInstanceService {
     /**
      * 根据id查询数据转换任务实例
      *
-     * @param id id
+     * @param id    id
+     * @param month 年月
      * @return TransformTaskInstanceVO
      */
-    TransformTaskInstanceVO getById(Long id);
+    TransformTaskInstanceVO getById(Long id, LocalDate month);
 
     /**
      * 新增数据转换任务实例

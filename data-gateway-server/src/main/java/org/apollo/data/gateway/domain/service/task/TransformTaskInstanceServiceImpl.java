@@ -85,17 +85,12 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         queryPageCheck(transformTaskInstanceDto);
         TransformTaskInstance transformTaskInstance = convertPageQueryTransformTaskInstance(transformTaskInstanceDto);
         QueryWrapper<TransformTaskInstance> queryWrapper = new QueryWrapper<>();
-        buildPageQueryWrapper(transformTaskInstance, queryWrapper);
         queryWrapper.lambda().eq(ObjectUtils.isNotEmpty(transformTaskInstanceDto.getId()), TransformTaskInstance::getId, transformTaskInstanceDto.getId());
         queryWrapper.lambda().eq(StringUtils.isNotEmpty(transformTaskInstanceDto.getTaskId()), TransformTaskInstance::getTaskId, transformTaskInstanceDto.getTaskId());
         queryWrapper.lambda().like(StringUtils.isNotEmpty(transformTaskInstanceDto.getSourceDecryptData()), TransformTaskInstance::getSourceDecryptData, transformTaskInstanceDto.getSourceDecryptData());
         queryWrapper.lambda().like(StringUtils.isNotEmpty(transformTaskInstanceDto.getRequestUrl()), TransformTaskInstance::getRequestUrl, transformTaskInstanceDto.getRequestUrl());
-        queryWrapper.lambda().like(ObjectUtils.isNotEmpty(transformTaskInstanceDto.getStatus()), TransformTaskInstance::getStatus, transformTaskInstanceDto.getStatus());
-        if (ObjectUtils.isNotEmpty(transformTaskInstanceDto.getMonth())) {
-            queryWrapper.lambda().eq(TransformTaskInstance::getMonth, transformTaskInstanceDto.getMonth());
-        } else {
-            queryWrapper.lambda().eq(TransformTaskInstance::getMonth, LocalDate.now());
-        }
+        queryWrapper.lambda().eq(ObjectUtils.isNotEmpty(transformTaskInstanceDto.getStatus()), TransformTaskInstance::getStatus, transformTaskInstanceDto.getStatus());
+        buildPageQueryWrapper(transformTaskInstance, queryWrapper);
         Page<TransformTaskInstance> transformTaskInstancePage = transformTaskInstanceRepository.page(page, queryWrapper);
         return assignment(convertTransformTaskInstanceVoPage(transformTaskInstancePage));
     }
@@ -132,6 +127,11 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
      * @since 2025-06-09
      */
     private void buildPageQueryWrapper(TransformTaskInstance transformTaskInstance, QueryWrapper<TransformTaskInstance> queryWrapper) {
+        if (ObjectUtils.isNotEmpty(transformTaskInstance.getMonth())) {
+            queryWrapper.lambda().eq(TransformTaskInstance::getMonth, transformTaskInstance.getMonth());
+        } else {
+            queryWrapper.lambda().eq(TransformTaskInstance::getMonth, LocalDate.now());
+        }
         queryWrapper.lambda().orderByDesc(TransformTaskInstance::getCreatedAt);
     }
 
@@ -212,7 +212,11 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
      * @since 2025-06-09
      */
     private void buildListQueryWrapper(TransformTaskInstance transformTaskInstance, QueryWrapper<TransformTaskInstance> queryWrapper) {
-
+        if (ObjectUtils.isNotEmpty(transformTaskInstance.getMonth())) {
+            queryWrapper.lambda().eq(TransformTaskInstance::getMonth, transformTaskInstance.getMonth());
+        } else {
+            queryWrapper.lambda().eq(TransformTaskInstance::getMonth, LocalDate.now());
+        }
     }
 
     /**
@@ -250,8 +254,10 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
      * @since 2025-06-09
      */
     @Override
-    public TransformTaskInstanceVO getById(Long id) {
-        TransformTaskInstance transformTaskInstance = transformTaskInstanceRepository.getById(id);
+    public TransformTaskInstanceVO getById(Long id, LocalDate month) {
+        TransformTaskInstance transformTaskInstance = transformTaskInstanceRepository.getOne(
+                new LambdaQueryWrapper<TransformTaskInstance>().eq(TransformTaskInstance::getId, id)
+                        .eq(TransformTaskInstance::getMonth, month));
         TransformTaskInstanceVO transformTaskInstanceVo = convertTransformTaskInstanceVo(transformTaskInstance);
         return assignment(transformTaskInstanceVo);
     }

@@ -86,8 +86,15 @@ public class TransformTaskInstanceController {
      */
     @ApiOperation(value = "数据转换任务实例详情查询", httpMethod = "GET", response = TransformTaskInstanceVO.class)
     @GetMapping("/getById")
-    public TransformTaskInstanceVO getTransformTaskInstanceById(@RequestParam(value = "id") Long id) {
-        return transformTaskInstanceService.getById(id);
+    public TransformTaskInstanceVO getTransformTaskInstanceById(
+            @RequestParam(value = "id") Long id,
+            @RequestParam(value = "month")
+            @JsonDeserialize(using = LocalDateDeserializer.class)
+            @JsonSerialize(using = LocalDateSerializer.class)
+            @DateTimeFormat(pattern = "yyyy-MM-dd")
+            @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd", timezone = "GMT+8")
+            LocalDate month) {
+        return transformTaskInstanceService.getById(id, month);
     }
 
     /**
