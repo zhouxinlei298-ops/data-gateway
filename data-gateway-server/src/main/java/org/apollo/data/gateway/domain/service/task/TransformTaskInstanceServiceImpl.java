@@ -93,7 +93,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         queryWrapper.lambda().like(ObjectUtils.isNotEmpty(transformTaskInstanceDto.getStatus()), TransformTaskInstance::getStatus, transformTaskInstanceDto.getStatus());
         if (ObjectUtils.isNotEmpty(transformTaskInstanceDto.getMonth())) {
             queryWrapper.lambda().eq(TransformTaskInstance::getMonth, transformTaskInstanceDto.getMonth());
-        }else {
+        } else {
             queryWrapper.lambda().eq(TransformTaskInstance::getMonth, LocalDate.now());
         }
         Page<TransformTaskInstance> transformTaskInstancePage = transformTaskInstanceRepository.page(page, queryWrapper);
@@ -359,6 +359,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
     private void buildUpdateWrapper(TransformTaskInstance transformTaskInstance, LambdaUpdateWrapper<TransformTaskInstance> updateWrapper) {
         // 更新条件以及设值
         updateWrapper.eq(TransformTaskInstance::getId, transformTaskInstance.getId());
+        updateWrapper.eq(TransformTaskInstance::getMonth, transformTaskInstance.getMonth());
     }
 
     /**
@@ -378,7 +379,10 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
     public boolean executeData(TransformTaskInstanceExecuteDataDTO executeDataDto) {
         Long id = executeDataDto.getId();
-        TransformTaskInstance instance = transformTaskInstanceRepository.getById(id);
+        LocalDate month = executeDataDto.getMonth();
+        TransformTaskInstance instance = transformTaskInstanceRepository.getOne(new LambdaQueryWrapper<TransformTaskInstance>()
+                .eq(TransformTaskInstance::getId, id)
+                .eq(TransformTaskInstance::getMonth, month));
         ArgumentAssert.notNull(instance, "任务实例不存在");
         String taskId = instance.getTaskId();
         TransformTask transformTask = transformTaskRepository.getByTaskId(taskId);
@@ -388,6 +392,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         ArgumentAssert.notNull(api, "API接口不存在");
         LocalDateTime startTime = LocalDateTime.now();
         TransformTaskLog transformTaskLog = new TransformTaskLog();
+        transformTaskLog.setMonth(month);
         transformTaskLog.setRequestId(IdUtil.getSnowflakeNextId());
         transformTaskLog.setTaskId(instance.getTaskId());
         transformTaskLog.setInstanceId(instance.getId());
@@ -468,7 +473,10 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         }
 
         instance.setRetryCount(instance.getRetryCount() + 1);
-        transformTaskInstanceRepository.updateById(instance);
+        transformTaskInstanceRepository.update(instance,
+                new LambdaQueryWrapper<TransformTaskInstance>()
+                        .eq(TransformTaskInstance::getId, instance.getId())
+                        .eq(TransformTaskInstance::getMonth, month));
         transformTaskLogRepository.save(transformTaskLog);
         return Boolean.TRUE;
     }
@@ -483,9 +491,12 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
-    public boolean deleteById(Long id) {
-        transformTaskLogRepository.remove(new LambdaQueryWrapper<TransformTaskLog>().eq(TransformTaskLog::getInstanceId, id));
-        return transformTaskInstanceRepository.removeById(id);
+    public boolean deleteById(Long id, LocalDate month) {
+        transformTaskLogRepository.remove(new LambdaQueryWrapper<TransformTaskLog>()
+                .eq(TransformTaskLog::getInstanceId, id)
+                .eq(TransformTaskLog::getMonth, month));
+        return transformTaskInstanceRepository.remove(new LambdaQueryWrapper<TransformTaskInstance>().eq(TransformTaskInstance::getId, id)
+                .eq(TransformTaskInstance::getMonth, month));
     }
 
     /**

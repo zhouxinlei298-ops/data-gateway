@@ -10,6 +10,7 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -78,10 +79,11 @@ public interface TransformTaskInstanceService {
     /**
      * 根据id删除数据转换任务实例
      *
-     * @param id id
+     * @param id    id
+     * @param month 年月
      * @return boolean
      */
-    boolean deleteById(Long id);
+    boolean deleteById(Long id, LocalDate month);
 
 
     /**
