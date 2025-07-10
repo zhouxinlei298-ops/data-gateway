@@ -80,7 +80,7 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
 
         ArgumentAssert.notNull(taskResponseData, "任务响应数据丢失,无法进行响应数据映射. TaskId: {}", transformTask.getTaskId());
         if (ObjectUtils.isEmpty(taskResponseData.getData())) {
-            return taskResponseData;
+            return null;
         }
         DataTransformExecutor executor = getDataTransformExecutor(transformTask);
 
