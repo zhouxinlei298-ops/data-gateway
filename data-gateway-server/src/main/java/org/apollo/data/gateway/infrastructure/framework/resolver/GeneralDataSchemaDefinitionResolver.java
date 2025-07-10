@@ -285,15 +285,14 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
         }
 
         // 设置错误码（如果为空）
-        result.setErrorCode(StringUtils.isEmpty(result.getErrorCode())
-                ? String.valueOf(result.getCode())
-                : result.getErrorCode());
+        if (StringUtils.isEmpty(result.getErrorCode())) {
+            result.setErrorCode(String.valueOf(result.getCode()));
+        }
 
         // 设置错误信息（如果为空）
-        result.setErrorMessage(StringUtils.isEmpty(result.getErrorMessage())
-                ? result.getMessage()
-                : result.getErrorMessage());
-
+        if (StringUtils.isEmpty(result.getErrorMessage())) {
+            result.setErrorMessage(result.getMessage());
+        }
         return result;
     }
 
