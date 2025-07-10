@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.util.List;
 
 /**
  * description: RequestAPI 服务实现类
@@ -41,8 +42,17 @@ public class RequestAPIServiceImpl implements RequestAPIService {
         requestDataParam.setParam(signRequest.getParam());
         ServerApiDataExchange exchange = new DefaultServerApiDataExchange(requestDataParam, request, response);
         Object handleResult = apiDataHandler.handle(exchange);
-        return handleResult != null
-                ? R.success(JsonUtils.getJson().toJson(handleResult))
+
+        Object resultData = handleResult;
+        // 如果处理结果是列表且只有一个元素，取第一个元素作为结果
+        if (handleResult instanceof List) {
+            List<?> list = (List<?>) handleResult;
+            if (list.size() == 1) {
+                resultData = list.get(0);
+            }
+        }
+        return resultData != null
+                ? R.success(JsonUtils.getJson().toJson(resultData))
                 : R.success();
     }
 }
