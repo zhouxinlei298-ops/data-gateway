@@ -32,6 +32,7 @@ import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PreDestroy;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -206,6 +207,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
         LocalDateTime startTime = LocalDateTime.now();
         TransformTaskLog transformTaskLog = new TransformTaskLog();
         transformTaskLog.setRequestId(IdUtil.getSnowflakeNextId());
+        transformTaskLog.setMonth(LocalDate.now());
         transformTaskLog.setTaskId(instance.getTaskId());
         transformTaskLog.setInstanceId(instance.getId());
         transformTaskLog.setModelCode(instance.getTargetModelCode());
