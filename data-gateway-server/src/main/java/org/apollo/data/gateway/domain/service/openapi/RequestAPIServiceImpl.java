@@ -1,11 +1,13 @@
 package org.apollo.data.gateway.domain.service.openapi;
 
+import cn.hutool.core.convert.Convert;
 import org.apollo.data.gateway.application.service.openapi.RequestAPIService;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.handler.ApiDataHandler;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.apollo.data.gateway.infrastructure.utils.ObjectUtils;
 import org.phoenix.core.base.result.R;
 import org.phoenix.core.json.JsonUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,8 +53,12 @@ public class RequestAPIServiceImpl implements RequestAPIService {
                 resultData = list.get(0);
             }
         }
-        return resultData != null
-                ? R.success(JsonUtils.getJson().toJson(resultData))
-                : R.success();
+        if (ObjectUtils.isEmpty(resultData)) {
+            return R.success();
+        }
+        // 根据结果类型返回不同格式
+        return ObjectUtils.isPrimitiveWrapperOrString(resultData)
+                ? R.success(Convert.toStr(resultData))
+                : R.success(JsonUtils.getJson().toJson(resultData));
     }
 }
