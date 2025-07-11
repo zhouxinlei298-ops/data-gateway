@@ -30,7 +30,7 @@ public class DataMappingRequestResolver {
     public static void main(String[] args) {
         try {
             // 示例JSON数据
-            String jsonStr = "{\"id\":\"1918130347095379969\",\"userCode\":\"c145c28bb21742d185af7d71ce3666f2\",\"username\":\"13958568288\",\"name\":\"李雪武\",\"gender\":\"男\",\"socialCreditCode\":null,\"phoneNumber\":\"15267018909\",\"status\":true,\"organizationList\":[{\"id\":\"91331102704750918G\",\"type\":\"enterprise\",\"typeName\":\"企业\",\"name\":\"浙江处州建设管理有限公司\"}]}";
+            String jsonStr = "[{\"id\":\"1918130347095379969\",\"userCode\":\"c145c28bb21742d185af7d71ce3666f2\",\"username\":\"13958568288\",\"name\":\"李雪武\",\"gender\":\"男\",\"socialCreditCode\":null,\"phoneNumber\":\"15267018909\",\"status\":true,\"organizationList\":[{\"id\":\"91331102704750918G\",\"type\":\"enterprise\",\"typeName\":\"企业\",\"name\":\"浙江处州建设管理有限公司\"}]}]";
 
             System.out.println(jsonStr);
             String base64String = Sm4Util.encryptToBase64String("SM4/CTR/PKCS5PADDING", "mbnfq0dwgzltcilw".getBytes(), "viti1sy1pza7zv2d".getBytes(), jsonStr.getBytes());
@@ -40,7 +40,7 @@ public class DataMappingRequestResolver {
             List<DataFieldMapping> requestFields = createExampleRequestFields();
 
             // 解析JSON并生成映射对象
-            Map<String, Object> resultMap = parseJsonToMap(jsonStr, requestFields);
+            List<Map<String, Object>> resultMap = parseJsonToList(jsonStr, requestFields);
 
             // 打印结果
             System.out.println("解析结果:");
@@ -99,6 +99,47 @@ public class DataMappingRequestResolver {
         field.setDefaultValue(defaultValue);
         field.setRequired(false);
         fields.add(field);
+    }
+
+
+    public static List<Map<String, Object>> parseJsonToList(String jsonData, List<DataFieldMapping> requestFields) {
+        // 参数有效性验证
+        if (jsonData == null || requestFields == null || requestFields.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        JsonNode rootNode = parseJson(jsonData);
+        List<Map<String, Object>> results = new ArrayList<>();
+
+        // 预处理集合数据结构
+        CollectionData collectionData = preprocessCollectionData(requestFields);
+
+        if (rootNode.isArray()) {
+            ArrayNode arrayNode = (ArrayNode) rootNode;
+            for (int i = 0; i < arrayNode.size(); i++) {
+                JsonNode itemNode = arrayNode.get(i);
+                Map<String, Object> result = new HashMap<>();
+                List<String> missingRequiredFields = new ArrayList<>();
+
+                // 解析所有字段
+                for (DataFieldMapping field : requestFields) {
+                    processField(itemNode, field, result, collectionData, missingRequiredFields);
+                }
+
+                // 处理必填字段缺失的情况
+                validateRequiredFields(missingRequiredFields);
+
+                // 将集合数据添加到结果中
+                addCollectionsToResult(collectionData, requestFields, result);
+
+                results.add(result);
+            }
+        } else {
+            // 兼容原有的对象处理方式
+            Map<String, Object> result = parseJsonToMap(jsonData, requestFields);
+            results.add(result);
+        }
+        return results;
     }
 
     /**

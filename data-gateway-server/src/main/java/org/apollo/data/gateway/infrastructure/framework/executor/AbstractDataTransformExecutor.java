@@ -36,9 +36,9 @@ import org.phoenix.core.support.ExceptionAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.function.BiConsumer;
 
 /**
@@ -179,23 +179,14 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @param schemaDefinition Schema定义
      * @return Map<String, Object>
      */
-    protected Map<String, Object> processRequestBody(Object body,
-                                                     SchemaFieldTypeEnum bodyType,
-                                                     List<FieldMapping> fieldMappingList,
-                                                     String schemaDefinition) {
+    protected Object processRequestBody(Object body,
+                                        SchemaFieldTypeEnum bodyType,
+                                        List<FieldMapping> fieldMappingList,
+                                        String schemaDefinition) {
         if (bodyType == null) {
             return Collections.emptyMap();
         }
-        switch (bodyType) {
-            case JSON:
-            case JSON_ARRAY:
-            case OBJECT:
-                return processJsonBody(body, fieldMappingList, schemaDefinition);
-            default:
-                log.info("不支持的请求体类型: {}", bodyType);
-                ExceptionAssert.argumentError("暂时不支持的请求体类型: " + bodyType);
-                return Collections.emptyMap();
-        }
+        return processJsonBody(body, bodyType, fieldMappingList, schemaDefinition);
     }
 
     /**
@@ -204,25 +195,36 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @param body             body 数据
      * @param fieldMappingList 字段映射关系集合
      * @param schemaDefinition Schema定义
-     * @return Map<String, Object>
+     * @return Object
      */
-    private Map<String, Object> processJsonBody(Object body, List<FieldMapping> fieldMappingList, String schemaDefinition) {
+    private Object processJsonBody(Object body, SchemaFieldTypeEnum bodyType, List<FieldMapping> fieldMappingList, String schemaDefinition) {
         String jsonBody = convertToJsonString(body);
-
         // 转换字段映射配置
         List<DataFieldMapping> dataFieldMappingList = getDataFieldMappingList(fieldMappingList);
 
-        // 应用字段映射
-        Map<String, Object> resultDataMap = Collections.emptyMap();
-        if (CollectionUtils.isNotEmpty(dataFieldMappingList)) {
-            resultDataMap = DataMappingRequestResolver.parseJsonToMap(jsonBody, dataFieldMappingList);
+        Object resultData;
+        if (bodyType.equals(SchemaFieldTypeEnum.JSON) || bodyType.equals(SchemaFieldTypeEnum.OBJECT)) {
+            // 应用字段映射
+            resultData = Collections.emptyMap();
+            if (CollectionUtils.isNotEmpty(dataFieldMappingList)) {
+                resultData = DataMappingRequestResolver.parseJsonToMap(jsonBody, dataFieldMappingList);
+            }
+        } else if (bodyType.equals(SchemaFieldTypeEnum.JSON_ARRAY)) {
+            resultData = new ArrayList<>();
+            if (CollectionUtils.isNotEmpty(dataFieldMappingList)) {
+                resultData = DataMappingRequestResolver.parseJsonToList(jsonBody, dataFieldMappingList);
+            }
+        } else {
+            log.info("不支持的请求体类型: {}", bodyType);
+            ExceptionAssert.argumentError("暂时不支持的请求体类型: " + bodyType);
+            return Collections.emptyMap();
         }
 
         // 应用Schema定义
         if (StringUtils.isNotEmpty(schemaDefinition)) {
-            return dataSchemaDefinitionResolver.processJsonData(schemaDefinition, resultDataMap);
+            return dataSchemaDefinitionResolver.processJsonData(schemaDefinition, resultData);
         } else {
-            return resultDataMap;
+            return resultData;
         }
     }
 
@@ -252,11 +254,11 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     /**
      * 对请求体进行加密处理
      *
-     * @param bodyDataMap           body数据map
+     * @param bodyData              body数据
      * @param targetApplicationData 目标应用数据信息
      * @return String
      */
-    protected String encryptBody(Map<String, Object> bodyDataMap, ApplicationData targetApplicationData) {
+    protected String encryptBody(Object bodyData, ApplicationData targetApplicationData) {
         String cryptoType = targetApplicationData.getCryptoType();
         EncryptTypeEnum encryptTypeEnum = EncryptTypeEnum.getEnumByCode(cryptoType);
         ArgumentAssert.notNull(encryptTypeEnum, "未知加密算法");
@@ -278,7 +280,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
                 throw new IllegalArgumentException("不支持的加密类型: " + encryptTypeEnum);
         }
 
-        return encryptAlgorithm.encrypt(bodyDataMap,
+        return encryptAlgorithm.encrypt(bodyData,
                 targetApplicationData.getCryptoAlgorithmName(),
                 targetApplicationData.getCryptoKey(),
                 targetApplicationData.getCryptoIv(),
@@ -333,14 +335,6 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      */
     protected ApplicationData getCurrentApplicationData() {
         return CURRENT_APPLICATION_DATA.get();
-    }
-
-    /**
-     * 清除当前线程的ApplicationData
-     * 应在请求处理完成后调用，防止内存泄漏
-     */
-    protected void clearCurrentApplicationData() {
-        CURRENT_APPLICATION_DATA.remove();
     }
 
     @Override

@@ -56,7 +56,7 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
         String schemaDefinition = Opt.ofNullable(targetApiData).map(ApiData::getRequestDataDefinition).orElse("");
 
         // 根据不同的内容类型处理请求体
-        Map<String, Object> bodyDataMap = processRequestBody(body, bodyType, fieldMappingList, schemaDefinition);
+        Object bodyData = processRequestBody(body, bodyType, fieldMappingList, schemaDefinition);
 
         // 设置各种格式的请求体
         String encryptedParam = exchange.getRequestDataParam().getParam();
@@ -64,13 +64,13 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
 
         setRequestBody(taskRequestData, TaskRequestData::setOriginalBody, encryptedParam, bodyType);
         setRequestBody(taskRequestData, TaskRequestData::setOriginalDecryptBody, decryptBodyMap, bodyType);
-        setRequestBody(taskRequestData, TaskRequestData::setBody, bodyDataMap, bodyType);
+        setRequestBody(taskRequestData, TaskRequestData::setBody, bodyData, bodyType);
 
         // 根据配置进行加密处理
         if (transformTask.getRequestEncryptStatus()) {
             // 从ThreadLocal中获取ApplicationData，避免重复查询
             ApplicationData targetApplicationData = getCurrentApplicationData();
-            String encryptedData = encryptBody(bodyDataMap, targetApplicationData);
+            String encryptedData = encryptBody(bodyData, targetApplicationData);
             setRequestBody(taskRequestData, TaskRequestData::setEncryptBody, encryptedData, bodyType);
         }
         return taskRequestData;
