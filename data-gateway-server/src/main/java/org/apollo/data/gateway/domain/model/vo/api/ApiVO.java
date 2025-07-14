@@ -144,10 +144,10 @@ public class ApiVO implements Serializable {
     }
 
     public String getRequestIsEncryptedName() {
-        return requestIsEncrypted ? "加密" : "明文";
+        return requestIsEncrypted ? "密文" : "明文";
     }
 
     public String getResponseIsEncryptedName() {
-        return responseIsEncrypted ? "加密" : "明文";
+        return responseIsEncrypted ? "密文" : "明文";
     }
 }
