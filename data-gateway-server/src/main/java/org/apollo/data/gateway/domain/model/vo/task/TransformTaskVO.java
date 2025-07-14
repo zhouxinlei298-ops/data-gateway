@@ -143,11 +143,11 @@ public class TransformTaskVO implements Serializable {
     }
 
     public String getRequestShouldReEncryptName() {
-        return requestShouldReEncrypt ? "需重新加密" : "无需处理";
+        return requestShouldReEncrypt ? "重新加密" : "无需处理";
     }
 
     public String getResponseShouldReEncryptName() {
-        return responseShouldReEncrypt ? "需重新加密" : "无需处理";
+        return responseShouldReEncrypt ? "重新加密" : "无需处理";
     }
 
     public String getResponseTransformName() {
