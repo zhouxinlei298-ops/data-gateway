@@ -16,7 +16,12 @@ public class Sm4EncryptAlgorithm implements EncryptAlgorithm<String> {
 
     @Override
     public <E> String encrypt(E data, String algorithmName, String cryptoKey, String cryptoIv, String publicKey, String privateKey) {
-        String jsonData = JsonUtils.getJson().toJson(data);
+        String jsonData;
+        if (data instanceof String) {
+            jsonData = (String) data;
+        }else {
+            jsonData = JsonUtils.getJson().toJson(data);
+        }
         log.debug("SM4加密原始数据： {}", jsonData);
         System.out.println("SM4加密原始数据： " + jsonData);
         String encrypt;

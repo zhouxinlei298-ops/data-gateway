@@ -134,7 +134,7 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
         if (request.getTransformTask().getResponseShouldReEncrypt()) {
             return ApiDataDecryptExecutor.encryptData(
                     request.getTargetApplicationData(),
-                    JsonUtils.getJson().toJson(transformed));
+                    transformed);
         } else {
             // 不需要加密，则返回转换后的数据
             return transformed;
@@ -164,8 +164,7 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
         } else {
             // 判断是否需要重新加密，如果需要，则执行加密并返回新的密文,如果不需要，则返回原始对象
             if (task.getResponseShouldReEncrypt()) {
-                return ApiDataDecryptExecutor.encryptData(request.getTargetApplicationData(),
-                        JsonUtils.getJson().toJson(transformedResponse));
+                return ApiDataDecryptExecutor.encryptData(request.getTargetApplicationData(),transformedResponse);
             } else {
                 return transformedResponse;
             }

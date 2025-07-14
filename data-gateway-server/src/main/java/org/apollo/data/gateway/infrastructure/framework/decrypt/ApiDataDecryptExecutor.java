@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.decrypt;
 
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptTypeEnum;
@@ -84,8 +85,8 @@ public class ApiDataDecryptExecutor {
      * @param encryptedParam  加密的请求参数
      * @return 解密后的请求体
      */
-    public static String encryptData(ApplicationData applicationData, String encryptedParam) {
-        if (StringUtils.isEmpty(encryptedParam)) {
+    public static String encryptData(ApplicationData applicationData, Object encryptedParam) {
+        if (ObjectUtils.isEmpty(encryptedParam)) {
             return null;
         }
         String cryptoType = applicationData.getCryptoType();
@@ -104,7 +105,7 @@ public class ApiDataDecryptExecutor {
 
                 // 执行SM4解密
                 Sm4EncryptAlgorithm sm4EncryptAlgorithm = new Sm4EncryptAlgorithm();
-                return sm4EncryptAlgorithm.decrypt(
+                return sm4EncryptAlgorithm.encrypt(
                         encryptedParam,
                         applicationData.getCryptoAlgorithmName(),
                         applicationData.getCryptoKey(),
@@ -120,7 +121,7 @@ public class ApiDataDecryptExecutor {
 
                 // 执行RSA解密
                 RSAEncryptAlgorithm rsaEncryptAlgorithm = new RSAEncryptAlgorithm();
-                return rsaEncryptAlgorithm.decrypt(
+                return rsaEncryptAlgorithm.encrypt(
                         encryptedParam,
                         applicationData.getCryptoAlgorithmName(),
                         applicationData.getCryptoKey(),
@@ -133,5 +134,4 @@ public class ApiDataDecryptExecutor {
                 throw new ArgumentException("不支持的加密类型: " + cryptoType);
         }
     }
-
 }
