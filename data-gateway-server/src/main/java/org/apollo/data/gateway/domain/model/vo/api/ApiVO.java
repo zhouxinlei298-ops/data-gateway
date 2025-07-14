@@ -31,7 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApiVO", description = "API接口定义VO对象")
 public class ApiVO implements Serializable {
 
-    private static final long serialVersionUID = 3251168650943735975L;
+    private static final long serialVersionUID = -1901296875611179704L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -59,8 +59,17 @@ public class ApiVO implements Serializable {
     @ApiModelProperty("API请求类型：CREATE-新增，UPDATE-修改，VIEW-查看，PAGE-分页，LIST-列表，DELETE-删除")
     private String apiType;
 
-    @ApiModelProperty("是否解密：0-否，1-是")
-    private Boolean isDecode;
+    @ApiModelProperty("请求数据加密标记（0=明文，1=加密）")
+    private Boolean requestIsEncrypted;
+
+    @ApiModelProperty("请求数据加密标记名称")
+    private String requestIsEncryptedName;
+
+    @ApiModelProperty("响应数据加密标记（0=明文，1=加密）")
+    private Boolean responseIsEncrypted;
+
+    @ApiModelProperty("响应数据加密标记名称")
+    private String responseIsEncryptedName;
 
     @ApiModelProperty(value = "RPC类型：http,dubbo,websocket")
     private String rpcType;
@@ -134,5 +143,11 @@ public class ApiVO implements Serializable {
         return status ? "启用" : "禁用";
     }
 
+    public String getRequestIsEncryptedName() {
+        return requestIsEncrypted ? "加密" : "明文";
+    }
 
+    public String getResponseIsEncryptedName() {
+        return responseIsEncrypted ? "加密" : "明文";
+    }
 }

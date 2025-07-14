@@ -641,7 +641,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             transformTask.setTargetModelCode(taskExportVo.getTargetModelCode());
             transformTask.setTargetModelName(taskExportVo.getTargetModelName());
             transformTask.setRequestTransform(taskExportVo.getRequestTransform());
-            transformTask.setRequestEncryptStatus(taskExportVo.getRequestEncryptStatus());
+            transformTask.setRequestShouldReEncrypt(taskExportVo.getRequestShouldReEncrypt());
+            transformTask.setResponseShouldReEncrypt(taskExportVo.getResponseShouldReEncrypt());
             transformTask.setResponseTransform(taskExportVo.getResponseTransform());
             DataMapping requestDataMapping = taskExportVo.getRequestDataMapping();
             long requestDataMappingId = IdUtil.getSnowflakeNextId();

@@ -26,7 +26,7 @@ import java.io.Serializable;
 @ApiModel(value = "ApiSaveDTO", description = "API接口定义保存对象")
 public class ApiSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = -877298809408521791L;
+    private static final long serialVersionUID = 2922308531722141879L;
     @ApiModelProperty(value = "所属应用ID", example = "1")
     @NotEmpty(message = "所属应用不能为空")
     private String appId;
@@ -53,9 +53,13 @@ public class ApiSaveDTO implements Serializable {
     @NotEmpty(message = "API请求类型不能为空")
     private String apiType;
 
-    @ApiModelProperty("是否解密：0-否，1-是")
-    @NotNull(message = "是否解密不能为空")
-    private Boolean isDecode;
+    @ApiModelProperty("请求数据加密标记（0=明文，1=加密）")
+    @NotNull(message = "请求数据加密标记不能为空")
+    private Boolean requestIsEncrypted;
+
+    @ApiModelProperty("响应数据加密标记（0=明文，1=加密）")
+    @NotNull(message = "响应数据加密标记不能为空")
+    private Boolean responseIsEncrypted;
 
     @ApiModelProperty(value = "RPC类型：http,dubbo,websocket")
     @NotEmpty(message = "RPC类型不能为空")

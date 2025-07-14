@@ -23,7 +23,7 @@ import java.util.List;
 @ApiModel(value = "ApiData对象", description = "API数据信息")
 public class ApiData implements Serializable {
 
-    private static final long serialVersionUID = -3178635373594024313L;
+    private static final long serialVersionUID = -5342540933744938993L;
     @ApiModelProperty("主键ID")
     private Long id;
 
@@ -51,8 +51,11 @@ public class ApiData implements Serializable {
     @ApiModelProperty("API请求类型：CREATE-新增，UPDATE-修改，VIEW-查看，PAGE-分页，LIST-列表，DELETE-删除")
     private String apiType;
 
-    @ApiModelProperty("是否解密：0-否，1-是")
-    private Boolean isDecode;
+    @ApiModelProperty("请求数据加密标记（0=明文，1=加密）")
+    private Boolean requestIsEncrypted;
+
+    @ApiModelProperty("响应数据加密标记（0=明文，1=加密）")
+    private Boolean responseIsEncrypted;
 
     @ApiModelProperty("RPC类型：http,dubbo,websocket")
     private String rpcType;

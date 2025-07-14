@@ -19,13 +19,13 @@ public class ApiDataDecryptExecutor {
     /**
      * 根据API配置解密数据
      *
-     * @param isDecode        是否解密：0-否，1-是
+     * @param encryptStatus   是否是加密数据：0-否，1-是
      * @param applicationData 应用数据信息
      * @param encryptedParam  加密的请求参数
      * @return 解密后的请求体
      */
-    public static String decryptData(boolean isDecode, ApplicationData applicationData, String encryptedParam) {
-        if (!isDecode) {
+    public static String decryptData(boolean encryptStatus, ApplicationData applicationData, String encryptedParam) {
+        if (!encryptStatus) {
             return encryptedParam;
         }
         if (StringUtils.isEmpty(encryptedParam)) {
@@ -80,15 +80,11 @@ public class ApiDataDecryptExecutor {
     /**
      * 根据API配置解密请求体
      *
-     * @param isDecode        是否解密：0-否，1-是
      * @param applicationData 应用数据信息
      * @param encryptedParam  加密的请求参数
      * @return 解密后的请求体
      */
-    public static String encryptData(boolean isDecode, ApplicationData applicationData, String encryptedParam) {
-        if (!isDecode) {
-            return encryptedParam;
-        }
+    public static String encryptData(ApplicationData applicationData, String encryptedParam) {
         if (StringUtils.isEmpty(encryptedParam)) {
             return null;
         }

@@ -24,7 +24,7 @@ import java.io.Serializable;
 @ApiModel(value = "ApiDTO", description = "API接口定义DTO对象")
 public class ApiDTO implements Serializable {
 
-    private static final long serialVersionUID = 7353169681941120696L;
+    private static final long serialVersionUID = -5891458177807271489L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -49,8 +49,11 @@ public class ApiDTO implements Serializable {
     @ApiModelProperty("API请求类型：CREATE-新增，UPDATE-修改，VIEW-查看，PAGE-分页，LIST-列表，DELETE-删除")
     private String apiType;
 
-    @ApiModelProperty("是否解密：0-否，1-是")
-    private Boolean isDecode;
+    @ApiModelProperty("请求数据加密标记（0=明文，1=加密）")
+    private Boolean requestIsEncrypted;
+
+    @ApiModelProperty("响应数据加密标记（0=明文，1=加密）")
+    private Boolean responseIsEncrypted;
 
     @ApiModelProperty(value = "RPC类型：http,dubbo,websocket")
     private String rpcType;

@@ -9,6 +9,7 @@ import lombok.experimental.Accessors;
 import org.apollo.data.gateway.domain.constant.EchoConstant;
 import org.phoenix.annotation.echo.EchoField;
 
+import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
@@ -27,7 +28,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "Api对象", description = "API接口定义")
 public class Api implements Serializable {
 
-    private static final long serialVersionUID = 7323781146814087540L;
+    private static final long serialVersionUID = -7387126876680728900L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -64,9 +65,13 @@ public class Api implements Serializable {
     @TableField("api_type")
     private String apiType;
 
-    @ApiModelProperty("是否解密：0-否，1-是")
-    @TableField("is_decode")
-    private Boolean isDecode;
+    @ApiModelProperty("请求数据加密标记（0=明文，1=加密）")
+    @TableField("request_is_encrypted")
+    private Boolean requestIsEncrypted;
+
+    @ApiModelProperty("响应数据加密标记（0=明文，1=加密）")
+    @TableField("response_is_encrypted")
+    private Boolean responseIsEncrypted;
 
     @ApiModelProperty("RPC类型：http,dubbo,websocket")
     @TableField("rpc_type")

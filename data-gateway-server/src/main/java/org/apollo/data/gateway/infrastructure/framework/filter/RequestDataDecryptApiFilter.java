@@ -37,7 +37,7 @@ public class RequestDataDecryptApiFilter implements ApiFilter, Ordered {
         RequestBodyData bodyData = new RequestBodyData();
 
         // 根据配置进行数据解密
-        String decryptBody = ApiDataDecryptExecutor.decryptData(api.getIsDecode(), applicationApiData.getApplicationData(), param);
+        String decryptBody = ApiDataDecryptExecutor.decryptData(api.getRequestIsEncrypted(), applicationApiData.getApplicationData(), param);
 
         // 设置解密后的请求体并继续过滤器链
         bodyData.setBodyType(SchemaFieldTypeEnum.STRING);

@@ -438,7 +438,8 @@ public class ApiServiceImpl implements ApiService {
             api.setApiName(apiData.getApiName());
             api.setApiPath(apiData.getApiPath());
             api.setApiType(apiData.getApiType());
-            api.setIsDecode(apiData.getIsDecode());
+            api.setRequestIsEncrypted(apiData.getRequestIsEncrypted());
+            api.setResponseIsEncrypted(apiData.getResponseIsEncrypted());
             api.setRpcType(apiData.getRpcType());
             api.setRequestMethod(apiData.getRequestMethod());
             api.setRequestFormat(apiData.getRequestFormat());

@@ -5,7 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
-import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
@@ -30,9 +29,10 @@ import java.util.stream.Collectors;
 
 /**
  * description: 数据转换任务实例响应映射请求过滤器
+ * 负责处理API响应数据的转换、解密和加密逻辑
  *
  * @author zhouxinlei
- * @since 2025-06-18 08:52:39
+ * @since 2025-07-13 17:33:28
  */
 @Component
 @Slf4j
@@ -43,15 +43,15 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
 
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
-        List<TaskResponseData> responseDataList = getResponseDataList(exchange);
-        List<TaskRequestData> requestDataList = getRequestDataList(exchange);
+        List<TaskResponseData> responses = getResponseDataList(exchange);
+        List<TaskRequestData> requests = getRequestDataList(exchange);
 
-        ArgumentAssert.notEmpty(requestDataList, "数据转换任务不能为空");
+        ArgumentAssert.notEmpty(requests, "数据转换任务不能为空");
 
-        Map<String, TaskResponseData> responseDataMap = mapResponseDataById(responseDataList);
+        Map<String, TaskResponseData> responseMap = mapResponseDataById(responses);
 
-        return requestDataList.stream()
-                .map(taskRequestData -> processTask(exchange, taskRequestData, responseDataMap))
+        return requests.stream()
+                .map(request -> processTask(exchange, request, responseMap))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
     }
@@ -64,30 +64,33 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
         return exchange.getAttribute(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
     }
 
-    private Map<String, TaskResponseData> mapResponseDataById(List<TaskResponseData> responseDataList) {
-        if (responseDataList == null) {
+    private Map<String, TaskResponseData> mapResponseDataById(List<TaskResponseData> responses) {
+        if (responses == null) {
             return Collections.emptyMap();
         }
-        return responseDataList.stream()
-                .collect(Collectors.toMap(TaskResponseData::getTaskId, task -> task, (existing, replacement) -> existing));
+        return responses.stream()
+                .collect(Collectors.toMap(TaskResponseData::getTaskId, task -> task, (old, neu) -> old));
     }
 
     private Object processTask(ServerApiDataExchange exchange,
-                               TaskRequestData taskRequestData,
-                               Map<String, TaskResponseData> responseDataMap) {
-        TransformTask transformTask = taskRequestData.getTransformTask();
-        TaskResponseData taskResponseData = responseDataMap.get(transformTask.getTaskId());
+                               TaskRequestData request,
+                               Map<String, TaskResponseData> responseMap) {
+        TransformTask task = request.getTransformTask();
+        TaskResponseData response = responseMap.get(task.getTaskId());
 
-        ArgumentAssert.notNull(taskResponseData, "任务响应数据丢失,无法进行响应数据映射. TaskId: {}", transformTask.getTaskId());
-        if (ObjectUtils.isEmpty(taskResponseData.getData())) {
+        ArgumentAssert.notNull(response, "任务响应数据丢失,无法进行响应数据映射. TaskId: {}", task.getTaskId());
+        if (ObjectUtils.isEmpty(response.getData())) {
             return null;
         }
-        DataTransformExecutor executor = getDataTransformExecutor(transformTask);
 
-        if (shouldTransformResponse(transformTask)) {
-            return processTransformedResponse(exchange, taskRequestData, taskResponseData, executor);
+        DataTransformExecutor executor = getDataTransformExecutor(task);
+
+        // 处理响应数据转换逻辑
+        if (task.getResponseTransform()) {
+            return processTransformedResponse(exchange, request, response, executor);
         } else {
-            return executor.transformResponse(exchange, taskResponseData, null);
+            Object transformed = executor.transformResponse(exchange, response, null);
+            return buildFinalResponse(request, transformed);
         }
     }
 
@@ -95,53 +98,78 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
         String executorCode = task.getResponseTransform()
                 ? DataTransformEnum.REQUEST_TRANSFORM.getCode()
                 : DataTransformEnum.DEFAULT_NO_TRANSFORM.getCode();
-
         return dataTransformExecutorFactory.getExecutor(executorCode);
     }
 
-    private boolean shouldTransformResponse(TransformTask task) {
-        return task.getResponseTransform();
-    }
-
+    /**
+     * 处理响应结果数据
+     *
+     * @param exchange exchange
+     * @param request  任务请求数据
+     * @param response 任务结果数据
+     * @param executor 数据转换执行器
+     * @return Object
+     */
     private Object processTransformedResponse(ServerApiDataExchange exchange,
-                                              TaskRequestData taskRequestData,
-                                              TaskResponseData taskResponseData,
+                                              TaskRequestData request,
+                                              TaskResponseData response,
                                               DataTransformExecutor executor) {
-        ApiData targetApiData = taskRequestData.getTargetApiData();
-        decryptResponseData(targetApiData, taskRequestData, taskResponseData);
+        ApiData targetApiData = request.getTargetApiData();
+
+        // 如果响应是加密的，先解密再转换
+        if (targetApiData.getResponseIsEncrypted()) {
+            decryptResponseData(request, response);
+        }
+
         List<ApiResponseField> responseFields = targetApiData.getResponseFields();
         ArgumentAssert.notNull(responseFields, "响应体结构字段集合配置为空");
-        Object transformedResponse = executor.transformResponse(exchange, taskResponseData, responseFields);
-        if (ObjectUtils.isEmpty(transformedResponse)) {
+
+        // 执行数据转换
+        Object transformed = executor.transformResponse(exchange, response, responseFields);
+        if (ObjectUtils.isEmpty(transformed)) {
             return null;
         }
-        return encryptTransformedResponse(targetApiData, taskRequestData.getTargetApplicationData(), transformedResponse);
-    }
 
-    private void decryptResponseData(ApiData targetApiData,
-                                     TaskRequestData taskRequestData,
-                                     TaskResponseData taskResponseData) {
-        Object data = taskResponseData.getData();
-        if (data instanceof String) {
-            String decryptedData = ApiDataDecryptExecutor.decryptData(
-                    targetApiData.getIsDecode(),
-                    taskRequestData.getTargetApplicationData(),
-                    Convert.toStr(data)
-            );
-            taskResponseData.setData(decryptedData);
+        // 根据配置决定是否重新加密
+        if (request.getTransformTask().getResponseShouldReEncrypt()) {
+            return ApiDataDecryptExecutor.encryptData(
+                    request.getTargetApplicationData(),
+                    JsonUtils.getJson().toJson(transformed));
         } else {
-            log.error("暂不支持其他类型的响应数据解密");
+            // 不需要加密，则返回转换后的数据
+            return transformed;
         }
     }
 
-    private Object encryptTransformedResponse(ApiData targetApiData,
-                                              ApplicationData targetApplicationData,
-                                              Object transformedResponse) {
-        return ApiDataDecryptExecutor.encryptData(
-                targetApiData.getIsDecode(),
-                targetApplicationData,
-                JsonUtils.getJson().toJson(transformedResponse)
-        );
+    private void decryptResponseData(TaskRequestData request, TaskResponseData response) {
+        Object data = response.getData();
+        if (data instanceof String) {
+            String decrypted = ApiDataDecryptExecutor.decryptData(
+                    true,
+                    request.getTargetApplicationData(),
+                    Convert.toStr(data)
+            );
+            response.setData(decrypted);
+        } else {
+            log.error("暂不支持其他类型的响应数据解密，数据类型: {}", data.getClass().getName());
+        }
+    }
+
+    private Object buildFinalResponse(TaskRequestData request, Object transformedResponse) {
+        ApiData targetApiData = request.getTargetApiData();
+        TransformTask task = request.getTransformTask();
+        if (targetApiData.getResponseIsEncrypted()) {
+            ArgumentAssert.isTrue(transformedResponse instanceof String, "响应数据不是密文，请检查配置是否正确");
+            return transformedResponse;
+        } else {
+            // 判断是否需要重新加密，如果需要，则执行加密并返回新的密文,如果不需要，则返回原始对象
+            if (task.getResponseShouldReEncrypt()) {
+                return ApiDataDecryptExecutor.encryptData(request.getTargetApplicationData(),
+                        JsonUtils.getJson().toJson(transformedResponse));
+            } else {
+                return transformedResponse;
+            }
+        }
     }
 
     @Override

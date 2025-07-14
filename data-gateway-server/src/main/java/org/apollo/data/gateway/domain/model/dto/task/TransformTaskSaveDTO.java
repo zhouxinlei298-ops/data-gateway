@@ -27,7 +27,7 @@ import java.util.List;
 @ApiModel(value = "TransformTaskSaveDTO", description = "数据转换任务表保存对象")
 public class TransformTaskSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = 3746923027321118196L;
+    private static final long serialVersionUID = -7994393501734296398L;
     @ApiModelProperty(value = "任务唯一标识")
     private String taskId;
 
@@ -54,9 +54,13 @@ public class TransformTaskSaveDTO implements Serializable {
     @ApiModelProperty("请求字段映射列表")
     private List<TaskFieldMappingDTO> requestFieldMappingList;
 
-    @ApiModelProperty("请求数据是否加密：0-否，1-是")
-    @NotNull(message = "请求数据是否加密不能为空")
-    private Boolean requestEncryptStatus;
+    @ApiModelProperty("请求数据加密状态：0-无需处理，1-需重新加密")
+    @NotNull(message = "请求数据加密状态不能为空")
+    private Boolean requestShouldReEncrypt;
+
+    @ApiModelProperty("响应数据加密状态：0-无需处理，1-需重新加密")
+    @NotNull(message = "响应数据加密状态不能为空")
+    private Boolean responseShouldReEncrypt;
 
     @ApiModelProperty("响应数据转换：0-禁用（直接透传），1-启用（映射转换）")
     @NotNull(message = "响应数据转换不能为空")
