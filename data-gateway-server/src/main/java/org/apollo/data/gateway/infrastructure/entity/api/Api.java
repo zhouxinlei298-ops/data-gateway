@@ -65,11 +65,11 @@ public class Api implements Serializable {
     @TableField("api_type")
     private String apiType;
 
-    @ApiModelProperty("请求数据加密标记（0=明文，1=密文）")
+    @ApiModelProperty("请求数据类型（0=明文，1=密文）")
     @TableField("request_is_encrypted")
     private Boolean requestIsEncrypted;
 
-    @ApiModelProperty("响应数据加密标记（0=明文，1=密文）")
+    @ApiModelProperty("响应数据类型（0=明文，1=密文）")
     @TableField("response_is_encrypted")
     private Boolean responseIsEncrypted;
 

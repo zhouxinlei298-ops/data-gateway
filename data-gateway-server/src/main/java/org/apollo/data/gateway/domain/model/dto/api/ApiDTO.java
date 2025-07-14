@@ -49,10 +49,10 @@ public class ApiDTO implements Serializable {
     @ApiModelProperty("API请求类型：CREATE-新增，UPDATE-修改，VIEW-查看，PAGE-分页，LIST-列表，DELETE-删除")
     private String apiType;
 
-    @ApiModelProperty("请求数据加密标记（0=明文，1=密文）")
+    @ApiModelProperty("请求数据类型（0=明文，1=密文）")
     private Boolean requestIsEncrypted;
 
-    @ApiModelProperty("响应数据加密标记（0=明文，1=密文）")
+    @ApiModelProperty("响应数据类型（0=明文，1=密文）")
     private Boolean responseIsEncrypted;
 
     @ApiModelProperty(value = "RPC类型：http,dubbo,websocket")

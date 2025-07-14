@@ -57,11 +57,11 @@ public class ApiUpdateDTO implements Serializable {
     @NotEmpty(message = "API请求类型不能为空")
     private String apiType;
 
-    @ApiModelProperty("请求数据加密标记（0=明文，1=密文）")
+    @ApiModelProperty("请求数据类型（0=明文，1=密文）")
     @NotNull(message = "请求数据加密标记不能为空")
     private Boolean requestIsEncrypted;
 
-    @ApiModelProperty("响应数据加密标记（0=明文，1=密文）")
+    @ApiModelProperty("响应数据类型（0=明文，1=密文）")
     @NotNull(message = "响应数据加密标记不能为空")
     private Boolean responseIsEncrypted;
 
