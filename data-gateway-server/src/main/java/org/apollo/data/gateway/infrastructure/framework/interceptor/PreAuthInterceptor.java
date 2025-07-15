@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apollo.data.gateway.application.service.context.LoginUserContextManager;
 import org.apollo.data.gateway.domain.constant.CacheConstant;
 import org.apollo.data.gateway.domain.constant.CacheKeyDefinition;
 import org.apollo.data.gateway.infrastructure.entity.common.LoginUserInfo;
@@ -35,15 +36,11 @@ public class PreAuthInterceptor extends AbstractInnerInterceptor {
         String accessToken = request.getHeader(BaseContextConstants.JWT_TOKEN_HEADER);
         String token = StringUtils.remove(accessToken, BaseContextConstants.BEARER_TOKEN);
         RequestLocalContextHolder.setToken(token);
-        GeneralCacheService generalCacheService = SpringContextUtils.getBean(GeneralCacheService.class);
-        String userTokenKey = StrUtil.format(CacheKeyDefinition.AUTH_USER_TOKEN, token);
-        Object val = generalCacheService.get(userTokenKey);
-        LoginUserInfo userinfo = JsonUtils.getJson().toJavaObject(val, LoginUserInfo.class);
-        if (ObjectUtils.isNotEmpty(userinfo)) {
-            RequestLocalContextHolder.setUserId(userinfo.getId());
-            RequestLocalContextHolder.setAccount(userinfo.getUsername());
-            RequestLocalContextHolder.setName(userinfo.getName());
-        }
+        LoginUserContextManager loginUserContextManager = SpringContextUtils.getBean(LoginUserContextManager.class);
+        LoginUserInfo loginUserInfo = loginUserContextManager.getUser(token);
+        RequestLocalContextHolder.setUserId(loginUserInfo.getId());
+        RequestLocalContextHolder.setAccount(loginUserInfo.getUsername());
+        RequestLocalContextHolder.setName(loginUserInfo.getName());
     }
 
     @Override
