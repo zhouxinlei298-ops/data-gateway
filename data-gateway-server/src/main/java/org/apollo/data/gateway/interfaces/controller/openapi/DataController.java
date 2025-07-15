@@ -38,6 +38,7 @@ public class DataController {
                       HttpServletRequest request,
                       HttpServletResponse response) {
         RequestLocalContextHolder.setUserId(0L);
+        RequestLocalContextHolder.setName("openapi");
         return requestAPIService.transformRequest(appId, dataRequest, request, response);
     }
 
@@ -49,6 +50,7 @@ public class DataController {
                         HttpServletRequest request,
                         HttpServletResponse response) {
         RequestLocalContextHolder.setUserId(0L);
+        RequestLocalContextHolder.setName("openapi");
         return requestAPIService.transformRequest(appId, signRequest, request, response);
     }
 
