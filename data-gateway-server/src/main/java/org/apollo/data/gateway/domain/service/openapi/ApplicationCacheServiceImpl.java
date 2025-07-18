@@ -2,7 +2,6 @@ package org.apollo.data.gateway.domain.service.openapi;
 
 import com.alibaba.ttl.threadpool.TtlExecutors;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -18,6 +17,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.*;
 
@@ -36,89 +36,167 @@ public class ApplicationCacheServiceImpl implements ApplicationCacheService {
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
 
-    private final Executor threadPoolExecutor = TtlExecutors.getTtlExecutor(new ThreadPoolExecutor(1,
-            2,
-            10,
-            TimeUnit.MILLISECONDS,
-            new ArrayBlockingQueue<>(30),
-            new BasicThreadFactory.Builder().namingPattern("cache").build()));
-
+    // 优化线程池配置
+    private final ExecutorService threadPoolExecutor = TtlExecutors.getTtlExecutorService(
+            new ThreadPoolExecutor(
+                    5,
+                    10,
+                    60,
+                    TimeUnit.SECONDS,
+                    new LinkedBlockingQueue<>(100),
+                    new BasicThreadFactory.Builder()
+                            .namingPattern("redis-cache-scan-%d")
+                            .daemon(true)
+                            .build(),
+                    new ThreadPoolExecutor.CallerRunsPolicy()
+            )
+    );
 
     @Override
-    public Page<CacheExpireKey> findKeyPage(Integer current, Integer size,
-                                            String key) {
+    public Page<CacheExpireKey> findKeyPage(Integer current, Integer size, String key) {
         Page<CacheExpireKey> page = new Page<>(current, size);
-        if (StringUtils.isBlank(key)) {
-            key = "*";
+
+        // 参数校验
+        if (ObjectUtils.isEmpty(current) || current < 1) {
+            current = 1;
         }
-        String finalKey = key;
-        CompletableFuture<List<String>> keyListCompletableFuture = CompletableFuture.supplyAsync(() -> redisTemplate.execute((RedisCallback<List<String>>) connection -> {
-            List<String> keys = Lists.newArrayList();
-            ScanOptions options = ScanOptions.scanOptions().match(finalKey).count(100).build();
-            Cursor<byte[]> cursor = connection.scan(options);
-            while (cursor.hasNext()) {
-                keys.add(new String(cursor.next()));
-            }
-            try {
-                cursor.close();
-            } catch (Exception e) {
-                log.error(e.getMessage());
-            }
-            return keys;
-        }));
-        CompletableFuture<Long> totalCompletableFuture = CompletableFuture.supplyAsync(() -> getTotalKeyCount(finalKey), threadPoolExecutor);
-        List<String> keyList;
+        if (ObjectUtils.isEmpty(size) || size < 1) {
+            size = 10;
+        }
+
+        String pattern = StringUtils.isBlank(key) ? "*" : key;
+
         try {
-            keyList = keyListCompletableFuture.get();
-            Long total = totalCompletableFuture.get();
+            // 使用同一个线程池执行所有异步任务
+            CompletableFuture<List<String>> keyListFuture = CompletableFuture.supplyAsync(() ->
+                    scanKeys(pattern), threadPoolExecutor);
+
+            CompletableFuture<Long> totalFuture = CompletableFuture.supplyAsync(() ->
+                    getTotalKeyCount(pattern), threadPoolExecutor);
+
+            // 获取异步任务结果
+            List<String> keyList = keyListFuture.get(30, TimeUnit.SECONDS);
+            Long total = totalFuture.get(30, TimeUnit.SECONDS);
+
             page.setTotal(total);
-        } catch (InterruptedException | ExecutionException e) {
-            throw new RuntimeException(e);
-        }
-        int startIndex = (current - 1) * size;
-        int endIndex = Math.min(startIndex + size, keyList.size());
-        if (startIndex < keyList.size()) {
-            List<String> subKeyList = keyList.subList(startIndex, endIndex);
-            List<CacheExpireKey> cacheExpireKeys = Lists.newArrayList();
-            for (String data : subKeyList) {
-                Long expire = redisTemplate.getExpire(data, TimeUnit.SECONDS);
-                DataType type = redisTemplate.type(data);
-                if (ObjectUtils.isEmpty(type)) {
-                    type = DataType.NONE;
-                }
-                cacheExpireKeys.add(new CacheExpireKey(data, type.code(), expire));
+
+            // 计算分页数据
+            int startIndex = Math.max(0, (current - 1) * size);
+            int endIndex = Math.min(startIndex + size, keyList.size());
+
+            if (startIndex < endIndex) {
+                List<String> subKeyList = keyList.subList(startIndex, endIndex);
+                List<CacheExpireKey> cacheExpireKeys = fetchCacheExpireKeys(subKeyList);
+                page.setRecords(cacheExpireKeys);
             }
-            page.setRecords(cacheExpireKeys);
+        } catch (InterruptedException | ExecutionException | TimeoutException e) {
+            log.error("获取Redis缓存分页数据失败", e);
+            Thread.currentThread().interrupt();
         }
+
         return page;
     }
 
-    public long getTotalKeyCount(String key) {
-        Long result = redisTemplate.execute((RedisCallback<Long>) connection -> {
-            ScanOptions options = ScanOptions.scanOptions().match(key).count(100).build();
-            Cursor<byte[]> cursor = connection.scan(options);
-            long count = 0;
-            while (cursor.hasNext()) {
-                cursor.next();
-                count++;
-            }
-            try {
-                cursor.close();
+    /**
+     * 使用SCAN命令获取匹配的键列表
+     *
+     * @param pattern pattern
+     * @return List<String>
+     */
+    private List<String> scanKeys(String pattern) {
+        return redisTemplate.execute((RedisCallback<List<String>>) connection -> {
+            List<String> keys = new ArrayList<>();
+            ScanOptions options = ScanOptions.scanOptions()
+                    .match(pattern)
+                    // 适当增加count值提高性能
+                    .count(1000)
+                    .build();
+
+            // 使用try-with-resources确保资源释放
+            try (Cursor<byte[]> cursor = connection.scan(options)) {
+                while (cursor.hasNext()) {
+                    keys.add(new String(cursor.next()));
+                }
             } catch (Exception e) {
-                log.error(e.getMessage());
+                log.error("扫描Redis键失败, pattern: {}", pattern, e);
+            }
+
+            return keys;
+        });
+    }
+
+    /**
+     * 获取匹配的键总数
+     *
+     * @param pattern pattern
+     * @return long
+     */
+    public long getTotalKeyCount(String pattern) {
+        Long keyCount = redisTemplate.execute((RedisCallback<Long>) connection -> {
+            long count = 0;
+            ScanOptions options = ScanOptions.scanOptions()
+                    .match(pattern)
+                    // 适当增加count值提高性能
+                    .count(1000)
+                    .build();
+
+            try (Cursor<byte[]> cursor = connection.scan(options)) {
+                while (cursor.hasNext()) {
+                    cursor.next();
+                    count++;
+                }
+            } catch (Exception e) {
+                log.error("统计Redis键数量失败, pattern: {}", pattern, e);
             }
             return count;
         });
-        return result == null ? 0 : result;
+        return keyCount != null ? keyCount : 0L;
+    }
+
+    /**
+     * 批量获取缓存键的详细信息
+     *
+     * @param keys 缓存键集合
+     * @return List<CacheExpireKey>
+     */
+    private List<CacheExpireKey> fetchCacheExpireKeys(List<String> keys) {
+        List<CacheExpireKey> result = new ArrayList<>();
+
+        // 批量处理，减少网络开销
+        for (String key : keys) {
+            try {
+                Long expire = redisTemplate.getExpire(key, TimeUnit.SECONDS);
+                DataType type = redisTemplate.type(key);
+                if (ObjectUtils.isEmpty(type)) {
+                    type = DataType.NONE;
+                }
+                result.add(new CacheExpireKey(key, type.code(), expire));
+            } catch (Exception e) {
+                log.warn("获取Redis键信息失败, key: {}", key, e);
+                // 单个键获取失败不影响整体结果
+            }
+        }
+
+        return result;
     }
 
     @Override
     public boolean delKey(String key) {
-        return redisOps.del(key) > 0;
+        try {
+            return redisOps.del(key) > 0;
+        } catch (Exception e) {
+            log.error("删除Redis键失败, key: {}", key, e);
+            return false;
+        }
     }
 
     @Override
     public boolean flushDb() {
-        return redisOps.flushDb();
+        try {
+            return redisOps.flushDb();
+        } catch (Exception e) {
+            log.error("清空Redis数据库失败", e);
+            return false;
+        }
     }
 }
