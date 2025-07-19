@@ -19,6 +19,10 @@
         <jwt.version>9.12.1</jwt.version>
     </properties>
     <dependencies>
+        <dependency>
+            <groupId>org.apollo.gateway</groupId>
+            <artifactId>data-gateway-common</artifactId>
+        </dependency>
         <!-- Micrometer 对 Prometheus 的支持 -->
         <dependency>
             <groupId>io.micrometer</groupId>

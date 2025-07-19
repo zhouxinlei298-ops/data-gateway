@@ -22,7 +22,7 @@ public class DataGatewayResponseException extends BaseUncheckedException {
 
     @Override
     public String toString() {
-        return "DataGatewayException [message=" + getMessage() + ", code=" + getErrorCode() + "]";
+        return "DataGatewayResponseException [message=" + getMessage() + ", code=" + getErrorCode() + "]";
     }
 
 }
