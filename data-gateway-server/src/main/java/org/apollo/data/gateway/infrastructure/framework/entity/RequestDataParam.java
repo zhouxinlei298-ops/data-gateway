@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.entity;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+import lombok.experimental.Accessors;
 
 import java.io.Serializable;
 
@@ -13,6 +14,7 @@ import java.io.Serializable;
  * @since 2025-06-10 16:28:58
  */
 @Data
+@Accessors(chain = true)
 @ApiModel(value = "RequestDataParam", description = "请求数据参数实体类")
 public class RequestDataParam implements Serializable {
 
