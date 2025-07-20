@@ -1,6 +1,6 @@
 package org.apollo.data.gateway.infrastructure.repository.cache;
 
-import org.apollo.data.gateway.domain.constant.CacheKeyDefinition;
+import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.jetbrains.annotations.NotNull;
 import org.phoenix.core.entity.cache.CacheKeyBuilder;
 

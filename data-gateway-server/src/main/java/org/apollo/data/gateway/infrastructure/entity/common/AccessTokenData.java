@@ -5,7 +5,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.*;
 import lombok.experimental.Accessors;
-import org.apollo.data.gateway.domain.constant.AppConstant;
+import org.apollo.gateway.common.constant.AppConstant;
 
 import java.io.Serializable;
 

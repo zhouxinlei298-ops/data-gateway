@@ -6,7 +6,7 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiVO;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
+import org.apollo.gateway.common.entity.ApiData;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 

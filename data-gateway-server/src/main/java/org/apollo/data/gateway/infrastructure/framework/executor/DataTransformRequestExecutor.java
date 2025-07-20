@@ -3,9 +3,8 @@ package org.apollo.data.gateway.infrastructure.framework.executor;
 import cn.hutool.core.lang.Opt;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
-import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
+import org.apollo.gateway.common.entity.ApiData;
+import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
@@ -14,6 +13,7 @@ import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.apollo.gateway.common.entity.ResponseFieldData;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,19 +35,19 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
     private FieldMappingRepository fieldMappingRepository;
 
     @Override
-    public TaskRequestData transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
+    public TaskRequest transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
         // 构建基础请求数据
-        TaskRequestData taskRequestData = buildBaseTaskRequestData(exchange, transformTask);
+        TaskRequest taskRequestData = buildBaseTaskRequestData(exchange, transformTask);
 
         // 获取字段映射配置
         List<FieldMapping> fieldMappingList = fieldMappingRepository.listByMappingId(transformTask.getRequestMappingId());
         ArgumentAssert.notEmpty(fieldMappingList, "字段映射关系为空，请联系管理员");
 
         // 处理请求体数据
-        RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
-        ArgumentAssert.notNull(requestData, "API请求数据不能为空");
+        Request request = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
+        ArgumentAssert.notNull(request, "API请求数据不能为空");
         // 获取请求体和Schema定义
-        RequestBodyData requestBodyData = requestData.getBody();
+        RequestBodyData requestBodyData = request.getBody();
         ArgumentAssert.notNull(requestBodyData, "请求体不能为空");
 
         SchemaFieldTypeEnum bodyType = requestBodyData.getBodyType();
@@ -62,22 +62,22 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
         String encryptedParam = exchange.getRequestDataParam().getParam();
         Map<String, Object> decryptBodyMap = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY);
 
-        setRequestBody(taskRequestData, TaskRequestData::setOriginalBody, encryptedParam, bodyType);
-        setRequestBody(taskRequestData, TaskRequestData::setOriginalDecryptBody, decryptBodyMap, bodyType);
-        setRequestBody(taskRequestData, TaskRequestData::setBody, bodyData, bodyType);
+        setRequestBody(taskRequestData, TaskRequest::setOriginalBody, encryptedParam, bodyType);
+        setRequestBody(taskRequestData, TaskRequest::setOriginalDecryptBody, decryptBodyMap, bodyType);
+        setRequestBody(taskRequestData, TaskRequest::setBody, bodyData, bodyType);
 
         // 根据配置进行加密处理
         if (transformTask.getRequestShouldReEncrypt()) {
             // 从ThreadLocal中获取ApplicationData，避免重复查询
             ApplicationData targetApplicationData = getCurrentApplicationData();
             String encryptedData = encryptBody(bodyData, targetApplicationData);
-            setRequestBody(taskRequestData, TaskRequestData::setEncryptBody, encryptedData, bodyType);
+            setRequestBody(taskRequestData, TaskRequest::setEncryptBody, encryptedData, bodyType);
         }
         return taskRequestData;
     }
 
     @Override
-    public Object transformResponse(ServerApiDataExchange exchange, TaskResponseData taskResponseData, List<ApiResponseField> responseSchemaFields) {
+    public Object transformResponse(ServerApiDataExchange exchange, TaskResponseData taskResponseData, List<ResponseFieldData> responseSchemaFields) {
         Object data = taskResponseData.getData();
         if (ObjectUtils.isEmpty(data)) {
             return data;

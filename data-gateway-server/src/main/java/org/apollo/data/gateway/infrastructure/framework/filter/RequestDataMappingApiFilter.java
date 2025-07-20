@@ -6,7 +6,7 @@ import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
-import org.apollo.data.gateway.infrastructure.framework.entity.RequestData;
+import org.apollo.data.gateway.infrastructure.framework.entity.Request;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.phoenix.core.json.JsonUtils;
@@ -34,11 +34,11 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         // 获取并验证请求数据
         ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
-        RequestData requestData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
-        ArgumentAssert.notNull(requestData, "API请求体数据不能为空");
+        Request request = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
+        ArgumentAssert.notNull(request, "API请求体数据不能为空");
 
         // 获取请求体和Schema定义
-        RequestBodyData requestBodyData = requestData.getBody();
+        RequestBodyData requestBodyData = request.getBody();
         ArgumentAssert.notNull(requestBodyData, "请求体不能为空");
 
         String requestDataDefinition = Opt.ofNullable(applicationApiData)
@@ -51,10 +51,10 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
 
         // 应用Schema验证和转换
         RequestBodyData processedBodyData = processRequestBody(requestDataDefinition, data);
-        requestData.setBody(processedBodyData);
+        request.setBody(processedBodyData);
 
         // 更新请求数据并继续过滤器链
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, requestData);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, request);
         return chain.filter(exchange);
     }
 

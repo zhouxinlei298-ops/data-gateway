@@ -2,7 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.resolver;
 
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.phoenix.core.base.result.R;
 
 import java.util.Map;
@@ -32,7 +32,7 @@ public interface DataSchemaDefinitionResolver {
      * @param targetRequestData                任务请求数据
      * @return Map<String, Object>
      */
-    Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition, RequestDataParam requestDataParam, TaskRequestData targetRequestData);
+    Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition, RequestDataParam requestDataParam, TaskRequest targetRequestData);
 
     /**
      * 处理JSON Schema定义并将数据放入指定字段

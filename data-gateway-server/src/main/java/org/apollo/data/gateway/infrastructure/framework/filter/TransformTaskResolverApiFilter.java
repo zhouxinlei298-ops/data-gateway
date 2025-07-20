@@ -1,13 +1,13 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
-import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
+import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
@@ -45,7 +45,7 @@ public class TransformTaskResolverApiFilter implements ApiFilter, Ordered {
         ArgumentAssert.notNull(transformTaskList, "数据转换任务不存在或已禁用,请联系管理员");
 
         // 执行请求转换
-        List<TaskRequestData> targetRequestDataList = transformTaskList.stream()
+        List<TaskRequest> targetRequestDataList = transformTaskList.stream()
                 .map(transformTask -> {
                     DataTransformExecutor executor = getExecutor(transformTask);
                     return executor.transformRequest(exchange, applicationApiData, transformTask);

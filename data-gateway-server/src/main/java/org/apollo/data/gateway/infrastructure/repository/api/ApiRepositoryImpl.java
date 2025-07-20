@@ -6,15 +6,25 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.compress.utils.Lists;
-import org.apollo.data.gateway.domain.constant.CacheKeyDefinition;
+import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.apollo.data.gateway.domain.convert.api.ApiConvert;
+import org.apollo.data.gateway.domain.convert.api.ApiHeaderConvert;
+import org.apollo.data.gateway.domain.convert.api.ApiRequestFieldConvert;
+import org.apollo.data.gateway.domain.convert.api.ApiResponseFieldConvert;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.*;
+import org.apollo.data.gateway.infrastructure.entity.api.Api;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantAPI;
 import org.apollo.data.gateway.infrastructure.mapper.ApiHeaderMapper;
 import org.apollo.data.gateway.infrastructure.mapper.ApiMapper;
 import org.apollo.data.gateway.infrastructure.mapper.ApiRequestFieldMapper;
 import org.apollo.data.gateway.infrastructure.mapper.ApiResponseFieldMapper;
+import org.apollo.gateway.common.entity.ApiData;
+import org.apollo.gateway.common.entity.HeaderData;
+import org.apollo.gateway.common.entity.RequestFieldData;
+import org.apollo.gateway.common.entity.ResponseFieldData;
 import org.phoenix.cache.service.GeneralCacheService;
 import org.phoenix.core.context.RequestLocalContextHolder;
 import org.phoenix.core.support.ArgumentAssert;
@@ -56,12 +66,15 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
             ApiData apiData = ApiConvert.INSTANCE.convertApiData(api);
             List<ApiHeader> apiHeaders = apiHeaderMapper.selectList(new LambdaQueryWrapper<ApiHeader>()
                     .eq(ApiHeader::getApiId, api.getId()));
-            apiData.setHeaders(apiHeaders);
-            List<ApiRequestField> requestFields = apiRequestFieldMapper.selectList(new LambdaQueryWrapper<ApiRequestField>()
+            List<HeaderData> headers = ApiHeaderConvert.INSTANCE.convertHeaderDataList(apiHeaders);
+            apiData.setHeaders(headers);
+            List<ApiRequestField> apiRequestFields = apiRequestFieldMapper.selectList(new LambdaQueryWrapper<ApiRequestField>()
                     .eq(ApiRequestField::getApiId, api.getId()));
+            List<RequestFieldData> requestFields = ApiRequestFieldConvert.INSTANCE.convertRequestFieldDataList(apiRequestFields);
             apiData.setRequestFields(requestFields);
-            List<ApiResponseField> responseFields = apiResponseFieldMapper.selectList(new LambdaQueryWrapper<ApiResponseField>()
+            List<ApiResponseField> apiResponseFields = apiResponseFieldMapper.selectList(new LambdaQueryWrapper<ApiResponseField>()
                     .eq(ApiResponseField::getApiId, api.getId()));
+            List<ResponseFieldData> responseFields = ApiResponseFieldConvert.INSTANCE.convertResponseFieldDataList(apiResponseFields);
             apiData.setResponseFields(responseFields);
             return apiData;
         };
@@ -91,11 +104,14 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
         apiDataList.forEach(apiData -> {
             Long apiId = apiData.getId();
             List<ApiHeader> apiHeaderList = apiHeaderMap.getOrDefault(apiId, null);
-            apiData.setHeaders(apiHeaderList);
+            List<HeaderData> headerDataList = ApiHeaderConvert.INSTANCE.convertHeaderDataList(apiHeaderList);
+            apiData.setHeaders(headerDataList);
             List<ApiRequestField> requestFieldList = requestFieldMap.getOrDefault(apiId, null);
-            apiData.setRequestFields(requestFieldList);
+            List<RequestFieldData> requestFieldDataList = ApiRequestFieldConvert.INSTANCE.convertRequestFieldDataList(requestFieldList);
+            apiData.setRequestFields(requestFieldDataList);
             List<ApiResponseField> responseFieldList = responseFieldMap.getOrDefault(apiId, null);
-            apiData.setResponseFields(responseFieldList);
+            List<ResponseFieldData> responseFieldDataList = ApiResponseFieldConvert.INSTANCE.convertResponseFieldDataList(responseFieldList);
+            apiData.setResponseFields(responseFieldDataList);
         });
         return apiDataList;
     }

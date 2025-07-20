@@ -1,6 +1,6 @@
 package org.apollo.data.gateway.application.service.openapi;
 
-import org.apollo.data.gateway.domain.constant.enums.SmsVerificationCodeTypeEnum;
+import org.apollo.gateway.common.enums.SmsVerificationCodeTypeEnum;
 import org.apollo.data.gateway.domain.model.dto.system.SmsTemplateDTO;
 
 /**

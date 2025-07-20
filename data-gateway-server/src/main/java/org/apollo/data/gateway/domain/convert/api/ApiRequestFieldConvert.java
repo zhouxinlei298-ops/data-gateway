@@ -6,6 +6,7 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiRequestFieldVO;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
+import org.apollo.gateway.common.entity.RequestFieldData;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 
@@ -71,4 +72,8 @@ public interface ApiRequestFieldConvert {
      * @return Page<ApiRequestFieldVO>
      */
     Page<ApiRequestFieldVO> convertApiRequestFieldVoPage(Page<ApiRequestField> apiRequestFieldPage);
+
+    List<ApiRequestField> convertApiRequestFieldList(List<RequestFieldData> requestFieldList);
+
+    List<RequestFieldData> convertRequestFieldDataList(List<ApiRequestField> apiRequestFields);
 }

@@ -103,7 +103,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     @Override
     public Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition,
                                                              RequestDataParam requestDataParam,
-                                                             TaskRequestData targetRequestData) {
+                                                             TaskRequest targetRequestData) {
         // 解析请求结构Schema
         RequestSchemaDefinition schema = parseRequestSchema(requestStructureSchemaDefinition);
         Map<String, Object> result = new HashMap<>();
@@ -145,7 +145,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     private Object processField(String fieldName, RequestSchemaDefinition fieldDef,
                                 Map<String, Object> requestDataParamMap,
                                 Map<String, EnvironmentVariable> environmentVariableMap,
-                                TaskRequestData targetRequestData) {
+                                TaskRequest targetRequestData) {
         // 处理嵌套对象
         if (SchemaFieldTypeEnum.OBJECT.equals(fieldDef.getType())) {
             return processNestedObject(fieldDef, requestDataParamMap, environmentVariableMap, targetRequestData);
@@ -214,7 +214,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     private Map<String, Object> processNestedObject(RequestSchemaDefinition fieldDef,
                                                     Map<String, Object> requestDataParamMap,
                                                     Map<String, EnvironmentVariable> environmentVariableMap,
-                                                    TaskRequestData targetRequestData) {
+                                                    TaskRequest targetRequestData) {
         Map<String, Object> nestedObject = new HashMap<>();
         Map<String, RequestSchemaDefinition> properties = fieldDef.getProperties();
 

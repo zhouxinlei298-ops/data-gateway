@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.infrastructure.entity.api;
+package org.apollo.gateway.common.entity;
 
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -23,7 +23,7 @@ import java.util.List;
 @ApiModel(value = "ApiData对象", description = "API数据信息")
 public class ApiData implements Serializable {
 
-    private static final long serialVersionUID = -5342540933744938993L;
+    private static final long serialVersionUID = -8975960167679231115L;
     @ApiModelProperty("主键ID")
     private Long id;
 
@@ -82,12 +82,12 @@ public class ApiData implements Serializable {
     private Integer rateLimit;
 
     @ApiModelProperty("API请求头集合")
-    private List<ApiHeader> headers;
+    private List<HeaderData> headers;
 
     @ApiModelProperty("API请求体结构字段集合")
-    private List<ApiRequestField> requestFields;
+    private List<RequestFieldData> requestFields;
 
     @ApiModelProperty("API响应体结构字段集合")
-    private List<ApiResponseField> responseFields;
+    private List<ResponseFieldData> responseFields;
 
 }

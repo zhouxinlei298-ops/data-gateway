@@ -3,19 +3,18 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import cn.hutool.core.convert.Convert;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
+import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.decrypt.ApiDataDecryptExecutor;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
-import org.phoenix.core.json.JsonUtils;
+import org.apollo.gateway.common.entity.ResponseFieldData;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
@@ -44,7 +43,7 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         List<TaskResponseData> responses = getResponseDataList(exchange);
-        List<TaskRequestData> requests = getRequestDataList(exchange);
+        List<TaskRequest> requests = getRequestDataList(exchange);
 
         ArgumentAssert.notEmpty(requests, "数据转换任务不能为空");
 
@@ -60,7 +59,7 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
         return exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_DATA_LIST);
     }
 
-    private List<TaskRequestData> getRequestDataList(ServerApiDataExchange exchange) {
+    private List<TaskRequest> getRequestDataList(ServerApiDataExchange exchange) {
         return exchange.getAttribute(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
     }
 
@@ -73,7 +72,7 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
     }
 
     private Object processTask(ServerApiDataExchange exchange,
-                               TaskRequestData request,
+                               TaskRequest request,
                                Map<String, TaskResponseData> responseMap) {
         TransformTask task = request.getTransformTask();
         TaskResponseData response = responseMap.get(task.getTaskId());
@@ -111,7 +110,7 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
      * @return Object
      */
     private Object processTransformedResponse(ServerApiDataExchange exchange,
-                                              TaskRequestData request,
+                                              TaskRequest request,
                                               TaskResponseData response,
                                               DataTransformExecutor executor) {
         ApiData targetApiData = request.getTargetApiData();
@@ -121,7 +120,7 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
             decryptResponseData(request, response);
         }
 
-        List<ApiResponseField> responseFields = targetApiData.getResponseFields();
+        List<ResponseFieldData> responseFields = targetApiData.getResponseFields();
         ArgumentAssert.notNull(responseFields, "响应体结构字段集合配置为空");
 
         // 执行数据转换
@@ -141,7 +140,7 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
         }
     }
 
-    private void decryptResponseData(TaskRequestData request, TaskResponseData response) {
+    private void decryptResponseData(TaskRequest request, TaskResponseData response) {
         Object data = response.getData();
         if (data instanceof String) {
             String decrypted = ApiDataDecryptExecutor.decryptData(
@@ -155,7 +154,7 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
         }
     }
 
-    private Object buildFinalResponse(TaskRequestData request, Object transformedResponse) {
+    private Object buildFinalResponse(TaskRequest request, Object transformedResponse) {
         ApiData targetApiData = request.getTargetApiData();
         TransformTask task = request.getTransformTask();
         if (targetApiData.getResponseIsEncrypted()) {

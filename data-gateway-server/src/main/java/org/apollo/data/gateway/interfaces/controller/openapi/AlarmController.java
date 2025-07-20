@@ -6,7 +6,7 @@ import cn.hutool.http.HttpRequest;
 import com.alibaba.fastjson.JSONObject;
 import io.swagger.annotations.Api;
 import lombok.extern.slf4j.Slf4j;
-import org.apollo.data.gateway.domain.constant.AppConstant;
+import org.apollo.gateway.common.constant.AppConstant;
 import org.phoenix.annotation.response.Response;
 import org.springframework.web.bind.annotation.*;
 

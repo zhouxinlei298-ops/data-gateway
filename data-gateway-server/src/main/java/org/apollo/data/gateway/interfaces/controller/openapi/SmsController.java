@@ -4,7 +4,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.openapi.SmsApiService;
-import org.apollo.data.gateway.domain.constant.enums.SmsVerificationCodeTypeEnum;
+import org.apollo.gateway.common.enums.SmsVerificationCodeTypeEnum;
 import org.apollo.data.gateway.domain.model.dto.system.SmsTemplateDTO;
 import org.phoenix.core.base.result.R;
 import org.springframework.web.bind.annotation.*;

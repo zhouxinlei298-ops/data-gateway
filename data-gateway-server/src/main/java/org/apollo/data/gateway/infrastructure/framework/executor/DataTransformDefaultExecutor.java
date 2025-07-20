@@ -1,10 +1,10 @@
 package org.apollo.data.gateway.infrastructure.framework.executor;
 
-import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.apollo.gateway.common.entity.ResponseFieldData;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -19,16 +19,16 @@ import java.util.List;
 public class DataTransformDefaultExecutor extends AbstractDataTransformExecutor {
 
     @Override
-    public TaskRequestData transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
+    public TaskRequest transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
         // 构建基础请求数据
-        TaskRequestData taskRequestData = buildBaseTaskRequestData(exchange, transformTask);
+        TaskRequest taskRequestData = buildBaseTaskRequestData(exchange, transformTask);
         // 设置请求体的不同格式
         setupRequestBodyFormats(taskRequestData, exchange);
         return taskRequestData;
     }
 
     @Override
-    public Object transformResponse(ServerApiDataExchange exchange, TaskResponseData taskResponseData, List<ApiResponseField> responseSchemaFields) {
+    public Object transformResponse(ServerApiDataExchange exchange, TaskResponseData taskResponseData, List<ResponseFieldData> responseSchemaFields) {
         return taskResponseData.getData();
     }
 

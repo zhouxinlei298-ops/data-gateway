@@ -14,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * @since 2025-06-06 13:44:59
  */
 @Data
-public class RequestData implements Serializable {
+public class Request implements Serializable {
 
     private static final long serialVersionUID = 3224679805882321758L;
     private Map<String, String> headers = new ConcurrentHashMap<>();

@@ -6,7 +6,7 @@ import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant
 import org.apollo.data.gateway.infrastructure.framework.decrypt.ApiDataDecryptExecutor;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
-import org.apollo.data.gateway.infrastructure.framework.entity.RequestData;
+import org.apollo.data.gateway.infrastructure.framework.entity.Request;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
@@ -33,7 +33,7 @@ public class RequestDataDecryptApiFilter implements ApiFilter, Ordered {
         Api api = applicationApiData.getApi();
 
         // 构建请求数据对象
-        RequestData requestData = new RequestData();
+        Request request = new Request();
         RequestBodyData bodyData = new RequestBodyData();
 
         // 根据配置进行数据解密
@@ -42,8 +42,8 @@ public class RequestDataDecryptApiFilter implements ApiFilter, Ordered {
         // 设置解密后的请求体并继续过滤器链
         bodyData.setBodyType(SchemaFieldTypeEnum.STRING);
         bodyData.setBody(decryptBody);
-        requestData.setBody(bodyData);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, requestData);
+        request.setBody(bodyData);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, request);
 
         return chain.filter(exchange);
     }

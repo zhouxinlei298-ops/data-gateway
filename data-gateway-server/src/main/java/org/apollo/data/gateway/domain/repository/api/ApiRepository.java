@@ -2,7 +2,7 @@ package org.apollo.data.gateway.domain.repository.api;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
+import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantAPI;
 
 import java.util.List;

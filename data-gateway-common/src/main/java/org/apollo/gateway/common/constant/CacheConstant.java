@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.domain.constant;
+package org.apollo.gateway.common.constant;
 
 /**
  * description:  Cache Constant

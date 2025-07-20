@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.domain.constant;
+package org.apollo.gateway.common.constant;
 
 /**
  * description: 短信模版变量参数

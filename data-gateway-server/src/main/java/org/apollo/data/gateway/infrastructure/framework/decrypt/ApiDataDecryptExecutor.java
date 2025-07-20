@@ -2,7 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.decrypt;
 
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
+import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.RSAEncryptAlgorithm;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.Sm4EncryptAlgorithm;

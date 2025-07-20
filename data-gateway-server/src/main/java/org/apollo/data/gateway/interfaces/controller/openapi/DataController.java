@@ -5,7 +5,7 @@ import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.openapi.RequestAPIService;
-import org.apollo.data.gateway.domain.constant.AppConstant;
+import org.apollo.gateway.common.constant.AppConstant;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
 import org.phoenix.core.base.result.R;
 import org.phoenix.core.context.RequestLocalContextHolder;

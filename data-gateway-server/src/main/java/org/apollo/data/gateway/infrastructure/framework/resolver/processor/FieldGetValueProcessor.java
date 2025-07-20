@@ -4,7 +4,7 @@ import cn.hutool.core.convert.Convert;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.phoenix.core.json.JsonUtils;
 
@@ -42,7 +42,7 @@ public interface FieldGetValueProcessor<T> {
     /**
      * 转换任务字段获取处理器
      */
-    FieldGetValueProcessor<TaskRequestData> TRANSFORM_TASK_VALUE_PROCESSOR = (fieldName, data) -> {
+    FieldGetValueProcessor<TaskRequest> TRANSFORM_TASK_VALUE_PROCESSOR = (fieldName, data) -> {
         RequestBodyData finalBody = ObjectUtils.isNotEmpty(data.getEncryptBody())
                 ? data.getEncryptBody()
                 : data.getBody();

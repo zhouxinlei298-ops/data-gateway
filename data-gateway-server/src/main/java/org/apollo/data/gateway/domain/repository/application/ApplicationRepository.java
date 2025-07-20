@@ -2,7 +2,7 @@ package org.apollo.data.gateway.domain.repository.application;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
-import org.apollo.data.gateway.infrastructure.entity.application.ApplicationData;
+import org.apollo.gateway.common.entity.ApplicationData;
 
 /**
  * <p>

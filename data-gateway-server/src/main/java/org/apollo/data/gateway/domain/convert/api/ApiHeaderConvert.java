@@ -6,6 +6,7 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiHeaderSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiHeaderUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiHeaderVO;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
+import org.apollo.gateway.common.entity.HeaderData;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 
@@ -71,4 +72,8 @@ public interface ApiHeaderConvert {
      * @return Page<ApiHeaderVO>
      */
     Page<ApiHeaderVO> convertApiHeaderVoPage(Page<ApiHeader> apiHeaderPage);
+
+    List<ApiHeader> convertApiHeaderList(List<HeaderData> headerDataList);
+
+    List<HeaderData> convertHeaderDataList(List<ApiHeader> apiHeaders);
 }

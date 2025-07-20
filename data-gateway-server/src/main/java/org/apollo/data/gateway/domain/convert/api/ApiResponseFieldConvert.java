@@ -6,6 +6,7 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiResponseFieldSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiResponseFieldUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiResponseFieldVO;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
+import org.apollo.gateway.common.entity.ResponseFieldData;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 
@@ -71,4 +72,8 @@ public interface ApiResponseFieldConvert {
      * @return Page<ApiResponseFieldVO>
      */
     Page<ApiResponseFieldVO> convertApiResponseFieldVoPage(Page<ApiResponseField> apiResponseFieldPage);
+
+    List<ApiResponseField> convertApiResponseFieldList(List<ResponseFieldData> responseFieldDataList);
+
+    List<ResponseFieldData> convertResponseFieldDataList(List<ApiResponseField> apiResponseFields);
 }

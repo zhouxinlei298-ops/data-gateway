@@ -6,10 +6,9 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import org.apollo.data.gateway.domain.constant.EchoConstant;
+import org.apollo.gateway.common.constant.EchoConstant;
 import org.phoenix.annotation.echo.EchoField;
 
-import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 

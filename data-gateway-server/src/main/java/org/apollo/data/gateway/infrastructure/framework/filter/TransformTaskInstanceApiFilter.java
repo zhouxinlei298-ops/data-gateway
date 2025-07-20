@@ -4,14 +4,14 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.IdUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.MapUtils;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiData;
+import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequestData;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
@@ -40,7 +40,7 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
 
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
-        List<TaskRequestData> targetRequestDataList = exchange.getAttribute(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
+        List<TaskRequest> targetRequestDataList = exchange.getAttribute(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
         ArgumentAssert.notEmpty(targetRequestDataList, "数据转换任务不能为空");
 
         List<TransformTaskInstance> transformTaskInstanceList = targetRequestDataList.stream()
@@ -58,7 +58,7 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
      * @param targetRequestData 目标请求数据
      * @return TransformTaskInstance
      */
-    private TransformTaskInstance buildTransformTaskInstance(ServerApiDataExchange exchange, TaskRequestData targetRequestData) {
+    private TransformTaskInstance buildTransformTaskInstance(ServerApiDataExchange exchange, TaskRequest targetRequestData) {
         TransformTaskInstance transformTaskInstance = new TransformTaskInstance();
         transformTaskInstance.setId(IdUtil.getSnowflakeNextId());
         TransformTask transformTask = targetRequestData.getTransformTask();

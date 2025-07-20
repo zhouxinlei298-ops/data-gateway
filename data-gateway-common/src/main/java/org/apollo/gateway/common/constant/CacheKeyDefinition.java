@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.domain.constant;
+package org.apollo.gateway.common.constant;
 
 /**
  * description: 用于统一管理和生成缓存的key， 避免多个项目使用的key重复

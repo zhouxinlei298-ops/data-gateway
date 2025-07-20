@@ -16,6 +16,9 @@ import org.apache.commons.compress.utils.Lists;
 import org.apache.http.entity.ContentType;
 import org.apollo.data.gateway.application.service.api.ApiService;
 import org.apollo.data.gateway.domain.convert.api.ApiConvert;
+import org.apollo.data.gateway.domain.convert.api.ApiHeaderConvert;
+import org.apollo.data.gateway.domain.convert.api.ApiRequestFieldConvert;
+import org.apollo.data.gateway.domain.convert.api.ApiResponseFieldConvert;
 import org.apollo.data.gateway.domain.model.dto.api.ApiDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiUpdateDTO;
@@ -25,9 +28,16 @@ import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.*;
+import org.apollo.data.gateway.infrastructure.entity.api.Api;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
+import org.apollo.gateway.common.entity.ApiData;
+import org.apollo.gateway.common.entity.HeaderData;
+import org.apollo.gateway.common.entity.RequestFieldData;
+import org.apollo.gateway.common.entity.ResponseFieldData;
 import org.phoenix.core.context.RequestLocalContextHolder;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
@@ -449,7 +459,8 @@ public class ApiServiceImpl implements ApiService {
             api.setAuthType(apiData.getAuthType());
             api.setRateLimit(apiData.getRateLimit());
             finalApiList.add(api);
-            List<ApiHeader> apiHeaders = apiData.getHeaders();
+            List<HeaderData> headerDataList = apiData.getHeaders();
+            List<ApiHeader> apiHeaders = ApiHeaderConvert.INSTANCE.convertApiHeaderList(headerDataList);
             if (CollectionUtils.isNotEmpty(apiHeaders)) {
                 for (ApiHeader apiHeader : apiHeaders) {
                     apiHeader.setId(null);
@@ -462,7 +473,8 @@ public class ApiServiceImpl implements ApiService {
                     finalApiHeaderList.add(apiHeader);
                 }
             }
-            List<ApiRequestField> requestFields = apiData.getRequestFields();
+            List<RequestFieldData> requestFieldList = apiData.getRequestFields();
+            List<ApiRequestField> requestFields = ApiRequestFieldConvert.INSTANCE.convertApiRequestFieldList(requestFieldList);
             if (CollectionUtils.isNotEmpty(requestFields)) {
                 for (ApiRequestField requestField : requestFields) {
                     requestField.setId(null);
@@ -475,7 +487,8 @@ public class ApiServiceImpl implements ApiService {
                     finalRequestFieldList.add(requestField);
                 }
             }
-            List<ApiResponseField> responseFields = apiData.getResponseFields();
+            List<ResponseFieldData> responseFieldDataList = apiData.getResponseFields();
+            List<ApiResponseField> responseFields = ApiResponseFieldConvert.INSTANCE.convertApiResponseFieldList(responseFieldDataList);
             if (CollectionUtils.isNotEmpty(responseFields)) {
                 for (ApiResponseField responseField : responseFields) {
                     responseField.setId(null);
