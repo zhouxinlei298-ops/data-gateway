@@ -16,14 +16,20 @@ spring:
       matching-strategy: ANT_PATH_MATCHER
   cloud:
     nacos:
+      username:
+      password:
       discovery:
         server-addr: ${spring.cloud.nacos.discovery.server-addr}
         namespace: ${spring.cloud.nacos.discovery.namespace}
         group: ${nacos.group}
+        username: ${spring.cloud.nacos.username}
+        password: ${spring.cloud.nacos.password}
       config:
         server-addr: ${spring.cloud.nacos.config.server-addr}
         namespace: ${spring.cloud.nacos.config.namespace}
         group: ${nacos.group}
+        username: ${spring.cloud.nacos.username}
+        password: ${spring.cloud.nacos.password}
         file-extension: yaml
         prefix: ${spring.application.name}
         shared-configs:
@@ -38,6 +44,3 @@ spring:
             refresh: true
         enable-remote-sync-config: true
         refresh-enabled: true
-logging:
-  level:
-    org.flywaydb: debug
