@@ -22,5 +22,6 @@ CREATE TABLE IF NOT EXISTS `sys_transform_task_instance_template`
     PRIMARY KEY (`id`),
     KEY                   `idx_status` (`status`),
     KEY                   `idx_created_at` (`created_at`),
-    KEY                   `idx_transform_task_instance_tenant_id_month` (`tenant_id`,`month`) USING BTREE
+    KEY                   `idx_transform_task_instance_tenant_id_month` (`tenant_id`,`month`),
+    KEY                   `idx_transform_task_instance_task_id` (`task_id`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据转换任务实例模板';
