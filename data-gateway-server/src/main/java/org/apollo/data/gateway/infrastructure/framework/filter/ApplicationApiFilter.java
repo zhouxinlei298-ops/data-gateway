@@ -3,12 +3,12 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
-import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.apollo.gateway.common.entity.ApplicationData;
 import org.phoenix.core.context.RequestLocalContextHolder;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,7 +49,7 @@ public class ApplicationApiFilter implements ApiFilter, Ordered {
 
         Api api = apiRepository.getApiByModelCode(appId, code);
         ArgumentAssert.notNull(api, "API接口信息不存在，appId: {}, code: {}", appId, code);
-
+        ArgumentAssert.isTrue(api.getStatus(), "API接口已禁用，请联系管理员");
         // 构建并存储应用API数据
         ApplicationAPIData applicationApiData = new ApplicationAPIData();
         applicationApiData.setApplicationData(applicationData);
