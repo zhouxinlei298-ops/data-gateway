@@ -23,7 +23,7 @@ import java.util.List;
 @ApiModel(value = "ApiData对象", description = "API数据信息")
 public class ApiData implements Serializable {
 
-    private static final long serialVersionUID = -8975960167679231115L;
+    private static final long serialVersionUID = 811449084618349064L;
     @ApiModelProperty("主键ID")
     private Long id;
 
@@ -80,6 +80,18 @@ public class ApiData implements Serializable {
 
     @ApiModelProperty("限流值（次/分钟）")
     private Integer rateLimit;
+
+    @ApiModelProperty("状态：0-禁用，1-启用")
+    private Boolean status;
+
+    @ApiModelProperty("API描述")
+    private String description;
+
+    @ApiModelProperty("请求示例")
+    private String requestExample;
+
+    @ApiModelProperty("响应示例")
+    private String responseExample;
 
     @ApiModelProperty("API请求头集合")
     private List<HeaderData> headers;
