@@ -8,7 +8,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutio
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
-import org.apollo.data.gateway.infrastructure.support.DataGatewayResponseException;
+import org.apollo.data.gateway.infrastructure.support.DataResponseException;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
@@ -36,14 +36,14 @@ public class TaskInstanceWriteResponseFilter implements ApiFilter, Ordered {
         // 检查所有任务是否成功并收集数据
         Map<String, TaskExecutionResult> results = batchResult.getResults();
         if (MapUtils.isEmpty(results)) {
-            throw new DataGatewayResponseException("批量执行结果中没有任务数据");
+            throw new DataResponseException("批量执行结果中没有任务数据");
         }
         // 收集成功任务的数据，同时检查是否有失败任务
         List<TaskResponseData> dataList = results.values().stream()
                 .map(taskResult -> {
                     if (!taskResult.isSuccess()) {
                         // 遇到失败任务，立即抛出异常
-                        throw new DataGatewayResponseException(taskResult.getErrorMessage());
+                        throw new DataResponseException(taskResult.getErrorMessage());
                     }
                     // 成功任务且有数据，转换为响应数据
                     TaskResponseData responseData = new TaskResponseData();

@@ -114,7 +114,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
                     return createFailedResult(
                             instance,
                             ExceptionErrorCode.INTERNAL_SERVER_ERROR.getErrorCode(),
-                            "执行任务时发生异常: " + e.getMessage()
+                            e.getMessage()
                     );
                 }
             }, taskExecutor);
@@ -302,7 +302,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
                     instance.getTargetModelName(),
                     false,
                     ExceptionErrorCode.INTERNAL_SERVER_ERROR.getErrorCode(),
-                    "执行任务时发生异常: " + e.getMessage(),
+                    e.getMessage(),
                     null,
                     duration,
                     startTime,

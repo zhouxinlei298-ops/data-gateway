@@ -9,8 +9,10 @@ import org.apollo.data.gateway.infrastructure.framework.client.WebClientNamedCon
 import org.apollo.data.gateway.infrastructure.framework.datasource.mapping.HttpStatement;
 import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
-import org.apollo.data.gateway.infrastructure.support.DataGatewayResponseException;
+import org.apollo.data.gateway.infrastructure.support.DataResponseException;
 import org.phoenix.core.support.ArgumentAssert;
+import org.springframework.cloud.client.circuitbreaker.ReactiveCircuitBreaker;
+import org.springframework.cloud.client.circuitbreaker.ReactiveCircuitBreakerFactory;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -32,9 +34,12 @@ import java.util.Map;
 public class HttpRpcExecutor implements RpcExecutor {
 
     private final WebClientNamedContextFactory webClientNamedContextFactory;
+    private final ReactiveCircuitBreakerFactory reactiveCircuitBreakerFactory;
 
-    public HttpRpcExecutor(WebClientNamedContextFactory webClientNamedContextFactory) {
+    public HttpRpcExecutor(WebClientNamedContextFactory webClientNamedContextFactory,
+                           ReactiveCircuitBreakerFactory reactiveCircuitBreakerFactory) {
         this.webClientNamedContextFactory = webClientNamedContextFactory;
+        this.reactiveCircuitBreakerFactory = reactiveCircuitBreakerFactory;
     }
 
     @Override
@@ -48,6 +53,8 @@ public class HttpRpcExecutor implements RpcExecutor {
         log.debug("请求头参数: {}", headerMap);
         log.debug("请求体参数: {}", paramMap);
 
+        ReactiveCircuitBreaker circuitBreaker = reactiveCircuitBreakerFactory.create(uri);
+
         WebClient.RequestHeadersSpec<?> requestSpec = webClient.method(method)
                 .uri(uri)
                 .headers(headers -> setHeaders(headers, headerMap));
@@ -55,8 +62,13 @@ public class HttpRpcExecutor implements RpcExecutor {
         if (requiresBody(method) && MapUtils.isNotEmpty(paramMap)) {
             requestSpec = ((WebClient.RequestBodySpec) requestSpec).body(BodyInserters.fromValue(paramMap));
         }
-
-        return requestSpec.exchangeToMono(this::handleResponse).block();
+        return circuitBreaker.run(requestSpec.exchangeToMono(this::handleResponse),
+                throwable -> {
+                    // 熔断器的fallback逻辑，当请求失败或熔断时执行
+                    log.error("请求处理异常，触发熔断保护", throwable);
+                    // 根据实际需求返回默认响应或错误信息
+                    return Mono.error(new RuntimeException("抱歉，暂时无法为您提供服务。请稍后重试，感谢您的理解与耐心。"));
+                }).block();
     }
 
     private HttpMethod getHttpMethod(HttpStatement httpStatement) {
@@ -89,17 +101,17 @@ public class HttpRpcExecutor implements RpcExecutor {
             // 处理302重定向
             String location = response.headers().header("Location").stream()
                     .findFirst()
-                    .orElseThrow(() -> new DataGatewayResponseException("302重定向但缺少Location头"));
+                    .orElseThrow(() -> new DataResponseException("302重定向但缺少Location头"));
 
             String errorMessage = StrFormatter.format("检测到302重定向，新URL: {}", location);
             log.info(errorMessage);
-            return Mono.error(new DataGatewayResponseException(String.format("HTTP请求失败，状态码: %d，详情: %s", status.value(), errorMessage)));
+            return Mono.error(new DataResponseException(String.format("HTTP请求失败，状态码: %d，详情: %s", status.value(), errorMessage)));
         } else {
             return response.bodyToMono(String.class).flatMap(body -> {
                 String errorMsg = String.format("HTTP请求失败，状态码: %d",
                         response.statusCode().value());
                 log.error(errorMsg);
-                return Mono.error(new DataGatewayResponseException(String.format("HTTP请求失败，状态码: %d，详情: %s", status.value(), body)));
+                return Mono.error(new DataResponseException(String.format("HTTP请求失败，状态码: %d，详情: %s", status.value(), body)));
             });
         }
     }

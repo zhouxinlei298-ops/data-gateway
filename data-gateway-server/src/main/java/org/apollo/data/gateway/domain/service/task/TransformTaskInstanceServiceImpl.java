@@ -383,7 +383,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
 
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
-    public boolean executeData(TransformTaskInstanceExecuteDataDTO executeDataDto) {
+    public R executeData(TransformTaskInstanceExecuteDataDTO executeDataDto) {
         Long id = executeDataDto.getId();
         LocalDate month = executeDataDto.getMonth();
         TransformTaskInstance instance = transformTaskInstanceRepository.getOne(new LambdaQueryWrapper<TransformTaskInstance>()
@@ -476,15 +476,17 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
             transformTaskLog.setDuration(duration);
             // 失败状态
             instance.setStatus(4);
+            return R.failDetail(ExceptionErrorCode.RPC_SERVICE_EXCEPTION.getErrorCode(), e.getMessage());
+        } finally {
+            instance.setRetryCount(instance.getRetryCount() + 1);
+            transformTaskInstanceRepository.update(instance,
+                    new LambdaQueryWrapper<TransformTaskInstance>()
+                            .eq(TransformTaskInstance::getId, instance.getId())
+                            .eq(TransformTaskInstance::getMonth, month));
+            transformTaskLogRepository.save(transformTaskLog);
         }
 
-        instance.setRetryCount(instance.getRetryCount() + 1);
-        transformTaskInstanceRepository.update(instance,
-                new LambdaQueryWrapper<TransformTaskInstance>()
-                        .eq(TransformTaskInstance::getId, instance.getId())
-                        .eq(TransformTaskInstance::getMonth, month));
-        transformTaskLogRepository.save(transformTaskLog);
-        return Boolean.TRUE;
+        return R.success(Boolean.TRUE);
     }
 
     /**

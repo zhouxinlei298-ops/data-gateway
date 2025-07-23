@@ -18,8 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 public class GlobalExceptionHandler implements Ordered {
 
-    @ExceptionHandler(DataGatewayResponseException.class)
-    public R<?> handleDataGatewayException(DataGatewayResponseException e) {
+    @ExceptionHandler(DataResponseException.class)
+    public R<?> handleDataGatewayException(DataResponseException e) {
         return R.failDetail(e.getErrorCode(), e.getErrorMessage());
     }
 

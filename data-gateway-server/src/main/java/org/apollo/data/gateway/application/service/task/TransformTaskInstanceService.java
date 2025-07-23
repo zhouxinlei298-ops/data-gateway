@@ -7,6 +7,7 @@ import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceSaveDT
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
+import org.phoenix.core.base.result.R;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
@@ -73,9 +74,9 @@ public interface TransformTaskInstanceService {
      * 执行任务实例
      *
      * @param executeDataDto 数据转换任务实例执行对象
-     * @return boolean
+     * @return R<Boolean>
      */
-    boolean executeData(TransformTaskInstanceExecuteDataDTO executeDataDto);
+    R<Boolean> executeData(TransformTaskInstanceExecuteDataDTO executeDataDto);
 
     /**
      * 根据id删除数据转换任务实例

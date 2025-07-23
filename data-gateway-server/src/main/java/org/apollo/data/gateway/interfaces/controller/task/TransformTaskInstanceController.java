@@ -18,7 +18,9 @@ import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceExecut
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
+import org.phoenix.annotation.response.IgnoreResponseWrap;
 import org.phoenix.annotation.response.Response;
+import org.phoenix.core.base.result.R;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -124,7 +126,8 @@ public class TransformTaskInstanceController {
 
     @ApiOperation(value = "执行任务实例", httpMethod = "POST", response = boolean.class)
     @PostMapping("/executeData")
-    public boolean executeData(@Validated @RequestBody TransformTaskInstanceExecuteDataDTO executeDataDto) {
+    @IgnoreResponseWrap
+    public R<Boolean> executeData(@Validated @RequestBody TransformTaskInstanceExecuteDataDTO executeDataDto) {
         return transformTaskInstanceService.executeData(executeDataDto);
     }
 
