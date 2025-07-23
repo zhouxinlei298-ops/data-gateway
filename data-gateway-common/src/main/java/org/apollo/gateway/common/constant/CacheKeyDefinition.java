@@ -46,7 +46,7 @@ public interface CacheKeyDefinition {
      * 应用数据映射 前缀
      * 完整key: data-gateway:{tenantId}:application_data:{appId} -> obj
      */
-    String APPLICATION_DATA = UNIFORM_PREFIX + "{}:application_data:{}";
+    String APPLICATION_DATA = UNIFORM_PREFIX + "application_data:{}";
 
 
     /**

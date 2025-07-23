@@ -3,11 +3,11 @@ package org.apollo.data.gateway.infrastructure.repository.application;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
-import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.data.gateway.infrastructure.mapper.ApplicationMapper;
+import org.apollo.gateway.common.constant.CacheKeyDefinition;
+import org.apollo.gateway.common.entity.ApplicationData;
 import org.phoenix.cache.service.GeneralCacheService;
 import org.phoenix.core.context.RequestLocalContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,7 +32,7 @@ public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Ap
 
     @Override
     public ApplicationData getApplicationDataByAppId(String appId) {
-        String applicationDataCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION_DATA, RequestLocalContextHolder.getTenant(), appId);
+        String applicationDataCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION_DATA, appId);
         Function<String, ApplicationData> loader = k -> baseMapper.selectApplicationDataByAppId(appId);
         return generalCacheService.get(applicationDataCacheId, loader, Duration.ofDays(2));
     }
@@ -51,7 +51,7 @@ public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Ap
 
     @Override
     public void clearApplicationDataCache(String appId) {
-        String applicationDataCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION_DATA, RequestLocalContextHolder.getTenant(), appId);
+        String applicationDataCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION_DATA, appId);
         if (generalCacheService.exists(applicationDataCacheId)) {
             generalCacheService.del(applicationDataCacheId);
         }
@@ -63,7 +63,7 @@ public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Ap
         if (generalCacheService.exists(applicationCacheId)) {
             generalCacheService.del(applicationCacheId);
         }
-        String applicationDataCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION_DATA, RequestLocalContextHolder.getTenant(), appId);
+        String applicationDataCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION_DATA, appId);
         if (generalCacheService.exists(applicationDataCacheId)) {
             generalCacheService.del(applicationDataCacheId);
         }
