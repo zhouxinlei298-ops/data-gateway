@@ -1,0 +1,21 @@
+mybatis-plus:
+  mapper-locations: classpath*:mapper/*.xml
+  type-aliases-package: org.apollo.data.gateway.infrastructure.entity
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  data:
+    enable-tenant: true
+    ignore-table:
+      - sys_dict_group
+      - sys_dict
+      - sys_api_model
+      - sys_api_model_data
+      - sys_segment_sequence
+      - sys_sms_record
+      - tenant_info
+      - sys_users
+      - undo_log
