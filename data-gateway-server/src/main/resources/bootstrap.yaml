@@ -2,7 +2,7 @@ nacos:
   group: DEFAULT_GROUP
 server:
   shutdown: graceful
-  port: 8082
+  port: 8090
   undertow:
     buffer-size: 1024
     direct-buffers: true
