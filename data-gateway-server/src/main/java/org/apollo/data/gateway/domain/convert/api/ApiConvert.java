@@ -8,6 +8,7 @@ import org.apollo.data.gateway.domain.model.vo.api.ApiVO;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.gateway.common.entity.ApiData;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.factory.Mappers;
 
 import java.util.List;
@@ -39,6 +40,8 @@ public interface ApiConvert {
      * @param apiSaveDto API接口定义保存对象
      * @return Api
      */
+    @Mapping(target = "requestIsEncrypted", expression = "java(apiSaveDto.getRequestIsEncrypted() != null && apiSaveDto.getRequestIsEncrypted() == 1)")
+    @Mapping(target = "responseIsEncrypted", expression = "java(apiSaveDto.getResponseIsEncrypted() != null && apiSaveDto.getResponseIsEncrypted() == 1)")
     Api convertApi(ApiSaveDTO apiSaveDto);
 
     /**
@@ -47,6 +50,8 @@ public interface ApiConvert {
      * @param apiUpdateDto API接口定义更新对象
      * @return Api
      */
+    @Mapping(target = "requestIsEncrypted", expression = "java(apiSaveDto.getRequestIsEncrypted() != null && apiSaveDto.getRequestIsEncrypted() == 1)")
+    @Mapping(target = "responseIsEncrypted", expression = "java(apiSaveDto.getResponseIsEncrypted() != null && apiSaveDto.getResponseIsEncrypted() == 1)")
     Api convertApi(ApiUpdateDTO apiUpdateDto);
 
     /**
