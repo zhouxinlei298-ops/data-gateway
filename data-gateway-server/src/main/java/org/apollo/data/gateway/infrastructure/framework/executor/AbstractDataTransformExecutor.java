@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.executor;
 
 import cn.hutool.core.net.url.UrlBuilder;
+import cn.hutool.core.util.URLUtil;
 import com.alibaba.ttl.TransmittableThreadLocal;
 import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
@@ -33,6 +34,7 @@ import org.apollo.gateway.common.entity.ResponseFieldData;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
 import org.phoenix.core.support.ExceptionAssert;
+import org.phoenix.core.util.StrPool;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 
@@ -110,6 +112,9 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @return String
      */
     protected String buildApiUrl(String endpoint, String apiPath) {
+        if (StringUtils.startsWithAny(apiPath, StrPool.HTTP, StrPool.HTTPS)){
+            return apiPath;
+        }
         return UrlBuilder.of(endpoint)
                 .addPath(apiPath)
                 .build();
