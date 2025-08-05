@@ -63,5 +63,5 @@ public class IpAccessRule implements Serializable {
 
     @ApiModelProperty("状态：1-启用，0-禁用")
     @TableField("status")
-    private Byte status;
+    private Boolean status;
 }

@@ -70,7 +70,7 @@ public class IpAccessRuleUpdateDTO implements Serializable {
     private LocalDateTime updatedAt;
 
     @ApiModelProperty(value = "状态：1-启用，0-禁用")
-    private Byte status;
+    private Boolean status;
 
 
 
