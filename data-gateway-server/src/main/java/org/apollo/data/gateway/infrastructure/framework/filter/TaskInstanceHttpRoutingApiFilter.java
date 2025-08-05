@@ -26,6 +26,7 @@ import org.phoenix.core.base.result.ExceptionErrorCode;
 import org.phoenix.core.base.result.R;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
+import org.phoenix.core.util.NetworkUtil;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
@@ -86,7 +87,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
             traceId = IdUtil.fastSimpleUUID();
             MDC.put("traceId", traceId);
         }
-
+        String clientIp = NetworkUtil.getIpAddress(exchange.getRequest());
         List<TransformTaskInstance> taskInstances = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST);
         ArgumentAssert.notEmpty(taskInstances, "任务实例不能为空");
 
@@ -106,7 +107,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
                 log.debug("开始执行任务实例: {}", executionId);
 
                 try {
-                    return executeTaskInstance(instance, taskLogs);
+                    return executeTaskInstance(instance, taskLogs, clientIp);
                 } catch (Exception e) {
                     log.error("执行任务实例 {} 时发生异常: {}", modelCode, e.getMessage());
 
@@ -203,9 +204,11 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
     }
 
     private TaskExecutionResult executeTaskInstance(TransformTaskInstance instance,
-                                                    List<TransformTaskLog> taskLogs) {
+                                                    List<TransformTaskLog> taskLogs,
+                                                    String clientIp) {
         LocalDateTime startTime = LocalDateTime.now();
         TransformTaskLog transformTaskLog = new TransformTaskLog();
+        transformTaskLog.setIpAddress(clientIp);
         transformTaskLog.setRequestId(IdUtil.getSnowflakeNextId());
         transformTaskLog.setMonth(LocalDate.now());
         transformTaskLog.setTaskId(instance.getTaskId());
@@ -344,7 +347,8 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
         instance.setUpdatedAt(LocalDateTime.now());
     }
 
-    private void saveTaskStatusAndLogs(List<TransformTaskInstance> taskInstances, List<TransformTaskLog> taskLogs) {
+    private void saveTaskStatusAndLogs(List<TransformTaskInstance> taskInstances,
+                                       List<TransformTaskLog> taskLogs) {
         if (CollectionUtils.isNotEmpty(taskInstances)) {
             try {
                 transformTaskInstanceRepository.saveBatch(taskInstances);
