@@ -25,10 +25,14 @@ import java.time.LocalDateTime;
 @ApiModel(value = "IpAccessRule对象", description = "IP访问规则")
 public class IpAccessRule implements Serializable {
 
-    private static final long serialVersionUID = -3896197971981520634L;
+    private static final long serialVersionUID = -8957696093934560185L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
+
+    @ApiModelProperty("应用ID")
+    @TableField("app_id")
+    private String appId;
 
     @ApiModelProperty("协议类型:TCP")
     @TableField("protocol")

@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.service.system;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -261,7 +262,10 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
      * @since 2025-07-29
      */
     private void saveCheck(IpAccessRuleSaveDTO ipAccessRuleSaveDto) {
-
+        long count = ipAccessRuleRepository.count(new LambdaQueryWrapper<IpAccessRule>()
+                .eq(IpAccessRule::getAppId, ipAccessRuleSaveDto.getAppId())
+                .eq(IpAccessRule::getCidrIp, ipAccessRuleSaveDto.getCidrIp()));
+        ArgumentAssert.isTrue(count == 0, "IP网段（CIDR格式）/IP重复");
     }
 
     /**
@@ -302,7 +306,11 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
      * @since 2025-07-29
      */
     private void updateCheck(IpAccessRuleUpdateDTO ipAccessRuleUpdateDto) {
-
+        long count = ipAccessRuleRepository.count(new LambdaQueryWrapper<IpAccessRule>()
+                .ne(IpAccessRule::getId, ipAccessRuleUpdateDto.getId())
+                .eq(IpAccessRule::getAppId, ipAccessRuleUpdateDto.getAppId())
+                .eq(IpAccessRule::getCidrIp, ipAccessRuleUpdateDto.getCidrIp()));
+        ArgumentAssert.isTrue(count == 0, "IP网段（CIDR格式）/IP重复");
     }
 
     /**

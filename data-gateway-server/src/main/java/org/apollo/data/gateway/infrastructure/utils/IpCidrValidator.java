@@ -147,6 +147,9 @@ public class IpCidrValidator {
         if (CollectionUtils.isEmpty(ipAccessRuleList)) {
             return;
         }
+        if (NetUtil.isInnerIP(clientIp)) {
+            return;
+        }
         // 3. 遍历规则进行匹配
         boolean matched = false;
         for (IpAccessRule rule : ipAccessRuleList) {

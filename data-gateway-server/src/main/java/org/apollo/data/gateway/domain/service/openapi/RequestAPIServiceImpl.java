@@ -45,6 +45,7 @@ public class RequestAPIServiceImpl implements RequestAPIService {
         // 参数校验
         ArgumentAssert.notEmpty(appId, "应用ID不能为空");
         List<IpAccessRule> ipAccessRules = ipAccessRuleRepository.list(new LambdaQueryWrapper<IpAccessRule>()
+                .eq(IpAccessRule::getAppId, appId)
                 .eq(IpAccessRule::getStatus, Boolean.TRUE));
         IpCidrValidator.validateIpAccess(request, ipAccessRules);
         ArgumentAssert.notEmpty(signRequest.getCode(), "接口编码不能为空");

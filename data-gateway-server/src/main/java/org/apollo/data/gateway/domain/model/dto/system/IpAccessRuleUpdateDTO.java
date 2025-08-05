@@ -1,18 +1,13 @@
 package org.apollo.data.gateway.domain.model.dto.system;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.*;
 import lombok.experimental.Accessors;
-import org.springframework.format.annotation.DateTimeFormat;
 
+import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.NotNull;
 import java.io.Serializable;
-import java.time.LocalDateTime;
 
 /**
  * <p>
@@ -31,14 +26,21 @@ import java.time.LocalDateTime;
 @ApiModel(value = "IpAccessRuleUpdateDTO", description = "IP访问规则更新对象")
 public class IpAccessRuleUpdateDTO implements Serializable {
 
-    private static final long serialVersionUID = -9118546412941039222L;
+    private static final long serialVersionUID = -3512770558767234172L;
     @ApiModelProperty("主键ID")
+    @NotNull(message = "主键ID不能为空")
     private Long id;
 
+    @ApiModelProperty("应用ID")
+    @NotEmpty(message = "应用ID不能为空")
+    private String appId;
+
     @ApiModelProperty(value = "协议类型:TCP")
+    @NotEmpty(message = "协议类型不能为空")
     private String protocol;
 
     @ApiModelProperty(value = "IP网段（CIDR格式）")
+    @NotEmpty(message = "IP网段（CIDR格式）不能为空")
     private String cidrIp;
 
     @ApiModelProperty(value = "端口号，可为空表示所有端口", example = "1")
@@ -47,22 +49,7 @@ public class IpAccessRuleUpdateDTO implements Serializable {
     @ApiModelProperty(value = "描述信息")
     private String description;
 
-    @ApiModelProperty(value = "创建时间")
-    @JsonDeserialize(using = LocalDateTimeDeserializer.class)
-    @JsonSerialize(using = LocalDateTimeSerializer.class)
-    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
-    private LocalDateTime createdAt;
-
-    @ApiModelProperty(value = "修改时间")
-    @JsonDeserialize(using = LocalDateTimeDeserializer.class)
-    @JsonSerialize(using = LocalDateTimeSerializer.class)
-    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
-    private LocalDateTime updatedAt;
-
     @ApiModelProperty(value = "状态：1-启用，0-禁用")
     private Boolean status;
-
 
 }
