@@ -6,6 +6,8 @@ import org.apollo.data.gateway.domain.repository.system.IpAccessRuleRepository;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 /**
  * <p>
  * IP访问规则 仓储实现类
@@ -17,4 +19,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class IpAccessRuleRepositoryImpl extends ServiceImpl<IpAccessRuleMapper, IpAccessRule> implements IpAccessRuleRepository {
 
+    @Override
+    public List<IpAccessRule> listByAppId(String appId) {
+        return baseMapper.listByAppId(appId);
+    }
 }

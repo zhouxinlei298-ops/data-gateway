@@ -1,7 +1,9 @@
 package org.apollo.data.gateway.domain.repository.system;
 
-import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
 import com.baomidou.mybatisplus.extension.service.IService;
+import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
+
+import java.util.List;
 
 /**
  * <p>
@@ -13,5 +15,11 @@ import com.baomidou.mybatisplus.extension.service.IService;
  */
 public interface IpAccessRuleRepository extends IService<IpAccessRule> {
 
-
+    /**
+     * 根据应用ID查询IP访问规则列表
+     *
+     * @param appId 应用ID
+     * @return List<IpAccessRule>
+     */
+    List<IpAccessRule> listByAppId(String appId);
 }

@@ -2,4 +2,10 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="org.apollo.data.gateway.infrastructure.mapper.IpAccessRuleMapper">
 
+    <select id="listByAppId" resultType="org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule">
+        select *
+        from sys_ip_access_rule
+        where app_id = #{appId}
+          and status = 1;
+    </select>
 </mapper>
