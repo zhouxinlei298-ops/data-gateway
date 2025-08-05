@@ -26,7 +26,7 @@ import java.io.Serializable;
 @ApiModel(value = "IpAccessRuleUpdateDTO", description = "IP访问规则更新对象")
 public class IpAccessRuleUpdateDTO implements Serializable {
 
-    private static final long serialVersionUID = -3512770558767234172L;
+    private static final long serialVersionUID = 8047218352646783349L;
     @ApiModelProperty("主键ID")
     @NotNull(message = "主键ID不能为空")
     private Long id;
@@ -34,6 +34,9 @@ public class IpAccessRuleUpdateDTO implements Serializable {
     @ApiModelProperty("应用ID")
     @NotEmpty(message = "应用ID不能为空")
     private String appId;
+
+    @ApiModelProperty("应用名称")
+    private String appName;
 
     @ApiModelProperty(value = "协议类型:TCP")
     @NotEmpty(message = "协议类型不能为空")

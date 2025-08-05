@@ -30,13 +30,16 @@ import javax.validation.constraints.NotEmpty;
 @ApiModel(value = "IpAccessRuleSaveDTO", description = "IP访问规则保存对象")
 public class IpAccessRuleSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = 7903337153051721984L;
+    private static final long serialVersionUID = -1639021099512759423L;
     @ApiModelProperty("主键ID")
     private Long id;
 
     @ApiModelProperty("应用ID")
     @NotEmpty(message = "应用ID不能为空")
     private String appId;
+
+    @ApiModelProperty("应用名称")
+    private String appName;
 
     @ApiModelProperty(value = "协议类型:TCP")
     @NotEmpty(message = "协议类型不能为空")

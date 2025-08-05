@@ -2,6 +2,8 @@ package org.apollo.data.gateway.domain.model.vo.system;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
@@ -36,9 +38,15 @@ import lombok.experimental.Accessors;
 @ApiModel(value = "IpAccessRuleVO", description = "IP访问规则VO对象")
 public class IpAccessRuleVO implements Serializable {
 
-    private static final long serialVersionUID = -8334929216481475185L;
+    private static final long serialVersionUID = 1479456114013553468L;
     @ApiModelProperty("主键ID")
     private Long id;
+
+    @ApiModelProperty("应用ID")
+    private String appId;
+
+    @ApiModelProperty("应用名称")
+    private String appName;
 
     @ApiModelProperty(value = "协议类型:TCP")
     private String protocol;

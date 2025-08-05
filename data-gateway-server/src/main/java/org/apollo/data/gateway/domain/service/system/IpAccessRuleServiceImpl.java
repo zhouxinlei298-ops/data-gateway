@@ -12,7 +12,9 @@ import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleDTO;
 import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.system.IpAccessRuleVO;
+import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.system.IpAccessRuleRepository;
+import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
@@ -38,6 +40,7 @@ import java.util.List;
 public class IpAccessRuleServiceImpl implements IpAccessRuleService {
 
     private final IpAccessRuleRepository ipAccessRuleRepository;
+    private final ApplicationRepository applicationRepository;
 
     /**
      * 分页条件查询
@@ -266,6 +269,9 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
                 .eq(IpAccessRule::getAppId, ipAccessRuleSaveDto.getAppId())
                 .eq(IpAccessRule::getCidrIp, ipAccessRuleSaveDto.getCidrIp()));
         ArgumentAssert.isTrue(count == 0, "IP网段（CIDR格式）/IP重复");
+        Application application = applicationRepository.getByAppId(ipAccessRuleSaveDto.getAppId());
+        ArgumentAssert.notNull(application, "应用不存在");
+        ipAccessRuleSaveDto.setAppName(application.getAppName());
     }
 
     /**
@@ -311,6 +317,9 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
                 .eq(IpAccessRule::getAppId, ipAccessRuleUpdateDto.getAppId())
                 .eq(IpAccessRule::getCidrIp, ipAccessRuleUpdateDto.getCidrIp()));
         ArgumentAssert.isTrue(count == 0, "IP网段（CIDR格式）/IP重复");
+        Application application = applicationRepository.getByAppId(ipAccessRuleUpdateDto.getAppId());
+        ArgumentAssert.notNull(application, "应用不存在");
+        ipAccessRuleUpdateDto.setAppName(application.getAppName());
     }
 
     /**

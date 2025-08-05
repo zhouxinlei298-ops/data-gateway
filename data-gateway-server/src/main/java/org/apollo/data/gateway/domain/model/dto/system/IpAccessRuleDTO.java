@@ -40,6 +40,12 @@ public class IpAccessRuleDTO implements Serializable {
     @ApiModelProperty("主键ID")
     private Long id;
 
+    @ApiModelProperty("应用ID")
+    private String appId;
+
+    @ApiModelProperty("应用名称")
+    private String appName;
+
     @ApiModelProperty(value = "协议类型:TCP")
     private String protocol;
 
