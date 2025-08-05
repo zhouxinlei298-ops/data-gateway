@@ -1,10 +1,7 @@
 package org.apollo.data.gateway.application.service.task;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceExecuteDataDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceUpdateDTO;
+import org.apollo.data.gateway.domain.model.dto.task.*;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
 import org.phoenix.core.base.result.R;
@@ -87,6 +84,13 @@ public interface TransformTaskInstanceService {
      */
     boolean deleteById(Long id, LocalDate month);
 
+    /**
+     * 清理数据转换任务实例
+     *
+     * @param clearTaskInstanceDto 清理任务实例DTO对象
+     * @return boolean
+     */
+    boolean clearTaskInstance(ClearTaskInstanceDTO clearTaskInstanceDto);
 
     /**
      * Excel导入
@@ -104,5 +108,4 @@ public interface TransformTaskInstanceService {
      * @param response                 http response
      */
     void exportData(TransformTaskInstanceDTO transformTaskInstanceDto, HttpServletResponse response);
-
 }

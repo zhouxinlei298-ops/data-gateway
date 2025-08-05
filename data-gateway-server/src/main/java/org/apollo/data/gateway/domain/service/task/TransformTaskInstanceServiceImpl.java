@@ -12,10 +12,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.task.TransformTaskInstanceService;
 import org.apollo.data.gateway.domain.convert.task.TransformTaskInstanceConvert;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceExecuteDataDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceUpdateDTO;
+import org.apollo.data.gateway.domain.model.dto.task.*;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
@@ -505,6 +502,21 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
                 .eq(TransformTaskLog::getMonth, month));
         return transformTaskInstanceRepository.remove(new LambdaQueryWrapper<TransformTaskInstance>().eq(TransformTaskInstance::getId, id)
                 .eq(TransformTaskInstance::getMonth, month));
+    }
+
+    @Override
+    public boolean clearTaskInstance(ClearTaskInstanceDTO clearTaskInstanceDto) {
+        LocalDate startDate = LocalDate.of(2025, 1, 1);
+        LocalDate endDate = LocalDate.now().minusDays(clearTaskInstanceDto.getClearType());
+        transformTaskInstanceRepository.remove(new LambdaQueryWrapper<TransformTaskInstance>()
+                .ge(TransformTaskInstance::getMonth, startDate)
+                .lt(TransformTaskInstance::getMonth, endDate));
+        if (clearTaskInstanceDto.getClearLog() != null && clearTaskInstanceDto.getClearLog()) {
+            transformTaskLogRepository.remove(new LambdaQueryWrapper<TransformTaskLog>()
+                    .ge(TransformTaskLog::getMonth, startDate)
+                    .lt(TransformTaskLog::getMonth, endDate));
+        }
+        return true;
     }
 
     /**

@@ -13,10 +13,7 @@ import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.task.TransformTaskInstanceService;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceExecuteDataDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceUpdateDTO;
+import org.apollo.data.gateway.domain.model.dto.task.*;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
 import org.phoenix.annotation.response.IgnoreResponseWrap;
 import org.phoenix.annotation.response.Response;
@@ -148,6 +145,12 @@ public class TransformTaskInstanceController {
                               @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd", timezone = "GMT+8")
                               LocalDate month) {
         return transformTaskInstanceService.deleteById(id, month);
+    }
+
+    @ApiOperation(value = "清理数据转换任务实例", httpMethod = "DELETE", response = boolean.class)
+    @DeleteMapping("/clearTaskInstance")
+    public boolean clearTaskInstance(@RequestBody ClearTaskInstanceDTO clearTaskInstanceDto) {
+        return transformTaskInstanceService.clearTaskInstance(clearTaskInstanceDto);
     }
 
     /**
