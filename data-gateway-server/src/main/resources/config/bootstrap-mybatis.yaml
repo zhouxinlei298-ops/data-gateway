@@ -18,4 +18,5 @@ mybatis-plus:
       - sys_sms_record
       - tenant_info
       - sys_users
+      - sys_ip_access_rule
       - undo_log

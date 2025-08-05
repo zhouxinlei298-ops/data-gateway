@@ -1,26 +1,25 @@
 package org.apollo.data.gateway.domain.service.system;
 
-import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
-import org.apollo.data.gateway.domain.repository.system.IpAccessRuleRepository;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.system.IpAccessRuleService;
 import org.apollo.data.gateway.domain.convert.system.IpAccessRuleConvert;
-import org.apollo.data.gateway.domain.model.vo.system.IpAccessRuleVO;
+import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleDTO;
 import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleUpdateDTO;
-import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleDTO;
-import org.apache.commons.lang3.ObjectUtils;
+import org.apollo.data.gateway.domain.model.vo.system.IpAccessRuleVO;
+import org.apollo.data.gateway.domain.repository.system.IpAccessRuleRepository;
+import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
 import org.phoenix.core.support.ArgumentAssert;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.springframework.stereotype.Service;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import lombok.extern.slf4j.Slf4j;
-import lombok.RequiredArgsConstructor;
-
 import org.springframework.web.multipart.MultipartFile;
+
 import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 
@@ -40,13 +39,14 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
     private final IpAccessRuleRepository ipAccessRuleRepository;
 
     /**
-    * 分页条件查询
-    * @author zhouxinlei
-    * @since 2025-07-29
-    * @param ipAccessRuleDto: IP访问规则DTO对象
-    * @param page: 分页入参
-    * @return Page<IpAccessRuleVO>
-    */
+     * 分页条件查询
+     *
+     * @param ipAccessRuleDto: IP访问规则DTO对象
+     * @param page:            分页入参
+     * @return Page<IpAccessRuleVO>
+     * @author zhouxinlei
+     * @since 2025-07-29
+     */
     @Override
     public Page<IpAccessRuleVO> page(Page<IpAccessRule> page, IpAccessRuleDTO ipAccessRuleDto) {
         queryPageCheck(ipAccessRuleDto);
@@ -59,9 +59,10 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
 
     /**
      * 分页条件检查
+     *
+     * @param ipAccessRuleDto: IP访问规则DTO对象
      * @author zhouxinlei
      * @since 2025-07-29
-     * @param ipAccessRuleDto: IP访问规则DTO对象
      */
     private void queryPageCheck(IpAccessRuleDTO ipAccessRuleDto) {
 
@@ -69,22 +70,23 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
 
     /**
      * 分页查询模型转换
-     * @author zhouxinlei
-     * @since 2025-07-29
+     *
      * @param ipAccessRuleDto: IP访问规则DTO对象
      * @return IpAccessRule
+     * @author zhouxinlei
+     * @since 2025-07-29
      */
-     private IpAccessRule convertPageQueryIpAccessRule(IpAccessRuleDTO ipAccessRuleDto){
+    private IpAccessRule convertPageQueryIpAccessRule(IpAccessRuleDTO ipAccessRuleDto) {
         return IpAccessRuleConvert.INSTANCE.convertIpAccessRule(ipAccessRuleDto);
     }
 
     /**
      * 构建分页查询条件
      *
-     * @author zhouxinlei
-     * @since 2025-07-29
      * @param ipAccessRule: IP访问规则
      * @param queryWrapper: 查询Wrapper
+     * @author zhouxinlei
+     * @since 2025-07-29
      */
     private void buildPageQueryWrapper(IpAccessRule ipAccessRule, QueryWrapper<IpAccessRule> queryWrapper) {
 
@@ -93,10 +95,10 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
     /**
      * 分页,增强返回参数追加
      *
-     * @author zhouxinlei
-     * @since 2025-07-29
      * @param ipAccessRuleVOPage: 分页显示VO
      * @return Page<IpAccessRule>
+     * @author zhouxinlei
+     * @since 2025-07-29
      */
     private Page<IpAccessRuleVO> assignment(Page<IpAccessRuleVO> ipAccessRuleVOPage) {
         ipAccessRuleVOPage.getRecords().forEach(ipAccessRuleVO -> {
@@ -107,21 +109,22 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
     /**
      * 分页显示模型转换
      *
-     * @author zhouxinlei
-     * @since 2025-07-29
      * @param page: 分页显示VO
      * @return Page<IpAccessRule>
+     * @author zhouxinlei
+     * @since 2025-07-29
      */
-     private Page<IpAccessRuleVO> convertIpAccessRuleVoPage(Page<IpAccessRule> page){
+    private Page<IpAccessRuleVO> convertIpAccessRuleVoPage(Page<IpAccessRule> page) {
         return IpAccessRuleConvert.INSTANCE.convertIpAccessRuleVoPage(page);
     }
 
     /**
      * 集合条件查询
-     * @author zhouxinlei
-     * @since 2025-07-29
+     *
      * @param ipAccessRuleDto: IP访问规则DTO对象
      * @return List<IpAccessRuleVO>
+     * @author zhouxinlei
+     * @since 2025-07-29
      */
     @Override
     public List<IpAccessRuleVO> list(IpAccessRuleDTO ipAccessRuleDto) {
@@ -136,34 +139,35 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
 
     /**
      * 集合条件检查
+     *
+     * @param ipAccessRuleDto: IP访问规则DTO对象
      * @author zhouxinlei
      * @since 2025-07-29
-     * @param ipAccessRuleDto: IP访问规则DTO对象
      */
-     private void queryListCheck(IpAccessRuleDTO ipAccessRuleDto) {
+    private void queryListCheck(IpAccessRuleDTO ipAccessRuleDto) {
 
     }
 
     /**
-    * 列表查询模型转换
-    *
-    * @author zhouxinlei
-    * @since 2025-07-29
-    * @param ipAccessRuleDto: IP访问规则DTO对象
-    * @return Page<IpAccessRule>
-    */
-    private IpAccessRule convertIpAccessRuleListQuery(IpAccessRuleDTO ipAccessRuleDto){
+     * 列表查询模型转换
+     *
+     * @param ipAccessRuleDto: IP访问规则DTO对象
+     * @return Page<IpAccessRule>
+     * @author zhouxinlei
+     * @since 2025-07-29
+     */
+    private IpAccessRule convertIpAccessRuleListQuery(IpAccessRuleDTO ipAccessRuleDto) {
         return IpAccessRuleConvert.INSTANCE.convertIpAccessRule(ipAccessRuleDto);
     }
 
     /**
-    * 构建列表查询条件
-    *
-    * @author zhouxinlei
-    * @since 2025-07-29
-    * @param ipAccessRule: IP访问规则
-    * @param queryWrapper: 查询Wrapper
-    */
+     * 构建列表查询条件
+     *
+     * @param ipAccessRule: IP访问规则
+     * @param queryWrapper: 查询Wrapper
+     * @author zhouxinlei
+     * @since 2025-07-29
+     */
     private void buildListQueryWrapper(IpAccessRule ipAccessRule, QueryWrapper<IpAccessRule> queryWrapper) {
 
     }
@@ -171,35 +175,36 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
     /**
      * 列表显示模型转换
      *
-     * @author zhouxinlei
-     * @since 2025-07-29
      * @param ipAccessRuleList: IP访问规则列表
      * @return List<IpAccessRuleVO>
+     * @author zhouxinlei
+     * @since 2025-07-29
      */
-     public List<IpAccessRuleVO> convertIpAccessRuleVoList(List<IpAccessRule> ipAccessRuleList){
-         return IpAccessRuleConvert.INSTANCE.convertIpAccessRuleVoList(ipAccessRuleList);
-     }
+    public List<IpAccessRuleVO> convertIpAccessRuleVoList(List<IpAccessRule> ipAccessRuleList) {
+        return IpAccessRuleConvert.INSTANCE.convertIpAccessRuleVoList(ipAccessRuleList);
+    }
 
-     /**
-      * 集合,增强返回参数追加
-      *
-      * @author zhouxinlei
-      * @since 2025-07-29
-      * @param ipAccessRuleVoList: IP访问规则VO列表
-      * @return List<IpAccessRule>
-      */
-     private List<IpAccessRuleVO> assignment(List<IpAccessRuleVO> ipAccessRuleVoList) {
+    /**
+     * 集合,增强返回参数追加
+     *
+     * @param ipAccessRuleVoList: IP访问规则VO列表
+     * @return List<IpAccessRule>
+     * @author zhouxinlei
+     * @since 2025-07-29
+     */
+    private List<IpAccessRuleVO> assignment(List<IpAccessRuleVO> ipAccessRuleVoList) {
         ipAccessRuleVoList.forEach(ipAccessRuleVO -> {
         });
-        return  ipAccessRuleVoList;
-     }
+        return ipAccessRuleVoList;
+    }
 
     /**
      * 单条条件查询
-     * @author zhouxinlei
-     * @since 2025-07-29
+     *
      * @param id: id
      * @return IpAccessRuleVO
+     * @author zhouxinlei
+     * @since 2025-07-29
      */
     @Override
     public IpAccessRuleVO getById(Long id) {
@@ -211,22 +216,22 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
     /**
      * 详情显示模型转换
      *
-     * @author zhouxinlei
-     * @since 2025-07-29
      * @param ipAccessRule: IP访问规则
      * @return IpAccessRuleVO
+     * @author zhouxinlei
+     * @since 2025-07-29
      */
-     private IpAccessRuleVO convertIpAccessRuleVo(IpAccessRule ipAccessRule){
+    private IpAccessRuleVO convertIpAccessRuleVo(IpAccessRule ipAccessRule) {
         return IpAccessRuleConvert.INSTANCE.convertIpAccessRuleVo(ipAccessRule);
     }
 
     /**
      * 单条，增强返回参数追加
      *
-     * @author zhouxinlei
-     * @since 2025-07-29
      * @param ipAccessRuleVO: IP访问规则VO
      * @return IpAccessRule
+     * @author zhouxinlei
+     * @since 2025-07-29
      */
     private IpAccessRuleVO assignment(IpAccessRuleVO ipAccessRuleVO) {
         return ipAccessRuleVO;
@@ -234,10 +239,11 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
 
     /**
      * 新增IP访问规则
-     * @author zhouxinlei
-     * @since 2025-07-29
+     *
      * @param ipAccessRuleSaveDto IP访问规则新增对象
      * @return boolean
+     * @author zhouxinlei
+     * @since 2025-07-29
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
@@ -249,9 +255,10 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
 
     /**
      * 保存检查
+     *
+     * @param ipAccessRuleSaveDto: IP访问规则保存Dto
      * @author zhouxinlei
      * @since 2025-07-29
-     * @param ipAccessRuleSaveDto: IP访问规则保存Dto
      */
     private void saveCheck(IpAccessRuleSaveDTO ipAccessRuleSaveDto) {
 
@@ -260,21 +267,22 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
     /**
      * 新增模型转换
      *
-     * @author zhouxinlei
-     * @since 2025-07-29
      * @param ipAccessRuleSaveDto: IP访问规则保存Dto
      * @return IpAccessRule
+     * @author zhouxinlei
+     * @since 2025-07-29
      */
-     private IpAccessRule convertIpAccessRuleSaveModel(IpAccessRuleSaveDTO ipAccessRuleSaveDto){
+    private IpAccessRule convertIpAccessRuleSaveModel(IpAccessRuleSaveDTO ipAccessRuleSaveDto) {
         return IpAccessRuleConvert.INSTANCE.convertIpAccessRule(ipAccessRuleSaveDto);
     }
 
     /**
      * 修改IP访问规则
-     * @author zhouxinlei
-     * @since 2025-07-29
+     *
      * @param ipAccessRuleUpdateDto IP访问规则修改Dto
      * @return boolean
+     * @author zhouxinlei
+     * @since 2025-07-29
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
@@ -282,52 +290,54 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
         updateCheck(ipAccessRuleUpdateDto);
         IpAccessRule ipAccessRule = convertUpdateIpAccessRuleModel(ipAccessRuleUpdateDto);
         LambdaUpdateWrapper<IpAccessRule> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        buildUpdateWrapper(ipAccessRule,lambdaUpdateWrapper);
-        return ipAccessRuleRepository.update(ipAccessRule,lambdaUpdateWrapper);
+        buildUpdateWrapper(ipAccessRule, lambdaUpdateWrapper);
+        return ipAccessRuleRepository.update(ipAccessRule, lambdaUpdateWrapper);
     }
 
     /**
      * 更新检查
+     *
+     * @param ipAccessRuleUpdateDto: IP访问规则更新对象
      * @author zhouxinlei
      * @since 2025-07-29
-     * @param ipAccessRuleUpdateDto: IP访问规则更新对象
      */
-     private void updateCheck(IpAccessRuleUpdateDTO ipAccessRuleUpdateDto) {
+    private void updateCheck(IpAccessRuleUpdateDTO ipAccessRuleUpdateDto) {
 
     }
 
     /**
      * 构建修改条件
      *
+     * @param ipAccessRule:  IP访问规则
+     * @param updateWrapper: 更新Wrapper
      * @author zhouxinlei
      * @since 2025-07-29
-     * @param ipAccessRule: IP访问规则
-     * @param updateWrapper: 更新Wrapper
      */
     private void buildUpdateWrapper(IpAccessRule ipAccessRule, LambdaUpdateWrapper<IpAccessRule> updateWrapper) {
         // 更新条件以及设值
-        updateWrapper.eq(IpAccessRule::getId,ipAccessRule.getId());
+        updateWrapper.eq(IpAccessRule::getId, ipAccessRule.getId());
     }
 
     /**
      * 修改模型转换
      *
-     * @author zhouxinlei
-     * @since 2025-07-29
      * @param ipAccessRuleUpdateDto: IP访问规则更新对象
      * @return IpAccessRule
+     * @author zhouxinlei
+     * @since 2025-07-29
      */
-    public IpAccessRule convertUpdateIpAccessRuleModel(IpAccessRuleUpdateDTO ipAccessRuleUpdateDto){
-        ArgumentAssert.notNull(ipAccessRuleUpdateDto.getId(),"id不能为空");
+    public IpAccessRule convertUpdateIpAccessRuleModel(IpAccessRuleUpdateDTO ipAccessRuleUpdateDto) {
+        ArgumentAssert.notNull(ipAccessRuleUpdateDto.getId(), "id不能为空");
         return IpAccessRuleConvert.INSTANCE.convertIpAccessRule(ipAccessRuleUpdateDto);
     }
 
     /**
      * 删除
-     * @author zhouxinlei
-     * @since 2025-07-29
+     *
      * @param id: id
      * @return boolean
+     * @author zhouxinlei
+     * @since 2025-07-29
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
@@ -337,25 +347,27 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
 
     /**
      * Excel导入
-     * @author zhouxinlei
-     * @since 2025-07-29
+     *
      * @param multipartFile: 文件
      * @return Integer
+     * @author zhouxinlei
+     * @since 2025-07-29
      */
     @Override
-    public Integer importExcel(MultipartFile multipartFile){
+    public Integer importExcel(MultipartFile multipartFile) {
         return 0;
     }
 
     /**
      * Excel导出
+     *
+     * @param ipAccessRuleDto IP访问规则导出DTO
+     * @param response        http response
      * @author zhouxinlei
      * @since 2025-07-29
-     * @param ipAccessRuleDto IP访问规则导出DTO
-     * @param response http response
      */
-     @Override
-     public void exportData(IpAccessRuleDTO ipAccessRuleDto, HttpServletResponse response){
+    @Override
+    public void exportData(IpAccessRuleDTO ipAccessRuleDto, HttpServletResponse response) {
 
     }
 }

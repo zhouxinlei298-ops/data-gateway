@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.interfaces.controller.system;
 
+import cn.hutool.core.net.NetUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
@@ -32,7 +33,7 @@ import javax.servlet.http.HttpServletResponse;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/ip-access-rule")
+@RequestMapping("/admin/ip-access-rule")
 @Api(tags = {"IP访问规则管理"})
 @RequiredArgsConstructor
 public class IpAccessRuleController {
@@ -140,6 +141,10 @@ public class IpAccessRuleController {
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody IpAccessRuleDTO ipAccessRuleDto, HttpServletResponse response) {
         ipAccessRuleService.exportData(ipAccessRuleDto,response);
+    }
+
+    public static void main(String[] args) {
+        System.out.println(NetUtil.isInRange("172.16.0.1", "172.16.0.0/12"));
     }
 
 }

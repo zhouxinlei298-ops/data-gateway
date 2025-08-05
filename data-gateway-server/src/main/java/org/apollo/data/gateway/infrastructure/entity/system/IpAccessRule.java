@@ -1,17 +1,14 @@
 package org.apollo.data.gateway.infrastructure.entity.system;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
-import java.io.Serializable;
-import java.time.LocalDateTime;
+import com.baomidou.mybatisplus.annotation.*;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+
+import java.io.Serializable;
+import java.time.LocalDateTime;
 
 /**
  * <p>
@@ -28,26 +25,22 @@ import lombok.experimental.Accessors;
 @ApiModel(value = "IpAccessRule对象", description = "IP访问规则")
 public class IpAccessRule implements Serializable {
 
-    private static final long serialVersionUID = 1L;
-
-    @TableId(value = "id", type = IdType.AUTO)
+    private static final long serialVersionUID = -3896197971981520634L;
+    @ApiModelProperty("主键ID")
+    @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
     @ApiModelProperty("协议类型:TCP")
-    @TableField("ip_protocol")
-    private String ipProtocol;
-
-    @ApiModelProperty("精确IP地址")
-    @TableField("ip_address")
-    private String ipAddress;
+    @TableField("protocol")
+    private String protocol;
 
     @ApiModelProperty("IP网段（CIDR格式）")
     @TableField("cidr_ip")
     private String cidrIp;
 
     @ApiModelProperty("端口号，可为空表示所有端口")
-    @TableField("ip_port")
-    private Integer ipPort;
+    @TableField("port")
+    private Integer port;
 
     @ApiModelProperty("描述信息")
     @TableField("description")
@@ -58,7 +51,7 @@ public class IpAccessRule implements Serializable {
     private LocalDateTime createdAt;
 
     @ApiModelProperty("修改时间")
-    @TableField("updated_at")
+    @TableField(value = "updated_at", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
 
     @ApiModelProperty("状态：1-启用，0-禁用")

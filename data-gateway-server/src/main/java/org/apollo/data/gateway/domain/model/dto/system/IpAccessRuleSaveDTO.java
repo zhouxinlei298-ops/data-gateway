@@ -36,21 +36,18 @@ import lombok.experimental.Accessors;
 @ApiModel(value = "IpAccessRuleSaveDTO", description = "IP访问规则保存对象")
 public class IpAccessRuleSaveDTO implements Serializable {
 
-
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 5120660445206812283L;
+    @ApiModelProperty("主键ID")
     private Long id;
 
     @ApiModelProperty(value = "协议类型:TCP")
-    private String ipProtocol;
-
-    @ApiModelProperty(value = "精确IP地址")
-    private String ipAddress;
+    private String protocol;
 
     @ApiModelProperty(value = "IP网段（CIDR格式）")
     private String cidrIp;
 
     @ApiModelProperty(value = "端口号，可为空表示所有端口", example = "1")
-    private Integer ipPort;
+    private Integer port;
 
     @ApiModelProperty(value = "描述信息")
     private String description;

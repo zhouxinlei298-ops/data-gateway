@@ -25,8 +25,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "Dict对象", description = "数据词典")
 public class Dict implements Serializable {
 
-    private static final long serialVersionUID = 1L;
-
+    private static final long serialVersionUID = 7182438473285243750L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;

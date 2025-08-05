@@ -1,23 +1,18 @@
 package org.apollo.data.gateway.domain.model.dto.system;
 
-import java.io.Serializable;
-import java.time.LocalDateTime;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
-import com.fasterxml.jackson.annotation.JsonFormat;
-import org.springframework.format.annotation.DateTimeFormat;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
-import lombok.ToString;
+import lombok.*;
 import lombok.experimental.Accessors;
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.io.Serializable;
+import java.time.LocalDateTime;
 
 /**
  * <p>
@@ -36,21 +31,18 @@ import lombok.experimental.Accessors;
 @ApiModel(value = "IpAccessRuleUpdateDTO", description = "IP访问规则更新对象")
 public class IpAccessRuleUpdateDTO implements Serializable {
 
-
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = -9118546412941039222L;
+    @ApiModelProperty("主键ID")
     private Long id;
 
     @ApiModelProperty(value = "协议类型:TCP")
-    private String ipProtocol;
-
-    @ApiModelProperty(value = "精确IP地址")
-    private String ipAddress;
+    private String protocol;
 
     @ApiModelProperty(value = "IP网段（CIDR格式）")
     private String cidrIp;
 
     @ApiModelProperty(value = "端口号，可为空表示所有端口", example = "1")
-    private Integer ipPort;
+    private Integer port;
 
     @ApiModelProperty(value = "描述信息")
     private String description;
@@ -71,8 +63,6 @@ public class IpAccessRuleUpdateDTO implements Serializable {
 
     @ApiModelProperty(value = "状态：1-启用，0-禁用")
     private Boolean status;
-
-
 
 
 }
