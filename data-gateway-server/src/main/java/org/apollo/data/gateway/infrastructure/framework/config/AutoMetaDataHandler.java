@@ -29,4 +29,10 @@ public class AutoMetaDataHandler extends MetaDataHandler {
         injectField(metaObject, "createdBy", BaseContextConstants.JWT_KEY_NAME);
         injectField(metaObject, "updatedBy", BaseContextConstants.JWT_KEY_NAME);
     }
+
+    @Override
+    public void updateCommonColumn(MetaObject metaObject) {
+        injectField(metaObject, "updatedAt", null);
+        injectField(metaObject, "updatedBy", BaseContextConstants.JWT_KEY_NAME);
+    }
 }

@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.domain.service.openapi;
 
 import cn.hutool.core.convert.Convert;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.apollo.data.gateway.application.service.openapi.RequestAPIService;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
 import org.apollo.data.gateway.domain.repository.system.IpAccessRuleRepository;
@@ -41,10 +42,11 @@ public class RequestAPIServiceImpl implements RequestAPIService {
                               OpenApiDataSignRequest signRequest,
                               HttpServletRequest request,
                               HttpServletResponse response) {
-        List<IpAccessRule> ipAccessRules = ipAccessRuleRepository.list();
-        IpCidrValidator.validateIpAccess(request, ipAccessRules);
         // 参数校验
         ArgumentAssert.notEmpty(appId, "应用ID不能为空");
+        List<IpAccessRule> ipAccessRules = ipAccessRuleRepository.list(new LambdaQueryWrapper<IpAccessRule>()
+                .eq(IpAccessRule::getStatus, Boolean.TRUE));
+        IpCidrValidator.validateIpAccess(request, ipAccessRules);
         ArgumentAssert.notEmpty(signRequest.getCode(), "接口编码不能为空");
         ArgumentAssert.notEmpty(signRequest.getParam(), "请求数据不能为空");
 

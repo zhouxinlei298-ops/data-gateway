@@ -143,8 +143,4 @@ public class IpAccessRuleController {
         ipAccessRuleService.exportData(ipAccessRuleDto,response);
     }
 
-    public static void main(String[] args) {
-        System.out.println(NetUtil.isInRange("172.16.0.1", "172.16.0.0/12"));
-    }
-
 }
