@@ -58,6 +58,7 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
         queryPageCheck(apiModelDataDto);
         ApiModelData apiModelData = convertPageQueryApiModelData(apiModelDataDto);
         QueryWrapper<ApiModelData> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(ApiModelData::getModelId, apiModelDataDto.getModelId());
         queryWrapper.lambda().eq(StringUtils.isNotBlank(apiModelDataDto.getDataType()), ApiModelData::getDataType, apiModelDataDto.getDataType());
         queryWrapper.lambda().eq(StringUtils.isNotBlank(apiModelDataDto.getFieldCode()), ApiModelData::getFieldCode, apiModelDataDto.getFieldCode());
         queryWrapper.lambda().eq(StringUtils.isNotBlank(apiModelDataDto.getFieldName()), ApiModelData::getFieldName, apiModelDataDto.getFieldName());
