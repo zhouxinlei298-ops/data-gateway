@@ -1,5 +1,7 @@
 package org.apollo.data.gateway.infrastructure.mapper;
 
+import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
+import org.apache.ibatis.annotations.Delete;
 import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
@@ -18,4 +20,8 @@ import java.util.List;
 public interface IpAccessRuleMapper extends BaseMapper<IpAccessRule> {
 
     List<IpAccessRule> listByAppId(String appId);
+
+    @InterceptorIgnore(tenantLine = "true")
+    @Delete("DELETE FROM sys_ip_access_rule WHERE tenant_id = #{tenantId};")
+    void deleteByTenantId(String tenantId);
 }

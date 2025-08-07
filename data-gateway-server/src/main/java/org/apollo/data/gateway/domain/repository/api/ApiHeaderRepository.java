@@ -14,4 +14,5 @@ import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
 public interface ApiHeaderRepository extends IService<ApiHeader> {
 
 
+    void deleteByTenantId(String tenantId);
 }

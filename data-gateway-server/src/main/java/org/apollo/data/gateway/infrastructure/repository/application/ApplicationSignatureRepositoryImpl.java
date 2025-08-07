@@ -22,4 +22,9 @@ public class ApplicationSignatureRepositoryImpl extends ServiceImpl<ApplicationS
     public ApplicationSignature getByAppId(String appId) {
         return baseMapper.selectOne(new LambdaQueryWrapper<ApplicationSignature>().eq(ApplicationSignature::getAppId, appId).last("limit 1"));
     }
+
+    @Override
+    public void deleteByTenantId(String tenantId) {
+        baseMapper.deleteByTenantId(tenantId);
+    }
 }

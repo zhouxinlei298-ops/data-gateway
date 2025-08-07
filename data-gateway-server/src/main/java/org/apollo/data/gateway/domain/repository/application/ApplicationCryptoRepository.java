@@ -20,4 +20,6 @@ public interface ApplicationCryptoRepository extends IService<ApplicationCrypto>
      * @return ApplicationCrypto
      */
     ApplicationCrypto getByAppId(String appId);
+
+    void deleteByTenantId(String tenantId);
 }

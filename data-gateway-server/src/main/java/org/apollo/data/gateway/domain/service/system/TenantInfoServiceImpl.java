@@ -12,8 +12,20 @@ import org.apollo.data.gateway.domain.model.dto.system.TenantInfoDTO;
 import org.apollo.data.gateway.domain.model.dto.system.TenantInfoSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.TenantInfoUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.system.TenantInfoVO;
+import org.apollo.data.gateway.domain.repository.api.ApiHeaderRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
+import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
+import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
+import org.apollo.data.gateway.domain.repository.application.ApplicationCryptoRepository;
+import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
+import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureRepository;
+import org.apollo.data.gateway.domain.repository.application.EnvironmentVariableRepository;
+import org.apollo.data.gateway.domain.repository.mapping.DataMappingRepository;
+import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
+import org.apollo.data.gateway.domain.repository.system.IpAccessRuleRepository;
+import org.apollo.data.gateway.domain.repository.system.PerformanceMetricRepository;
 import org.apollo.data.gateway.domain.repository.system.TenantInfoRepository;
+import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantAPI;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantInfo;
 import org.phoenix.core.support.ArgumentAssert;
@@ -41,6 +53,18 @@ public class TenantInfoServiceImpl implements TenantInfoService {
 
     private final TenantInfoRepository tenantInfoRepository;
     private final ApiRepository apiRepository;
+    private final ApiHeaderRepository apiHeaderRepository;
+    private final ApiRequestFieldRepository apiRequestFieldRepository;
+    private final ApiResponseFieldRepository apiResponseFieldRepository;
+    private final ApplicationRepository applicationRepository;
+    private final ApplicationCryptoRepository applicationCryptoRepository;
+    private final ApplicationSignatureRepository applicationSignatureRepository;
+    private final DataMappingRepository dataMappingRepository;
+    private final EnvironmentVariableRepository environmentVariableRepository;
+    private final FieldMappingRepository fieldMappingRepository;
+    private final IpAccessRuleRepository ipAccessRuleRepository;
+    private final PerformanceMetricRepository performanceMetricRepository;
+    private final TransformTaskRepository transformTaskRepository;
 
     /**
      * 分页条件查询
@@ -360,6 +384,19 @@ public class TenantInfoServiceImpl implements TenantInfoService {
         TenantInfo tenantInfo = tenantInfoRepository.getById(id);
         ArgumentAssert.notNull(tenantInfo, "租户信息不存在");
         String tenantId = tenantInfo.getTenantId();
+        apiHeaderRepository.deleteByTenantId(tenantId);
+        apiRequestFieldRepository.deleteByTenantId(tenantId);
+        apiResponseFieldRepository.deleteByTenantId(tenantId);
+        apiRepository.deleteByTenantId(tenantId);
+        applicationRepository.deleteByTenantId(tenantId);
+        applicationCryptoRepository.deleteByTenantId(tenantId);
+        applicationSignatureRepository.deleteByTenantId(tenantId);
+        dataMappingRepository.deleteByTenantId(tenantId);
+        environmentVariableRepository.deleteByTenantId(tenantId);
+        fieldMappingRepository.deleteByTenantId(tenantId);
+        ipAccessRuleRepository.deleteByTenantId(tenantId);
+        performanceMetricRepository.deleteByTenantId(tenantId);
+        transformTaskRepository.deleteByTenantId(tenantId);
         return tenantInfoRepository.deleteByTenantId(tenantId);
     }
 

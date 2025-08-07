@@ -14,4 +14,5 @@ import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 public interface ApiRequestFieldRepository extends IService<ApiRequestField> {
 
 
+    void deleteByTenantId(String tenantId);
 }

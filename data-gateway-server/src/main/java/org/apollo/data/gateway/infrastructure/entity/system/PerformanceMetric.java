@@ -26,8 +26,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "PerformanceMetric对象", description = "API性能指标表")
 public class PerformanceMetric implements Serializable {
 
-    private static final long serialVersionUID = 1L;
-
+    private static final long serialVersionUID = -3703764342778448246L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;

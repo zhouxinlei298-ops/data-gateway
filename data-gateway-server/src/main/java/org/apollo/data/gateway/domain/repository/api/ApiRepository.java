@@ -66,4 +66,5 @@ public interface ApiRepository extends IService<Api> {
      */
     void clearApiDataCache(Long apiId);
 
+    void deleteByTenantId(String tenantId);
 }

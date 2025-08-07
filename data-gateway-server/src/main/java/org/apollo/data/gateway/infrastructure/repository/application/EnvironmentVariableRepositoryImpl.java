@@ -17,4 +17,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class EnvironmentVariableRepositoryImpl extends ServiceImpl<EnvironmentVariableMapper, EnvironmentVariable> implements EnvironmentVariableRepository {
 
+    @Override
+    public void deleteByTenantId(String tenantId) {
+        baseMapper.deleteByTenantId(tenantId);
+    }
 }

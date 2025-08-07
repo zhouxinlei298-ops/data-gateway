@@ -17,4 +17,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class PerformanceMetricRepositoryImpl extends ServiceImpl<PerformanceMetricMapper, PerformanceMetric> implements PerformanceMetricRepository {
 
+    @Override
+    public void deleteByTenantId(String tenantId) {
+        baseMapper.deleteByTenantId(tenantId);
+    }
 }

@@ -1,6 +1,8 @@
 package org.apollo.data.gateway.infrastructure.mapper;
 
+import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
 
@@ -15,4 +17,7 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
 @Mapper
 public interface DataMappingMapper extends BaseMapper<DataMapping> {
 
+    @InterceptorIgnore(tenantLine = "true")
+    @Delete("DELETE FROM sys_data_mapping WHERE tenant_id = #{tenantId};")
+    void deleteByTenantId(String tenantId);
 }

@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.mapper;
 
 import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
@@ -30,4 +31,8 @@ public interface ApplicationMapper extends BaseMapper<Application> {
     @InterceptorIgnore(tenantLine = "true")
     @Select("SELECT * FROM sys_application WHERE is_delete = 0 AND app_id =  #{appId}")
     Application selectByAppId(String appId);
+
+    @InterceptorIgnore(tenantLine = "true")
+    @Delete("DELETE FROM sys_application WHERE tenant_id = #{tenantId};")
+    void deleteByTenantId(String tenantId);
 }

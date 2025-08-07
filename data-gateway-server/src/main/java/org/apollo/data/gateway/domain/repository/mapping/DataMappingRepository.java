@@ -14,4 +14,5 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
 public interface DataMappingRepository extends IService<DataMapping> {
 
 
+    void deleteByTenantId(String tenantId);
 }

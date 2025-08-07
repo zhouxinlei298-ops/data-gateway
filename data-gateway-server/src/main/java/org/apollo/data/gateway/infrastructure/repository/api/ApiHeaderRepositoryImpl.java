@@ -17,4 +17,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ApiHeaderRepositoryImpl extends ServiceImpl<ApiHeaderMapper, ApiHeader> implements ApiHeaderRepository {
 
+    @Override
+    public void deleteByTenantId(String tenantId) {
+        baseMapper.deleteByTenantId(tenantId);
+    }
 }

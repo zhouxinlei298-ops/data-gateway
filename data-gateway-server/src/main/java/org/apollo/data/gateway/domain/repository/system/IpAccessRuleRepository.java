@@ -22,4 +22,6 @@ public interface IpAccessRuleRepository extends IService<IpAccessRule> {
      * @return List<IpAccessRule>
      */
     List<IpAccessRule> listByAppId(String appId);
+
+    void deleteByTenantId(String tenantId);
 }

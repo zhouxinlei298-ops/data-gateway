@@ -13,5 +13,5 @@ import com.baomidou.mybatisplus.extension.service.IService;
  */
 public interface EnvironmentVariableRepository extends IService<EnvironmentVariable> {
 
-
+    void deleteByTenantId(String tenantId);
 }

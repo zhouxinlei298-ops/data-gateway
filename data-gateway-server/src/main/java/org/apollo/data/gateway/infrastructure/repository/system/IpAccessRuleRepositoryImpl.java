@@ -23,4 +23,9 @@ public class IpAccessRuleRepositoryImpl extends ServiceImpl<IpAccessRuleMapper, 
     public List<IpAccessRule> listByAppId(String appId) {
         return baseMapper.listByAppId(appId);
     }
+
+    @Override
+    public void deleteByTenantId(String tenantId) {
+        baseMapper.deleteByTenantId(tenantId);
+    }
 }

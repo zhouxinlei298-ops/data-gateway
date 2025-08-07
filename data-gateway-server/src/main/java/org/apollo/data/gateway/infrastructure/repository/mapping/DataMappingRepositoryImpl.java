@@ -17,4 +17,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class DataMappingRepositoryImpl extends ServiceImpl<DataMappingMapper, DataMapping> implements DataMappingRepository {
 
+    @Override
+    public void deleteByTenantId(String tenantId) {
+        baseMapper.deleteByTenantId(tenantId);
+    }
 }

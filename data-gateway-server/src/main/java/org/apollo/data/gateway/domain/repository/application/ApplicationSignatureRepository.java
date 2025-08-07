@@ -20,4 +20,6 @@ public interface ApplicationSignatureRepository extends IService<ApplicationSign
      * @return ApplicationSignature
      */
     ApplicationSignature getByAppId(String appId);
+
+    void deleteByTenantId(String tenantId);
 }

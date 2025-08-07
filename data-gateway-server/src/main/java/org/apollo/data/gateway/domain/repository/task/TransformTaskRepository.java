@@ -31,4 +31,6 @@ public interface TransformTaskRepository extends IService<TransformTask> {
      * @return List<TransformTask>
      */
     List<TransformTask> listByAppIdAndModelCode(String appId, String modelCode);
+
+    void deleteByTenantId(String tenantId);
 }

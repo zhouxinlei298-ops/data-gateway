@@ -1,6 +1,8 @@
 package org.apollo.data.gateway.infrastructure.mapper;
 
+import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 
@@ -15,4 +17,7 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 @Mapper
 public interface TransformTaskMapper extends BaseMapper<TransformTask> {
 
+    @InterceptorIgnore(tenantLine = "true")
+    @Delete("DELETE FROM sys_transform_task WHERE tenant_id = #{tenantId};")
+    void deleteByTenantId(String tenantId);
 }

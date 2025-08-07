@@ -51,4 +51,6 @@ public interface ApplicationRepository extends IService<Application> {
      * @param appId 应用ID
      */
     void clearApplicationCache(String appId);
+
+    void deleteByTenantId(String tenantId);
 }

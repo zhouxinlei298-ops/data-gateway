@@ -76,4 +76,9 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
             generalCacheService.del(fieldMappingCacheId);
         }
     }
+
+    @Override
+    public void deleteByTenantId(String tenantId) {
+        baseMapper.deleteByTenantId(tenantId);
+    }
 }

@@ -23,4 +23,9 @@ public class ApplicationCryptoRepositoryImpl extends ServiceImpl<ApplicationCryp
         return baseMapper.selectOne(new LambdaQueryWrapper<ApplicationCrypto>()
                 .eq(ApplicationCrypto::getAppId, appId).last("limit 1"));
     }
+
+    @Override
+    public void deleteByTenantId(String tenantId) {
+        baseMapper.deleteByTenantId(tenantId);
+    }
 }

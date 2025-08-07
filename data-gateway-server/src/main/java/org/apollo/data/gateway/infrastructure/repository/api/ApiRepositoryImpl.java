@@ -6,7 +6,6 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.compress.utils.Lists;
-import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.apollo.data.gateway.domain.convert.api.ApiConvert;
 import org.apollo.data.gateway.domain.convert.api.ApiHeaderConvert;
 import org.apollo.data.gateway.domain.convert.api.ApiRequestFieldConvert;
@@ -21,6 +20,7 @@ import org.apollo.data.gateway.infrastructure.mapper.ApiHeaderMapper;
 import org.apollo.data.gateway.infrastructure.mapper.ApiMapper;
 import org.apollo.data.gateway.infrastructure.mapper.ApiRequestFieldMapper;
 import org.apollo.data.gateway.infrastructure.mapper.ApiResponseFieldMapper;
+import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.HeaderData;
 import org.apollo.gateway.common.entity.RequestFieldData;
@@ -34,6 +34,7 @@ import org.springframework.stereotype.Repository;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -143,5 +144,10 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
         if (generalCacheService.exists(apiDataCacheId)) {
             generalCacheService.del(apiDataCacheId);
         }
+    }
+
+    @Override
+    public void deleteByTenantId(String tenantId) {
+        baseMapper.deleteByTenantId(tenantId);
     }
 }

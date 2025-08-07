@@ -29,4 +29,6 @@ public interface FieldMappingRepository extends IService<FieldMapping> {
      * @param mappingId 映射id
      */
     void clearFieldMappingCache(Long mappingId);
+
+    void deleteByTenantId(String tenantId);
 }

@@ -13,5 +13,5 @@ import org.apollo.data.gateway.infrastructure.entity.system.PerformanceMetric;
  */
 public interface PerformanceMetricRepository extends IService<PerformanceMetric> {
 
-
+    void deleteByTenantId(String tenantId);
 }

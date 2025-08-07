@@ -17,4 +17,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ApiResponseFieldRepositoryImpl extends ServiceImpl<ApiResponseFieldMapper, ApiResponseField> implements ApiResponseFieldRepository {
 
+    @Override
+    public void deleteByTenantId(String tenantId) {
+        baseMapper.deleteByTenantId(tenantId);
+    }
 }

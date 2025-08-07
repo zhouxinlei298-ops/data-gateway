@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.mapper;
 
 import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
@@ -28,4 +29,8 @@ public interface ApiMapper extends BaseMapper<Api> {
      */
     @InterceptorIgnore(tenantLine = "true")
     List<TenantAPI> listByTenantIdList(@Param(value = "tenantIdList") List<String> tenantIdList);
+
+    @InterceptorIgnore(tenantLine = "true")
+    @Delete("DELETE FROM sys_api WHERE tenant_id = #{tenantId};")
+    void deleteByTenantId(String tenantId);
 }

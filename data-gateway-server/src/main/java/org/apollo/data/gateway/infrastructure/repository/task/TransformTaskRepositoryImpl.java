@@ -32,4 +32,9 @@ public class TransformTaskRepositoryImpl extends ServiceImpl<TransformTaskMapper
                 .eq(TransformTask::getSourceModelCode, modelCode)
                 .eq(TransformTask::getStatus, Boolean.TRUE).last("limit 1"));
     }
+
+    @Override
+    public void deleteByTenantId(String tenantId) {
+        baseMapper.deleteByTenantId(tenantId);
+    }
 }

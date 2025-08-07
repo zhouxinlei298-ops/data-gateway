@@ -68,4 +68,9 @@ public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Ap
             generalCacheService.del(applicationDataCacheId);
         }
     }
+
+    @Override
+    public void deleteByTenantId(String tenantId) {
+        baseMapper.deleteByTenantId(tenantId);
+    }
 }
