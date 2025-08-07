@@ -57,7 +57,10 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
     public Page<ApiModelDataVO> page(Page<ApiModelData> page, ApiModelDataDTO apiModelDataDto) {
         queryPageCheck(apiModelDataDto);
         ApiModelData apiModelData = convertPageQueryApiModelData(apiModelDataDto);
-        QueryWrapper<ApiModelData> queryWrapper = new QueryWrapper<>(apiModelData);
+        QueryWrapper<ApiModelData> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(StringUtils.isNotBlank(apiModelDataDto.getDataType()), ApiModelData::getDataType, apiModelDataDto.getDataType());
+        queryWrapper.lambda().eq(StringUtils.isNotBlank(apiModelDataDto.getFieldCode()), ApiModelData::getFieldCode, apiModelDataDto.getFieldCode());
+        queryWrapper.lambda().eq(StringUtils.isNotBlank(apiModelDataDto.getFieldName()), ApiModelData::getFieldName, apiModelDataDto.getFieldName());
         buildPageQueryWrapper(apiModelData, queryWrapper);
         Page<ApiModelData> apiModelDataPage = apiModelDataRepository.page(page, queryWrapper);
         return assignment(convertApiModelDataVoPage(apiModelDataPage));

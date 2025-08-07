@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.compress.utils.FileNameUtils;
 import org.apache.commons.compress.utils.Lists;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.http.entity.ContentType;
 import org.apollo.data.gateway.application.service.api.ApiService;
 import org.apollo.data.gateway.domain.convert.api.ApiConvert;
@@ -88,7 +89,10 @@ public class ApiServiceImpl implements ApiService {
     public Page<ApiVO> page(Page<Api> page, ApiDTO apiDto) {
         queryPageCheck(apiDto);
         Api api = convertPageQueryApi(apiDto);
-        QueryWrapper<Api> queryWrapper = new QueryWrapper<>(api);
+        QueryWrapper<Api> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().like(StringUtils.isNotBlank(apiDto.getApiName()), Api::getApiName, apiDto.getApiName());
+        queryWrapper.lambda().eq(StringUtils.isNotBlank(apiDto.getModelCode()), Api::getModelCode, apiDto.getModelCode());
+        queryWrapper.lambda().eq(StringUtils.isNotBlank(apiDto.getAppId()), Api::getAppId, apiDto.getAppId());
         buildPageQueryWrapper(api, queryWrapper);
         Page<Api> apiPage = apiRepository.page(page, queryWrapper);
         return assignment(convertApiVoPage(apiPage));
