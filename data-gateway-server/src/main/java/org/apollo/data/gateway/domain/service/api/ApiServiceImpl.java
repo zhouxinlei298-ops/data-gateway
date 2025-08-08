@@ -542,7 +542,7 @@ public class ApiServiceImpl implements ApiService {
             response.reset();
             response.setContentType(ContentType.APPLICATION_OCTET_STREAM.getMimeType());
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            String filename = "api-data-".concat(System.currentTimeMillis() + ".json");
+            String filename = "api_data_export_config_".concat(System.currentTimeMillis() + ".json");
             response.setHeader("Content-disposition", "attachment;filename=" + URLEncoder.encode(filename, StandardCharsets.UTF_8.name()));
             outputStream = response.getOutputStream();
             int length;

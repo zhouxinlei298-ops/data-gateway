@@ -775,7 +775,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             response.reset();
             response.setContentType(ContentType.APPLICATION_OCTET_STREAM.getMimeType());
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            String filename = "transform-task-".concat(System.currentTimeMillis() + ".json");
+            String filename = "transform_task_export_config_".concat(System.currentTimeMillis() + ".json");
             response.setHeader("Content-disposition", "attachment;filename=" + URLEncoder.encode(filename, StandardCharsets.UTF_8.name()));
             outputStream = response.getOutputStream();
             int length;
