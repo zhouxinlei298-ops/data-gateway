@@ -67,7 +67,7 @@ public class HttpRpcExecutor implements RpcExecutor {
                     // 熔断器的fallback逻辑，当请求失败或熔断时执行
                     log.error("请求处理异常，触发熔断保护", throwable);
                     // 根据实际需求返回默认响应或错误信息
-                    String errorMsg = StrFormatter.format("抱歉，{}接口调用失败。请稍后重试，感谢您的理解与耐心。", appName);
+                    String errorMsg = StrFormatter.format("抱歉，{}接口调用失败，请稍后重试，感谢您的理解与耐心。", appName);
                     return Mono.error(new RuntimeException(errorMsg));
                 }).block();
     }
