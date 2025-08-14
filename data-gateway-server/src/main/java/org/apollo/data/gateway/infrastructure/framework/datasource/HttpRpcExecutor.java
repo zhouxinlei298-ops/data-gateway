@@ -43,7 +43,7 @@ public class HttpRpcExecutor implements RpcExecutor {
     }
 
     @Override
-    public String exec(HttpStatement httpStatement, Map<String, String> headerMap, Map<String, Object> paramMap) {
+    public String exec(String appName, HttpStatement httpStatement, Map<String, String> headerMap, Map<String, Object> paramMap) {
         String baseUri = httpStatement.getUri();
         WebClient webClient = webClientNamedContextFactory.getWebClient(baseUri);
         HttpMethod method = getHttpMethod(httpStatement);
@@ -67,7 +67,8 @@ public class HttpRpcExecutor implements RpcExecutor {
                     // 熔断器的fallback逻辑，当请求失败或熔断时执行
                     log.error("请求处理异常，触发熔断保护", throwable);
                     // 根据实际需求返回默认响应或错误信息
-                    return Mono.error(new RuntimeException("抱歉，暂时无法为您提供服务。请稍后重试，感谢您的理解与耐心。"));
+                    String errorMsg = StrFormatter.format("抱歉，{}接口调用失败。请稍后重试，感谢您的理解与耐心。", appName);
+                    return Mono.error(new RuntimeException(errorMsg));
                 }).block();
     }
 

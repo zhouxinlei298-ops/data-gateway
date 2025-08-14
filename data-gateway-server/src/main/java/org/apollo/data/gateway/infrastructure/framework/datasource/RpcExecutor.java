@@ -13,7 +13,7 @@ import java.util.Map;
  */
 public interface RpcExecutor {
 
-    String exec(HttpStatement httpStatement, Map<String, String> headerMap, Map<String, Object> paramMap);
+    String exec(String appName, HttpStatement httpStatement, Map<String, String> headerMap, Map<String, Object> paramMap);
 
     RpcTypeEnum getType();
 }

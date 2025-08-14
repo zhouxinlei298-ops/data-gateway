@@ -75,6 +75,7 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
         transformTaskInstance.setRequestMethod(targetApiData.getRequestMethod());
         transformTaskInstance.setSourceModelCode(transformTask.getSourceModelCode());
         transformTaskInstance.setSourceModelName(transformTask.getSourceModelName());
+        transformTaskInstance.setTargetAppName(transformTask.getTargetAppName());
         transformTaskInstance.setTargetModelCode(transformTask.getTargetModelCode());
         transformTaskInstance.setTargetModelName(transformTask.getTargetModelName());
         transformTaskInstance.setRetryCount(0);

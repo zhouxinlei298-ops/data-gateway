@@ -6,6 +6,8 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apollo.gateway.common.constant.EchoConstant;
+import org.phoenix.annotation.echo.EchoField;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -48,7 +50,12 @@ public class TransformTask implements Serializable {
 
     @ApiModelProperty("源应用类型")
     @TableField("source_app_type")
+    @EchoField(target = "sourceAppTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "applicationType")
     private String sourceAppType;
+
+    @ApiModelProperty("源应用类型名称")
+    @TableField(exist = false)
+    private String sourceAppTypeName;
 
     @ApiModelProperty("源应用名称")
     @TableField("source_app_name")
@@ -60,7 +67,12 @@ public class TransformTask implements Serializable {
 
     @ApiModelProperty("目标应用类型")
     @TableField("target_app_type")
+    @EchoField(target = "targetAppTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "applicationType")
     private String targetAppType;
+
+    @ApiModelProperty("目标应用类型")
+    @TableField(exist = false)
+    private String targetAppTypeName;
 
     @ApiModelProperty("目标应用名称")
     @TableField("target_app_name")

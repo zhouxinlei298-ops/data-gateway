@@ -32,7 +32,7 @@ import java.util.List;
 @ApiModel(value = "TransformTaskVO", description = "数据转换任务表VO对象")
 public class TransformTaskVO implements Serializable {
 
-    private static final long serialVersionUID = -8343298476488468040L;
+    private static final long serialVersionUID = 7761144447871365203L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -51,6 +51,9 @@ public class TransformTaskVO implements Serializable {
     @ApiModelProperty(value = "源应用类型")
     private String sourceAppType;
 
+    @ApiModelProperty("源应用类型名称")
+    private String sourceAppTypeName;
+
     @ApiModelProperty(value = "源应用名称")
     private String sourceAppName;
 
@@ -59,6 +62,9 @@ public class TransformTaskVO implements Serializable {
 
     @ApiModelProperty(value = "目标应用类型")
     private String targetAppType;
+
+    @ApiModelProperty("目标应用类型名称")
+    private String targetAppTypeName;
 
     @ApiModelProperty(value = "目标应用名称")
     private String targetAppName;

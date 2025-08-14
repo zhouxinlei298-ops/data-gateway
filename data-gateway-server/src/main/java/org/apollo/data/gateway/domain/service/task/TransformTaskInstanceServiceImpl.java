@@ -423,7 +423,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
 
             log.debug("开始执行HTTP请求: {} {}", commandType, requestUrl);
 
-            String responseBody = executor.exec(statement, headerMap, paramMap);
+            String responseBody = executor.exec(transformTask.getTargetAppName(), statement, headerMap, paramMap);
             transformTaskLog.setResponseBody(responseBody);
 
             String responseStructureDefinition = api.getResponseStructureDefinition();

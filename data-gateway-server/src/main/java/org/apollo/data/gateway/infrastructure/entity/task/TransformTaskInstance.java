@@ -28,7 +28,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "TransformTaskInstance对象", description = "数据转换任务实例")
 public class TransformTaskInstance implements Serializable {
 
-    private static final long serialVersionUID = 3506142041373097112L;
+    private static final long serialVersionUID = 4692699980773911639L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -127,6 +127,10 @@ public class TransformTaskInstance implements Serializable {
     @ApiModelProperty("源API模型名称")
     @TableField(exist = false)
     private String sourceModelName;
+
+    @ApiModelProperty("目标应用名称")
+    @TableField(exist = false)
+    private String targetAppName;
 
     @ApiModelProperty("目标API模型编码")
     @TableField(exist = false)
