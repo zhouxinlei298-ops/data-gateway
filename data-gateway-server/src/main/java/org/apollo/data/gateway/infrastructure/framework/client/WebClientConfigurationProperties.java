@@ -43,7 +43,7 @@ public class WebClientConfigurationProperties {
     /**
      * 响应超时
      */
-    private Duration responseTimeout = Duration.ofSeconds(15);
+    private Duration responseTimeout = Duration.ofSeconds(30);
 
     /**
      * 是否匹配
