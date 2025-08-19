@@ -34,33 +34,33 @@ public class AlarmSendNoticeServiceImpl implements AlarmSendNoticeService {
 
     @Override
     public void sendNotice(TransformTaskLog transformTaskLog) {
-        AlarmRequest request = new AlarmRequest();
-        request.setTitle("数据平台失败告警");
-        String messageTemplate = "> - 应用：<font color=\"#1890ff\">#{[applicationName]}</font>\n" +
-                "> - 环境：<font color=\"#81C784\">#{[environment]}</font>\n" +
-                "- 任务日志ID：**#{[taskLogId]}**\n" +
-                "- 接口编码：**#{[apiCode]}**\n" +
-                "- 接口名称：**#{[apiName]}**\n" +
-                "- 接口地址：**#{[apiUrl]}**\n" +
-                "- 执行状态：**#{[executeStatus]}**\n" +
-                "- 请求时间：**#{[executeTime]}**\n";
-        Map<String, Object> variables = Maps.newHashMap();
-        variables.put("applicationName", applicationName);
-        variables.put("environment", environment);
-        variables.put("taskLogId", transformTaskLog.getId());
-        variables.put("apiCode", transformTaskLog.getModelCode());
-        variables.put("apiName", transformTaskLog.getModelName());
-        variables.put("apiUrl", transformTaskLog.getRequestUrl());
-        variables.put("executeTime", DateUtil.now());
         Integer responseStatus = transformTaskLog.getResponseStatus();
-        variables.put("executeStatus", responseStatus != null && responseStatus == HttpStatus.HTTP_OK ? "成功" : "失败");
         if (responseStatus != null && responseStatus != HttpStatus.HTTP_OK) {
+            AlarmRequest request = new AlarmRequest();
+            request.setTitle("数据平台失败告警");
+            String messageTemplate = "> - 应用：<font color=\"#1890ff\">#{[applicationName]}</font>\n" +
+                    "> - 环境：<font color=\"#81C784\">#{[environment]}</font>\n" +
+                    "- 任务日志ID：**#{[taskLogId]}**\n" +
+                    "- 接口编码：**#{[apiCode]}**\n" +
+                    "- 接口名称：**#{[apiName]}**\n" +
+                    "- 接口地址：**#{[apiUrl]}**\n" +
+                    "- 执行状态：**#{[executeStatus]}**\n" +
+                    "- 请求时间：**#{[executeTime]}**\n";
+            Map<String, Object> variables = Maps.newHashMap();
+            variables.put("applicationName", applicationName);
+            variables.put("environment", environment);
+            variables.put("taskLogId", transformTaskLog.getId());
+            variables.put("apiCode", transformTaskLog.getModelCode());
+            variables.put("apiName", transformTaskLog.getModelName());
+            variables.put("apiUrl", transformTaskLog.getRequestUrl());
+            variables.put("executeTime", DateUtil.now());
             messageTemplate = messageTemplate + "- 失败原因：\n```\n#{[errorMessage]}\n```\n";
             String errorMessage = transformTaskLog.getErrorMessage();
             variables.put("errorMessage", errorMessage);
+            variables.put("executeStatus", "失败");
+            request.setVariables(variables);
+            request.setContent(messageTemplate);
+            alarmSender.designatedRobotSend("business", MessageSubType.MARKDOWN, request);
         }
-        request.setVariables(variables);
-        request.setContent(messageTemplate);
-        alarmSender.designatedRobotSend("business", MessageSubType.MARKDOWN, request);
     }
 }
