@@ -2,6 +2,8 @@ package org.apollo.data.gateway.infrastructure.framework.config;
 
 import org.apollo.data.gateway.infrastructure.framework.filter.ApiFilter;
 import org.apollo.data.gateway.infrastructure.framework.handler.FilteringApiDataHandler;
+import org.phoenix.log.event.HttpRequestLogListener;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -15,6 +17,14 @@ import java.util.List;
  */
 @Configuration
 public class StartConfig {
+
+    @Autowired
+    private HttpRequestLogHandler httpRequestLogHandler;
+
+    @Bean
+    public HttpRequestLogListener httpRequestLogListener() {
+        return new HttpRequestLogListener(httpRequestLogHandler.getConsumer());
+    }
 
     @Bean
     public FilteringApiDataHandler filteringApiDataHandler(List<ApiFilter> apiFilters) {

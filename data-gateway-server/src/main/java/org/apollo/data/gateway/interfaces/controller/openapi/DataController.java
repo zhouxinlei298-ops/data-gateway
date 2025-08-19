@@ -9,6 +9,7 @@ import org.apollo.gateway.common.constant.AppConstant;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
 import org.phoenix.core.base.result.R;
 import org.phoenix.core.context.RequestLocalContextHolder;
+import org.phoenix.log.annotation.HttpRequestLog;
 import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletRequest;
@@ -33,6 +34,7 @@ public class DataController {
 
     @PostMapping("/pushData")
     @ApiOperation(value = "第三方推送数据到数据网关")
+    @HttpRequestLog(value = "保第三方推送数据到数据网关")
     public R pushData(@RequestHeader(value = AppConstant.APP_ID) String appId,
                       @Valid @RequestBody OpenApiDataSignRequest dataRequest,
                       HttpServletRequest request,
@@ -45,6 +47,7 @@ public class DataController {
 
     @PostMapping("/V2/pushData")
     @ApiOperation(value = "第三方推送数据到数据网关V2")
+    @HttpRequestLog(value = "第三方推送数据到数据网关V2")
     public R pushDataV2(@RequestHeader(value = AppConstant.APP_ID) String appId,
                         @Valid @RequestBody OpenApiDataSignRequest signRequest,
                         HttpServletRequest request,
