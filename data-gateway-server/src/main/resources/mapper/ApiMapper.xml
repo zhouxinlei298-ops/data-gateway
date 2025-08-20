@@ -8,5 +8,6 @@
         <foreach collection="tenantIdList" index="index" item="tenantId" separator="," open="(" close=")">
             #{tenantId}
         </foreach>
+        GROUP BY tenant_id;
     </select>
 </mapper>
