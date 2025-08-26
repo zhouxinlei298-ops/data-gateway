@@ -53,12 +53,6 @@ spring:
           - dataId: redis.yaml
             group: ${nacos.group}
             refresh: true
-          - dataId: resilience4j.yaml
-            group: ${nacos.group}
-            refresh: true
-          - dataId: common-alarm.yaml
-            group: ${nacos.group}
-            refresh: true
         enable-remote-sync-config: true
         refresh-enabled: true
 logging:
