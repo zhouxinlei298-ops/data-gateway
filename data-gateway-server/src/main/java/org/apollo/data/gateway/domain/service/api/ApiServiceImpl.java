@@ -506,6 +506,11 @@ public class ApiServiceImpl implements ApiService {
                 }
             }
         }
+        apiRepository.remove(null);
+        apiRequestFieldRepository.remove(null);
+        apiHeaderRepository.remove(null);
+        apiResponseFieldRepository.remove(null);
+
         if (CollectionUtils.isNotEmpty(finalApiList)) {
             apiRepository.saveBatch(finalApiList);
         }

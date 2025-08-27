@@ -725,6 +725,9 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             finalTransformTaskList.add(transformTask);
         }
 
+        transformTaskRepository.remove(null);
+        dataMappingRepository.remove(null);
+        fieldMappingRepository.remove(null);
         if (CollectionUtils.isNotEmpty(finalTransformTaskList)) {
             transformTaskRepository.saveBatch(finalTransformTaskList);
         }
