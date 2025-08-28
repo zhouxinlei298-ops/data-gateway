@@ -55,7 +55,11 @@ import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * <p>
@@ -617,12 +621,19 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         List<DataMapping> finalDataMappingList = Lists.newArrayList();
         List<FieldMapping> finalFieldMappingList = Lists.newArrayList();
         String tenantId = RequestLocalContextHolder.getTenant();
+        List<String> appTypeList = Stream.concat(
+                        transformTaskExportVoList.stream().map(TransformTaskExportVO::getSourceAppType),
+                        transformTaskExportVoList.stream().map(TransformTaskExportVO::getTargetAppType)
+                ).distinct()
+                .collect(Collectors.toList());
+        List<Application> applicationList = applicationRepository.listByAppTypeList(appTypeList);
+        Map<String, Application> applicationMap = applicationList.stream().collect(Collectors.toMap(Application::getAppType, Function.identity(), (k1, k2) -> k2));
         for (TransformTaskExportVO taskExportVo : transformTaskExportVoList) {
             long apiId = IdUtil.getSnowflakeNextId();
             TransformTask transformTask = new TransformTask();
             transformTask.setId(apiId);
             String sourceAppType = taskExportVo.getSourceAppType();
-            Application sourceApplication = applicationRepository.getByAppType(sourceAppType);
+            Application sourceApplication = applicationMap.get(sourceAppType);
             ArgumentAssert.notNull(sourceApplication, "源应用不存在");
             transformTask.setTenantId(tenantId);
             transformTask.setTaskId(IdUtil.objectId());
@@ -633,7 +644,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             transformTask.setSourceModelCode(taskExportVo.getSourceModelCode());
             transformTask.setSourceModelName(taskExportVo.getSourceModelName());
             String targetAppType = taskExportVo.getTargetAppType();
-            Application targetApplication = applicationRepository.getByAppType(targetAppType);
+            Application targetApplication = applicationMap.get(targetAppType);
             ArgumentAssert.notNull(targetApplication, "目标应用不存在");
             transformTask.setTargetAppId(targetApplication.getAppId());
             transformTask.setTargetAppType(targetApplication.getAppType());

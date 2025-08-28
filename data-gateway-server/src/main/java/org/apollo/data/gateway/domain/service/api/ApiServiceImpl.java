@@ -55,7 +55,10 @@ import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -438,11 +441,14 @@ public class ApiServiceImpl implements ApiService {
         List<ApiHeader> finalApiHeaderList = Lists.newArrayList();
         List<ApiResponseField> finalResponseFieldList = Lists.newArrayList();
         String tenantId = RequestLocalContextHolder.getTenant();
+        List<String> appTypeList = apiDataList.stream().map(ApiData::getApiType).distinct().collect(Collectors.toList());
+        List<Application> applicationList = applicationRepository.listByAppTypeList(appTypeList);
+        Map<String, Application> applicationMap = applicationList.stream().collect(Collectors.toMap(Application::getAppType, Function.identity(), (k1, k2) -> k2));
         for (ApiData apiData : apiDataList) {
             long apiId = IdUtil.getSnowflakeNextId();
             Api api = new Api();
             api.setId(apiId);
-            Application application = applicationRepository.getByAppType(apiData.getAppType());
+            Application application = applicationMap.get(apiData.getAppType());
             ArgumentAssert.notNull(application, "应用不存在");
             api.setTenantId(tenantId);
             api.setAppId(application.getAppId());

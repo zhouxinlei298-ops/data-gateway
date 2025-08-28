@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.gateway.common.entity.ApplicationData;
 
+import java.util.List;
+
 /**
  * <p>
  * 应用信息 仓储类
@@ -37,6 +39,14 @@ public interface ApplicationRepository extends IService<Application> {
      * @return Application
      */
     Application getByAppType(String appType);
+
+    /**
+     * 根据应用类型列表查询应用信息列表
+     *
+     * @param appTypeList 应用类型列表
+     * @return Application
+     */
+    List<Application> listByAppTypeList(List<String> appTypeList);
 
     /**
      * 删除应用数据缓存

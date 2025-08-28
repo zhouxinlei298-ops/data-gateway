@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 
@@ -49,6 +50,11 @@ public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Ap
     @Override
     public Application getByAppType(String appType) {
         return baseMapper.selectOne(new LambdaQueryWrapper<Application>().eq(Application::getAppType, appType).last("limit 1"));
+    }
+
+    @Override
+    public List<Application> listByAppTypeList(List<String> appTypeList) {
+        return baseMapper.selectList(new LambdaQueryWrapper<Application>().in(Application::getAppType, appTypeList));
     }
 
     @Override
