@@ -16,7 +16,7 @@ import java.util.List;
 public interface FieldMappingRepository extends IService<FieldMapping> {
 
     /**
-     * 根据映射id查询字段字段映射关系列表
+     * 根据映射id查询字段映射关系列表
      *
      * @param mappingId 映射id
      * @return List<FieldMapping>
@@ -30,5 +30,11 @@ public interface FieldMappingRepository extends IService<FieldMapping> {
      */
     void clearFieldMappingCache(Long mappingId);
 
+    /**
+     * 删除租户下的字段映射关系
+     *
+     * @param tenantId 租户id
+     */
     void deleteByTenantId(String tenantId);
+
 }

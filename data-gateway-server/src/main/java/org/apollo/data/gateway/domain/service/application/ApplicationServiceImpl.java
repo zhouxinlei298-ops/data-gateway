@@ -16,6 +16,7 @@ import org.apollo.data.gateway.domain.repository.application.ApplicationReposito
 import org.apollo.data.gateway.domain.repository.system.SegmentSequenceRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.phoenix.cache.service.GeneralCacheService;
+import org.phoenix.core.context.RequestLocalContextHolder;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -309,7 +310,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         Application application = convertUpdateApplicationModel(applicationUpdateDto);
         LambdaUpdateWrapper<Application> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(application, lambdaUpdateWrapper);
-        applicationRepository.clearApplicationCache(application.getAppId());
+        applicationRepository.clearApplicationCache(RequestLocalContextHolder.getTenant(), application.getAppId());
         return applicationRepository.update(application, lambdaUpdateWrapper);
     }
 
@@ -366,7 +367,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     public boolean deleteById(Long id) {
         Application application = applicationRepository.getById(id);
         ArgumentAssert.notNull(application, "应用数据不存在，无法删除");
-        applicationRepository.clearApplicationCache(application.getAppId());
+        applicationRepository.clearApplicationCache(RequestLocalContextHolder.getTenant(), application.getAppId());
         return applicationRepository.removeById(id);
     }
 

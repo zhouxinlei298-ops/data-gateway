@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.collect.Lists;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Repository;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -79,6 +81,11 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
 
     @Override
     public void deleteByTenantId(String tenantId) {
+        String fieldMappingCacheId = StrUtil.format(CacheKeyDefinition.FIELD_MAPPING_TENANT, RequestLocalContextHolder.getTenant());
+        Set<String> keys = generalCacheService.keys(fieldMappingCacheId);
+        if (CollectionUtils.isNotEmpty(keys)) {
+            keys.forEach(k -> generalCacheService.del(k));
+        }
         baseMapper.deleteByTenantId(tenantId);
     }
 }

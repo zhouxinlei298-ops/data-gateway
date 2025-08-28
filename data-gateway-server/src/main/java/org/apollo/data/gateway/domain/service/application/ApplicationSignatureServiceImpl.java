@@ -14,6 +14,7 @@ import org.apollo.data.gateway.domain.model.vo.application.ApplicationSignatureV
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
+import org.phoenix.core.context.RequestLocalContextHolder;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;

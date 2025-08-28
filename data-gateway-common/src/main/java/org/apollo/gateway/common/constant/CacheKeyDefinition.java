@@ -32,27 +32,45 @@ public interface CacheKeyDefinition {
 
     /**
      * 字段映射数据映射 前缀
-     * 完整key: data-gateway:{tenantId}:field_mapping:{mappingId} -> obj
+     * 完整key: data-gateway:field_mapping:{tenantId}:{mappingId} -> obj
      */
-    String FIELD_MAPPING = UNIFORM_PREFIX + "{}:field_mapping:{}";
+    String FIELD_MAPPING = UNIFORM_PREFIX + "field_mapping:{}:{}";
+
+    /**
+     * 租户字段映射数据映射 前缀
+     * 完整key: data-gateway:field_mapping:{tenantId}:*
+     */
+    String FIELD_MAPPING_TENANT = UNIFORM_PREFIX + "field_mapping:{}:*";
 
     /**
      * 应用映射 前缀
-     * 完整key: data-gateway:{tenantId}:application:{appId} -> obj
+     * 完整key: data-gateway:application:{tenantId}:{appId} -> obj
      */
-    String APPLICATION = UNIFORM_PREFIX + "{}:application:{}";
+    String APPLICATION = UNIFORM_PREFIX + "application:{}:{}";
+
+    /**
+     * 应用映射 前缀
+     * 完整key: data-gateway:application:{tenantId}:* -> obj
+     */
+    String APPLICATION_TENANT = UNIFORM_PREFIX + "application:{}:*";
 
     /**
      * 应用数据映射 前缀
-     * 完整key: data-gateway:{tenantId}:application_data:{appId} -> obj
+     * 完整key: data-gateway:application_data:{appId} -> obj
      */
     String APPLICATION_DATA = UNIFORM_PREFIX + "application_data:{}";
+
+    /**
+     * API数据 前缀
+     * 完整key: data-gateway:api_data:{tenantId}:{appId}:{modelCode} -> obj
+     */
+    String API_DATA = UNIFORM_PREFIX + "api_data:{}:{}:{}";
 
 
     /**
      * API数据 前缀
-     * 完整key: data-gateway:{tenantId}:api_data:{appId}:{modelCode} -> obj
+     * 完整key: data-gateway:api_data:{tenantId}:*
      */
-    String API_DATA = UNIFORM_PREFIX + "{}:api_data:app_id:{}:model_code:{}";
+    String API_DATA_TENANT = UNIFORM_PREFIX + "api_data:{}:*";
 
 }

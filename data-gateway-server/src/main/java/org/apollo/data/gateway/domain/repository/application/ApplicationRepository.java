@@ -41,16 +41,17 @@ public interface ApplicationRepository extends IService<Application> {
     /**
      * 删除应用数据缓存
      *
-     * @param appId 应用ID
+     * @param appId    应用ID
      */
     void clearApplicationDataCache(String appId);
 
     /**
      * 删除应用缓存
      *
-     * @param appId 应用ID
+     * @param tenantId 租户ID
+     * @param appId    应用ID
      */
-    void clearApplicationCache(String appId);
+    void clearApplicationCache(String tenantId, String appId);
 
     void deleteByTenantId(String tenantId);
 }

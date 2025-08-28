@@ -15,6 +15,7 @@ import org.apollo.data.gateway.domain.repository.application.ApplicationCryptoRe
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationCrypto;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptTypeEnum;
+import org.phoenix.core.context.RequestLocalContextHolder;
 import org.phoenix.core.support.ArgumentAssert;
 import org.phoenix.core.support.ArgumentException;
 import org.springframework.stereotype.Service;

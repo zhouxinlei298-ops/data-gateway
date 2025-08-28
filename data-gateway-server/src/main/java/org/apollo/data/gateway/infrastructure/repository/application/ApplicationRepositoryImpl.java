@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.repository.application;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.mapper.ApplicationMapper;
@@ -14,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -58,8 +60,8 @@ public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Ap
     }
 
     @Override
-    public void clearApplicationCache(String appId) {
-        String applicationCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION, RequestLocalContextHolder.getTenant(), appId);
+    public void clearApplicationCache(String tenantId, String appId) {
+        String applicationCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION, tenantId, appId);
         if (generalCacheService.exists(applicationCacheId)) {
             generalCacheService.del(applicationCacheId);
         }
@@ -71,6 +73,10 @@ public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Ap
 
     @Override
     public void deleteByTenantId(String tenantId) {
+        List<Application> applications = baseMapper.selectByTenantId(tenantId);
+        if (CollectionUtils.isNotEmpty(applications)) {
+            applications.forEach(application -> clearApplicationCache(tenantId, application.getAppId()));
+        }
         baseMapper.deleteByTenantId(tenantId);
     }
 }

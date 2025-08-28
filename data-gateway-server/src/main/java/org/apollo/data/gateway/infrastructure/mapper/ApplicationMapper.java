@@ -8,6 +8,8 @@ import org.apache.ibatis.annotations.Select;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.gateway.common.entity.ApplicationData;
 
+import java.util.List;
+
 /**
  * <p>
  * 应用信息 Mapper 接口
@@ -35,4 +37,8 @@ public interface ApplicationMapper extends BaseMapper<Application> {
     @InterceptorIgnore(tenantLine = "true")
     @Delete("DELETE FROM sys_application WHERE tenant_id = #{tenantId};")
     void deleteByTenantId(String tenantId);
+
+    @InterceptorIgnore(tenantLine = "true")
+    @Select("SELECT * FROM sys_application WHERE is_delete = 0 AND tenant_id = #{tenantId};")
+    List<Application> selectByTenantId(String tenantId);
 }
