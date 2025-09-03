@@ -22,6 +22,7 @@ spring:
     include: mybatis,knife4j,feign
   main:
     allow-bean-definition-overriding: true
+    allow-circular-references: true
   application:
     name: @application.name@
   mvc:
