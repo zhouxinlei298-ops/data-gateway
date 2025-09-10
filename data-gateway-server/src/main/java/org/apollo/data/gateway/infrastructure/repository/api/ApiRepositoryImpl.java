@@ -140,7 +140,7 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
         ArgumentAssert.notNull(api, "API接口定义不存在");
         String appId = api.getAppId();
         String modelCode = api.getModelCode();
-        String apiDataCacheId = StrUtil.format(CacheKeyDefinition.API_DATA, RequestLocalContextHolder.getTenant(), appId, modelCode);
+        String apiDataCacheId = StrUtil.format(CacheKeyDefinition.API_DATA, api.getTenantId(), appId, modelCode);
         if (generalCacheService.exists(apiDataCacheId)) {
             generalCacheService.del(apiDataCacheId);
         }
