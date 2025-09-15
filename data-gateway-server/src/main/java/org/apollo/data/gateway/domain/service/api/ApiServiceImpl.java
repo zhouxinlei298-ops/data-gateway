@@ -441,7 +441,7 @@ public class ApiServiceImpl implements ApiService {
         List<ApiHeader> finalApiHeaderList = Lists.newArrayList();
         List<ApiResponseField> finalResponseFieldList = Lists.newArrayList();
         String tenantId = RequestLocalContextHolder.getTenant();
-        List<String> appTypeList = apiDataList.stream().map(ApiData::getApiType).distinct().collect(Collectors.toList());
+        List<String> appTypeList = apiDataList.stream().map(ApiData::getAppType).distinct().collect(Collectors.toList());
         List<Application> applicationList = applicationRepository.listByAppTypeList(appTypeList);
         Map<String, Application> applicationMap = applicationList.stream().collect(Collectors.toMap(Application::getAppType, Function.identity(), (k1, k2) -> k2));
         for (ApiData apiData : apiDataList) {
