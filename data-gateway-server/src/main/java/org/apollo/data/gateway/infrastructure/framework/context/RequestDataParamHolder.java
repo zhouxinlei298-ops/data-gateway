@@ -1,6 +1,5 @@
 package org.apollo.data.gateway.infrastructure.framework.context;
 
-import com.alibaba.ttl.TransmittableThreadLocal;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.springframework.stereotype.Component;
 
@@ -19,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class RequestDataParamHolder {
 
     // 使用ThreadLocal存储每个线程的RequestDataParam实例
-    private static final ThreadLocal<RequestDataParam> PARAM_HOLDER = TransmittableThreadLocal.withInitial(RequestDataParam::new);
+    private static final ThreadLocal<RequestDataParam> PARAM_HOLDER = ThreadLocal.withInitial(RequestDataParam::new);
 
     // 线程计数器，用于监控每个线程使用对象的次数
     private static final ConcurrentMap<Long, AtomicInteger> THREAD_COUNTER = new ConcurrentHashMap<>();
