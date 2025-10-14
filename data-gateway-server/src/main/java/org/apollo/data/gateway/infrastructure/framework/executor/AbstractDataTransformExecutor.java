@@ -2,7 +2,6 @@ package org.apollo.data.gateway.infrastructure.framework.executor;
 
 import cn.hutool.core.net.url.UrlBuilder;
 import cn.hutool.core.util.URLUtil;
-import com.alibaba.ttl.TransmittableThreadLocal;
 import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -55,7 +54,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     /**
      * 声明ThreadLocal变量，用于存储当前线程的ApplicationData
      */
-    private static final ThreadLocal<ApplicationData> CURRENT_APPLICATION_DATA = new TransmittableThreadLocal<>();
+    private static final ThreadLocal<ApplicationData> CURRENT_APPLICATION_DATA = new ThreadLocal<>();
 
     @Autowired
     protected ApplicationRepository applicationRepository;

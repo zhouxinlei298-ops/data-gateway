@@ -1,14 +1,13 @@
 package org.apollo.data.gateway.domain.service.openapi;
 
-import com.alibaba.ttl.threadpool.TtlExecutors;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.concurrent.BasicThreadFactory;
 import org.apollo.data.gateway.application.service.openapi.ApplicationCacheService;
 import org.phoenix.cache.redis.RedisOps;
 import org.phoenix.core.entity.cache.CacheExpireKey;
+import org.phoenix.core.thread.ThreadPoolExecutorFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.connection.DataType;
 import org.springframework.data.redis.core.Cursor;
@@ -37,20 +36,11 @@ public class ApplicationCacheServiceImpl implements ApplicationCacheService {
     private RedisTemplate<String, Object> redisTemplate;
 
     // 优化线程池配置
-    private final ExecutorService threadPoolExecutor = TtlExecutors.getTtlExecutorService(
-            new ThreadPoolExecutor(
-                    5,
-                    10,
-                    60,
-                    TimeUnit.SECONDS,
-                    new LinkedBlockingQueue<>(100),
-                    new BasicThreadFactory.Builder()
-                            .namingPattern("redis-cache-scan-%d")
-                            .daemon(true)
-                            .build(),
-                    new ThreadPoolExecutor.CallerRunsPolicy()
-            )
-    );
+    private final ExecutorService executorService = ThreadPoolExecutorFactory.getThreadPoolExecutor(
+            4,
+            8,
+            60,
+            100, "redis-cache-thread-pool", new ThreadPoolExecutor.CallerRunsPolicy());
 
     @Override
     public Page<CacheExpireKey> findKeyPage(Integer current, Integer size, String key) {
@@ -69,10 +59,10 @@ public class ApplicationCacheServiceImpl implements ApplicationCacheService {
         try {
             // 使用同一个线程池执行所有异步任务
             CompletableFuture<List<String>> keyListFuture = CompletableFuture.supplyAsync(() ->
-                    scanKeys(pattern), threadPoolExecutor);
+                    scanKeys(pattern), executorService);
 
             CompletableFuture<Long> totalFuture = CompletableFuture.supplyAsync(() ->
-                    getTotalKeyCount(pattern), threadPoolExecutor);
+                    getTotalKeyCount(pattern), executorService);
 
             // 获取异步任务结果
             List<String> keyList = keyListFuture.get(30, TimeUnit.SECONDS);

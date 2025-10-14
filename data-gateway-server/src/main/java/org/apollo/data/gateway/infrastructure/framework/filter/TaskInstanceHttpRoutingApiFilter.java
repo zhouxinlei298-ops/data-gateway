@@ -2,10 +2,8 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.http.HttpStatus;
-import com.alibaba.ttl.threadpool.TtlExecutors;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang3.concurrent.BasicThreadFactory;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskLogRepository;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
@@ -26,6 +24,7 @@ import org.phoenix.core.base.result.ExceptionErrorCode;
 import org.phoenix.core.base.result.R;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
+import org.phoenix.core.thread.ThreadPoolExecutorFactory;
 import org.phoenix.core.util.NetworkUtil;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,14 +61,11 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
-    private final ExecutorService taskExecutor = TtlExecutors.getTtlExecutorService(new ThreadPoolExecutor(2,
+    private final ExecutorService executorService = ThreadPoolExecutorFactory.getThreadPoolExecutor(
             4,
-            10,
-            TimeUnit.MILLISECONDS,
-            new LinkedBlockingQueue<>(500),
-            new BasicThreadFactory.Builder().namingPattern("task-instance-send-forward").build(),
-            new ThreadPoolExecutor.CallerRunsPolicy())
-    );
+            8,
+            5,
+            100, "http-routing-thread-pool", new ThreadPoolExecutor.CallerRunsPolicy());
 
     // 性能监控指标
     private final AtomicLong totalRequests = new AtomicLong(0);
@@ -118,7 +114,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
                             e.getMessage()
                     );
                 }
-            }, taskExecutor);
+            }, executorService);
             futureMap.put(modelCode, future);
         }
 
@@ -374,17 +370,17 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
     @PreDestroy
     public void shutdown() {
         log.info("开始关闭任务执行线程池...");
-        if (taskExecutor != null && !taskExecutor.isShutdown()) {
-            taskExecutor.shutdown();
+        if (executorService != null && !executorService.isShutdown()) {
+            executorService.shutdown();
             try {
-                if (!taskExecutor.awaitTermination(30, TimeUnit.SECONDS)) {
-                    taskExecutor.shutdownNow();
+                if (!executorService.awaitTermination(30, TimeUnit.SECONDS)) {
+                    executorService.shutdownNow();
                     log.warn("任务执行线程池强制关闭");
                 } else {
                     log.info("任务执行线程池已优雅关闭");
                 }
             } catch (InterruptedException e) {
-                taskExecutor.shutdownNow();
+                executorService.shutdownNow();
                 log.warn("关闭线程池时被中断", e);
             }
         }

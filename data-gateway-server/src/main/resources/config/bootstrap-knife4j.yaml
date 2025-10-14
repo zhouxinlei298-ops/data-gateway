@@ -1,7 +1,7 @@
 knife4j:
   enable: true
   description: 数据网关在线文档
-  base-package: org.apollo.dataflow.controller
+  base-package: org.apollo.data.gateway.interfaces.controller
   group: 数据网关应用
   title: 数据网关在线文档
   terms-of-service-url: https://www.cngongbao.com/
