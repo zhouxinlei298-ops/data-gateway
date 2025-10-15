@@ -1,12 +1,10 @@
 package org.apollo.data.gateway.domain.service.openapi;
 
 import cn.hutool.core.convert.Convert;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.apollo.data.gateway.application.service.openapi.RequestAPIService;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
 import org.apollo.data.gateway.domain.repository.system.IpAccessRuleRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
-import org.apollo.data.gateway.infrastructure.framework.context.RequestDataParamHolder;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.handler.ApiDataHandler;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
@@ -50,7 +48,7 @@ public class RequestAPIServiceImpl implements RequestAPIService {
         ArgumentAssert.notEmpty(signRequest.getParam(), "请求数据不能为空");
 
         // 设置请求参数
-        RequestDataParam requestDataParam = RequestDataParamHolder.get()
+        RequestDataParam requestDataParam = new RequestDataParam()
                 .setTimestamp(signRequest.getTimestamp())
                 .setNonce(signRequest.getNonce())
                 .setSign(signRequest.getSign())
