@@ -3,7 +3,6 @@ package org.apollo.data.gateway.infrastructure.framework.config;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.reflection.MetaObject;
 import org.phoenix.constant.BaseContextConstants;
-import org.phoenix.core.context.RequestLocalContextHolder;
 import org.phoenix.database.mybatis.hander.MetaDataHandler;
 import org.springframework.stereotype.Component;
 
