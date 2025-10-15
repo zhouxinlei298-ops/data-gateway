@@ -65,7 +65,12 @@ public class RequestAPIServiceImpl implements RequestAPIService {
         return buildSuccessResponse(resultData);
     }
 
-
+    /**
+     * 处理任务结果数据
+     *
+     * @param handleResult 处理结果
+     * @return Object
+     */
     private Object processResultData(Object handleResult) {
         if (handleResult == null) {
             return null;
@@ -79,6 +84,12 @@ public class RequestAPIServiceImpl implements RequestAPIService {
         return handleResult;
     }
 
+    /**
+     * 返回成功结果
+     *
+     * @param resultData 任务结果
+     * @return R
+     */
     private R buildSuccessResponse(Object resultData) {
         if (resultData == null) {
             return R.success();
