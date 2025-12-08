@@ -25,10 +25,7 @@ import java.util.List;
 @ApiModel(value = "ApplicationExportVO", description = "应用信息导出VO对象")
 public class ApplicationExportVO implements Serializable {
 
-    private static final long serialVersionUID = 8908443516823692553L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = 3093462132176076542L;
     @ApiModelProperty(value = "租户ID")
     private String tenantId;
 

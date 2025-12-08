@@ -31,10 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApplicationCryptoExportVO", description = "应用加密配置导出VO对象")
 public class ApplicationCryptoExportVO implements Serializable {
 
-    private static final long serialVersionUID = 1480688105953507702L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
+    private static final long serialVersionUID = 2386036116603713818L;
     @ApiModelProperty(value = "应用ID")
     private String appId;
 

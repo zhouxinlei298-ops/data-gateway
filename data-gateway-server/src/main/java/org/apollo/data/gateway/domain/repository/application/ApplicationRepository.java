@@ -33,6 +33,14 @@ public interface ApplicationRepository extends IService<Application> {
     Application getByAppId(String appId);
 
     /**
+     * 根据appId查询应用信息(DB)
+     *
+     * @param appId 应用ID
+     * @return ApplicationData
+     */
+    Application getDbByAppId(String appId);
+
+    /**
      * 根据应用类型查询应用信息
      *
      * @param appType 应用类型
@@ -51,7 +59,7 @@ public interface ApplicationRepository extends IService<Application> {
     /**
      * 删除应用数据缓存
      *
-     * @param appId    应用ID
+     * @param appId 应用ID
      */
     void clearApplicationDataCache(String appId);
 

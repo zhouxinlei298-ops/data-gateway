@@ -31,13 +31,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "ApplicationSignatureVO", description = "应用签名配置VO对象")
 public class ApplicationSignatureVO implements Serializable {
 
-    private static final long serialVersionUID = -6575006844439300989L;
-    @ApiModelProperty(value = "主键ID", example = "1")
-    private Long id;
-
-    @ApiModelProperty(value = "租户ID")
-    private String tenantId;
-
+    private static final long serialVersionUID = 3120095524622491212L;
     @ApiModelProperty(value = "应用ID")
     private String appId;
 

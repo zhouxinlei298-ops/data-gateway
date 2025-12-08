@@ -419,7 +419,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         List<EnvironmentVariable> finalEnvironmentVariableList = Lists.newArrayList();
         for (ApplicationExportVO applicationExportVo : applicationExportVoList) {
             String appId = applicationExportVo.getAppId();
-            Application application = applicationRepository.getByAppId(appId);
+            Application application = applicationRepository.getDbByAppId(appId);
             ArgumentAssert.isNull(application, "应用Id【{}】已存在，不允许导入", appId);
             application = new Application();
             application.setAppId(appId);
