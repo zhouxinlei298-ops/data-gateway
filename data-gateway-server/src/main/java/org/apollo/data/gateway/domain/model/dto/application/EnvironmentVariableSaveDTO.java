@@ -24,7 +24,7 @@ import javax.validation.constraints.NotNull;
 
 /**
  * <p>
- * API请求头定义保存对象
+ * 应用环境变量保存对象
  * </p>
  *
  * @author zhouxinlei
@@ -36,7 +36,7 @@ import javax.validation.constraints.NotNull;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "EnvironmentVariableSaveDTO", description = "API请求头定义保存对象")
+@ApiModel(value = "EnvironmentVariableSaveDTO", description = "应用环境变量保存对象")
 public class EnvironmentVariableSaveDTO implements Serializable {
 
     private static final long serialVersionUID = 271630216927039896L;

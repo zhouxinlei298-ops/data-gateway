@@ -1,22 +1,39 @@
 package org.apollo.data.gateway.domain.service.application;
 
+import cn.hutool.core.io.IoUtil;
+import com.alibaba.fastjson.JSONArray;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.compress.utils.FileNameUtils;
+import org.apache.commons.compress.utils.Lists;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.http.entity.ContentType;
 import org.apollo.data.gateway.application.service.application.ApplicationService;
 import org.apollo.data.gateway.domain.convert.application.ApplicationConvert;
+import org.apollo.data.gateway.domain.convert.application.ApplicationCryptoConvert;
+import org.apollo.data.gateway.domain.convert.application.ApplicationSignatureConvert;
+import org.apollo.data.gateway.domain.convert.application.EnvironmentVariableConvert;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationUpdateDTO;
-import org.apollo.data.gateway.domain.model.vo.application.ApplicationVO;
+import org.apollo.data.gateway.domain.model.vo.application.*;
+import org.apollo.data.gateway.domain.repository.application.ApplicationCryptoRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
+import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureRepository;
+import org.apollo.data.gateway.domain.repository.application.EnvironmentVariableRepository;
 import org.apollo.data.gateway.domain.repository.system.SegmentSequenceRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
-import org.phoenix.cache.service.GeneralCacheService;
+import org.apollo.data.gateway.infrastructure.entity.application.ApplicationCrypto;
+import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
+import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
 import org.phoenix.core.context.RequestLocalContextHolder;
+import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -24,9 +41,15 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * <p>
@@ -42,8 +65,10 @@ import java.util.List;
 public class ApplicationServiceImpl implements ApplicationService {
 
     private final ApplicationRepository applicationRepository;
+    private final ApplicationCryptoRepository applicationCryptoRepository;
+    private final ApplicationSignatureRepository applicationSignatureRepository;
+    private final EnvironmentVariableRepository environmentVariableRepository;
     private final SegmentSequenceRepository segmentSequenceRepository;
-    private final GeneralCacheService generalCacheService;
 
     /**
      * 分页条件查询
@@ -380,8 +405,91 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @since 2025-06-09
      */
     @Override
-    public Integer importExcel(MultipartFile multipartFile) {
-        return 0;
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    public Integer importExcel(MultipartFile multipartFile) throws IOException {
+        RequestLocalContextHolder.setName("system");
+        String originalFilename = multipartFile.getOriginalFilename();
+        String extension = FileNameUtils.getExtension(originalFilename);
+        ArgumentAssert.isTrue("json".equals(extension), "不是json文件,校验失败");
+        String applicationJson = IoUtil.read(multipartFile.getInputStream(), StandardCharsets.UTF_8);
+        List<ApplicationExportVO> applicationExportVoList = JSONArray.parseArray(applicationJson, ApplicationExportVO.class);
+        List<Application> finalApplicationList = Lists.newArrayList();
+        List<ApplicationCrypto> finalApplicationCryptoList = Lists.newArrayList();
+        List<ApplicationSignature> finalApplicationSignatureList = Lists.newArrayList();
+        List<EnvironmentVariable> finalEnvironmentVariableList = Lists.newArrayList();
+        for (ApplicationExportVO applicationExportVo : applicationExportVoList) {
+            String appId = applicationExportVo.getAppId();
+            Application application = applicationRepository.getByAppId(appId);
+            ArgumentAssert.isNull(application, "应用Id【{}】已存在，不允许导入", appId);
+            application = new Application();
+            application.setAppId(appId);
+            application.setAppType(applicationExportVo.getAppType());
+            application.setAppName(applicationExportVo.getAppName());
+            application.setDescription(applicationExportVo.getDescription());
+            application.setEndpoint(applicationExportVo.getEndpoint());
+            application.setRpcType(applicationExportVo.getRpcType());
+            application.setStatus(Boolean.TRUE);
+            finalApplicationList.add(application);
+            ApplicationCryptoExportVO crypto = applicationExportVo.getCrypto();
+            if (ObjectUtils.isNotEmpty(crypto)) {
+                ApplicationCrypto applicationCrypto = new ApplicationCrypto();
+                applicationCrypto.setAppId(appId);
+                applicationCrypto.setCryptoType(crypto.getCryptoType());
+                applicationCrypto.setAlgorithmName(crypto.getAlgorithmName());
+                applicationCrypto.setCryptoKey(crypto.getCryptoKey());
+                applicationCrypto.setCryptoIv(crypto.getCryptoIv());
+                applicationCrypto.setPublicKey(crypto.getPublicKey());
+                applicationCrypto.setPrivateKey(crypto.getPrivateKey());
+                applicationCrypto.setKeyExpireTime(crypto.getKeyExpireTime());
+                finalApplicationCryptoList.add(applicationCrypto);
+            }
+            ApplicationSignatureExportVO signature = applicationExportVo.getSignature();
+            if (ObjectUtils.isNotEmpty(signature)) {
+                ApplicationSignature applicationSignature = new ApplicationSignature();
+                applicationSignature.setAppId(appId);
+                applicationSignature.setSignType(signature.getSignType());
+                applicationSignature.setSignAlgorithm(signature.getSignAlgorithm());
+                applicationSignature.setAppKey(signature.getAppKey());
+                applicationSignature.setAppSecret(signature.getAppSecret());
+                applicationSignature.setVerifySign(signature.getVerifySign());
+                applicationSignature.setAddSign(signature.getAddSign());
+                applicationSignature.setAlgorithmName(signature.getAlgorithmName());
+                finalApplicationSignatureList.add(applicationSignature);
+            }
+            List<EnvironmentVariableExportVO> environmentVariableList = applicationExportVo.getEnvironmentVariableList();
+            if (CollectionUtils.isNotEmpty(environmentVariableList)) {
+                for (EnvironmentVariableExportVO environmentVariableExportVo : environmentVariableList) {
+                    EnvironmentVariable environmentVariable = new EnvironmentVariable();
+                    environmentVariable.setAppId(appId);
+                    environmentVariable.setAppType(environmentVariableExportVo.getAppType());
+                    environmentVariable.setAppName(environmentVariableExportVo.getAppName());
+                    environmentVariable.setVariableKey(environmentVariableExportVo.getVariableKey());
+                    environmentVariable.setVariableName(environmentVariableExportVo.getVariableName());
+                    environmentVariable.setVariableValue(environmentVariableExportVo.getVariableValue());
+                    environmentVariable.setValueType(environmentVariableExportVo.getValueType());
+                    environmentVariable.setGeneratorExpr(environmentVariableExportVo.getGeneratorExpr());
+                    environmentVariable.setRequired(environmentVariableExportVo.getRequired());
+                    environmentVariable.setDescription(environmentVariableExportVo.getDescription());
+                    environmentVariable.setVersion(environmentVariableExportVo.getVersion());
+                    environmentVariable.setStatus(Boolean.TRUE);
+                    finalEnvironmentVariableList.add(environmentVariable);
+                }
+
+            }
+        }
+        if (CollectionUtils.isNotEmpty(finalApplicationList)) {
+            applicationRepository.saveBatch(finalApplicationList);
+        }
+        if (CollectionUtils.isNotEmpty(finalApplicationCryptoList)) {
+            applicationCryptoRepository.saveBatch(finalApplicationCryptoList);
+        }
+        if (CollectionUtils.isNotEmpty(finalApplicationSignatureList)) {
+            applicationSignatureRepository.saveBatch(finalApplicationSignatureList);
+        }
+        if (CollectionUtils.isNotEmpty(finalEnvironmentVariableList)) {
+            environmentVariableRepository.saveBatch(finalEnvironmentVariableList);
+        }
+        return finalApplicationList.size();
     }
 
     /**
@@ -393,8 +501,53 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @since 2025-06-09
      */
     @Override
+    @SneakyThrows(IOException.class)
     public void exportData(ApplicationDTO applicationDto, HttpServletResponse response) {
-
+        Application application = ApplicationConvert.INSTANCE.convertApplication(applicationDto);
+        List<Application> applicationList = applicationRepository.list(new QueryWrapper<>(application));
+        List<ApplicationExportVO> applicationExportVoList = Lists.newArrayList();
+        if (CollectionUtils.isNotEmpty(applicationList)) {
+            for (Application data : applicationList) {
+                String appId = data.getAppId();
+                ApplicationExportVO applicationExportVo = ApplicationConvert.INSTANCE.convertApplicationExportVo(data);
+                ApplicationCrypto applicationCrypto = applicationCryptoRepository.getByAppId(appId);
+                ApplicationCryptoExportVO crypto = ApplicationCryptoConvert.INSTANCE.convertApplicationCryptoExportVo(applicationCrypto);
+                applicationExportVo.setCrypto(crypto);
+                ApplicationSignature applicationSignature = applicationSignatureRepository.getByAppId(appId);
+                ApplicationSignatureExportVO signature = ApplicationSignatureConvert.INSTANCE.convertApplicationSignatureExportVo(applicationSignature);
+                applicationExportVo.setSignature(signature);
+                List<EnvironmentVariable> environmentVariableList = environmentVariableRepository.listByAppId(appId);
+                List<EnvironmentVariableExportVO> environmentVariableExportList = EnvironmentVariableConvert.INSTANCE.convertEnvironmentVariableExportVoList(environmentVariableList);
+                applicationExportVo.setEnvironmentVariableList(environmentVariableExportList);
+                applicationExportVoList.add(applicationExportVo);
+            }
+        }
+        String json = JsonUtils.getJson().toJsonPretty(applicationExportVoList);
+        InputStream inputStream = IoUtil.toUtf8Stream(json);
+        ServletOutputStream outputStream = null;
+        try {
+            // 清空response
+            response.reset();
+            response.setContentType(ContentType.APPLICATION_OCTET_STREAM.getMimeType());
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            String filename = "application_export_config_".concat(System.currentTimeMillis() + ".json");
+            response.setHeader("Content-disposition", "attachment;filename=" + URLEncoder.encode(filename, StandardCharsets.UTF_8.name()));
+            outputStream = response.getOutputStream();
+            int length;
+            byte[] bs = new byte[1024];
+            while ((length = inputStream.read(bs)) != -1) {
+                outputStream.write(bs, 0, length);
+            }
+        } catch (IOException e) {
+            log.error("导出菜单JSON失败：{}", e.getMessage());
+        } finally {
+            if (Objects.nonNull(outputStream)) {
+                outputStream.close();
+            }
+            if (Objects.nonNull(inputStream)) {
+                inputStream.close();
+            }
+        }
     }
 }
 

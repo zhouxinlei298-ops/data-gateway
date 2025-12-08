@@ -23,7 +23,7 @@ import javax.servlet.http.HttpServletResponse;
 
 /**
  * <p>
- * API请求头定义 前端控制器
+ * 应用环境变量 前端控制器
  * </p>
  *
  * @author zhouxinlei
@@ -33,21 +33,21 @@ import javax.servlet.http.HttpServletResponse;
 @Response
 @RestController
 @RequestMapping("/admin/environment-variable")
-@Api(tags = {"API请求头定义管理"})
+@Api(tags = {"应用环境变量管理"})
 @RequiredArgsConstructor
 public class EnvironmentVariableController {
 
     private final EnvironmentVariableService environmentVariableService;
 
     /**
-     * API请求头定义分页查询
+     * 应用环境变量分页查询
      *
      * @param current: 当前页
      * @param size: 分页显示数量
-     * @param environmentVariableDto: API请求头定义DTO分页查询对象
+     * @param environmentVariableDto: 应用环境变量DTO分页查询对象
      * @return Page<EnvironmentVariable>
      */
-    @ApiOperation(value = "API请求头定义分页查询", httpMethod = "POST", response = Page.class)
+    @ApiOperation(value = "应用环境变量分页查询", httpMethod = "POST", response = Page.class)
     @ApiImplicitParams({
         @ApiImplicitParam(name = "current", value = "当前页", dataType = "int", example = "1"),
         @ApiImplicitParam(name = "size", value = "分页显示数量", dataType = "int", example = "10"),
@@ -60,36 +60,36 @@ public class EnvironmentVariableController {
 
 
     /**
-     * API请求头定义列表查询
+     * 应用环境变量列表查询
      *
-     * @param environmentVariableDto: API请求头定义DTO列表查询对象
+     * @param environmentVariableDto: 应用环境变量DTO列表查询对象
      * @return List<EnvironmentVariableVO>
      */
-    @ApiOperation(value = "API请求头定义列表查询", httpMethod = "POST", response = EnvironmentVariableVO.class)
+    @ApiOperation(value = "应用环境变量列表查询", httpMethod = "POST", response = EnvironmentVariableVO.class)
     @PostMapping("/list")
     public List<EnvironmentVariableVO> environmentVariableList(@RequestBody EnvironmentVariableDTO environmentVariableDto) {
         return environmentVariableService.list(environmentVariableDto);
     }
 
     /**
-     * API请求头定义详情查询
+     * 应用环境变量详情查询
      *
      * @param id id
      * @return EnvironmentVariableVO
      */
-    @ApiOperation(value = "API请求头定义详情查询", httpMethod = "GET", response = EnvironmentVariableVO.class)
+    @ApiOperation(value = "应用环境变量详情查询", httpMethod = "GET", response = EnvironmentVariableVO.class)
     @GetMapping("/getById")
     public EnvironmentVariableVO getEnvironmentVariableById(@RequestParam(value="id") Long id) {
         return environmentVariableService.getById(id);
     }
 
     /**
-     * API请求头定义新增
+     * 应用环境变量新增
      *
-     * @param environmentVariableSaveDTO: API请求头定义新增DTO
+     * @param environmentVariableSaveDTO: 应用环境变量新增DTO
      * @return boolean
      */
-    @ApiOperation(value = "API请求头定义新增", httpMethod = "POST", response = Boolean.class)
+    @ApiOperation(value = "应用环境变量新增", httpMethod = "POST", response = Boolean.class)
     @PostMapping("/save")
     public boolean saveEnvironmentVariable(@Validated @RequestBody EnvironmentVariableSaveDTO environmentVariableSaveDTO) {
         return environmentVariableService.save(environmentVariableSaveDTO);
@@ -97,12 +97,12 @@ public class EnvironmentVariableController {
 
 
     /**
-     * API请求头定义修改
+     * 应用环境变量修改
      *
-     * @param environmentVariableUpdateDTO: API请求头定义修改DTO
+     * @param environmentVariableUpdateDTO: 应用环境变量修改DTO
      * @return boolean
      */
-    @ApiOperation(value = "API请求头定义修改", httpMethod = "POST", response = boolean.class)
+    @ApiOperation(value = "应用环境变量修改", httpMethod = "POST", response = boolean.class)
     @PostMapping("/update")
     public boolean updateEnvironmentVariable(@Validated @RequestBody EnvironmentVariableUpdateDTO environmentVariableUpdateDTO) {
         return environmentVariableService.updateById(environmentVariableUpdateDTO);
@@ -110,12 +110,12 @@ public class EnvironmentVariableController {
 
 
     /**
-     * API请求头定义删除
+     * 应用环境变量删除
      *
      * @param id id
      * @return Boolean
      */
-    @ApiOperation(value = "API请求头定义删除", httpMethod = "DELETE", response = boolean.class)
+    @ApiOperation(value = "应用环境变量删除", httpMethod = "DELETE", response = boolean.class)
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value="id") Long id) {
         return environmentVariableService.deleteById(id);
@@ -134,7 +134,7 @@ public class EnvironmentVariableController {
 
     /**
      * Excel导出
-     * @param environmentVariableDto API请求头定义导出DTO
+     * @param environmentVariableDto 应用环境变量导出DTO
      */
     @ApiOperation(value = "Excel导出", httpMethod = "POST", response = Integer.class)
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")

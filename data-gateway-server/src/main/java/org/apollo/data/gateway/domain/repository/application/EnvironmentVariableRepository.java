@@ -1,11 +1,13 @@
 package org.apollo.data.gateway.domain.repository.application;
 
-import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
 import com.baomidou.mybatisplus.extension.service.IService;
+import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
+
+import java.util.List;
 
 /**
  * <p>
- * API请求头定义 仓储类
+ * 应用环境变量 仓储类
  * </p>
  *
  * @author zhouxinlei
@@ -14,4 +16,12 @@ import com.baomidou.mybatisplus.extension.service.IService;
 public interface EnvironmentVariableRepository extends IService<EnvironmentVariable> {
 
     void deleteByTenantId(String tenantId);
+
+    /**
+     * 根据appId查询应用环境变量列表
+     *
+     * @param appId 应用ID
+     * @return List<EnvironmentVariable>
+     */
+    List<EnvironmentVariable> listByAppId(String appId);
 }

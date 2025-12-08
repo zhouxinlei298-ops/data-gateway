@@ -8,7 +8,7 @@ import org.apache.ibatis.annotations.Mapper;
 
 /**
  * <p>
- * API请求头定义 Mapper 接口
+ * 应用环境变量 Mapper 接口
  * </p>
  *
  * @author zhouxinlei

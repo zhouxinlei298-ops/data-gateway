@@ -20,7 +20,7 @@ import lombok.experimental.Accessors;
 
 /**
  * <p>
- * API请求头定义VO对象
+ * 应用环境变量VO对象
  * </p>
  *
  * @author zhouxinlei
@@ -32,7 +32,7 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "EnvironmentVariableVO", description = "API请求头定义VO对象")
+@ApiModel(value = "EnvironmentVariableVO", description = "应用环境变量VO对象")
 public class EnvironmentVariableVO implements Serializable {
 
     private static final long serialVersionUID = 1878606955568228590L;

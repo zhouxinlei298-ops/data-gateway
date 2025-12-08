@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.application.ApplicationExportVO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationVO;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.mapstruct.Mapper;
@@ -71,4 +72,11 @@ public interface ApplicationConvert {
      * @return Page<ApplicationVO>
      */
     Page<ApplicationVO> convertApplicationVoPage(Page<Application> applicationPage);
+
+    /**
+     * 应用信息对象转换为应用信息导出VO对象
+     * @param application 应用信息
+     * @return ApplicationExportVO
+     */
+    ApplicationExportVO convertApplicationExportVo(Application application);
 }

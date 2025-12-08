@@ -28,7 +28,7 @@ import java.util.List;
 
 /**
  * <p>
- * API请求头定义 服务实现类
+ * 应用环境变量 服务实现类
  * </p>
  *
  * @author zhouxinlei
@@ -45,7 +45,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 分页条件查询
      *
-     * @param environmentVariableDto: API请求头定义DTO对象
+     * @param environmentVariableDto: 应用环境变量DTO对象
      * @param page:                   分页入参
      * @return Page<EnvironmentVariableVO>
      * @author zhouxinlei
@@ -64,7 +64,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 分页条件检查
      *
-     * @param environmentVariableDto: API请求头定义DTO对象
+     * @param environmentVariableDto: 应用环境变量DTO对象
      * @author zhouxinlei
      * @since 2025-07-02
      */
@@ -75,7 +75,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 分页查询模型转换
      *
-     * @param environmentVariableDto: API请求头定义DTO对象
+     * @param environmentVariableDto: 应用环境变量DTO对象
      * @return EnvironmentVariable
      * @author zhouxinlei
      * @since 2025-07-02
@@ -87,7 +87,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 构建分页查询条件
      *
-     * @param environmentVariable: API请求头定义
+     * @param environmentVariable: 应用环境变量
      * @param queryWrapper:        查询Wrapper
      * @author zhouxinlei
      * @since 2025-07-02
@@ -125,7 +125,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 集合条件查询
      *
-     * @param environmentVariableDto: API请求头定义DTO对象
+     * @param environmentVariableDto: 应用环境变量DTO对象
      * @return List<EnvironmentVariableVO>
      * @author zhouxinlei
      * @since 2025-07-02
@@ -144,7 +144,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 集合条件检查
      *
-     * @param environmentVariableDto: API请求头定义DTO对象
+     * @param environmentVariableDto: 应用环境变量DTO对象
      * @author zhouxinlei
      * @since 2025-07-02
      */
@@ -155,7 +155,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 列表查询模型转换
      *
-     * @param environmentVariableDto: API请求头定义DTO对象
+     * @param environmentVariableDto: 应用环境变量DTO对象
      * @return Page<EnvironmentVariable>
      * @author zhouxinlei
      * @since 2025-07-02
@@ -167,7 +167,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 构建列表查询条件
      *
-     * @param environmentVariable: API请求头定义
+     * @param environmentVariable: 应用环境变量
      * @param queryWrapper:        查询Wrapper
      * @author zhouxinlei
      * @since 2025-07-02
@@ -179,7 +179,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 列表显示模型转换
      *
-     * @param environmentVariableList: API请求头定义列表
+     * @param environmentVariableList: 应用环境变量列表
      * @return List<EnvironmentVariableVO>
      * @author zhouxinlei
      * @since 2025-07-02
@@ -191,7 +191,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 集合,增强返回参数追加
      *
-     * @param environmentVariableVoList: API请求头定义VO列表
+     * @param environmentVariableVoList: 应用环境变量VO列表
      * @return List<EnvironmentVariable>
      * @author zhouxinlei
      * @since 2025-07-02
@@ -220,7 +220,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 详情显示模型转换
      *
-     * @param environmentVariable: API请求头定义
+     * @param environmentVariable: 应用环境变量
      * @return EnvironmentVariableVO
      * @author zhouxinlei
      * @since 2025-07-02
@@ -232,7 +232,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 单条，增强返回参数追加
      *
-     * @param environmentVariableVO: API请求头定义VO
+     * @param environmentVariableVO: 应用环境变量VO
      * @return EnvironmentVariable
      * @author zhouxinlei
      * @since 2025-07-02
@@ -242,9 +242,9 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     }
 
     /**
-     * 新增API请求头定义
+     * 新增应用环境变量
      *
-     * @param environmentVariableSaveDto API请求头定义新增对象
+     * @param environmentVariableSaveDto 应用环境变量新增对象
      * @return boolean
      * @author zhouxinlei
      * @since 2025-07-02
@@ -260,7 +260,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 保存检查
      *
-     * @param environmentVariableSaveDto: API请求头定义保存Dto
+     * @param environmentVariableSaveDto: 应用环境变量保存Dto
      * @author zhouxinlei
      * @since 2025-07-02
      */
@@ -278,7 +278,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 新增模型转换
      *
-     * @param environmentVariableSaveDto: API请求头定义保存Dto
+     * @param environmentVariableSaveDto: 应用环境变量保存Dto
      * @return EnvironmentVariable
      * @author zhouxinlei
      * @since 2025-07-02
@@ -288,9 +288,9 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     }
 
     /**
-     * 修改API请求头定义
+     * 修改应用环境变量
      *
-     * @param environmentVariableUpdateDto API请求头定义修改Dto
+     * @param environmentVariableUpdateDto 应用环境变量修改Dto
      * @return boolean
      * @author zhouxinlei
      * @since 2025-07-02
@@ -308,7 +308,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 更新检查
      *
-     * @param environmentVariableUpdateDto: API请求头定义更新对象
+     * @param environmentVariableUpdateDto: 应用环境变量更新对象
      * @author zhouxinlei
      * @since 2025-07-02
      */
@@ -326,7 +326,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 构建修改条件
      *
-     * @param environmentVariable: API请求头定义
+     * @param environmentVariable: 应用环境变量
      * @param updateWrapper:       更新Wrapper
      * @author zhouxinlei
      * @since 2025-07-02
@@ -339,7 +339,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * 修改模型转换
      *
-     * @param environmentVariableUpdateDto: API请求头定义更新对象
+     * @param environmentVariableUpdateDto: 应用环境变量更新对象
      * @return EnvironmentVariable
      * @author zhouxinlei
      * @since 2025-07-02
@@ -379,7 +379,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     /**
      * Excel导出
      *
-     * @param environmentVariableDto API请求头定义导出DTO
+     * @param environmentVariableDto 应用环境变量导出DTO
      * @param response               http response
      * @author zhouxinlei
      * @since 2025-07-02

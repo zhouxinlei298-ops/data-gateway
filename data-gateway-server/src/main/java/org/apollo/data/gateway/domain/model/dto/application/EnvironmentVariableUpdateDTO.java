@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
 
 /**
  * <p>
- * API请求头定义更新对象
+ * 应用环境变量更新对象
  * </p>
  *
  * @author zhouxinlei
@@ -30,7 +30,7 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "EnvironmentVariableUpdateDTO", description = "API请求头定义更新对象")
+@ApiModel(value = "EnvironmentVariableUpdateDTO", description = "应用环境变量更新对象")
 public class EnvironmentVariableUpdateDTO implements Serializable {
 
     private static final long serialVersionUID = -5003699462763876578L;

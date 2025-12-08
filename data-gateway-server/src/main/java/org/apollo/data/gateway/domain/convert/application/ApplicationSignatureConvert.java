@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignatureDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignatureSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignatureUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.application.ApplicationSignatureExportVO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationSignatureVO;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
 import org.mapstruct.Mapper;
@@ -71,4 +72,12 @@ public interface ApplicationSignatureConvert {
      * @return Page<ApplicationSignatureVO>
      */
     Page<ApplicationSignatureVO> convertApplicationSignatureVoPage(Page<ApplicationSignature> applicationSignaturePage);
+
+    /**
+     * 应用签名配置对象转化为ApplicationSignatureExportVO对象
+     *
+     * @param applicationSignature 应用签名配置
+     * @return ApplicationSignatureExportVO
+     */
+    ApplicationSignatureExportVO convertApplicationSignatureExportVo(ApplicationSignature applicationSignature);
 }

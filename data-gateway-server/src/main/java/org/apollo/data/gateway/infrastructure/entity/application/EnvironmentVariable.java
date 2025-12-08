@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 
 /**
  * <p>
- * API请求头定义
+ * 应用环境变量
  * </p>
  *
  * @author zhouxinlei
@@ -24,7 +24,7 @@ import java.time.LocalDateTime;
 @Setter
 @Accessors(chain = true)
 @TableName("sys_environment_variable")
-@ApiModel(value = "EnvironmentVariable对象", description = "API请求头定义")
+@ApiModel(value = "EnvironmentVariable对象", description = "应用环境变量")
 public class EnvironmentVariable implements Serializable {
 
     private static final long serialVersionUID = 6406953082717449422L;

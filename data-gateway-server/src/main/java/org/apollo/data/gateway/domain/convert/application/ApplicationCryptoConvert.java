@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.application.ApplicationCryptoExportVO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationCryptoVO;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationCrypto;
 import org.mapstruct.Mapper;
@@ -71,4 +72,6 @@ public interface ApplicationCryptoConvert {
      * @return Page<ApplicationCryptoVO>
      */
     Page<ApplicationCryptoVO> convertApplicationCryptoVoPage(Page<ApplicationCrypto> applicationCryptoPage);
+
+    ApplicationCryptoExportVO convertApplicationCryptoExportVo(ApplicationCrypto applicationCrypto);
 }
