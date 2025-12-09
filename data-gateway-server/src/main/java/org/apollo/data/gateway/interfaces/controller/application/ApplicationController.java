@@ -137,8 +137,9 @@ public class ApplicationController {
      */
     @ApiOperation(value = "Excel导入", httpMethod = "POST", response = Integer.class)
     @PostMapping("/import")
-    public Integer importData(@RequestParam("file") MultipartFile multipartFile) throws IOException {
-        return applicationService.importExcel(multipartFile);
+    public Integer importData(@RequestParam("file") MultipartFile multipartFile,
+                              @RequestParam(value = "generateAppId", required = false) Boolean generateAppId) throws IOException {
+        return applicationService.importExcel(multipartFile, generateAppId);
     }
 
     /**

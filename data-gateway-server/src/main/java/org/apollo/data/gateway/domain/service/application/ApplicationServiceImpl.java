@@ -406,7 +406,7 @@ public class ApplicationServiceImpl implements ApplicationService {
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
-    public Integer importExcel(MultipartFile multipartFile) throws IOException {
+    public Integer importExcel(MultipartFile multipartFile, Boolean generateAppId) throws IOException {
         RequestLocalContextHolder.setName("system");
         String originalFilename = multipartFile.getOriginalFilename();
         String extension = FileNameUtils.getExtension(originalFilename);
@@ -418,10 +418,16 @@ public class ApplicationServiceImpl implements ApplicationService {
         List<ApplicationSignature> finalApplicationSignatureList = Lists.newArrayList();
         List<EnvironmentVariable> finalEnvironmentVariableList = Lists.newArrayList();
         for (ApplicationExportVO applicationExportVo : applicationExportVoList) {
-            String appId = applicationExportVo.getAppId();
-            Application application = applicationRepository.getDbByAppId(appId);
-            ArgumentAssert.isNull(application, "应用Id【{}】已存在，不允许导入", appId);
-            application = new Application();
+            String appId;
+            if (ObjectUtils.isNotEmpty(generateAppId) && generateAppId) {
+                BigDecimal segmentSequenceId = segmentSequenceRepository.getSegmentSequenceId("application");
+                appId = "AP".concat(String.valueOf(segmentSequenceId));
+            } else {
+                appId = applicationExportVo.getAppId();
+                Application application = applicationRepository.getDbByAppId(appId);
+                ArgumentAssert.isNull(application, "应用Id【{}】已存在，不允许导入", appId);
+            }
+            Application application = new Application();
             application.setAppId(appId);
             application.setAppType(applicationExportVo.getAppType());
             application.setAppName(applicationExportVo.getAppName());

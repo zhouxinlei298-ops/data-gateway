@@ -89,9 +89,10 @@ public interface ApplicationService {
      * Excel导入
      *
      * @param multipartFile 文件
+     * @param generateAppId 是否生成appId
      * @return Integer
      */
-    Integer importExcel(MultipartFile multipartFile) throws IOException;
+    Integer importExcel(MultipartFile multipartFile, Boolean generateAppId) throws IOException;
 
 
     /**
