@@ -2,25 +2,23 @@ package org.apollo.data.gateway.generator;
 
 import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.util.NumberUtil;
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.generator.FastAutoGenerator;
 import com.baomidou.mybatisplus.generator.IFill;
-import com.baomidou.mybatisplus.generator.config.DataSourceConfig;
-import com.baomidou.mybatisplus.generator.config.InjectionConfig;
-import com.baomidou.mybatisplus.generator.config.OutputFile;
-import com.baomidou.mybatisplus.generator.config.StrategyConfig;
+import com.baomidou.mybatisplus.generator.config.*;
 import com.baomidou.mybatisplus.generator.config.builder.CustomFile;
 import com.baomidou.mybatisplus.generator.config.po.TableInfo;
 import com.baomidou.mybatisplus.generator.config.rules.DateType;
+import com.baomidou.mybatisplus.generator.config.rules.DbColumnType;
 import com.baomidou.mybatisplus.generator.config.rules.NamingStrategy;
 import com.baomidou.mybatisplus.generator.engine.FreemarkerTemplateEngine;
 import com.baomidou.mybatisplus.generator.fill.Property;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.type.JdbcType;
 
 import java.io.File;
 import java.util.Arrays;
@@ -28,6 +26,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -55,54 +55,80 @@ public class MybatisPlusGenerator {
     private static void extractCodeGenerator(String apiModule, String serverModule, String parentPackage) {
         String projectPath = System.getProperty("user.dir");
         AtomicReference<String> moduleName = new AtomicReference<>("");
+
+        // 数据源配置
+        DataSourceConfig.Builder dataSourceBuilder = new DataSourceConfig
+                .Builder("jdbc:mysql://172.16.200.248:3306/apollo_data_gateway?serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&useUnicode=true&useSSL=false&tinyInt1isBit=true",
+                "apollo-user",
+                "123456").typeConvertHandler((globalConfig, typeRegistry, metaInfo) -> {
+            // 兼容旧版本转换成Integer
+            JdbcType jdbcType = metaInfo.getJdbcType();
+            String remarks = metaInfo.getRemarks();
+            if (remarks != null && (remarks.contains("状态") || remarks.contains("删除"))) {
+                return DbColumnType.BOOLEAN;
+            }
+            if (JdbcType.TINYINT == jdbcType) {
+                return DbColumnType.INTEGER;
+            } else if (JdbcType.SMALLINT == jdbcType) {
+                return DbColumnType.BOOLEAN;
+            }
+            return typeRegistry.getColumnType(metaInfo);
+        });
+
+        // 全局配置
+        BiConsumer<Function<String, String>, GlobalConfig.Builder> globalConfigBiConsumer = (scanner, builder) -> builder
+                .outputDir(serverModule.concat("/src/main/java"))
+                .author(scanner.apply("请输入作者名称？"))
+                .enableSwagger()
+                .dateType(DateType.TIME_PACK)
+                .commentDate(DatePattern.NORM_DATETIME_PATTERN);
+
+        // 包配置
+        BiConsumer<Function<String, String>, PackageConfig.Builder> packageConfigBiConsumer = (scanner, builder) -> {
+            String apply = scanner.apply("请输入模块序号？" +
+                    "0.应用 1.接口 2.映射 3.任务 4.系统");
+            boolean number = NumberUtil.isNumber(apply);
+            if (!number) {
+                throw new RuntimeException("输入内容不合法");
+            }
+            moduleName.set(getModuleMap().get(apply));
+            String mapperPath = projectPath.concat("/").concat(serverModule).concat("/src/main/resources/mapper");
+            Map<OutputFile, String> outputFileStringMap = Maps.newHashMap();
+            outputFileStringMap.put(OutputFile.xml, mapperPath);
+            if (moduleName.get() != null) {
+                builder.parent(parentPackage)
+                        .entity("infrastructure.entity.".concat(moduleName.get()))
+                        .service("domain.repository.".concat(moduleName.get()))
+                        .serviceImpl("infrastructure.repository.".concat(moduleName.get()))
+                        .mapper("infrastructure.mapper")
+                        .xml("mapper.xml")
+                        .controller("interfaces.controller")
+                        .pathInfo(outputFileStringMap).build();
+            } else {
+                builder.parent(parentPackage)
+                        .entity("infrastructure.entity")
+                        .service("domain.repository")
+                        .serviceImpl("infrastructure.repository")
+                        .mapper("infrastructure.mapper")
+                        .xml("mapper.xml")
+                        .controller("interfaces.controller")
+                        .pathInfo(outputFileStringMap).build();
+            }
+        };
+
+        Consumer<TemplateConfig.Builder> templateConfigConsumer = (builder) -> builder
+                .controller("/templates/ctx_controller.java")
+                .service("/templates/ctx_service.java")
+                .serviceImpl("/templates/ctx_serviceImpl.java");
+
         // 代码生成器
-        FastAutoGenerator.create(new DataSourceConfig
-                        .Builder("jdbc:mysql://172.16.200.248:3306/apollo_data_gateway",
-                        "apollo-user",
-                        "123456"))
-                .globalConfig((scanner, builder) -> builder
-                        .outputDir(serverModule.concat("/src/main/java"))
-                        .author(scanner.apply("请输入作者名称？"))
-                        .enableSwagger()
-                        .dateType(DateType.TIME_PACK)
-                        .commentDate(DatePattern.NORM_DATE_PATTERN)).packageConfig((scanner, builder) -> {
-                    String apply = scanner.apply("请输入模块序号？" +
-                            "0.应用 1.接口 2.映射 3.任务 4.系统");
-                    boolean number = NumberUtil.isNumber(apply);
-                    if (!number) {
-                        throw new RuntimeException("输入内容不合法");
-                    }
-                    moduleName.set(getModuleMap().get(apply));
-                    String mapperPath = projectPath.concat("/").concat(serverModule).concat("/src/main/resources/mapper");
-                    Map<OutputFile, String> outputFileStringMap = Maps.newHashMap();
-                    outputFileStringMap.put(OutputFile.xml, mapperPath);
-                    if (moduleName.get() != null) {
-                        builder.parent(parentPackage)
-                                .entity("infrastructure.entity.".concat(moduleName.get()))
-                                .service("domain.repository.".concat(moduleName.get()))
-                                .serviceImpl("infrastructure.repository.".concat(moduleName.get()))
-                                .mapper("infrastructure.mapper")
-                                .xml("mapper.xml")
-                                .controller("interfaces.controller")
-                                .pathInfo(outputFileStringMap).build();
-                    } else {
-                        builder.parent(parentPackage)
-                                .entity("infrastructure.entity")
-                                .service("domain.repository")
-                                .serviceImpl("infrastructure.repository")
-                                .mapper("infrastructure.mapper")
-                                .xml("mapper.xml")
-                                .controller("interfaces.controller")
-                                .pathInfo(outputFileStringMap).build();
-                    }
-                })
+        FastAutoGenerator.create(dataSourceBuilder)
+                .globalConfig(globalConfigBiConsumer)
+                .packageConfig(packageConfigBiConsumer)
                 .strategyConfig(MybatisPlusGenerator::getStrategyConfig)
                 .injectionConfig((scanner, builder) -> getInjectionConfig(parentPackage, apiModule, serverModule, moduleName.get(), builder))
                 .templateEngine(getTemplateEngine())
-                .templateConfig((builder) -> builder
-                        .controller("/templates/ctx_controller.java")
-                        .service("/templates/ctx_service.java")
-                        .serviceImpl("/templates/ctx_serviceImpl.java"))
+                .templateConfig(templateConfigConsumer)
                 .execute();
     }
 
@@ -123,6 +149,17 @@ public class MybatisPlusGenerator {
         };
     }
 
+
+    public static CustomFile getFileConfig(String fileName, String packageName, String filePath, String templatePath) {
+        CustomFile.Builder fileConfigBuilder = new CustomFile.Builder();
+        fileConfigBuilder.fileName(fileName);
+        fileConfigBuilder.packageName(packageName);
+        fileConfigBuilder.filePath(filePath);
+        fileConfigBuilder.templatePath(templatePath);
+        fileConfigBuilder.enableFileOverride();
+        return fileConfigBuilder.build();
+    }
+
     /**
      * 注入配置
      *
@@ -141,68 +178,69 @@ public class MybatisPlusGenerator {
         String serverPath = projectPath.concat("/").concat(serverModule).concat("/src/main/java/").concat(packageName);
 
         // dto模板配置
-        CustomFile.Builder dtoFileConfigBuilder = new CustomFile.Builder();
-        dtoFileConfigBuilder.fileName("DTO.java");
-        dtoFileConfigBuilder.packageName(parentPackage.concat(".domain.model.dto.").concat(moduleName));
-        dtoFileConfigBuilder.filePath(apiPath.concat("/domain/model/dto/").concat(moduleName));
-        dtoFileConfigBuilder.templatePath("/templates/ctx_dto.java.ftl");
-        customFileList.add(dtoFileConfigBuilder.build());
-        filePathMap.put("dtoConfig", dtoFileConfigBuilder.build());
+        String dtoPackage = parentPackage.concat(".domain.model.dto.".concat(moduleName));
+        String dtoDir = apiPath.concat("/domain/model/dto/".concat(moduleName));
+        CustomFile dtoFileConfig = getFileConfig("DTO.java",
+                dtoPackage,
+                dtoDir,
+                "/templates/ctx_dto.java.ftl");
+        customFileList.add(dtoFileConfig);
+        filePathMap.put("dtoConfig", dtoFileConfig);
 
         // saveDto模板配置
-        CustomFile.Builder saveDtoConfigBuilder = new CustomFile.Builder();
-        saveDtoConfigBuilder.fileName("SaveDTO.java");
-        saveDtoConfigBuilder.packageName(parentPackage.concat(".domain.model.dto.").concat(moduleName));
-        saveDtoConfigBuilder.filePath(apiPath.concat("/domain/model/dto/").concat(moduleName));
-        saveDtoConfigBuilder.templatePath("/templates/ctx_save_dto.java.ftl");
-        customFileList.add(saveDtoConfigBuilder.build());
-        filePathMap.put("saveDtoFileConfig", saveDtoConfigBuilder.build());
+        CustomFile saveDtoConfig = getFileConfig("SaveDTO.java",
+                dtoPackage,
+                dtoDir,
+                "/templates/ctx_save_dto.java.ftl");
+
+        customFileList.add(saveDtoConfig);
+        filePathMap.put("saveDtoConfig", saveDtoConfig);
+
         // updateDto模板配置
-        CustomFile.Builder updateDtoConfigBuilder = new CustomFile.Builder();
-        updateDtoConfigBuilder.fileName("UpdateDTO.java");
-        updateDtoConfigBuilder.packageName(parentPackage.concat(".domain.model.dto.").concat(moduleName));
-        updateDtoConfigBuilder.filePath(apiPath.concat("/domain/model/dto/").concat(moduleName));
-        updateDtoConfigBuilder.templatePath("/templates/ctx_update_dto.java.ftl");
-        customFileList.add(updateDtoConfigBuilder.build());
-        filePathMap.put("updateDtoFileConfig", saveDtoConfigBuilder.build());
+        CustomFile updateDtoConfig = getFileConfig("UpdateDTO.java",
+                dtoPackage,
+                dtoDir,
+                "/templates/ctx_update_dto.java.ftl");
+
+        customFileList.add(updateDtoConfig);
+        filePathMap.put("updateDtoConfig", updateDtoConfig);
         // VO模板配置
-        CustomFile.Builder voFileConfigBuilder = new CustomFile.Builder();
-        voFileConfigBuilder.fileName("VO.java");
-        voFileConfigBuilder.packageName(parentPackage.concat(".domain.model.vo.").concat(moduleName));
-        voFileConfigBuilder.filePath(apiPath.concat("/domain/model/vo/").concat(moduleName));
-        voFileConfigBuilder.templatePath("/templates/ctx_vo.java.ftl");
-        customFileList.add(voFileConfigBuilder.build());
-        filePathMap.put("voConfig", voFileConfigBuilder.build());
+        CustomFile voFileConfig = getFileConfig("VO.java",
+                parentPackage.concat(".domain.model.vo.".concat(moduleName)),
+                apiPath.concat("/domain/model/vo/".concat(moduleName)),
+                "/templates/ctx_vo.java.ftl");
+        customFileList.add(voFileConfig);
+        filePathMap.put("voConfig", voFileConfig);
+
         // convert模板配置
-        CustomFile.Builder convertFileConfigBuilder = new CustomFile.Builder();
-        convertFileConfigBuilder.fileName("Convert.java");
-        convertFileConfigBuilder.packageName(parentPackage.concat(".domain.convert.").concat(moduleName));
-        convertFileConfigBuilder.filePath(serverPath.concat("/domain/convert/").concat(moduleName));
-        convertFileConfigBuilder.templatePath("/templates/ctx_convert.java.ftl");
-        customFileList.add(convertFileConfigBuilder.build());
-        filePathMap.put("convertConfig", convertFileConfigBuilder.build());
+        CustomFile convertFileConfig = getFileConfig("Convert.java",
+                parentPackage.concat(".domain.convert"),
+                serverPath.concat("/domain/convert"),
+                "/templates/ctx_convert.java.ftl");
+
+        customFileList.add(convertFileConfig);
+        filePathMap.put("convertConfig", convertFileConfig);
 
         // insideService模板配置
-        CustomFile.Builder insideServiceConfigBuilder = new CustomFile.Builder();
-        insideServiceConfigBuilder.fileName("Service.java");
-        insideServiceConfigBuilder.packageName(parentPackage.concat(".application.service.").concat(moduleName));
-        insideServiceConfigBuilder.filePath(serverPath.concat("/application/service/").concat(moduleName));
-        insideServiceConfigBuilder.templatePath("/templates/ctx_inside_service.java.ftl");
-        customFileList.add(insideServiceConfigBuilder.build());
-        filePathMap.put("insideServiceConfig", insideServiceConfigBuilder.build());
+        CustomFile insideServiceConfig = getFileConfig("Service.java",
+                parentPackage.concat(".application.service.".concat(moduleName)),
+                serverPath.concat("/application/service/".concat(moduleName)),
+                "/templates/ctx_inside_service.java.ftl");
+
+        customFileList.add(insideServiceConfig);
+        filePathMap.put("insideServiceConfig", insideServiceConfig);
 
         // insideServiceImpl模板配置
-        CustomFile.Builder insideServiceImplConfigBuilder = new CustomFile.Builder();
-        insideServiceImplConfigBuilder.fileName("ServiceImpl.java");
-        insideServiceImplConfigBuilder.packageName(parentPackage.concat(".domain.service.").concat(moduleName));
-        insideServiceImplConfigBuilder.filePath(serverPath.concat("/domain/service/").concat(moduleName));
-        insideServiceImplConfigBuilder.templatePath("/templates/ctx_inside_serviceImpl.java.ftl");
-        customFileList.add(insideServiceImplConfigBuilder.build());
-        filePathMap.put("insideServiceImplConfig", insideServiceImplConfigBuilder.build());
+        CustomFile insideServiceImplConfig = getFileConfig("ServiceImpl.java",
+                parentPackage.concat(".domain.service.".concat(moduleName)),
+                serverPath.concat("/domain/service/".concat(moduleName)),
+                "/templates/ctx_inside_serviceImpl.java.ftl");
 
-        System.err.println("filePathMap: "+ JSONObject.toJSONString(filePathMap,true));
-        InjectionConfig injectionConfig = builder.beforeOutputFile((tableInfo, objectMap) ->
-                        objectMap.put("customFileConfig", filePathMap))
+        customFileList.add(insideServiceImplConfig);
+        filePathMap.put("insideServiceImplConfig", insideServiceImplConfig);
+        InjectionConfig injectionConfig = builder.beforeOutputFile((tableInfo, objectMap) -> {
+                    objectMap.put("customizeConfig", filePathMap);
+                })
                 .customFile(customFileList)
                 .build();
         System.out.println(injectionConfig);
@@ -215,17 +253,6 @@ public class MybatisPlusGenerator {
      * @param builder 策略构造
      */
     private static void getStrategyConfig(Function<String, String> scanner, StrategyConfig.Builder builder) {
-        List<IFill> propertyList = Lists.newArrayList();
-        Property tenantIdProperty = new Property("tenantId", FieldFill.INSERT);
-        propertyList.add(tenantIdProperty);
-        Property createDateTimeProperty = new Property("createdAt", FieldFill.INSERT);
-        propertyList.add(createDateTimeProperty);
-        Property createNameProperty = new Property("createdBy", FieldFill.INSERT);
-        propertyList.add(createNameProperty);
-        Property modifyDateTimeProperty = new Property("updateTime", FieldFill.INSERT_UPDATE);
-        propertyList.add(modifyDateTimeProperty);
-        Property modifyNameProperty = new Property("updateUser", FieldFill.INSERT_UPDATE);
-        propertyList.add(modifyNameProperty);
         builder.addInclude(getTables(scanner.apply("请输入表名，多个英文逗号分隔？所有输入 all")))
                 .addTablePrefix("sys_")
                 .entityBuilder()
@@ -236,7 +263,7 @@ public class MybatisPlusGenerator {
                 .enableTableFieldAnnotation()
                 .logicDeleteColumnName("is_delete")
                 .logicDeletePropertyName("isDelete")
-                .addTableFills(propertyList)
+                .addTableFills(getTableFillList())
                 .naming(NamingStrategy.underline_to_camel)
                 .columnNaming(NamingStrategy.underline_to_camel)
                 .idType(IdType.ASSIGN_ID)
@@ -253,6 +280,21 @@ public class MybatisPlusGenerator {
                 .enableHyphenStyle()
                 .enableFileOverride()
                 .build();
+    }
+
+    private static List<IFill> getTableFillList() {
+        List<IFill> propertyList = Lists.newArrayList();
+        Property tenantIdProperty = new Property("tenantId", FieldFill.INSERT);
+        propertyList.add(tenantIdProperty);
+        Property createDateTimeProperty = new Property("createdAt", FieldFill.INSERT);
+        propertyList.add(createDateTimeProperty);
+        Property createNameProperty = new Property("createdBy", FieldFill.INSERT);
+        propertyList.add(createNameProperty);
+        Property modifyDateTimeProperty = new Property("updateTime", FieldFill.INSERT_UPDATE);
+        propertyList.add(modifyDateTimeProperty);
+        Property modifyNameProperty = new Property("updateUser", FieldFill.INSERT_UPDATE);
+        propertyList.add(modifyNameProperty);
+        return propertyList;
     }
 
     protected static List<String> getTables(String tables) {
