@@ -266,7 +266,6 @@ public class MybatisPlusGenerator {
                 .addTableFills(getTableFillList())
                 .naming(NamingStrategy.underline_to_camel)
                 .columnNaming(NamingStrategy.underline_to_camel)
-                .idType(IdType.ASSIGN_ID)
                 .mapperBuilder()
                 .mapperAnnotation(Mapper.class)
                 .enableFileOverride()
