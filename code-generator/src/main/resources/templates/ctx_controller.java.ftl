@@ -12,15 +12,15 @@ import org.phoenix.annotation.response.Response;
 
 import org.springframework.validation.annotation.Validated;
 import io.swagger.annotations.Api;
-import ${customFileConfig.voConfig.packageName}.${entity}VO;
-import ${customFileConfig.saveDtoFileConfig.packageName}.${entity}SaveDTO;
-import ${customFileConfig.updateDtoFileConfig.packageName}.${entity}UpdateDTO;
-import ${customFileConfig.dtoConfig.packageName}.${entity}DTO;
+import ${customizeConfig.voConfig.packageName}.${entity}VO;
+import ${customizeConfig.saveDtoConfig.packageName}.${entity}SaveDTO;
+import ${customizeConfig.updateDtoConfig.packageName}.${entity}UpdateDTO;
+import ${customizeConfig.dtoConfig.packageName}.${entity}DTO;
 
 <#if superControllerClassPackage??>
 import ${superControllerClassPackage};
 </#if>
-import ${customFileConfig.insideServiceConfig.packageName}.${entity}Service;
+import ${customizeConfig.insideServiceConfig.packageName}.${entity}Service;
 import org.springframework.web.multipart.MultipartFile;
 import javax.servlet.http.HttpServletResponse;
 

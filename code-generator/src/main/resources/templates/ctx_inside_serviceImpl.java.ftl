@@ -1,13 +1,13 @@
-package ${customFileConfig.insideServiceImplConfig.packageName};
+package ${customizeConfig.insideServiceImplConfig.packageName};
 
 import ${package.Entity}.${entity};
 import ${package.Service}.${table.serviceName};
-import ${customFileConfig.insideServiceConfig.packageName}.${entity}Service;
-import ${customFileConfig.convertConfig.packageName}.${entity}Convert;
-import ${customFileConfig.voConfig.packageName}.${entity}VO;
-import ${customFileConfig.saveDtoFileConfig.packageName}.${entity}SaveDTO;
-import ${customFileConfig.updateDtoFileConfig.packageName}.${entity}UpdateDTO;
-import ${customFileConfig.dtoConfig.packageName}.${entity}DTO;
+import ${customizeConfig.insideServiceConfig.packageName}.${entity}Service;
+import ${customizeConfig.convertConfig.packageName}.${entity}Convert;
+import ${customizeConfig.voConfig.packageName}.${entity}VO;
+import ${customizeConfig.saveDtoConfig.packageName}.${entity}SaveDTO;
+import ${customizeConfig.updateDtoConfig.packageName}.${entity}UpdateDTO;
+import ${customizeConfig.dtoConfig.packageName}.${entity}DTO;
 import org.apache.commons.lang3.ObjectUtils;
 import org.phoenix.core.support.ArgumentAssert;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;

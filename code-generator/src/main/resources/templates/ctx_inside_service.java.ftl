@@ -1,10 +1,10 @@
-package ${customFileConfig.insideServiceConfig.packageName};
+package ${customizeConfig.insideServiceConfig.packageName};
 
 import ${package.Entity}.${entity};
-import ${customFileConfig.voConfig.packageName}.${entity}VO;
-import ${customFileConfig.saveDtoFileConfig.packageName}.${entity}SaveDTO;
-import ${customFileConfig.updateDtoFileConfig.packageName}.${entity}UpdateDTO;
-import ${customFileConfig.dtoConfig.packageName}.${entity}DTO;
+import ${customizeConfig.voConfig.packageName}.${entity}VO;
+import ${customizeConfig.saveDtoConfig.packageName}.${entity}SaveDTO;
+import ${customizeConfig.updateDtoConfig.packageName}.${entity}UpdateDTO;
+import ${customizeConfig.dtoConfig.packageName}.${entity}DTO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import java.util.List;
 import org.springframework.web.multipart.MultipartFile;

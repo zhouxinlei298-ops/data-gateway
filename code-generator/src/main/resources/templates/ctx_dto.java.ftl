@@ -1,4 +1,4 @@
-package ${customFileConfig.dtoConfig.packageName};
+package ${customizeConfig.dtoConfig.packageName};
 
 <#list table.importPackages as pkg>
     <#if pkg != "com.baomidou.mybatisplus.annotation.IdType"

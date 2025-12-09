@@ -1,4 +1,4 @@
-package ${customFileConfig.voConfig.packageName};
+package ${customizeConfig.voConfig.packageName};
 
 <#list table.importPackages as pkg>
     <#if pkg != "com.baomidou.mybatisplus.annotation.IdType"
