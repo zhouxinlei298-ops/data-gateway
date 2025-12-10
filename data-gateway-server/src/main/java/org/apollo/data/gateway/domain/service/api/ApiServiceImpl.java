@@ -562,7 +562,7 @@ public class ApiServiceImpl implements ApiService {
                 outputStream.write(bs, 0, length);
             }
         } catch (IOException e) {
-            log.error("导出菜单JSON失败：{}", e.getMessage());
+            log.error("导出API数据JSON失败：{}", e.getMessage());
         } finally {
             if (Objects.nonNull(outputStream)) {
                 outputStream.close();

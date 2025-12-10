@@ -545,7 +545,7 @@ public class ApplicationServiceImpl implements ApplicationService {
                 outputStream.write(bs, 0, length);
             }
         } catch (IOException e) {
-            log.error("导出菜单JSON失败：{}", e.getMessage());
+            log.error("导出应用数据JSON失败：{}", e.getMessage());
         } finally {
             if (Objects.nonNull(outputStream)) {
                 outputStream.close();

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelInfoDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.api.ApiModelExportVO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelInfoVO;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.mapstruct.Mapper;
@@ -48,6 +49,15 @@ public interface ApiModelConvert {
      */
     ApiModelInfo convertApiModel(ApiModelUpdateDTO apiModelUpdateDto);
 
+
+    /**
+     * apiModelExportVo转换为ApiModelInfo
+     *
+     * @param apiModelExportVo API模型导出VO对象
+     * @return ApiModel
+     */
+    ApiModelInfo convertApiModel(ApiModelExportVO apiModelExportVo);
+
     /**
      * ApiModel转换为ApiModelVO
      *
@@ -71,4 +81,6 @@ public interface ApiModelConvert {
      * @return Page<ApiModelVO>
      */
     Page<ApiModelInfoVO> convertApiModelVoPage(Page<ApiModelInfo> apiModelPage);
+
+    List<ApiModelExportVO> convertApiModelExportVoList(List<ApiModelInfo> apiModelInfoList);
 }

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.api.ApiModelDataExportVO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelDataVO;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelData;
 import org.mapstruct.Mapper;
@@ -71,4 +72,8 @@ public interface ApiModelDataConvert {
      * @return Page<ApiModelDataVO>
      */
     Page<ApiModelDataVO> convertApiModelDataVoPage(Page<ApiModelData> apiModelDataPage);
+
+    List<ApiModelDataExportVO> convertApiModelDataExportVoList(List<ApiModelData> apiModelDataList);
+
+    List<ApiModelData> convertApiModelDataList(List<ApiModelDataExportVO> apiModelDataExportList);
 }

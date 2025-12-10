@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -140,7 +141,7 @@ public class ApiModelController {
      */
     @ApiOperation(value = "Excel导入", httpMethod = "POST", response = Integer.class)
     @PostMapping("/import")
-    public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
+    public Integer importData(@RequestParam("file") MultipartFile multipartFile) throws IOException {
         return apiModelService.importExcel(multipartFile);
     }
 

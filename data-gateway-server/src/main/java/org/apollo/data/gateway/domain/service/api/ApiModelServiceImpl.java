@@ -1,21 +1,33 @@
 package org.apollo.data.gateway.domain.service.api;
 
+import cn.hutool.core.io.IoUtil;
+import com.alibaba.fastjson.JSONArray;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.google.common.collect.Lists;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.compress.utils.FileNameUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.entity.ContentType;
 import org.apollo.data.gateway.application.service.api.ApiModelService;
 import org.apollo.data.gateway.domain.convert.api.ApiModelConvert;
+import org.apollo.data.gateway.domain.convert.api.ApiModelDataConvert;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelInfoDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.api.ApiModelDataExportVO;
+import org.apollo.data.gateway.domain.model.vo.api.ApiModelExportVO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelInfoVO;
+import org.apollo.data.gateway.domain.repository.api.ApiModelDataRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.Api;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiModelData;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
+import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -23,8 +35,16 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -40,6 +60,7 @@ import java.util.List;
 public class ApiModelServiceImpl implements ApiModelService {
 
     private final ApiModelRepository apiModelRepository;
+    private final ApiModelDataRepository apiModelDataRepository;
 
     /**
      * 分页条件查询
@@ -377,8 +398,31 @@ public class ApiModelServiceImpl implements ApiModelService {
      * @since 2025-06-09
      */
     @Override
-    public Integer importExcel(MultipartFile multipartFile) {
-        return 0;
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    public Integer importExcel(MultipartFile multipartFile) throws IOException {
+        String originalFilename = multipartFile.getOriginalFilename();
+        String extension = FileNameUtils.getExtension(originalFilename);
+        ArgumentAssert.isTrue("json".equals(extension), "不是json文件,校验失败");
+        String apiModelJson = IoUtil.read(multipartFile.getInputStream(), StandardCharsets.UTF_8);
+        List<ApiModelExportVO> apiModelExportList = JSONArray.parseArray(apiModelJson, ApiModelExportVO.class);
+        List<ApiModelInfo> finalApiModelInfoList = Lists.newArrayList();
+        List<ApiModelData> finalApiModelDataList = Lists.newArrayList();
+        for (ApiModelExportVO modelExportVo : apiModelExportList) {
+            Long modelId = modelExportVo.getId();
+            ArgumentAssert.notNull(modelId, "模型ID不能为空");
+            ApiModelInfo apiModelInfo = ApiModelConvert.INSTANCE.convertApiModel(modelExportVo);
+            finalApiModelInfoList.add(apiModelInfo);
+            List<ApiModelDataExportVO> dataList = modelExportVo.getDataList();
+            List<ApiModelData> apiModelDataList = ApiModelDataConvert.INSTANCE.convertApiModelDataList(dataList);
+            finalApiModelDataList.addAll(apiModelDataList);
+        }
+        if (CollectionUtils.isNotEmpty(finalApiModelInfoList)) {
+            apiModelRepository.saveOrUpdateBatch(finalApiModelInfoList);
+        }
+        if (CollectionUtils.isNotEmpty(finalApiModelDataList)) {
+            apiModelDataRepository.saveOrUpdateBatch(finalApiModelDataList);
+        }
+        return finalApiModelInfoList.size();
     }
 
     /**
@@ -390,8 +434,51 @@ public class ApiModelServiceImpl implements ApiModelService {
      * @since 2025-06-09
      */
     @Override
+    @SneakyThrows(IOException.class)
     public void exportData(ApiModelInfoDTO apiModelInfoDto, HttpServletResponse response) {
+        queryListCheck(apiModelInfoDto);
+        ApiModelInfo apiModelInfo = convertApiModelListQuery(apiModelInfoDto);
+        QueryWrapper<ApiModelInfo> queryWrapper = new QueryWrapper<>(apiModelInfo);
+        buildListQueryWrapper(apiModelInfo, queryWrapper);
+        List<ApiModelInfo> apiModelInfoList = apiModelRepository.list(queryWrapper);
+        // 查询模型数据列表
+        List<Long> modelIdList = apiModelInfoList.stream().map(ApiModelInfo::getId).collect(Collectors.toList());
+        List<ApiModelData> apiModelDataList = apiModelDataRepository.list(new LambdaQueryWrapper<ApiModelData>().in(ApiModelData::getModelId, modelIdList));
+        List<ApiModelDataExportVO> apiModelDataExportVoList = ApiModelDataConvert.INSTANCE.convertApiModelDataExportVoList(apiModelDataList);
+        Map<Long, List<ApiModelDataExportVO>> apiModelDataMap = apiModelDataExportVoList.stream().collect(Collectors.groupingBy(ApiModelDataExportVO::getModelId));
 
+        List<ApiModelExportVO> apiModelExportVoList = ApiModelConvert.INSTANCE.convertApiModelExportVoList(apiModelInfoList);
+        for (ApiModelExportVO apiModelExportVo : apiModelExportVoList) {
+            Long modelId = apiModelExportVo.getId();
+            List<ApiModelDataExportVO> dataExportVoList = apiModelDataMap.getOrDefault(modelId, Lists.newArrayList());
+            apiModelExportVo.setDataList(dataExportVoList);
+        }
+        String json = JsonUtils.getJson().toJsonPretty(apiModelExportVoList);
+        InputStream inputStream = IoUtil.toUtf8Stream(json);
+        ServletOutputStream outputStream = null;
+        try {
+            // 清空response
+            response.reset();
+            response.setContentType(ContentType.APPLICATION_OCTET_STREAM.getMimeType());
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            String filename = "api_model_export_config_".concat(System.currentTimeMillis() + ".json");
+            response.setHeader("Content-disposition", "attachment;filename=" + URLEncoder.encode(filename, StandardCharsets.UTF_8.name()));
+            outputStream = response.getOutputStream();
+            int length;
+            byte[] bs = new byte[1024];
+            while ((length = inputStream.read(bs)) != -1) {
+                outputStream.write(bs, 0, length);
+            }
+        } catch (IOException e) {
+            log.error("导出API模型数据JSON失败：{}", e.getMessage());
+        } finally {
+            if (Objects.nonNull(outputStream)) {
+                outputStream.close();
+            }
+            if (Objects.nonNull(inputStream)) {
+                inputStream.close();
+            }
+        }
     }
 }
 
