@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
-import org.apollo.gateway.common.entity.ApplicationData;
+import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
@@ -12,6 +12,7 @@ import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.apollo.gateway.common.entity.ApplicationData;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
@@ -42,7 +43,7 @@ public class TransformTaskResolverApiFilter implements ApiFilter, Ordered {
         String modelCode = requestDataParam.getCode();
         ApplicationData applicationData = applicationApiData.getApplicationData();
         List<TransformTask> transformTaskList = transformTaskRepository.listByAppIdAndModelCode(applicationData.getAppId(), modelCode);
-        ArgumentAssert.notNull(transformTaskList, "数据转换任务不存在或已禁用,请联系管理员");
+        ArgumentAssert.notNull(transformTaskList, "抱歉，该功能暂时还不能使用。请联系管理员了解详情，谢谢！");
 
         // 执行请求转换
         List<TaskRequest> targetRequestDataList = transformTaskList.stream()

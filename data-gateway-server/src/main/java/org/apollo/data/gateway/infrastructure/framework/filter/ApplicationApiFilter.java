@@ -49,7 +49,7 @@ public class ApplicationApiFilter implements ApiFilter, Ordered {
 
         Api api = apiRepository.getApiByModelCode(appId, code);
         ArgumentAssert.notNull(api, "API接口信息不存在，appId: {}, code: {}", appId, code);
-        ArgumentAssert.isTrue(api.getStatus(), "API接口已禁用，请联系管理员");
+        ArgumentAssert.isTrue(api.getStatus(), "抱歉，该功能暂时还不能使用。请联系管理员了解详情，谢谢！");
         // 构建并存储应用API数据
         ApplicationAPIData applicationApiData = new ApplicationAPIData();
         applicationApiData.setApplicationData(applicationData);
