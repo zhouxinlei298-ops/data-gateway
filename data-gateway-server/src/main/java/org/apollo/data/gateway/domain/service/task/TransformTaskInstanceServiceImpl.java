@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.service.task;
 
+import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.http.HttpStatus;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -80,6 +81,8 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
     @Override
     public Page<TransformTaskInstanceVO> page(Page<TransformTaskInstance> page, TransformTaskInstanceDTO transformTaskInstanceDto) {
         queryPageCheck(transformTaskInstanceDto);
+        LocalDate[] monthRange = transformTaskInstanceDto.getMonthRange();
+        ArgumentAssert.isTrue(ArrayUtil.isEmpty(monthRange) || monthRange.length < 2, "日期范围查询有误，请重新输入");
         TransformTaskInstance transformTaskInstance = convertPageQueryTransformTaskInstance(transformTaskInstanceDto);
         QueryWrapper<TransformTaskInstance> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(ObjectUtils.isNotEmpty(transformTaskInstanceDto.getId()), TransformTaskInstance::getId, transformTaskInstanceDto.getId());
@@ -87,6 +90,14 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         queryWrapper.lambda().like(StringUtils.isNotEmpty(transformTaskInstanceDto.getSourceDecryptData()), TransformTaskInstance::getSourceDecryptData, transformTaskInstanceDto.getSourceDecryptData());
         queryWrapper.lambda().like(StringUtils.isNotEmpty(transformTaskInstanceDto.getRequestUrl()), TransformTaskInstance::getRequestUrl, transformTaskInstanceDto.getRequestUrl());
         queryWrapper.lambda().eq(ObjectUtils.isNotEmpty(transformTaskInstanceDto.getStatus()), TransformTaskInstance::getStatus, transformTaskInstanceDto.getStatus());
+        LocalDate startDate = monthRange[0];
+        LocalDate endDate = monthRange[1];
+        if (ObjectUtils.notEqual(startDate, endDate)) {
+            queryWrapper.lambda().ge(TransformTaskInstance::getMonth, startDate);
+            queryWrapper.lambda().le(TransformTaskInstance::getMonth, endDate);
+        } else {
+            queryWrapper.lambda().eq(TransformTaskInstance::getMonth, startDate);
+        }
         buildPageQueryWrapper(transformTaskInstance, queryWrapper);
         Page<TransformTaskInstance> transformTaskInstancePage = transformTaskInstanceRepository.page(page, queryWrapper);
         return assignment(convertTransformTaskInstanceVoPage(transformTaskInstancePage));
@@ -112,7 +123,10 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
      * @since 2025-06-09
      */
     private TransformTaskInstance convertPageQueryTransformTaskInstance(TransformTaskInstanceDTO transformTaskInstanceDto) {
-        return TransformTaskInstanceConvert.INSTANCE.convertTransformTaskInstance(transformTaskInstanceDto);
+        TransformTaskInstance transformTaskInstance = TransformTaskInstanceConvert.INSTANCE.convertTransformTaskInstance(transformTaskInstanceDto);
+        // 增加范围查询，所以该条件不生效，所以置为空
+        transformTaskInstance.setMonth(null);
+        return transformTaskInstance;
     }
 
     /**
@@ -124,11 +138,6 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
      * @since 2025-06-09
      */
     private void buildPageQueryWrapper(TransformTaskInstance transformTaskInstance, QueryWrapper<TransformTaskInstance> queryWrapper) {
-        if (ObjectUtils.isNotEmpty(transformTaskInstance.getMonth())) {
-            queryWrapper.lambda().eq(TransformTaskInstance::getMonth, transformTaskInstance.getMonth());
-        } else {
-            queryWrapper.lambda().eq(TransformTaskInstance::getMonth, LocalDate.now());
-        }
         queryWrapper.lambda().orderByDesc(TransformTaskInstance::getCreatedAt);
     }
 
@@ -169,8 +178,18 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
     @Override
     public List<TransformTaskInstanceVO> list(TransformTaskInstanceDTO transformTaskInstanceDto) {
         queryListCheck(transformTaskInstanceDto);
+        LocalDate[] monthRange = transformTaskInstanceDto.getMonthRange();
+        ArgumentAssert.isTrue(ArrayUtil.isEmpty(monthRange) || monthRange.length < 2, "日期范围查询有误，请重新输入");
         TransformTaskInstance transformTaskInstance = convertTransformTaskInstanceListQuery(transformTaskInstanceDto);
         QueryWrapper<TransformTaskInstance> queryWrapper = new QueryWrapper<>(transformTaskInstance);
+        LocalDate startDate = monthRange[0];
+        LocalDate endDate = monthRange[1];
+        if (ObjectUtils.notEqual(startDate, endDate)) {
+            queryWrapper.lambda().ge(TransformTaskInstance::getMonth, startDate);
+            queryWrapper.lambda().le(TransformTaskInstance::getMonth, endDate);
+        } else {
+            queryWrapper.lambda().eq(TransformTaskInstance::getMonth, startDate);
+        }
         buildListQueryWrapper(transformTaskInstance, queryWrapper);
         List<TransformTaskInstance> transformTaskInstanceList = transformTaskInstanceRepository.list(queryWrapper);
         List<TransformTaskInstanceVO> transformTaskInstanceVoList = convertTransformTaskInstanceVoList(transformTaskInstanceList);
@@ -197,7 +216,9 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
      * @since 2025-06-09
      */
     private TransformTaskInstance convertTransformTaskInstanceListQuery(TransformTaskInstanceDTO transformTaskInstanceDto) {
-        return TransformTaskInstanceConvert.INSTANCE.convertTransformTaskInstance(transformTaskInstanceDto);
+        TransformTaskInstance transformTaskInstance = TransformTaskInstanceConvert.INSTANCE.convertTransformTaskInstance(transformTaskInstanceDto);
+        transformTaskInstance.setMonth(null);
+        return transformTaskInstance;
     }
 
     /**
@@ -209,11 +230,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
      * @since 2025-06-09
      */
     private void buildListQueryWrapper(TransformTaskInstance transformTaskInstance, QueryWrapper<TransformTaskInstance> queryWrapper) {
-        if (ObjectUtils.isNotEmpty(transformTaskInstance.getMonth())) {
-            queryWrapper.lambda().eq(TransformTaskInstance::getMonth, transformTaskInstance.getMonth());
-        } else {
-            queryWrapper.lambda().eq(TransformTaskInstance::getMonth, LocalDate.now());
-        }
+        queryWrapper.lambda().orderByDesc(TransformTaskInstance::getCreatedAt);
     }
 
     /**
