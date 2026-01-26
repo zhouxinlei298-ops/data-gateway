@@ -1,5 +1,7 @@
 package org.apollo.data.gateway.domain.service.task;
 
+import cn.hutool.core.date.DateUnit;
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.http.HttpStatus;
@@ -82,7 +84,9 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
     public Page<TransformTaskInstanceVO> page(Page<TransformTaskInstance> page, TransformTaskInstanceDTO transformTaskInstanceDto) {
         queryPageCheck(transformTaskInstanceDto);
         LocalDate[] monthRange = transformTaskInstanceDto.getMonthRange();
-        ArgumentAssert.isTrue(ArrayUtil.isEmpty(monthRange) || monthRange.length < 2, "日期范围查询有误，请重新输入");
+        ArgumentAssert.isTrue(ArrayUtil.isNotEmpty(monthRange) && monthRange.length == 2, "日期范围查询有误，请重新输入");
+        LocalDate startDate = monthRange[0];
+        LocalDate endDate = monthRange[1];
         TransformTaskInstance transformTaskInstance = convertPageQueryTransformTaskInstance(transformTaskInstanceDto);
         QueryWrapper<TransformTaskInstance> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(ObjectUtils.isNotEmpty(transformTaskInstanceDto.getId()), TransformTaskInstance::getId, transformTaskInstanceDto.getId());
@@ -90,9 +94,9 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         queryWrapper.lambda().like(StringUtils.isNotEmpty(transformTaskInstanceDto.getSourceDecryptData()), TransformTaskInstance::getSourceDecryptData, transformTaskInstanceDto.getSourceDecryptData());
         queryWrapper.lambda().like(StringUtils.isNotEmpty(transformTaskInstanceDto.getRequestUrl()), TransformTaskInstance::getRequestUrl, transformTaskInstanceDto.getRequestUrl());
         queryWrapper.lambda().eq(ObjectUtils.isNotEmpty(transformTaskInstanceDto.getStatus()), TransformTaskInstance::getStatus, transformTaskInstanceDto.getStatus());
-        LocalDate startDate = monthRange[0];
-        LocalDate endDate = monthRange[1];
-        if (ObjectUtils.notEqual(startDate, endDate)) {
+        long duration = endDate.compareTo(startDate);
+        ArgumentAssert.isTrue(duration >= 0, "日期范围查询有误，开始时间不能大于结束时间");
+        if (duration > 0) {
             queryWrapper.lambda().ge(TransformTaskInstance::getMonth, startDate);
             queryWrapper.lambda().le(TransformTaskInstance::getMonth, endDate);
         } else {
@@ -179,12 +183,14 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
     public List<TransformTaskInstanceVO> list(TransformTaskInstanceDTO transformTaskInstanceDto) {
         queryListCheck(transformTaskInstanceDto);
         LocalDate[] monthRange = transformTaskInstanceDto.getMonthRange();
-        ArgumentAssert.isTrue(ArrayUtil.isEmpty(monthRange) || monthRange.length < 2, "日期范围查询有误，请重新输入");
-        TransformTaskInstance transformTaskInstance = convertTransformTaskInstanceListQuery(transformTaskInstanceDto);
-        QueryWrapper<TransformTaskInstance> queryWrapper = new QueryWrapper<>(transformTaskInstance);
+        ArgumentAssert.isTrue(ArrayUtil.isNotEmpty(monthRange) && monthRange.length == 2, "日期范围查询有误，请重新输入");
         LocalDate startDate = monthRange[0];
         LocalDate endDate = monthRange[1];
-        if (ObjectUtils.notEqual(startDate, endDate)) {
+        TransformTaskInstance transformTaskInstance = convertTransformTaskInstanceListQuery(transformTaskInstanceDto);
+        QueryWrapper<TransformTaskInstance> queryWrapper = new QueryWrapper<>(transformTaskInstance);
+        long duration = endDate.compareTo(startDate);
+        ArgumentAssert.isTrue(duration >= 0, "日期范围查询有误，开始时间不能大于结束时间");
+        if (duration > 0) {
             queryWrapper.lambda().ge(TransformTaskInstance::getMonth, startDate);
             queryWrapper.lambda().le(TransformTaskInstance::getMonth, endDate);
         } else {
