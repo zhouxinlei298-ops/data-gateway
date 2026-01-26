@@ -46,6 +46,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalUnit;
 import java.util.List;
 import java.util.Map;
 
@@ -94,9 +95,10 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         queryWrapper.lambda().like(StringUtils.isNotEmpty(transformTaskInstanceDto.getSourceDecryptData()), TransformTaskInstance::getSourceDecryptData, transformTaskInstanceDto.getSourceDecryptData());
         queryWrapper.lambda().like(StringUtils.isNotEmpty(transformTaskInstanceDto.getRequestUrl()), TransformTaskInstance::getRequestUrl, transformTaskInstanceDto.getRequestUrl());
         queryWrapper.lambda().eq(ObjectUtils.isNotEmpty(transformTaskInstanceDto.getStatus()), TransformTaskInstance::getStatus, transformTaskInstanceDto.getStatus());
-        long duration = endDate.compareTo(startDate);
-        ArgumentAssert.isTrue(duration >= 0, "日期范围查询有误，开始时间不能大于结束时间");
-        if (duration > 0) {
+        long daysDiff = ChronoUnit.DAYS.between(startDate, endDate);
+        ArgumentAssert.isFalse(daysDiff < 0, "日期范围查询有误，开始时间不能大于结束时间");
+        ArgumentAssert.isTrue(daysDiff <= 7, "日期范围有误，日期范围差值不能超过7天");
+        if (daysDiff > 0) {
             queryWrapper.lambda().ge(TransformTaskInstance::getMonth, startDate);
             queryWrapper.lambda().le(TransformTaskInstance::getMonth, endDate);
         } else {
@@ -183,14 +185,15 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
     public List<TransformTaskInstanceVO> list(TransformTaskInstanceDTO transformTaskInstanceDto) {
         queryListCheck(transformTaskInstanceDto);
         LocalDate[] monthRange = transformTaskInstanceDto.getMonthRange();
-        ArgumentAssert.isTrue(ArrayUtil.isNotEmpty(monthRange) && monthRange.length == 2, "日期范围查询有误，请重新输入");
+        ArgumentAssert.isTrue(ArrayUtil.isNotEmpty(monthRange) && monthRange.length == 2, "日期范围有误，请重新输入");
         LocalDate startDate = monthRange[0];
         LocalDate endDate = monthRange[1];
         TransformTaskInstance transformTaskInstance = convertTransformTaskInstanceListQuery(transformTaskInstanceDto);
         QueryWrapper<TransformTaskInstance> queryWrapper = new QueryWrapper<>(transformTaskInstance);
-        long duration = endDate.compareTo(startDate);
-        ArgumentAssert.isTrue(duration >= 0, "日期范围查询有误，开始时间不能大于结束时间");
-        if (duration > 0) {
+        long daysDiff = ChronoUnit.DAYS.between(startDate, endDate);
+        ArgumentAssert.isFalse(daysDiff < 0, "日期范围查询有误，开始时间不能大于结束时间");
+        ArgumentAssert.isTrue(daysDiff <= 7, "日期范围有误，日期范围差值不能超过7天");
+        if (daysDiff > 0) {
             queryWrapper.lambda().ge(TransformTaskInstance::getMonth, startDate);
             queryWrapper.lambda().le(TransformTaskInstance::getMonth, endDate);
         } else {
