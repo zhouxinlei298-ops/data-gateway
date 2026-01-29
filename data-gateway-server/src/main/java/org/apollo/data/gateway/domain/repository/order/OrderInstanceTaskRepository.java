@@ -13,5 +13,12 @@ import com.baomidou.mybatisplus.extension.service.IService;
  */
 public interface OrderInstanceTaskRepository extends IService<OrderInstanceTask> {
 
-
+    /**
+     * 根据订单实例ID和任务编码查询订单实例任务
+     *
+     * @param orderInstanceId 订单实例ID
+     * @param taskCode        任务编码
+     * @return OrderInstanceTask
+     */
+    OrderInstanceTask getByTaskCode(Long orderInstanceId, String taskCode);
 }

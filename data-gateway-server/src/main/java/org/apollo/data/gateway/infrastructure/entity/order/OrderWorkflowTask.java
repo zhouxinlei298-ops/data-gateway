@@ -34,8 +34,8 @@ public class OrderWorkflowTask implements Serializable {
     private Long id;
 
     @ApiModelProperty("订单工作流id")
-    @TableField("workflow_id")
-    private Long workflowId;
+    @TableField("order_workflow_id")
+    private Long orderWorkflowId;
 
     @ApiModelProperty("任务类型：1-开始任务，2-普通任务，3-结束任务")
     @TableField("task_type")

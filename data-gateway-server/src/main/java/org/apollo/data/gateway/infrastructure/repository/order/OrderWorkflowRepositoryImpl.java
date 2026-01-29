@@ -38,6 +38,6 @@ public class OrderWorkflowRepositoryImpl extends ServiceImpl<OrderWorkflowMapper
         Function<String, OrderWorkflow> loader = k -> baseMapper.selectOne(new LambdaQueryWrapper<OrderWorkflow>()
                 .eq(OrderWorkflow::getSubjectModelCode, taskCode)
                 .last("limit 1"));
-        return generalCacheService.get(orderWorkflowCacheId, loader, Duration.ofDays(2));
+        return generalCacheService.get(orderWorkflowCacheId, loader);
     }
 }

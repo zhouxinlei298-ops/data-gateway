@@ -124,8 +124,7 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
             orderInstance.setOrderName(orderName);
             orderInstance.setWorkflowDefinitionKey(orderWorkflow.getWorkflowDefinitionKey());
             orderInstance.setWorkflowName(orderWorkflow.getWorkflowName());
-            List<OrderWorkflowTask> orderWorkflowTaskList = orderWorkflowTaskRepository.list(new LambdaQueryWrapper<OrderWorkflowTask>()
-                    .eq(OrderWorkflowTask::getWorkflowId, orderWorkflow.getId()));
+            List<OrderWorkflowTask> orderWorkflowTaskList = orderWorkflowTaskRepository.listByOrderWorkflowId(orderWorkflow.getId());
             List<OrderInstanceTask> orderInstanceTaskList = Lists.newArrayList();
             for (OrderWorkflowTask orderWorkflowTask : orderWorkflowTaskList) {
                 OrderInstanceTask orderInstanceTask = new OrderInstanceTask();
@@ -144,9 +143,7 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
             orderInstanceRepository.save(orderInstance);
             orderInstanceTaskRepository.saveBatch(orderInstanceTaskList);
         } else {
-            currentOrderInstanceTask = orderInstanceTaskRepository.getOne(new LambdaQueryWrapper<OrderInstanceTask>()
-                    .eq(OrderInstanceTask::getOrderInstanceId, orderInstance.getId())
-                    .eq(OrderInstanceTask::getTaskCode, taskCode).last("limit 1"));
+            currentOrderInstanceTask = orderInstanceTaskRepository.getByTaskCode(orderInstance.getId(),taskCode);
         }
         orderData.setOrderInstance(orderInstance);
         orderData.setOrderInstanceTask(currentOrderInstanceTask);
