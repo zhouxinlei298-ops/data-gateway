@@ -246,7 +246,7 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(ApplicationSignatureSaveDTO applicationSignatureSaveDto) {
         saveCheck(applicationSignatureSaveDto);
         ApplicationSignature applicationSignature = convertApplicationSignatureSaveModel(applicationSignatureSaveDto);
@@ -286,7 +286,7 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApplicationSignatureUpdateDTO applicationSignatureUpdateDto) {
         updateCheck(applicationSignatureUpdateDto);
         ApplicationSignature applicationSignature = convertUpdateApplicationSignatureModel(applicationSignatureUpdateDto);
@@ -342,7 +342,7 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         ApplicationSignature applicationSignature = applicationSignatureRepository.getById(id);
         ArgumentAssert.notNull(applicationSignature, "应用签名配置为空，无法删除");

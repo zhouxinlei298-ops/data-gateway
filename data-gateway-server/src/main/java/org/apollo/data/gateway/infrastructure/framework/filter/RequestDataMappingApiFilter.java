@@ -24,6 +24,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
 import org.phoenix.core.support.ArgumentException;
@@ -133,10 +134,10 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
                 orderInstanceTask.setTaskCode(orderWorkflowTask.getTaskCode());
                 orderInstanceTask.setTaskName(orderWorkflowTask.getTaskName());
                 if (taskCode.equals(orderWorkflowTask.getTaskCode())) {
-                    orderInstanceTask.setTaskStatus(2);
+                    orderInstanceTask.setTaskStatus(TaskStatusEnum.HANDING.getCode());
                     currentOrderInstanceTask = orderInstanceTask;
                 } else {
-                    orderInstanceTask.setTaskStatus(1);
+                    orderInstanceTask.setTaskStatus(TaskStatusEnum.IN_HAND.getCode());
                 }
                 orderInstanceTaskList.add(orderInstanceTask);
             }

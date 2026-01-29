@@ -285,7 +285,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(TenantInfoSaveDTO tenantInfoSaveDto) {
         saveCheck(tenantInfoSaveDto);
         TenantInfo tenantInfo = convertTenantInfoSaveModel(tenantInfoSaveDto);
@@ -324,7 +324,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(TenantInfoUpdateDTO tenantInfoUpdateDto) {
         updateCheck(tenantInfoUpdateDto);
         TenantInfo tenantInfo = convertUpdateTenantInfoModel(tenantInfoUpdateDto);
@@ -379,7 +379,7 @@ public class TenantInfoServiceImpl implements TenantInfoService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         TenantInfo tenantInfo = tenantInfoRepository.getById(id);
         ArgumentAssert.notNull(tenantInfo, "租户信息不存在");

@@ -30,8 +30,8 @@ import java.time.LocalDate;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "TransformTaskInstanceExecuteDataDTO", description = "数据转换任务实例执行对象")
-public class TransformTaskInstanceExecuteDataDTO implements Serializable {
+@ApiModel(value = "TaskInstanceExecuteDTO", description = "任务实例执行对象")
+public class TaskInstanceExecuteDTO implements Serializable {
 
     private static final long serialVersionUID = 2922155587387423681L;
     @ApiModelProperty(value = "主键ID", example = "1")

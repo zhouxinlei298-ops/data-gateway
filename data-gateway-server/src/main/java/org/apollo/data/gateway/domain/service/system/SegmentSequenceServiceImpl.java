@@ -246,7 +246,7 @@ public class SegmentSequenceServiceImpl implements SegmentSequenceService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(SegmentSequenceSaveDTO segmentSequenceSaveDto) {
         saveCheck(segmentSequenceSaveDto);
         SegmentSequence segmentSequence = convertSegmentSequenceSaveModel(segmentSequenceSaveDto);
@@ -285,7 +285,7 @@ public class SegmentSequenceServiceImpl implements SegmentSequenceService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(SegmentSequenceUpdateDTO segmentSequenceUpdateDto) {
         updateCheck(segmentSequenceUpdateDto);
         SegmentSequence segmentSequence = convertUpdateSegmentSequenceModel(segmentSequenceUpdateDto);
@@ -340,7 +340,7 @@ public class SegmentSequenceServiceImpl implements SegmentSequenceService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         return segmentSequenceRepository.removeById(id);
     }

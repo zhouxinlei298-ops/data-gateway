@@ -285,7 +285,7 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(ApplicationSaveDTO applicationSaveDto) {
         saveCheck(applicationSaveDto);
         Application application = convertApplicationSaveModel(applicationSaveDto);
@@ -329,7 +329,7 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApplicationUpdateDTO applicationUpdateDto) {
         updateCheck(applicationUpdateDto);
         Application application = convertUpdateApplicationModel(applicationUpdateDto);
@@ -388,7 +388,7 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         Application application = applicationRepository.getById(id);
         ArgumentAssert.notNull(application, "应用数据不存在，无法删除");
@@ -405,7 +405,7 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public Integer importExcel(MultipartFile multipartFile, Boolean generateAppId) throws IOException {
         RequestLocalContextHolder.setName("system");
         String originalFilename = multipartFile.getOriginalFilename();

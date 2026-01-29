@@ -251,7 +251,7 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(ApiHeaderSaveDTO apiHeaderSaveDto) {
         saveCheck(apiHeaderSaveDto);
         ApiHeader apiHeader = convertApiHeaderSaveModel(apiHeaderSaveDto);
@@ -294,7 +294,7 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiHeaderUpdateDTO apiHeaderUpdateDto) {
         updateCheck(apiHeaderUpdateDto);
         ApiHeader apiHeader = convertUpdateApiHeaderModel(apiHeaderUpdateDto);
@@ -354,7 +354,7 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         ApiHeader apiHeader = apiHeaderRepository.getById(id);
         ArgumentAssert.notNull(apiHeader, "API请求头定义不存在，无法删除");

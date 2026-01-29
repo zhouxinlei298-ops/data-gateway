@@ -250,7 +250,7 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
      * @since 2025-07-29
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(IpAccessRuleSaveDTO ipAccessRuleSaveDto) {
         saveCheck(ipAccessRuleSaveDto);
         IpAccessRule ipAccessRule = convertIpAccessRuleSaveModel(ipAccessRuleSaveDto);
@@ -295,7 +295,7 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
      * @since 2025-07-29
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(IpAccessRuleUpdateDTO ipAccessRuleUpdateDto) {
         updateCheck(ipAccessRuleUpdateDto);
         IpAccessRule ipAccessRule = convertUpdateIpAccessRuleModel(ipAccessRuleUpdateDto);
@@ -357,7 +357,7 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
      * @since 2025-07-29
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         return ipAccessRuleRepository.removeById(id);
     }

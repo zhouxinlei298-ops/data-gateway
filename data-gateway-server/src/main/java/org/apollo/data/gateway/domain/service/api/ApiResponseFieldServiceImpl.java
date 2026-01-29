@@ -249,7 +249,7 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(ApiResponseFieldSaveDTO apiResponseFieldSaveDto) {
         saveCheck(apiResponseFieldSaveDto);
         ApiResponseField apiResponseField = convertApiResponseFieldSaveModel(apiResponseFieldSaveDto);
@@ -293,7 +293,7 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiResponseFieldUpdateDTO apiResponseFieldUpdateDto) {
         updateCheck(apiResponseFieldUpdateDto);
         ApiResponseField apiResponseField = convertUpdateApiResponseFieldModel(apiResponseFieldUpdateDto);
@@ -354,7 +354,7 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         ApiResponseField apiResponseField = apiResponseFieldRepository.getById(id);
         ArgumentAssert.notNull(apiResponseField, "API响应字段定义不存在，无法删除");

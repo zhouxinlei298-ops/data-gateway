@@ -245,7 +245,7 @@ public class ${entity}ServiceImpl implements ${entity}Service {
      * @return boolean
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(${entity}SaveDTO ${entity?uncap_first}SaveDto) {
         saveCheck(${entity?uncap_first}SaveDto);
         ${entity} ${entity?uncap_first} = convert${entity}SaveModel(${entity?uncap_first}SaveDto);
@@ -282,7 +282,7 @@ public class ${entity}ServiceImpl implements ${entity}Service {
      * @return boolean
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(${entity}UpdateDTO ${entity?uncap_first}UpdateDto) {
         updateCheck(${entity?uncap_first}UpdateDto);
         ${entity} ${entity?uncap_first} = convertUpdate${entity}Model(${entity?uncap_first}UpdateDto);
@@ -335,7 +335,7 @@ public class ${entity}ServiceImpl implements ${entity}Service {
      * @return boolean
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         return ${table.serviceName?uncap_first}.removeById(id);
     }

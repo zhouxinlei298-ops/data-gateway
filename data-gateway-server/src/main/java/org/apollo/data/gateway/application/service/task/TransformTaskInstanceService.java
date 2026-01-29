@@ -4,10 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.data.gateway.domain.model.dto.task.*;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
-import org.phoenix.core.base.result.R;
-import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -68,14 +65,6 @@ public interface TransformTaskInstanceService {
     boolean updateById(TransformTaskInstanceUpdateDTO transformTaskInstanceUpdateDto);
 
     /**
-     * 执行任务实例
-     *
-     * @param executeDataDto 数据转换任务实例执行对象
-     * @return R<Boolean>
-     */
-    R<Boolean> executeData(TransformTaskInstanceExecuteDataDTO executeDataDto);
-
-    /**
      * 根据id删除数据转换任务实例
      *
      * @param id    id
@@ -92,20 +81,4 @@ public interface TransformTaskInstanceService {
      */
     boolean clearTaskInstance(ClearTaskInstanceDTO clearTaskInstanceDto);
 
-    /**
-     * Excel导入
-     *
-     * @param multipartFile 文件
-     * @return Integer
-     */
-    Integer importExcel(MultipartFile multipartFile);
-
-
-    /**
-     * Excel导出
-     *
-     * @param transformTaskInstanceDto 数据转换任务实例导出DTO
-     * @param response                 http response
-     */
-    void exportData(TransformTaskInstanceDTO transformTaskInstanceDto, HttpServletResponse response);
 }

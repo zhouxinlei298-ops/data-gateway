@@ -240,7 +240,7 @@ public class OrderInstanceTaskDataServiceImpl implements OrderInstanceTaskDataSe
      * @return boolean
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(OrderInstanceTaskDataSaveDTO orderInstanceTaskDataSaveDto) {
         saveCheck(orderInstanceTaskDataSaveDto);
         OrderInstanceTaskData orderInstanceTaskData = convertOrderInstanceTaskDataSaveModel(orderInstanceTaskDataSaveDto);
@@ -277,7 +277,7 @@ public class OrderInstanceTaskDataServiceImpl implements OrderInstanceTaskDataSe
      * @return boolean
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(OrderInstanceTaskDataUpdateDTO orderInstanceTaskDataUpdateDto) {
         updateCheck(orderInstanceTaskDataUpdateDto);
         OrderInstanceTaskData orderInstanceTaskData = convertUpdateOrderInstanceTaskDataModel(orderInstanceTaskDataUpdateDto);
@@ -330,7 +330,7 @@ public class OrderInstanceTaskDataServiceImpl implements OrderInstanceTaskDataSe
      * @return boolean
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         return orderInstanceTaskDataRepository.removeById(id);
     }

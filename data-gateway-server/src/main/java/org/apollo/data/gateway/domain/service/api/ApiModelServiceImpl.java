@@ -283,7 +283,7 @@ public class ApiModelServiceImpl implements ApiModelService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(ApiModelSaveDTO apiModelSaveDto) {
         saveCheck(apiModelSaveDto);
         ApiModelInfo apiModelInfo = convertApiModelSaveModel(apiModelSaveDto);
@@ -325,7 +325,7 @@ public class ApiModelServiceImpl implements ApiModelService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiModelUpdateDTO apiModelUpdateDto) {
         updateCheck(apiModelUpdateDto);
         ApiModelInfo apiModelInfo = convertUpdateApiModelModel(apiModelUpdateDto);
@@ -384,7 +384,7 @@ public class ApiModelServiceImpl implements ApiModelService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         return apiModelRepository.removeById(id);
     }
@@ -398,7 +398,7 @@ public class ApiModelServiceImpl implements ApiModelService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public Integer importExcel(MultipartFile multipartFile) throws IOException {
         String originalFilename = multipartFile.getOriginalFilename();
         String extension = FileNameUtils.getExtension(originalFilename);

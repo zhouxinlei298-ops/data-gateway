@@ -329,7 +329,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(TransformTaskSaveDTO transformTaskSaveDto) {
         saveCheck(transformTaskSaveDto);
         TransformTask transformTask = convertTransformTaskSaveModel(transformTaskSaveDto);
@@ -440,7 +440,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(TransformTaskUpdateDTO transformTaskUpdateDto) {
         updateCheck(transformTaskUpdateDto);
         TransformTask transformTask = convertUpdateTransformTaskModel(transformTaskUpdateDto);
@@ -569,7 +569,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         TransformTask transformTask = transformTaskRepository.getById(id);
         if (ObjectUtils.isNotEmpty(transformTask)) {
@@ -610,7 +610,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public Boolean importExcel(MultipartFile multipartFile) throws IOException {
         String originalFilename = multipartFile.getOriginalFilename();
         String extension = FileNameUtils.getExtension(originalFilename);

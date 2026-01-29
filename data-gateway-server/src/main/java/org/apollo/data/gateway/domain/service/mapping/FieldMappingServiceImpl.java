@@ -246,7 +246,7 @@ public class FieldMappingServiceImpl implements FieldMappingService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(FieldMappingSaveDTO fieldMappingSaveDto) {
         saveCheck(fieldMappingSaveDto);
         FieldMapping fieldMapping = convertFieldMappingSaveModel(fieldMappingSaveDto);
@@ -285,7 +285,7 @@ public class FieldMappingServiceImpl implements FieldMappingService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(FieldMappingUpdateDTO fieldMappingUpdateDto) {
         updateCheck(fieldMappingUpdateDto);
         FieldMapping fieldMapping = convertUpdateFieldMappingModel(fieldMappingUpdateDto);
@@ -340,7 +340,7 @@ public class FieldMappingServiceImpl implements FieldMappingService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         return fieldMappingRepository.removeById(id);
     }

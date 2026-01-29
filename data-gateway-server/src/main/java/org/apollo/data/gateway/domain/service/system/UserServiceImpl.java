@@ -246,7 +246,7 @@ public class UserServiceImpl implements UserService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(UserSaveDTO userSaveDto) {
         saveCheck(userSaveDto);
         User user = convertUsersSaveModel(userSaveDto);
@@ -285,7 +285,7 @@ public class UserServiceImpl implements UserService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(UsersUpdateDTO usersUpdateDto) {
         updateCheck(usersUpdateDto);
         User user = convertUpdateUsersModel(usersUpdateDto);
@@ -340,7 +340,7 @@ public class UserServiceImpl implements UserService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         return userRepository.removeById(id);
     }

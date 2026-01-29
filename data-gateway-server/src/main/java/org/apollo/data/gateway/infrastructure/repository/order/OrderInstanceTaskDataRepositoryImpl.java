@@ -20,6 +20,7 @@ public class OrderInstanceTaskDataRepositoryImpl extends ServiceImpl<OrderInstan
 
     @Override
     public OrderInstanceTaskData getByTaskInstanceId(Long instanceId) {
-        return baseMapper.selectOne(new LambdaQueryWrapper<OrderInstanceTaskData>().eq(OrderInstanceTaskData::getTaskInstanceId, instanceId).last("limit 1"));
+        return baseMapper.selectOne(new LambdaQueryWrapper<OrderInstanceTaskData>()
+                .eq(OrderInstanceTaskData::getTaskInstanceId, instanceId).last("limit 1"));
     }
 }

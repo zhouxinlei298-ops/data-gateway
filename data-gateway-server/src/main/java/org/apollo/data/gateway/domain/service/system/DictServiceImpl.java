@@ -253,7 +253,7 @@ public class DictServiceImpl implements DictService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(DictSaveDTO dictSaveDto) {
         saveCheck(dictSaveDto);
         Dict dict = convertDictSaveModel(dictSaveDto);
@@ -292,7 +292,7 @@ public class DictServiceImpl implements DictService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(DictUpdateDTO dictUpdateDto) {
         updateCheck(dictUpdateDto);
         Dict dict = convertUpdateDictModel(dictUpdateDto);
@@ -347,7 +347,7 @@ public class DictServiceImpl implements DictService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         return dictRepository.removeById(id);
     }

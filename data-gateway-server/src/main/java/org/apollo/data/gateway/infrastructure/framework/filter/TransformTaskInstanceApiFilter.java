@@ -15,6 +15,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -110,7 +111,7 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
         transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(requestStructureData));
 
         // 设置状态
-        transformTaskInstance.setStatus(1);
+        transformTaskInstance.setStatus(TaskStatusEnum.IN_HAND.getCode());
 
         return transformTaskInstance;
     }

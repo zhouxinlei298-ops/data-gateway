@@ -246,7 +246,7 @@ public class DataMappingServiceImpl implements DataMappingService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(DataMappingSaveDTO dataMappingSaveDto) {
         saveCheck(dataMappingSaveDto);
         DataMapping dataMapping = convertDataMappingSaveModel(dataMappingSaveDto);
@@ -285,7 +285,7 @@ public class DataMappingServiceImpl implements DataMappingService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(DataMappingUpdateDTO dataMappingUpdateDto) {
         updateCheck(dataMappingUpdateDto);
         DataMapping dataMapping = convertUpdateDataMappingModel(dataMappingUpdateDto);
@@ -340,7 +340,7 @@ public class DataMappingServiceImpl implements DataMappingService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         return dataMappingRepository.removeById(id);
     }

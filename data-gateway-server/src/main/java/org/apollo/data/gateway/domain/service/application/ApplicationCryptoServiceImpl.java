@@ -248,7 +248,7 @@ public class ApplicationCryptoServiceImpl implements ApplicationCryptoService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(ApplicationCryptoSaveDTO applicationCryptoSaveDto) {
         saveCheck(applicationCryptoSaveDto);
         ApplicationCrypto applicationCrypto = convertApplicationCryptoSaveModel(applicationCryptoSaveDto);
@@ -312,7 +312,7 @@ public class ApplicationCryptoServiceImpl implements ApplicationCryptoService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApplicationCryptoUpdateDTO applicationCryptoUpdateDto) {
         updateCheck(applicationCryptoUpdateDto);
         ApplicationCrypto applicationCrypto = convertUpdateApplicationCryptoModel(applicationCryptoUpdateDto);
@@ -391,7 +391,7 @@ public class ApplicationCryptoServiceImpl implements ApplicationCryptoService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         ApplicationCrypto applicationCrypto = applicationCryptoRepository.getById(id);
         ArgumentAssert.notNull(applicationCrypto, "应用加密配置为空，无法删除");

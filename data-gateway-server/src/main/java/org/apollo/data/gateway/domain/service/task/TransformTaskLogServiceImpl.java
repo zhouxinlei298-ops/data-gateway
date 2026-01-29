@@ -254,7 +254,7 @@ public class TransformTaskLogServiceImpl implements TransformTaskLogService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(TransformTaskLogSaveDTO transformTaskLogSaveDto) {
         saveCheck(transformTaskLogSaveDto);
         TransformTaskLog transformTaskLog = convertTransformTaskLogSaveModel(transformTaskLogSaveDto);
@@ -293,7 +293,7 @@ public class TransformTaskLogServiceImpl implements TransformTaskLogService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(TransformTaskLogUpdateDTO transformTaskLogUpdateDto) {
         updateCheck(transformTaskLogUpdateDto);
         TransformTaskLog transformTaskLog = convertUpdateTransformTaskLogModel(transformTaskLogUpdateDto);
@@ -348,7 +348,7 @@ public class TransformTaskLogServiceImpl implements TransformTaskLogService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         return transformTaskLogRepository.removeById(id);
     }

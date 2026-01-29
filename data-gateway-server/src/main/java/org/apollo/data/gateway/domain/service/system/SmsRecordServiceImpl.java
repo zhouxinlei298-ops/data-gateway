@@ -240,7 +240,7 @@ public class SmsRecordServiceImpl implements SmsRecordService {
      * @return boolean
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(SmsRecordSaveDTO smsRecordSaveDto) {
         saveCheck(smsRecordSaveDto);
         SmsRecord smsRecord = convertSmsRecordSaveModel(smsRecordSaveDto);
@@ -277,7 +277,7 @@ public class SmsRecordServiceImpl implements SmsRecordService {
      * @return boolean
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(SmsRecordUpdateDTO smsRecordUpdateDto) {
         updateCheck(smsRecordUpdateDto);
         SmsRecord smsRecord = convertUpdateSmsRecordModel(smsRecordUpdateDto);
@@ -330,7 +330,7 @@ public class SmsRecordServiceImpl implements SmsRecordService {
      * @return boolean
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         return smsRecordRepository.removeById(id);
     }

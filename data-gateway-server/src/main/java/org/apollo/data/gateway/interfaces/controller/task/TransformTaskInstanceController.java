@@ -12,6 +12,7 @@ import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.application.service.task.TaskInstanceExecuteService;
 import org.apollo.data.gateway.application.service.task.TransformTaskInstanceService;
 import org.apollo.data.gateway.domain.model.dto.task.*;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
@@ -44,6 +45,7 @@ import java.util.List;
 public class TransformTaskInstanceController {
 
     private final TransformTaskInstanceService transformTaskInstanceService;
+    private final TaskInstanceExecuteService taskInstanceExecuteService;
 
     /**
      * 数据转换任务实例分页查询
@@ -121,13 +123,6 @@ public class TransformTaskInstanceController {
         return transformTaskInstanceService.updateById(transformTaskInstanceUpdateDTO);
     }
 
-    @ApiOperation(value = "执行任务实例", httpMethod = "POST", response = boolean.class)
-    @PostMapping("/executeData")
-    @IgnoreResponseWrap
-    public R<Boolean> executeData(@Validated @RequestBody TransformTaskInstanceExecuteDataDTO executeDataDto) {
-        return transformTaskInstanceService.executeData(executeDataDto);
-    }
-
 
     /**
      * 数据转换任务实例删除
@@ -153,27 +148,11 @@ public class TransformTaskInstanceController {
         return transformTaskInstanceService.clearTaskInstance(clearTaskInstanceDto);
     }
 
-    /**
-     * Excel导入
-     *
-     * @param multipartFile: 文件
-     * @return Integer
-     */
-    @ApiOperation(value = "Excel导入", httpMethod = "POST", response = Integer.class)
-    @PostMapping("/import")
-    public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
-        return transformTaskInstanceService.importExcel(multipartFile);
-    }
-
-    /**
-     * Excel导出
-     *
-     * @param transformTaskInstanceDto 数据转换任务实例导出DTO
-     */
-    @ApiOperation(value = "Excel导出", httpMethod = "POST", response = Integer.class)
-    @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
-    public void exportData(@RequestBody TransformTaskInstanceDTO transformTaskInstanceDto, HttpServletResponse response) {
-        transformTaskInstanceService.exportData(transformTaskInstanceDto, response);
+    @ApiOperation(value = "执行任务实例", httpMethod = "POST", response = boolean.class)
+    @PostMapping("/executeData")
+    @IgnoreResponseWrap
+    public R<Boolean> executeData(@Validated @RequestBody TaskInstanceExecuteDTO executeDataDto) {
+        return taskInstanceExecuteService.executeData(executeDataDto);
     }
 
 }

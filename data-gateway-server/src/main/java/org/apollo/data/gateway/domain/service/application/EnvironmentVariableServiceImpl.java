@@ -250,7 +250,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
      * @since 2025-07-02
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(EnvironmentVariableSaveDTO environmentVariableSaveDto) {
         saveCheck(environmentVariableSaveDto);
         EnvironmentVariable environmentVariable = convertEnvironmentVariableSaveModel(environmentVariableSaveDto);
@@ -296,7 +296,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
      * @since 2025-07-02
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(EnvironmentVariableUpdateDTO environmentVariableUpdateDto) {
         updateCheck(environmentVariableUpdateDto);
         EnvironmentVariable environmentVariable = convertUpdateEnvironmentVariableModel(environmentVariableUpdateDto);
@@ -358,7 +358,7 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
      * @since 2025-07-02
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         return environmentVariableRepository.removeById(id);
     }

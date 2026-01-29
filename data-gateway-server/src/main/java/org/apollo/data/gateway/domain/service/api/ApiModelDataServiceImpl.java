@@ -275,7 +275,7 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(ApiModelDataSaveDTO apiModelDataSaveDto) {
         saveCheck(apiModelDataSaveDto);
         ApiModelData apiModelData = convertApiModelDataSaveModel(apiModelDataSaveDto);
@@ -319,7 +319,7 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiModelDataUpdateDTO apiModelDataUpdateDto) {
         updateCheck(apiModelDataUpdateDto);
         ApiModelData apiModelData = convertUpdateApiModelDataModel(apiModelDataUpdateDto);
@@ -379,7 +379,7 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         return apiModelDataRepository.removeById(id);
     }

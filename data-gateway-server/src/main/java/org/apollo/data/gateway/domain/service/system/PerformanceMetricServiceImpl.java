@@ -246,7 +246,7 @@ public class PerformanceMetricServiceImpl implements PerformanceMetricService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(PerformanceMetricSaveDTO performanceMetricSaveDto) {
         saveCheck(performanceMetricSaveDto);
         PerformanceMetric performanceMetric = convertPerformanceMetricSaveModel(performanceMetricSaveDto);
@@ -285,7 +285,7 @@ public class PerformanceMetricServiceImpl implements PerformanceMetricService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(PerformanceMetricUpdateDTO performanceMetricUpdateDto) {
         updateCheck(performanceMetricUpdateDto);
         PerformanceMetric performanceMetric = convertUpdatePerformanceMetricModel(performanceMetricUpdateDto);
@@ -340,7 +340,7 @@ public class PerformanceMetricServiceImpl implements PerformanceMetricService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         return performanceMetricRepository.removeById(id);
     }

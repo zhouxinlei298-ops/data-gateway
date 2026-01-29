@@ -253,7 +253,7 @@ public class DictGroupServiceImpl implements DictGroupService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(DictGroupSaveDTO dictGroupSaveDto) {
         saveCheck(dictGroupSaveDto);
         DictGroup dictGroup = convertDictGroupSaveModel(dictGroupSaveDto);
@@ -292,7 +292,7 @@ public class DictGroupServiceImpl implements DictGroupService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(DictGroupUpdateDTO dictGroupUpdateDto) {
         updateCheck(dictGroupUpdateDto);
         DictGroup dictCategory = convertUpdateDictGroupModel(dictGroupUpdateDto);
@@ -362,7 +362,7 @@ public class DictGroupServiceImpl implements DictGroupService {
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         return dictGroupRepository.removeById(id);
     }

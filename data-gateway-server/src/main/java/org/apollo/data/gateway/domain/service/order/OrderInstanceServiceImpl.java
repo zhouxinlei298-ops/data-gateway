@@ -240,7 +240,7 @@ public class OrderInstanceServiceImpl implements OrderInstanceService {
      * @return boolean
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(OrderInstanceSaveDTO orderInstanceSaveDto) {
         saveCheck(orderInstanceSaveDto);
         OrderInstance orderInstance = convertOrderInstanceSaveModel(orderInstanceSaveDto);
@@ -277,7 +277,7 @@ public class OrderInstanceServiceImpl implements OrderInstanceService {
      * @return boolean
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(OrderInstanceUpdateDTO orderInstanceUpdateDto) {
         updateCheck(orderInstanceUpdateDto);
         OrderInstance orderInstance = convertUpdateOrderInstanceModel(orderInstanceUpdateDto);
@@ -330,7 +330,7 @@ public class OrderInstanceServiceImpl implements OrderInstanceService {
      * @return boolean
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         return orderInstanceRepository.removeById(id);
     }

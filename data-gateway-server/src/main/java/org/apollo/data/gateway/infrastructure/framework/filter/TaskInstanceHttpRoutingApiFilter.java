@@ -30,6 +30,8 @@ import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.notice.AlarmSendNoticeService;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.apollo.gateway.common.enums.TaskStatusEnum;
+import org.apollo.gateway.common.enums.TaskTypeEnum;
 import org.jetbrains.annotations.NotNull;
 import org.phoenix.core.base.result.ExceptionErrorCode;
 import org.phoenix.core.base.result.R;
@@ -284,10 +286,8 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
                 );
 
                 transformTaskLog.setResponseStatus(HttpStatus.HTTP_OK);
-                transformTaskLog.setErrorMessage("");
-                transformTaskLog.setErrorCode("");
                 // 成功状态
-                updateTaskStatus(instance, 3);
+                updateTaskStatus(instance, TaskStatusEnum.SUCCESS);
                 totalSuccess.incrementAndGet();
             } else {
                 log.warn("HTTP请求失败: {} {}, 错误码: {}, 错误信息: {}",
@@ -301,7 +301,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
                 transformTaskLog.setErrorCode(responseResult.getErrorCode());
                 transformTaskLog.setErrorMessage(responseResult.getErrorMessage());
                 // 失败状态
-                updateTaskStatus(instance, 4);
+                updateTaskStatus(instance, TaskStatusEnum.FAILED);
                 totalFailed.incrementAndGet();
             }
 
@@ -335,7 +335,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
 
             taskLogs.add(transformTaskLog);
             // 失败状态
-            updateTaskStatus(instance, 4);
+            updateTaskStatus(instance, TaskStatusEnum.FAILED);
             totalFailed.incrementAndGet();
             return result;
         }
@@ -357,8 +357,8 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
         );
     }
 
-    private void updateTaskStatus(TransformTaskInstance instance, int status) {
-        instance.setStatus(status);
+    private void updateTaskStatus(TransformTaskInstance instance, TaskStatusEnum taskStatusEnum) {
+        instance.setStatus(taskStatusEnum.getCode());
         instance.setUpdatedAt(LocalDateTime.now());
     }
 
@@ -375,12 +375,12 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
             if (orderData != null && orderData.getOrderInstanceTask() != null && orderData.getOrderInstance() != null) {
                 try {
                     OrderInstanceTask orderInstanceTask = orderData.getOrderInstanceTask();
-                    boolean hasFailure = taskInstances.stream().anyMatch(x -> x.getStatus() != null && x.getStatus() == 4);
+                    boolean hasFailure = taskInstances.stream().anyMatch(x -> x.getStatus() != null && x.getStatus() == TaskStatusEnum.FAILED.getCode());
                     if (hasFailure) {
-                        orderInstanceTask.setTaskStatus(4);
+                        orderInstanceTask.setTaskStatus(TaskStatusEnum.FAILED.getCode());
                         orderInstanceTask.setTaskComment("推送失败");
                     } else {
-                        orderInstanceTask.setTaskStatus(3);
+                        orderInstanceTask.setTaskStatus(TaskStatusEnum.SUCCESS.getCode());
                         orderInstanceTask.setTaskComment("推送成功");
                         orderInstanceTask.setFinishTime(LocalDateTime.now());
                     }
@@ -388,7 +388,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
                     List<OrderInstanceTaskData> orderInstanceTaskDataList = getOrderInstanceTaskDataList(taskInstanceIdList, orderInstanceTask);
                     OrderInstance orderInstance = orderData.getOrderInstance();
                     if (orderInstanceTask.getTaskType() != null
-                            && orderInstanceTask.getTaskType() == 3
+                            && orderInstanceTask.getTaskType() == TaskTypeEnum.END_TASK.getCode()
                             && !hasFailure) {
                         OrderInstance updateData = new OrderInstance();
                         updateData.setId(orderInstance.getId());

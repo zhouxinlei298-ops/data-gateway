@@ -1,10 +1,6 @@
 package org.apollo.data.gateway.domain.service.task;
 
-import cn.hutool.core.date.DateUnit;
-import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.ArrayUtil;
-import cn.hutool.core.util.IdUtil;
-import cn.hutool.http.HttpStatus;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -17,44 +13,19 @@ import org.apollo.data.gateway.application.service.task.TransformTaskInstanceSer
 import org.apollo.data.gateway.domain.convert.task.TransformTaskInstanceConvert;
 import org.apollo.data.gateway.domain.model.dto.task.*;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
-import org.apollo.data.gateway.domain.repository.api.ApiRepository;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceRepository;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskDataRepository;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskLogRepository;
-import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.Api;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderInstance;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderInstanceTask;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderInstanceTaskData;
-import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskLog;
-import org.apollo.data.gateway.infrastructure.framework.datasource.DataSourceFactory;
-import org.apollo.data.gateway.infrastructure.framework.datasource.RpcExecutor;
-import org.apollo.data.gateway.infrastructure.framework.datasource.mapping.HttpStatement;
-import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
-import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
-import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
-import org.phoenix.core.base.result.ExceptionErrorCode;
-import org.phoenix.core.base.result.R;
-import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.time.temporal.TemporalUnit;
 import java.util.List;
-import java.util.Map;
 
 /**
  * <p>
@@ -70,19 +41,7 @@ import java.util.Map;
 public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceService {
 
     private final TransformTaskInstanceRepository transformTaskInstanceRepository;
-    private final TransformTaskRepository transformTaskRepository;
     private final TransformTaskLogRepository transformTaskLogRepository;
-    private final ApiRepository apiRepository;
-    @Autowired
-    private DataSourceFactory dataSourceFactory;
-    @Autowired
-    private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
-    @Autowired
-    private OrderInstanceRepository orderInstanceRepository;
-    @Autowired
-    private OrderInstanceTaskRepository orderInstanceTaskRepository;
-    @Autowired
-    private OrderInstanceTaskDataRepository orderInstanceTaskDataRepository;
 
     /**
      * 分页条件查询
@@ -330,7 +289,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(TransformTaskInstanceSaveDTO transformTaskInstanceSaveDto) {
         saveCheck(transformTaskInstanceSaveDto);
         TransformTaskInstance transformTaskInstance = convertTransformTaskInstanceSaveModel(transformTaskInstanceSaveDto);
@@ -369,7 +328,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(TransformTaskInstanceUpdateDTO transformTaskInstanceUpdateDto) {
         updateCheck(transformTaskInstanceUpdateDto);
         TransformTaskInstance transformTaskInstance = convertUpdateTransformTaskInstanceModel(transformTaskInstanceUpdateDto);
@@ -416,141 +375,6 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         return TransformTaskInstanceConvert.INSTANCE.convertTransformTaskInstance(transformTaskInstanceUpdateDto);
     }
 
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
-    public R executeData(TransformTaskInstanceExecuteDataDTO executeDataDto) {
-        Long id = executeDataDto.getId();
-        LocalDate month = executeDataDto.getMonth();
-        TransformTaskInstance instance = transformTaskInstanceRepository.getOne(new LambdaQueryWrapper<TransformTaskInstance>()
-                .eq(TransformTaskInstance::getId, id)
-                .eq(TransformTaskInstance::getMonth, month));
-        ArgumentAssert.notNull(instance, "任务实例不存在");
-        Long instanceId = instance.getId();
-        String taskId = instance.getTaskId();
-        TransformTask transformTask = transformTaskRepository.getByTaskId(taskId);
-        String targetAppId = transformTask.getTargetAppId();
-        String targetModelCode = transformTask.getTargetModelCode();
-        Api api = apiRepository.getApiByModelCode(targetAppId, targetModelCode);
-        ArgumentAssert.notNull(api, "API接口不存在");
-        LocalDateTime startTime = LocalDateTime.now();
-        TransformTaskLog transformTaskLog = new TransformTaskLog();
-        transformTaskLog.setMonth(month);
-        transformTaskLog.setRequestId(IdUtil.getSnowflakeNextId());
-        transformTaskLog.setTaskId(instance.getTaskId());
-        transformTaskLog.setInstanceId(instanceId);
-        transformTaskLog.setModelCode(transformTask.getTargetModelCode());
-        transformTaskLog.setModelName(transformTask.getTargetModelName());
-        String requestUrl = executeDataDto.getRequestUrl();
-        transformTaskLog.setRequestUrl(requestUrl);
-        transformTaskLog.setRequestMethod(instance.getRequestMethod());
-        transformTaskLog.setRequestTime(startTime);
-
-        try {
-            RpcTypeEnum rpcType = RpcTypeEnum.get(executeDataDto.getRpcType());
-            ArgumentAssert.notNull(rpcType, "未知RPC类型");
-            RpcExecutor executor = dataSourceFactory.getExecutor(rpcType);
-            HttpCommandType commandType = HttpCommandType.get(instance.getRequestMethod());
-            HttpStatement statement = new HttpStatement(requestUrl, commandType, false);
-
-            String requestHeaders = executeDataDto.getRequestHeaders();
-            String requestBody = executeDataDto.getTargetData();
-
-            Map<String, String> headerMap = JsonUtils.getJson().toMap(requestHeaders, String.class);
-            Map<String, Object> paramMap = JsonUtils.getJson().toMap(requestBody, Object.class);
-            transformTaskLog.setRequestHeaders(JsonUtils.getJson().toJson(headerMap));
-            transformTaskLog.setRequestBody(JsonUtils.getJson().toJson(paramMap));
-
-            log.debug("开始执行HTTP请求: {} {}", commandType, requestUrl);
-
-            String responseBody = executor.exec(transformTask.getTargetAppName(), statement, headerMap, paramMap);
-            transformTaskLog.setResponseBody(responseBody);
-
-            String responseStructureDefinition = api.getResponseStructureDefinition();
-            Map<String, Object> responseMap = JsonUtils.getJson().toMap(responseBody, Object.class);
-            R responseResult = dataSchemaDefinitionResolver.responseToResult(responseStructureDefinition, responseMap);
-
-            LocalDateTime endTime = LocalDateTime.now();
-            long duration = ChronoUnit.MILLIS.between(startTime, endTime);
-            if (responseResult.isSuccess()) {
-                log.debug("HTTP请求成功: {} {}, 耗时 {}ms",
-                        commandType,
-                        requestUrl,
-                        duration
-                );
-
-                transformTaskLog.setResponseStatus(HttpStatus.HTTP_OK);
-                transformTaskLog.setErrorMessage("");
-                transformTaskLog.setErrorCode("");
-                // 成功状态
-                instance.setStatus(3);
-            } else {
-                log.warn("HTTP请求失败: {} {}, 错误码: {}, 错误信息: {}",
-                        commandType,
-                        requestUrl,
-                        responseResult.getErrorCode(),
-                        responseResult.getErrorMessage()
-                );
-
-                transformTaskLog.setResponseStatus(HttpStatus.HTTP_INTERNAL_ERROR);
-                transformTaskLog.setErrorCode(responseResult.getErrorCode());
-                transformTaskLog.setErrorMessage(responseResult.getErrorMessage());
-                // 失败状态
-                instance.setStatus(4);
-            }
-
-            transformTaskLog.setResponseTime(endTime);
-            transformTaskLog.setDuration(duration);
-
-        } catch (Exception e) {
-            log.error("执行HTTP请求时发生异常: {} {} {}", instance.getRequestMethod(), requestUrl, e.getMessage());
-            long duration = ChronoUnit.MILLIS.between(startTime, LocalDateTime.now());
-            transformTaskLog.setErrorCode(ExceptionErrorCode.INTERNAL_SERVER_ERROR.getErrorCode());
-            transformTaskLog.setErrorMessage(e.getMessage());
-            transformTaskLog.setResponseStatus(HttpStatus.HTTP_INTERNAL_ERROR);
-            transformTaskLog.setResponseTime(LocalDateTime.now());
-            transformTaskLog.setDuration(duration);
-            // 失败状态
-            instance.setStatus(4);
-            return R.failDetail(ExceptionErrorCode.RPC_SERVICE_EXCEPTION.getErrorCode(), e.getMessage());
-        } finally {
-            instance.setRetryCount(instance.getRetryCount() + 1);
-            transformTaskInstanceRepository.update(instance,
-                    new LambdaQueryWrapper<TransformTaskInstance>()
-                            .eq(TransformTaskInstance::getId, instanceId)
-                            .eq(TransformTaskInstance::getMonth, month));
-            transformTaskLogRepository.save(transformTaskLog);
-
-            OrderInstanceTaskData orderInstanceTaskData = orderInstanceTaskDataRepository.getByTaskInstanceId(instanceId);
-            if (ObjectUtils.isNotEmpty(orderInstanceTaskData)) {
-                OrderInstanceTask orderInstanceTask = orderInstanceTaskRepository.getById(orderInstanceTaskData.getOrderInstanceTaskId());
-                if (ObjectUtils.isNotEmpty(orderInstanceTask)) {
-                    boolean hasFailure = instance.getStatus() != null && instance.getStatus() == 4;
-                    if (hasFailure) {
-                        orderInstanceTask.setTaskStatus(4);
-                        orderInstanceTask.setTaskComment("推送失败");
-                    } else {
-                        orderInstanceTask.setTaskStatus(3);
-                        orderInstanceTask.setTaskComment("推送成功");
-                        orderInstanceTask.setFinishTime(LocalDateTime.now());
-                    }
-                    if (orderInstanceTask.getTaskType() != null
-                            && orderInstanceTask.getTaskType() == 3
-                            && !hasFailure) {
-                        OrderInstance updateData = new OrderInstance();
-                        updateData.setId(orderInstanceTask.getOrderInstanceId());
-                        updateData.setOrderStatus(true);
-                        orderInstanceRepository.updateById(updateData);
-                        log.debug("订单实例 {} 状态已更新为完成", orderInstanceTask.getOrderInstanceId());
-                    }
-                    // 持久化任务状态
-                    orderInstanceTaskRepository.updateById(orderInstanceTask);
-                }
-            }
-
-        }
-
-        return R.success(Boolean.TRUE);
-    }
 
     /**
      * 删除
@@ -561,7 +385,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 36000, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id, LocalDate month) {
         transformTaskLogRepository.remove(new LambdaQueryWrapper<TransformTaskLog>()
                 .eq(TransformTaskLog::getInstanceId, id)
@@ -583,32 +407,6 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
                     .lt(TransformTaskLog::getMonth, endDate));
         }
         return true;
-    }
-
-    /**
-     * Excel导入
-     *
-     * @param multipartFile: 文件
-     * @return Integer
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    public Integer importExcel(MultipartFile multipartFile) {
-        return 0;
-    }
-
-    /**
-     * Excel导出
-     *
-     * @param transformTaskInstanceDto 数据转换任务实例导出DTO
-     * @param response                 http response
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    public void exportData(TransformTaskInstanceDTO transformTaskInstanceDto, HttpServletResponse response) {
-
     }
 }
 
