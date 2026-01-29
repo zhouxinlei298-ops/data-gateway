@@ -93,7 +93,7 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
         String orderNo = null;
         String orderName = null;
         Object body = processedBodyData.getBody();
-        SchemaFieldTypeEnum bodyType = requestBodyData.getBodyType();
+        SchemaFieldTypeEnum bodyType = processedBodyData.getBodyType();
         if (bodyType.equals(SchemaFieldTypeEnum.JSON) || bodyType.equals(SchemaFieldTypeEnum.OBJECT)) {
             Map<String, Object> dataMap = JsonUtils.getJson().toMap(body);
             orderNo = Convert.toStr(dataMap.get(orderField));
