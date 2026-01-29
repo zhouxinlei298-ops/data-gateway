@@ -18,10 +18,16 @@ import org.apollo.data.gateway.domain.convert.task.TransformTaskInstanceConvert;
 import org.apollo.data.gateway.domain.model.dto.task.*;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
+import org.apollo.data.gateway.domain.repository.order.OrderInstanceRepository;
+import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskDataRepository;
+import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskLogRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
+import org.apollo.data.gateway.infrastructure.entity.order.OrderInstance;
+import org.apollo.data.gateway.infrastructure.entity.order.OrderInstanceTask;
+import org.apollo.data.gateway.infrastructure.entity.order.OrderInstanceTaskData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskLog;
@@ -71,6 +77,12 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
     private DataSourceFactory dataSourceFactory;
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
+    @Autowired
+    private OrderInstanceRepository orderInstanceRepository;
+    @Autowired
+    private OrderInstanceTaskRepository orderInstanceTaskRepository;
+    @Autowired
+    private OrderInstanceTaskDataRepository orderInstanceTaskDataRepository;
 
     /**
      * 分页条件查询
@@ -413,6 +425,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
                 .eq(TransformTaskInstance::getId, id)
                 .eq(TransformTaskInstance::getMonth, month));
         ArgumentAssert.notNull(instance, "任务实例不存在");
+        Long instanceId = instance.getId();
         String taskId = instance.getTaskId();
         TransformTask transformTask = transformTaskRepository.getByTaskId(taskId);
         String targetAppId = transformTask.getTargetAppId();
@@ -424,7 +437,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         transformTaskLog.setMonth(month);
         transformTaskLog.setRequestId(IdUtil.getSnowflakeNextId());
         transformTaskLog.setTaskId(instance.getTaskId());
-        transformTaskLog.setInstanceId(instance.getId());
+        transformTaskLog.setInstanceId(instanceId);
         transformTaskLog.setModelCode(transformTask.getTargetModelCode());
         transformTaskLog.setModelName(transformTask.getTargetModelName());
         String requestUrl = executeDataDto.getRequestUrl();
@@ -458,7 +471,6 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
 
             LocalDateTime endTime = LocalDateTime.now();
             long duration = ChronoUnit.MILLIS.between(startTime, endTime);
-
             if (responseResult.isSuccess()) {
                 log.debug("HTTP请求成功: {} {}, 耗时 {}ms",
                         commandType,
@@ -504,9 +516,37 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
             instance.setRetryCount(instance.getRetryCount() + 1);
             transformTaskInstanceRepository.update(instance,
                     new LambdaQueryWrapper<TransformTaskInstance>()
-                            .eq(TransformTaskInstance::getId, instance.getId())
+                            .eq(TransformTaskInstance::getId, instanceId)
                             .eq(TransformTaskInstance::getMonth, month));
             transformTaskLogRepository.save(transformTaskLog);
+
+            OrderInstanceTaskData orderInstanceTaskData = orderInstanceTaskDataRepository.getByTaskInstanceId(instanceId);
+            if (ObjectUtils.isNotEmpty(orderInstanceTaskData)) {
+                OrderInstanceTask orderInstanceTask = orderInstanceTaskRepository.getById(orderInstanceTaskData.getOrderInstanceTaskId());
+                if (ObjectUtils.isNotEmpty(orderInstanceTask)) {
+                    boolean hasFailure = instance.getStatus() != null && instance.getStatus() == 4;
+                    if (hasFailure) {
+                        orderInstanceTask.setTaskStatus(4);
+                        orderInstanceTask.setTaskComment("推送失败");
+                    } else {
+                        orderInstanceTask.setTaskStatus(3);
+                        orderInstanceTask.setTaskComment("推送成功");
+                        orderInstanceTask.setFinishTime(LocalDateTime.now());
+                    }
+                    if (orderInstanceTask.getTaskType() != null
+                            && orderInstanceTask.getTaskType() == 3
+                            && !hasFailure) {
+                        OrderInstance updateData = new OrderInstance();
+                        updateData.setId(orderInstanceTask.getOrderInstanceId());
+                        updateData.setOrderStatus(true);
+                        orderInstanceRepository.updateById(updateData);
+                        log.debug("订单实例 {} 状态已更新为完成", orderInstanceTask.getOrderInstanceId());
+                    }
+                    // 持久化任务状态
+                    orderInstanceTaskRepository.updateById(orderInstanceTask);
+                }
+            }
+
         }
 
         return R.success(Boolean.TRUE);

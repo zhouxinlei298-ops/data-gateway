@@ -73,4 +73,11 @@ public interface CacheKeyDefinition {
      */
     String API_DATA_TENANT = UNIFORM_PREFIX + "api_data:{}:*";
 
+
+    /**
+     * 订单工作流数据 前缀
+     * 完整key: data-gateway:api_data:{tenantId}:{taskCode}
+     */
+    String ORDER_WORKFLOW_TENANT = UNIFORM_PREFIX + "order_workflow:{}:{}";
+
 }

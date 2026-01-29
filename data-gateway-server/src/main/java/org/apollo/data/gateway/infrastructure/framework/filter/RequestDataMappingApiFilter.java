@@ -1,12 +1,27 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
+import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Opt;
+import cn.hutool.core.lang.TypeReference;
+import cn.hutool.core.util.IdUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.google.common.collect.Lists;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apollo.data.gateway.domain.repository.order.OrderInstanceRepository;
+import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskRepository;
+import org.apollo.data.gateway.domain.repository.order.OrderWorkflowRepository;
+import org.apollo.data.gateway.domain.repository.order.OrderWorkflowTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
+import org.apollo.data.gateway.infrastructure.entity.order.*;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.Request;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.phoenix.core.json.JsonUtils;
@@ -16,6 +31,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
+import java.lang.reflect.Type;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -29,6 +46,14 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
 
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
+    @Autowired
+    private OrderInstanceRepository orderInstanceRepository;
+    @Autowired
+    private OrderInstanceTaskRepository orderInstanceTaskRepository;
+    @Autowired
+    private OrderWorkflowRepository orderWorkflowRepository;
+    @Autowired
+    private OrderWorkflowTaskRepository orderWorkflowTaskRepository;
 
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
@@ -55,6 +80,77 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
 
         // 更新请求数据并继续过滤器链
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, request);
+
+        RequestDataParam requestDataParam = exchange.getRequestDataParam();
+        String taskCode = requestDataParam.getCode();
+        OrderWorkflow orderWorkflow = orderWorkflowRepository.getByTaskCode(taskCode);
+        if (ObjectUtils.isEmpty(orderWorkflow)) {
+            return chain.filter(exchange);
+        }
+        String orderField = orderWorkflow.getOrderField();
+        String orderFieldName = orderWorkflow.getOrderFieldName();
+        String orderNo = null;
+        String orderName = null;
+        Object body = processedBodyData.getBody();
+        SchemaFieldTypeEnum bodyType = requestBodyData.getBodyType();
+        if (bodyType.equals(SchemaFieldTypeEnum.JSON) || bodyType.equals(SchemaFieldTypeEnum.OBJECT)) {
+            Map<String, Object> dataMap = JsonUtils.getJson().toMap(body);
+            orderNo = Convert.toStr(dataMap.get(orderField));
+            orderName = Convert.toStr(dataMap.get(orderFieldName));
+        } else if (bodyType.equals(SchemaFieldTypeEnum.JSON_ARRAY)) {
+            List<Map<String, Object>> mapList = JsonUtils.getJson().toJavaList(JsonUtils.getJson().toJson(body), new TypeReference<Map<String, Object>>() {
+                @Override
+                public Type getType() {
+                    return super.getType();
+                }
+            });
+            if (CollectionUtils.isNotEmpty(mapList)) {
+                Map<String, Object> dataMap = mapList.get(0);
+                orderNo = Convert.toStr(dataMap.get(orderField));
+                orderName = Convert.toStr(dataMap.get(orderFieldName));
+            }
+        }
+        if (StringUtils.isEmpty(orderNo)) {
+            return chain.filter(exchange);
+        }
+        OrderInstance orderInstance = orderInstanceRepository.getByOrderNo(orderWorkflow.getWorkflowDefinitionKey(), orderNo);
+        OrderData orderData = new OrderData();
+        OrderInstanceTask currentOrderInstanceTask = null;
+        if (ObjectUtils.isEmpty(orderInstance)) {
+            Long orderInstanceId = IdUtil.getSnowflakeNextId();
+            orderInstance = new OrderInstance();
+            orderInstance.setId(orderInstanceId);
+            orderInstance.setOrderNo(orderNo);
+            orderInstance.setOrderName(orderName);
+            orderInstance.setWorkflowDefinitionKey(orderWorkflow.getWorkflowDefinitionKey());
+            orderInstance.setWorkflowName(orderWorkflow.getWorkflowName());
+            List<OrderWorkflowTask> orderWorkflowTaskList = orderWorkflowTaskRepository.list(new LambdaQueryWrapper<OrderWorkflowTask>()
+                    .eq(OrderWorkflowTask::getWorkflowId, orderWorkflow.getId()));
+            List<OrderInstanceTask> orderInstanceTaskList = Lists.newArrayList();
+            for (OrderWorkflowTask orderWorkflowTask : orderWorkflowTaskList) {
+                OrderInstanceTask orderInstanceTask = new OrderInstanceTask();
+                orderInstanceTask.setOrderInstanceId(orderInstanceId);
+                orderInstanceTask.setTaskType(orderWorkflowTask.getTaskType());
+                orderInstanceTask.setTaskCode(orderWorkflowTask.getTaskCode());
+                orderInstanceTask.setTaskName(orderWorkflowTask.getTaskName());
+                if (taskCode.equals(orderWorkflowTask.getTaskCode())) {
+                    orderInstanceTask.setTaskStatus(2);
+                    currentOrderInstanceTask = orderInstanceTask;
+                } else {
+                    orderInstanceTask.setTaskStatus(1);
+                }
+                orderInstanceTaskList.add(orderInstanceTask);
+            }
+            orderInstanceRepository.save(orderInstance);
+            orderInstanceTaskRepository.saveBatch(orderInstanceTaskList);
+        } else {
+            currentOrderInstanceTask = orderInstanceTaskRepository.getOne(new LambdaQueryWrapper<OrderInstanceTask>()
+                    .eq(OrderInstanceTask::getOrderInstanceId, orderInstance.getId())
+                    .eq(OrderInstanceTask::getTaskCode, taskCode).last("limit 1"));
+        }
+        orderData.setOrderInstance(orderInstance);
+        orderData.setOrderInstanceTask(currentOrderInstanceTask);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_ORDER_DATA, orderData);
         return chain.filter(exchange);
     }
 
