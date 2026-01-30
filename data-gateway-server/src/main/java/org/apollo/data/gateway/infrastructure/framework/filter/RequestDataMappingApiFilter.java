@@ -9,10 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceRepository;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskRepository;
-import org.apollo.data.gateway.domain.repository.order.OrderWorkflowRepository;
-import org.apollo.data.gateway.domain.repository.order.OrderWorkflowTaskRepository;
+import org.apollo.data.gateway.domain.repository.order.*;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.order.*;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
@@ -55,6 +52,8 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
     @Autowired
     private OrderWorkflowRepository orderWorkflowRepository;
     @Autowired
+    private OrderModelMatchRepository orderModelMatchRepository;
+    @Autowired
     private OrderWorkflowTaskRepository orderWorkflowTaskRepository;
 
     @Override
@@ -85,12 +84,12 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
 
         RequestDataParam requestDataParam = exchange.getRequestDataParam();
         String taskCode = requestDataParam.getCode();
-        OrderWorkflow orderWorkflow = orderWorkflowRepository.getByTaskCode(taskCode);
-        if (ObjectUtils.isEmpty(orderWorkflow)) {
+        OrderModelMatch orderModelMatch = orderModelMatchRepository.getByModelCode(taskCode);
+        if (ObjectUtils.isEmpty(orderModelMatch)) {
             return chain.filter(exchange);
         }
-        String orderField = orderWorkflow.getOrderField();
-        String orderFieldName = orderWorkflow.getOrderFieldName();
+        String orderField = orderModelMatch.getOrderField();
+        String orderFieldName = orderModelMatch.getOrderFieldName();
         String orderNo = null;
         String orderName = null;
         Object body = processedBodyData.getBody();
@@ -120,6 +119,7 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
         OrderData orderData = new OrderData();
         OrderInstanceTask currentOrderInstanceTask = null;
         if (ObjectUtils.isEmpty(orderInstance)) {
+            OrderWorkflow orderWorkflow = orderWorkflowRepository.getByTaskCode(taskCode);
             Long orderInstanceId = IdUtil.getSnowflakeNextId();
             orderInstance = new OrderInstance();
             orderInstance.setId(orderInstanceId);

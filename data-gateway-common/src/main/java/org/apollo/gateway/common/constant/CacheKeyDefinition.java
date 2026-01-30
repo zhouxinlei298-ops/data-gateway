@@ -75,6 +75,13 @@ public interface CacheKeyDefinition {
 
 
     /**
+     * 订单模型匹配数据 前缀
+     * 完整key: data-gateway:order_model_match:{modelCode}
+     */
+    String ORDER_MODEL_MATCH = UNIFORM_PREFIX + "order_model_match:{}:{}";
+
+
+    /**
      * 订单工作流数据 前缀
      * 完整key: data-gateway:order_workflow:{tenantId}:{taskCode}
      */
