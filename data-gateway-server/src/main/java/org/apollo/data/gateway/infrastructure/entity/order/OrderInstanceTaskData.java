@@ -46,7 +46,6 @@ public class OrderInstanceTaskData implements Serializable {
     @TableField(value = "month")
     private LocalDate month;
 
-
     @ApiModelProperty("任务实例ID")
     @TableField("task_instance_id")
     private Long taskInstanceId;

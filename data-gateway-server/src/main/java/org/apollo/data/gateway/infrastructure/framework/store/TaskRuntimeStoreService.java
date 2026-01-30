@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -198,6 +199,7 @@ public class TaskRuntimeStoreService {
         for (Long taskInstanceId : taskInstanceIdList) {
             OrderInstanceTaskData orderInstanceTaskData = new OrderInstanceTaskData();
             orderInstanceTaskData.setOrderInstanceTaskId(currentTask.getId());
+            orderInstanceTaskData.setMonth(LocalDate.now());
             orderInstanceTaskData.setTaskInstanceId(taskInstanceId);
             orderInstanceTaskDataList.add(orderInstanceTaskData);
         }
