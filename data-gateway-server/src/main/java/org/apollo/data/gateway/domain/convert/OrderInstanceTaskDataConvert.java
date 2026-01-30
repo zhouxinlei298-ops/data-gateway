@@ -2,8 +2,6 @@ package org.apollo.data.gateway.domain.convert;
 
 import org.apollo.data.gateway.infrastructure.entity.order.OrderInstanceTaskData;
 import org.apollo.data.gateway.domain.model.vo.order.OrderInstanceTaskDataVO;
-import org.apollo.data.gateway.domain.model.dto.order.OrderInstanceTaskDataSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.order.OrderInstanceTaskDataUpdateDTO;
 import org.apollo.data.gateway.domain.model.dto.order.OrderInstanceTaskDataDTO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.mapstruct.Mapper;
@@ -30,22 +28,6 @@ public interface OrderInstanceTaskDataConvert {
      * @return OrderInstanceTaskData
      */
     OrderInstanceTaskData convertOrderInstanceTaskData(OrderInstanceTaskDataDTO orderInstanceTaskDataDto);
-
-    /**
-     * orderInstanceTaskDataSaveDto转换为OrderInstanceTaskData
-     *
-     * @param orderInstanceTaskDataSaveDto 订单实例任务数据保存对象
-     * @return OrderInstanceTaskData
-     */
-    OrderInstanceTaskData convertOrderInstanceTaskData(OrderInstanceTaskDataSaveDTO orderInstanceTaskDataSaveDto);
-
-    /**
-     * orderInstanceTaskDataUpdateDto转换为OrderInstanceTaskData
-     *
-     * @param orderInstanceTaskDataUpdateDto 订单实例任务数据更新对象
-     * @return OrderInstanceTaskData
-     */
-    OrderInstanceTaskData convertOrderInstanceTaskData(OrderInstanceTaskDataUpdateDTO orderInstanceTaskDataUpdateDto);
 
     /**
      * OrderInstanceTaskData转换为OrderInstanceTaskDataVO
