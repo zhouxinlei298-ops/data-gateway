@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -28,7 +29,7 @@ import lombok.experimental.Accessors;
 @ApiModel(value = "OrderInstanceTaskData对象", description = "订单实例任务数据")
 public class OrderInstanceTaskData implements Serializable {
 
-    private static final long serialVersionUID = -6766200834829904090L;
+    private static final long serialVersionUID = 2887695200062260749L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -40,6 +41,11 @@ public class OrderInstanceTaskData implements Serializable {
     @ApiModelProperty("订单实例任务ID")
     @TableField("order_instance_task_id")
     private Long orderInstanceTaskId;
+
+    @ApiModelProperty("年月")
+    @TableField(value = "month")
+    private LocalDate month;
+
 
     @ApiModelProperty("任务实例ID")
     @TableField("task_instance_id")

@@ -89,9 +89,9 @@ public interface CacheKeyDefinition {
 
     /**
      * 订单实例数据 前缀
-     * 完整key: data-gateway:order_instance:{tenantId}:{workflowDefinitionKey}:{orderNo}
+     * 完整key: data-gateway:order_instance:{tenantId}:{orderNo}
      */
-    String ORDER_INSTANCE_TENANT = UNIFORM_PREFIX + "order_instance:{}:{}:{}";
+    String ORDER_INSTANCE_TENANT = UNIFORM_PREFIX + "order_instance:{}:{}";
 
 
     /**

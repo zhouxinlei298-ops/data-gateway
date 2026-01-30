@@ -16,11 +16,10 @@ public interface OrderInstanceRepository extends IService<OrderInstance> {
     /**
      * 根据订单号查询订单实例
      *
-     * @param workflowDefinitionKey 工作流定义key
      * @param orderNo               订单号
      * @return OrderInstance
      */
-    OrderInstance getByOrderNo(String workflowDefinitionKey, String orderNo);
+    OrderInstance getByOrderNo(String orderNo);
 
     /**
      * 更新订单实例状态

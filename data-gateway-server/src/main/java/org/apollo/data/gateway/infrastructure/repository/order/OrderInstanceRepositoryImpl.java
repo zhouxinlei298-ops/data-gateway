@@ -32,10 +32,9 @@ public class OrderInstanceRepositoryImpl extends ServiceImpl<OrderInstanceMapper
     private GeneralCacheService generalCacheService;
 
     @Override
-    public OrderInstance getByOrderNo(String workflowDefinitionKey, String orderNo) {
-        String orderInstanceCacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TENANT, RequestLocalContextHolder.getTenant(), workflowDefinitionKey, orderNo);
+    public OrderInstance getByOrderNo(String orderNo) {
+        String orderInstanceCacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TENANT, RequestLocalContextHolder.getTenant(), orderNo);
         Function<String, OrderInstance> loader = k -> baseMapper.selectOne(new LambdaQueryWrapper<OrderInstance>()
-                .eq(OrderInstance::getWorkflowDefinitionKey, workflowDefinitionKey)
                 .eq(OrderInstance::getOrderNo, orderNo).last("limit 1"));
         return generalCacheService.get(orderInstanceCacheId, loader);
     }
@@ -48,7 +47,7 @@ public class OrderInstanceRepositoryImpl extends ServiceImpl<OrderInstanceMapper
         ArgumentAssert.notEmpty(workflowDefinitionKey, "订单实例工作流定义key不能为空");
         String orderNo = orderInstance.getOrderNo();
         ArgumentAssert.notEmpty(orderNo, "订单实例订单号不能为空");
-        String orderInstanceCacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TENANT, RequestLocalContextHolder.getTenant(), workflowDefinitionKey, orderNo);
+        String orderInstanceCacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TENANT, RequestLocalContextHolder.getTenant(), orderNo);
         generalCacheService.del(orderInstanceCacheId);
         LambdaUpdateWrapper<OrderInstance> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(OrderInstance::getId, orderInstanceId)
@@ -61,8 +60,7 @@ public class OrderInstanceRepositoryImpl extends ServiceImpl<OrderInstanceMapper
         OrderInstance orderInstance = getById(id);
         ArgumentAssert.notNull(orderInstance, "订单实例不存在");
         String orderInstanceCacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TENANT,
-                RequestLocalContextHolder.getTenant(),
-                orderInstance.getWorkflowDefinitionKey(), orderInstance.getOrderNo());
+                RequestLocalContextHolder.getTenant(),orderInstance.getOrderNo());
         generalCacheService.del(orderInstanceCacheId);
         return baseMapper.deleteById(id) > 0;
     }

@@ -4,7 +4,6 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Opt;
 import cn.hutool.core.lang.TypeReference;
 import cn.hutool.core.util.IdUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -117,7 +116,7 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
         if (StringUtils.isEmpty(orderNo)) {
             return chain.filter(exchange);
         }
-        OrderInstance orderInstance = orderInstanceRepository.getByOrderNo(orderWorkflow.getWorkflowDefinitionKey(), orderNo);
+        OrderInstance orderInstance = orderInstanceRepository.getByOrderNo(orderNo);
         OrderData orderData = new OrderData();
         OrderInstanceTask currentOrderInstanceTask = null;
         if (ObjectUtils.isEmpty(orderInstance)) {

@@ -1,9 +1,5 @@
 package org.apollo.data.gateway.domain.service.order;
 
-import cn.hutool.core.util.StrUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import org.apache.commons.collections4.CollectionUtils;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskDataRepository;
 import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.order.OrderInstance;
 import org.apollo.data.gateway.domain.repository.order.OrderInstanceRepository;
@@ -11,13 +7,6 @@ import org.apollo.data.gateway.application.service.order.OrderInstanceService;
 import org.apollo.data.gateway.domain.convert.OrderInstanceConvert;
 import org.apollo.data.gateway.domain.model.vo.order.OrderInstanceVO;
 import org.apollo.data.gateway.domain.model.dto.order.OrderInstanceDTO;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderInstanceTask;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderInstanceTaskData;
-import org.apollo.gateway.common.constant.CacheKeyDefinition;
-import org.phoenix.cache.service.GeneralCacheService;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.support.ArgumentAssert;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -46,7 +35,6 @@ public class OrderInstanceServiceImpl implements OrderInstanceService {
 
     private final OrderInstanceRepository orderInstanceRepository;
     private final OrderInstanceTaskRepository orderInstanceTaskRepository;
-    private final OrderInstanceTaskDataRepository orderInstanceTaskDataRepository;
 
     /**
      * 分页条件查询
