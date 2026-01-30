@@ -1,7 +1,5 @@
 package org.apollo.data.gateway.domain.service.order;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.google.common.collect.Lists;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskDataRepository;
 import org.apollo.data.gateway.infrastructure.entity.order.OrderInstanceTask;
@@ -10,7 +8,6 @@ import org.apollo.data.gateway.application.service.order.OrderInstanceTaskServic
 import org.apollo.data.gateway.domain.convert.OrderInstanceTaskConvert;
 import org.apollo.data.gateway.domain.model.vo.order.OrderInstanceTaskVO;
 import org.apollo.data.gateway.domain.model.dto.order.OrderInstanceTaskDTO;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderInstanceTaskData;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -18,8 +15,6 @@ import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -108,17 +103,9 @@ public class OrderInstanceTaskServiceImpl implements OrderInstanceTaskService {
         if (CollectionUtils.isEmpty(orderInstanceTaskVoList)) {
             return orderInstanceTaskVoList;
         }
-        List<Long> orderInstanceTaskIdList = orderInstanceTaskVoList.stream().map(OrderInstanceTaskVO::getId).collect(Collectors.toList());
-        List<OrderInstanceTaskData> orderInstanceTaskDataList = orderInstanceTaskDataRepository.list(new LambdaQueryWrapper<OrderInstanceTaskData>()
-                .select(OrderInstanceTaskData::getOrderInstanceTaskId,
-                        OrderInstanceTaskData::getTaskInstanceId)
-                .in(OrderInstanceTaskData::getOrderInstanceTaskId, orderInstanceTaskIdList));
-        Map<Long, List<Long>> orderInstanceTaskDataMap = orderInstanceTaskDataList.stream().collect(Collectors.groupingBy(
-                OrderInstanceTaskData::getOrderInstanceTaskId,
-                Collectors.mapping(OrderInstanceTaskData::getTaskInstanceId, Collectors.toList())));
-        orderInstanceTaskVoList.forEach(orderInstanceTaskVo ->
-                orderInstanceTaskVo.setTaskInstanceIds(
-                        orderInstanceTaskDataMap.getOrDefault(orderInstanceTaskVo.getId(), Lists.newArrayList())));
+        orderInstanceTaskVoList.forEach(orderInstanceTaskVo -> {
+                }
+        );
         return orderInstanceTaskVoList;
     }
 
