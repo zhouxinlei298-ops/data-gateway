@@ -2,6 +2,7 @@ package org.apollo.data.gateway.domain.model.vo.order;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
@@ -36,7 +37,7 @@ import lombok.experimental.Accessors;
 @ApiModel(value = "OrderInstanceTaskVO", description = "订单实例任务VO对象")
 public class OrderInstanceTaskVO implements Serializable {
 
-    private static final long serialVersionUID = -1112460024473464008L;
+    private static final long serialVersionUID = -7867116081509534403L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -84,6 +85,9 @@ public class OrderInstanceTaskVO implements Serializable {
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedAt;
+
+    @ApiModelProperty(value = "任务实例ID集合")
+    private List<Long> taskInstanceIds;
 
     public String getTaskStatusName() {
         return TaskStatusEnum.getDesc(taskStatus);

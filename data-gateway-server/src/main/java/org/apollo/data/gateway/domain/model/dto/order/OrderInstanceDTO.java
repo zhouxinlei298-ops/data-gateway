@@ -36,7 +36,7 @@ import lombok.experimental.Accessors;
 @ApiModel(value = "OrderInstanceDTO", description = "订单实例DTO对象")
 public class OrderInstanceDTO implements Serializable {
 
-    private static final long serialVersionUID = -8904724110617187475L;
+    private static final long serialVersionUID = 6558806800547757970L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -54,25 +54,5 @@ public class OrderInstanceDTO implements Serializable {
 
     @ApiModelProperty(value = "订单状态：0-未完成，1-已完成")
     private Boolean orderStatus;
-
-    @ApiModelProperty(value = "状态：1-启用，0-禁用")
-    private Boolean status;
-
-    @ApiModelProperty(value = "创建时间")
-    @JsonDeserialize(using = LocalDateTimeDeserializer.class)
-    @JsonSerialize(using = LocalDateTimeSerializer.class)
-    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
-    private LocalDateTime createdAt;
-
-    @ApiModelProperty(value = "更新时间")
-    @JsonDeserialize(using = LocalDateTimeDeserializer.class)
-    @JsonSerialize(using = LocalDateTimeSerializer.class)
-    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
-    private LocalDateTime updatedAt;
-
-
-
 
 }
