@@ -27,6 +27,13 @@ public interface OrderInstanceService {
     Page<OrderInstanceVO> page(Page<OrderInstance> page, OrderInstanceDTO orderInstanceDto);
 
     /**
+     * 根据id查询订单实例
+     * @param id id
+     * @return OrderInstanceVO
+     */
+    OrderInstanceVO getById(Long id);
+
+    /**
      * 根据id删除订单实例
      * @param id id
      * @return boolean
@@ -39,4 +46,5 @@ public interface OrderInstanceService {
       * @param response http response
       */
      void exportData(OrderInstanceDTO orderInstanceDto, HttpServletResponse response);
+
 }

@@ -128,6 +128,11 @@ public class OrderInstanceServiceImpl implements OrderInstanceService {
         return OrderInstanceConvert.INSTANCE.convertOrderInstanceVoPage(page);
     }
 
+    @Override
+    public OrderInstanceVO getById(Long id) {
+        OrderInstance orderInstance = orderInstanceRepository.getById(id);
+        return OrderInstanceConvert.INSTANCE.convertOrderInstanceVo(orderInstance);
+    }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)

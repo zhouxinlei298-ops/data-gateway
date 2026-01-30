@@ -56,6 +56,18 @@ public class OrderInstanceController {
     }
 
     /**
+     * 订单实例详情查询
+     *
+     * @param id id
+     * @return OrderInstanceVO
+     */
+    @ApiOperation(value = "订单实例详情查询", httpMethod = "GET", response = OrderInstanceVO.class)
+    @GetMapping("/getById")
+    public OrderInstanceVO getOrderInstanceById(@RequestParam(value = "id") Long id) {
+        return orderInstanceService.getById(id);
+    }
+
+    /**
      * 订单实例删除
      *
      * @param id id
