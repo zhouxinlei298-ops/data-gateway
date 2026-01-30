@@ -6,6 +6,7 @@ import cn.hutool.core.lang.TypeReference;
 import cn.hutool.core.util.IdUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.google.common.collect.Lists;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -42,6 +43,7 @@ import java.util.Map;
  * @author zhouxinlei
  * @since 2025-06-10 16:46:18
  */
+@Slf4j
 @Component
 public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
 
@@ -111,6 +113,7 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
                 orderName = Convert.toStr(dataMap.get(orderFieldName));
             }
         }
+        log.info("匹配到订单号：[{}]", orderNo);
         if (StringUtils.isEmpty(orderNo)) {
             return chain.filter(exchange);
         }
