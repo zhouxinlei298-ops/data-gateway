@@ -129,6 +129,7 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
             List<OrderInstanceTask> orderInstanceTaskList = Lists.newArrayList();
             for (OrderWorkflowTask orderWorkflowTask : orderWorkflowTaskList) {
                 OrderInstanceTask orderInstanceTask = new OrderInstanceTask();
+                orderInstanceTask.setId(IdUtil.getSnowflakeNextId());
                 orderInstanceTask.setOrderInstanceId(orderInstanceId);
                 orderInstanceTask.setTaskType(orderWorkflowTask.getTaskType());
                 orderInstanceTask.setTaskCode(orderWorkflowTask.getTaskCode());
@@ -136,18 +137,20 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
                 if (taskCode.equals(orderWorkflowTask.getTaskCode())) {
                     orderInstanceTask.setTaskStatus(TaskStatusEnum.HANDING.getCode());
                     currentOrderInstanceTask = orderInstanceTask;
+                    continue;
                 } else {
                     orderInstanceTask.setTaskStatus(TaskStatusEnum.IN_HAND.getCode());
                 }
                 orderInstanceTaskList.add(orderInstanceTask);
             }
-            orderInstanceRepository.save(orderInstance);
-            orderInstanceTaskRepository.saveBatch(orderInstanceTaskList);
+            orderData.setTaskList(orderInstanceTaskList);
+            orderData.setSaveFlag(true);
         } else {
-            currentOrderInstanceTask = orderInstanceTaskRepository.getByTaskCode(orderInstance.getId(),taskCode);
+            currentOrderInstanceTask = orderInstanceTaskRepository.getByTaskCode(orderInstance.getId(), taskCode);
+            orderData.setSaveFlag(false);
         }
         orderData.setOrderInstance(orderInstance);
-        orderData.setOrderInstanceTask(currentOrderInstanceTask);
+        orderData.setCurrentTask(currentOrderInstanceTask);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_ORDER_DATA, orderData);
         return chain.filter(exchange);
     }

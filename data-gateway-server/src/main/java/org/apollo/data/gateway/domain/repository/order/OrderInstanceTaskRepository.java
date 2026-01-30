@@ -21,4 +21,10 @@ public interface OrderInstanceTaskRepository extends IService<OrderInstanceTask>
      * @return OrderInstanceTask
      */
     OrderInstanceTask getByTaskCode(Long orderInstanceId, String taskCode);
+
+    /**
+     * 更新订单实例任务
+     * @param orderInstanceTask 订单实例任务
+     */
+    void updateTaskById(OrderInstanceTask orderInstanceTask);
 }

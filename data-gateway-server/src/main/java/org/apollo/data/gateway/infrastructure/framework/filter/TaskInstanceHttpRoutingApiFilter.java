@@ -2,20 +2,8 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.http.HttpStatus;
-import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang3.ObjectUtils;
-import org.apache.commons.lang3.StringUtils;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceRepository;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskDataRepository;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskRepository;
-import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
-import org.apollo.data.gateway.domain.repository.task.TransformTaskLogRepository;
 import org.apollo.data.gateway.infrastructure.entity.order.OrderData;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderInstance;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderInstanceTask;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderInstanceTaskData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskLog;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
@@ -27,12 +15,10 @@ import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutio
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
-import org.apollo.data.gateway.infrastructure.framework.notice.AlarmSendNoticeService;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
+import org.apollo.data.gateway.infrastructure.framework.store.TaskRuntimeStoreService;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
-import org.apollo.gateway.common.enums.TaskTypeEnum;
-import org.jetbrains.annotations.NotNull;
 import org.phoenix.core.base.result.ExceptionErrorCode;
 import org.phoenix.core.base.result.R;
 import org.phoenix.core.json.JsonUtils;
@@ -64,27 +50,18 @@ import java.util.stream.Collectors;
 public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
 
     @Autowired
-    private TransformTaskInstanceRepository transformTaskInstanceRepository;
-    @Autowired
-    private TransformTaskLogRepository transformTaskLogRepository;
-    @Autowired
-    private AlarmSendNoticeService alarmSendNoticeService;
-    @Autowired
     private DataSourceFactory dataSourceFactory;
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
-    @Autowired
-    private OrderInstanceRepository orderInstanceRepository;
-    @Autowired
-    private OrderInstanceTaskRepository orderInstanceTaskRepository;
-    @Autowired
-    private OrderInstanceTaskDataRepository orderInstanceTaskDataRepository;
 
     private final ExecutorService executorService = ThreadPoolExecutorFactory.getThreadPoolExecutor(
             4,
             8,
             5,
             100, "http-routing-thread-pool", new ThreadPoolExecutor.CallerRunsPolicy());
+
+    @Autowired
+    private TaskRuntimeStoreService taskRuntimeStoreService;
 
     // 性能监控指标
     private final AtomicLong totalRequests = new AtomicLong(0);
@@ -114,7 +91,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
         Map<String, CompletableFuture<TaskExecutionResult>> futureMap = new ConcurrentHashMap<>();
         // 并行执行多个任务实例
         for (TransformTaskInstance instance : taskInstances) {
-            String modelCode = instance.getTargetModelCode();
+            String targetModelCode = instance.getTargetModelCode();
             String executionId = instance.getTargetModelCode()
                     .concat("-").concat(instance.getTaskId())
                     .concat("-").concat(String.valueOf(instance.getId()));
@@ -126,7 +103,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
                 try {
                     return executeTaskInstance(instance, taskLogs, clientIp);
                 } catch (Exception e) {
-                    log.error("执行任务实例 {} 时发生异常: {}", modelCode, e.getMessage());
+                    log.error("执行任务实例 {} 时发生异常: {}", targetModelCode, e.getMessage());
 
                     // 创建失败结果
                     return createFailedResult(
@@ -136,7 +113,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
                     );
                 }
             }, executorService);
-            futureMap.put(modelCode, future);
+            futureMap.put(targetModelCode, future);
         }
 
         // 等待所有任务完成并收集结果
@@ -212,9 +189,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
             totalFailed.incrementAndGet();
         }
 
-        // 批量更新任务状态和保存日志
-        saveTaskStatusAndLogs(orderData, taskInstances, taskLogs);
-
+        taskRuntimeStoreService.saveRuntimeData(orderData, taskInstances, taskLogs);
         // 返回统一封装的结果
         exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR, batchResult);
         return chain.filter(exchange);
@@ -360,85 +335,6 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
     private void updateTaskStatus(TransformTaskInstance instance, TaskStatusEnum taskStatusEnum) {
         instance.setStatus(taskStatusEnum.getCode());
         instance.setUpdatedAt(LocalDateTime.now());
-    }
-
-    private void saveTaskStatusAndLogs(OrderData orderData,
-                                       List<TransformTaskInstance> taskInstances,
-                                       List<TransformTaskLog> taskLogs) {
-        if (CollectionUtils.isNotEmpty(taskInstances)) {
-            try {
-                transformTaskInstanceRepository.saveBatch(taskInstances);
-                log.debug("成功批量更新 {} 个任务实例状态", taskInstances.size());
-            } catch (Exception e) {
-                log.error("批量更新任务实例状态失败", e);
-            }
-            if (orderData != null && orderData.getOrderInstanceTask() != null && orderData.getOrderInstance() != null) {
-                try {
-                    OrderInstanceTask orderInstanceTask = orderData.getOrderInstanceTask();
-                    boolean hasFailure = taskInstances.stream().anyMatch(x -> x.getStatus() != null && x.getStatus() == TaskStatusEnum.FAILED.getCode());
-                    if (hasFailure) {
-                        orderInstanceTask.setTaskStatus(TaskStatusEnum.FAILED.getCode());
-                        orderInstanceTask.setTaskComment("推送失败");
-                    } else {
-                        orderInstanceTask.setTaskStatus(TaskStatusEnum.SUCCESS.getCode());
-                        orderInstanceTask.setTaskComment("推送成功");
-                        orderInstanceTask.setFinishTime(LocalDateTime.now());
-                    }
-                    List<Long> taskInstanceIdList = taskInstances.stream().map(TransformTaskInstance::getId).collect(Collectors.toList());
-                    List<OrderInstanceTaskData> orderInstanceTaskDataList = getOrderInstanceTaskDataList(taskInstanceIdList, orderInstanceTask);
-                    OrderInstance orderInstance = orderData.getOrderInstance();
-                    if (orderInstanceTask.getTaskType() != null
-                            && orderInstanceTask.getTaskType() == TaskTypeEnum.END_TASK.getCode()
-                            && !hasFailure) {
-                        OrderInstance updateData = new OrderInstance();
-                        updateData.setId(orderInstance.getId());
-                        updateData.setOrderStatus(true);
-                        orderInstanceRepository.updateById(updateData);
-                        log.debug("订单实例 {} 状态已更新为完成", orderInstance.getId());
-                    }
-                    // 持久化任务状态
-                    orderInstanceTaskRepository.updateById(orderInstanceTask);
-                    orderInstanceTaskDataRepository.saveBatch(orderInstanceTaskDataList);
-                } catch (Exception e) {
-                    log.error("更新订单任务状态失败 | orderId: {}", orderData.getOrderInstance() != null ? orderData.getOrderInstance().getId() : "N/A", e);
-                }
-            }
-        }
-        // ===== 5. 日志处理与告警通知 =====
-        if (CollectionUtils.isNotEmpty(taskLogs)) {
-            try {
-                transformTaskLogRepository.saveBatch(taskLogs);
-                log.debug("成功保存 {} 条任务日志", taskLogs.size());
-            } catch (Exception e) {
-                log.error("保存任务日志失败", e);
-            }
-            // 异步/隔离发送通知，避免单条失败阻断整体
-            CompletableFuture.runAsync(() -> taskLogs.forEach(taskLog -> {
-                try {
-                    alarmSendNoticeService.sendNotice(taskLog);
-                } catch (Exception e) {
-                    log.warn("发送告警通知失败 | logId: {}", taskLog.getId(), e);
-                }
-            }), executorService);
-        }
-    }
-
-    /**
-     * 组装获取订单实例任务数据
-     *
-     * @param taskInstanceIdList 任务实例ID集合
-     * @param orderInstanceTask  订单实例任务
-     * @return List<OrderInstanceTaskData>
-     */
-    private List<OrderInstanceTaskData> getOrderInstanceTaskDataList(List<Long> taskInstanceIdList, OrderInstanceTask orderInstanceTask) {
-        List<OrderInstanceTaskData> orderInstanceTaskDataList = Lists.newArrayList();
-        for (Long taskInstanceId : taskInstanceIdList) {
-            OrderInstanceTaskData orderInstanceTaskData = new OrderInstanceTaskData();
-            orderInstanceTaskData.setOrderInstanceTaskId(orderInstanceTask.getId());
-            orderInstanceTaskData.setTaskInstanceId(taskInstanceId);
-            orderInstanceTaskDataList.add(orderInstanceTaskData);
-        }
-        return orderInstanceTaskDataList;
     }
 
     @PreDestroy

@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.phoenix.cache.service.GeneralCacheService;
 import org.phoenix.core.context.RequestLocalContextHolder;
+import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
@@ -36,5 +37,16 @@ public class OrderInstanceTaskRepositoryImpl extends ServiceImpl<OrderInstanceTa
                 .eq(OrderInstanceTask::getOrderInstanceId, orderInstanceId)
                 .eq(OrderInstanceTask::getTaskCode, taskCode).last("limit 1"));
         return generalCacheService.get(orderInstanceTaskCacheId, loader);
+    }
+
+    @Override
+    public void updateTaskById(OrderInstanceTask orderInstanceTask) {
+        Long orderInstanceId = orderInstanceTask.getOrderInstanceId();
+        ArgumentAssert.notNull(orderInstanceId, "订单实例ID不能为空");
+        String taskCode = orderInstanceTask.getTaskCode();
+        ArgumentAssert.notEmpty(taskCode, "订单实例任务编码不能为空");
+        String orderInstanceTaskCacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TASK_TENANT, RequestLocalContextHolder.getTenant(), orderInstanceId, taskCode);
+        generalCacheService.del(orderInstanceTaskCacheId);
+        baseMapper.updateById(orderInstanceTask);
     }
 }

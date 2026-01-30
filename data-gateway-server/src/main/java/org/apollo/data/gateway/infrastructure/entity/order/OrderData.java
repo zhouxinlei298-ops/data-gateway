@@ -16,11 +16,18 @@ import java.util.List;
 @Data
 public class OrderData implements Serializable {
 
-    private static final long serialVersionUID = 3147866827278768276L;
+    private static final long serialVersionUID = -8431137242556328141L;
+
+    @ApiModelProperty("订单创建标记")
+    private boolean saveFlag;
+
     @ApiModelProperty("订单实例")
     private OrderInstance orderInstance;
 
     @ApiModelProperty("当前订单任务")
-    private OrderInstanceTask orderInstanceTask;
+    private OrderInstanceTask currentTask;
+
+    @ApiModelProperty("订单任务列表")
+    private List<OrderInstanceTask> taskList;
 
 }

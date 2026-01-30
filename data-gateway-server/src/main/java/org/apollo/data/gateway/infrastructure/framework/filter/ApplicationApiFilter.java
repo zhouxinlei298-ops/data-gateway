@@ -44,11 +44,11 @@ public class ApplicationApiFilter implements ApiFilter, Ordered {
         RequestLocalContextHolder.setTenant(applicationData.getTenantId());
 
         // 获取并验证接口信息
-        String code = requestDataParam.getCode();
-        ArgumentAssert.notEmpty(code, "API模型编码不存在");
+        String modelCode = requestDataParam.getCode();
+        ArgumentAssert.notEmpty(modelCode, "API模型编码不存在");
 
-        Api api = apiRepository.getApiByModelCode(appId, code);
-        ArgumentAssert.notNull(api, "API接口信息不存在，appId: {}, code: {}", appId, code);
+        Api api = apiRepository.getApiByModelCode(appId, modelCode);
+        ArgumentAssert.notNull(api, "API接口信息不存在，appId: {}, code: {}", appId, modelCode);
         ArgumentAssert.isTrue(api.getStatus(), "抱歉，该功能暂时还不能使用。请联系管理员了解详情，谢谢！");
         // 构建并存储应用API数据
         ApplicationAPIData applicationApiData = new ApplicationAPIData();

@@ -21,4 +21,11 @@ public interface OrderInstanceRepository extends IService<OrderInstance> {
      * @return OrderInstance
      */
     OrderInstance getByOrderNo(String workflowDefinitionKey, String orderNo);
+
+    /**
+     * 更新订单实例状态
+     *
+     * @param orderInstance 订单实例
+     */
+    void updateStatusById(OrderInstance orderInstance);
 }

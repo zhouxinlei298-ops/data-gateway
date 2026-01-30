@@ -37,7 +37,7 @@ public class AlarmSendNoticeServiceImpl implements AlarmSendNoticeService {
         Integer responseStatus = transformTaskLog.getResponseStatus();
         if (responseStatus != null && responseStatus != HttpStatus.HTTP_OK) {
             AlarmRequest request = new AlarmRequest();
-            request.setTitle("数据平台失败告警");
+            request.setTitle("数据网关平台失败告警");
             String messageTemplate = "> - 应用：<font color=\"#1890ff\">#{[applicationName]}</font>\n" +
                     "> - 环境：<font color=\"#81C784\">#{[environment]}</font>\n" +
                     "- 任务日志ID：**#{[taskLogId]}**\n" +
