@@ -31,7 +31,7 @@ public enum TaskStatusEnum {
 
     private final String desc;
 
-    public static String getValue(int code) {
+    public static String getDesc(int code) {
         for (TaskStatusEnum ele : values()) {
             if (ele.getCode() == code) {
                 return ele.getDesc();

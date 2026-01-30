@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.springframework.format.annotation.DateTimeFormat;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -35,7 +36,7 @@ import lombok.experimental.Accessors;
 @ApiModel(value = "OrderInstanceTaskVO", description = "订单实例任务VO对象")
 public class OrderInstanceTaskVO implements Serializable {
 
-    private static final long serialVersionUID = -9005185098636654864L;
+    private static final long serialVersionUID = -1112460024473464008L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -67,6 +68,9 @@ public class OrderInstanceTaskVO implements Serializable {
     @ApiModelProperty(value = "任务状态：1-待处理，2-处理中，3-成功，4-失败")
     private Integer taskStatus;
 
+    @ApiModelProperty(value = "任务状态名称")
+    private String taskStatusName;
+
     @ApiModelProperty(value = "创建时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)
     @JsonSerialize(using = LocalDateTimeSerializer.class)
@@ -81,6 +85,7 @@ public class OrderInstanceTaskVO implements Serializable {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedAt;
 
-
-
+    public String getTaskStatusName() {
+        return TaskStatusEnum.getDesc(taskStatus);
+    }
 }

@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.interfaces.controller;
+package org.apollo.data.gateway.interfaces.controller.order;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.annotations.ApiImplicitParam;
@@ -32,7 +32,7 @@ import javax.servlet.http.HttpServletResponse;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/order-instance-task")
+@RequestMapping("/admin/order-instance-task")
 @Api(tags = {"订单实例任务管理"})
 @RequiredArgsConstructor
 public class OrderInstanceTaskController {
