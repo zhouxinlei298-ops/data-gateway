@@ -151,7 +151,7 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
         String apiDataCacheId = StrUtil.format(CacheKeyDefinition.API_DATA_TENANT, RequestLocalContextHolder.getTenant());
         Set<String> keys = generalCacheService.keys(apiDataCacheId);
         if (CollectionUtils.isNotEmpty(keys)) {
-            keys.forEach(key -> generalCacheService.del(apiDataCacheId, key));
+            keys.forEach(key -> generalCacheService.del(key));
         }
         baseMapper.deleteByTenantId(tenantId);
     }

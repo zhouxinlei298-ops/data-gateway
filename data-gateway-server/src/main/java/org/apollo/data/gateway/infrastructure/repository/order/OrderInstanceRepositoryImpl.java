@@ -55,4 +55,15 @@ public class OrderInstanceRepositoryImpl extends ServiceImpl<OrderInstanceMapper
                 .set(OrderInstance::getOrderStatus, orderInstance.getStatus());
         baseMapper.update(null, updateWrapper);
     }
+
+    @Override
+    public boolean deleteOrderInstance(Long id) {
+        OrderInstance orderInstance = getById(id);
+        ArgumentAssert.notNull(orderInstance, "订单实例不存在");
+        String orderInstanceCacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TENANT,
+                RequestLocalContextHolder.getTenant(),
+                orderInstance.getWorkflowDefinitionKey(), orderInstance.getOrderNo());
+        generalCacheService.del(orderInstanceCacheId);
+        return baseMapper.deleteById(id) > 0;
+    }
 }

@@ -28,4 +28,11 @@ public interface OrderInstanceRepository extends IService<OrderInstance> {
      * @param orderInstance 订单实例
      */
     void updateStatusById(OrderInstance orderInstance);
+
+    /**
+     * 删除订单实例
+     * @param id 订单实例ID
+     * @return boolean
+     */
+    boolean deleteOrderInstance(Long id);
 }

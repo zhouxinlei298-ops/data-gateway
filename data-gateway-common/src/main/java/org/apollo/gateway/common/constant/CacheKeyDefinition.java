@@ -99,4 +99,11 @@ public interface CacheKeyDefinition {
      * 完整key: data-gateway:order_instance_task:{tenantId}:{orderInstanceId}:{taskCode}
      */
     String ORDER_INSTANCE_TASK_TENANT = UNIFORM_PREFIX + "order_instance_task:{}:{}:{}";
+
+
+    /**
+     * 订单实例任务数据 匹配前缀
+     * 完整key: data-gateway:order_instance_task:{tenantId}:{orderInstanceId}*
+     */
+    String ORDER_INSTANCE_TASK_TENANT_MATCH = UNIFORM_PREFIX + "order_instance_task:{}:{}*";
 }

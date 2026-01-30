@@ -24,7 +24,15 @@ public interface OrderInstanceTaskRepository extends IService<OrderInstanceTask>
 
     /**
      * 更新订单实例任务
+     *
      * @param orderInstanceTask 订单实例任务
      */
     void updateTaskById(OrderInstanceTask orderInstanceTask);
+
+    /**
+     * 根据订单实例ID删除订单实例任务
+     *
+     * @param orderInstanceId 订单实例ID
+     */
+    void deleteByOrderInstanceId(Long orderInstanceId);
 }
