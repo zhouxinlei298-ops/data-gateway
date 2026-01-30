@@ -19,5 +19,6 @@ mybatis-plus:
       - tenant_info
       - sys_users
       - undo_log
+      - sys_order_model_match
       - sys_order_workflow
       - sys_order_workflow_task
