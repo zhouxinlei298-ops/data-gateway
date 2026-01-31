@@ -87,7 +87,7 @@ public class OrderInstanceServiceImpl implements OrderInstanceService {
      * @since 2026-01-28 15:35:15
      */
     private void buildPageQueryWrapper(OrderInstance orderInstance, QueryWrapper<OrderInstance> queryWrapper) {
-
+        queryWrapper.lambda().orderByDesc(OrderInstance::getCreatedAt);
     }
 
     /**
