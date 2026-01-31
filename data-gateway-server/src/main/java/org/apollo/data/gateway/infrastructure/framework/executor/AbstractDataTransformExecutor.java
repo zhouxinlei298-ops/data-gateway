@@ -56,6 +56,12 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      */
     private static final ThreadLocal<ApplicationData> CURRENT_APPLICATION_DATA = new ThreadLocal<>();
 
+    /**
+     * 加密算法单例：避免每次加密都创建新实例
+     */
+    private static final Sm4EncryptAlgorithm SM4_ENCRYPT_ALGORITHM = new Sm4EncryptAlgorithm();
+    private static final RSAEncryptAlgorithm RSA_ENCRYPT_ALGORITHM = new RSAEncryptAlgorithm();
+
     @Autowired
     protected ApplicationRepository applicationRepository;
     @Autowired
@@ -111,7 +117,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @return String
      */
     protected String buildApiUrl(String endpoint, String apiPath) {
-        if (StringUtils.startsWithAny(apiPath, StrPool.HTTP, StrPool.HTTPS)){
+        if (StringUtils.startsWithAny(apiPath, StrPool.HTTP, StrPool.HTTPS)) {
             return apiPath;
         }
         return UrlBuilder.of(endpoint)
@@ -257,38 +263,41 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
 
     /**
      * 对请求体进行加密处理
+     * <p>
+     * 使用单例加密算法，避免重复创建实例
      *
      * @param bodyData              body数据
      * @param targetApplicationData 目标应用数据信息
-     * @return String
+     * @return 加密后的字符串
      */
     protected String encryptBody(Object bodyData, ApplicationData targetApplicationData) {
         String cryptoType = targetApplicationData.getCryptoType();
         EncryptTypeEnum encryptTypeEnum = EncryptTypeEnum.getEnumByCode(cryptoType);
         ArgumentAssert.notNull(encryptTypeEnum, "未知加密算法");
-        EncryptAlgorithm<String> encryptAlgorithm;
 
+        // 根据加密类型选择对应的单例算法实例
         switch (encryptTypeEnum) {
             case SM4:
                 ArgumentAssert.notEmpty(targetApplicationData.getCryptoAlgorithmName(), "加密算法名称不能为空");
                 ArgumentAssert.notEmpty(targetApplicationData.getCryptoKey(), "加密key不能为空");
                 ArgumentAssert.notEmpty(targetApplicationData.getCryptoIv(), "加密向量不能为空");
-                encryptAlgorithm = new Sm4EncryptAlgorithm();
-                break;
+                return SM4_ENCRYPT_ALGORITHM.encrypt(bodyData,
+                        targetApplicationData.getCryptoAlgorithmName(),
+                        targetApplicationData.getCryptoKey(),
+                        targetApplicationData.getCryptoIv(),
+                        targetApplicationData.getPublicKey(),
+                        targetApplicationData.getPrivateKey());
             case RSA:
                 ArgumentAssert.notEmpty(targetApplicationData.getPublicKey(), "RSA公钥不能为空");
-                encryptAlgorithm = new RSAEncryptAlgorithm();
-                break;
+                return RSA_ENCRYPT_ALGORITHM.encrypt(bodyData,
+                        targetApplicationData.getCryptoAlgorithmName(),
+                        targetApplicationData.getCryptoKey(),
+                        targetApplicationData.getCryptoIv(),
+                        targetApplicationData.getPublicKey(),
+                        targetApplicationData.getPrivateKey());
             default:
                 throw new IllegalArgumentException("不支持的加密类型: " + encryptTypeEnum);
         }
-
-        return encryptAlgorithm.encrypt(bodyData,
-                targetApplicationData.getCryptoAlgorithmName(),
-                targetApplicationData.getCryptoKey(),
-                targetApplicationData.getCryptoIv(),
-                targetApplicationData.getPublicKey(),
-                targetApplicationData.getPrivateKey());
     }
 
     /**
