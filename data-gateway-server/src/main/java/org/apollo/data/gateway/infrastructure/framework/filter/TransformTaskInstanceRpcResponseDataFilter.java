@@ -18,14 +18,14 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * description: 数据转换任务实例响应写入请求过滤器
+ * description: 数据转换任务实例RPC响应写入请求过滤器
  *
  * @author zhouxinlei
  * @since 2025-06-10 16:46:18
  */
 @Slf4j
 @Component
-public class TransformTaskInstanceWriteResponseFilter implements ApiFilter, Ordered {
+public class TransformTaskInstanceRpcResponseDataFilter implements ApiFilter, Ordered {
 
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
@@ -60,6 +60,6 @@ public class TransformTaskInstanceWriteResponseFilter implements ApiFilter, Orde
 
     @Override
     public int getOrder() {
-        return SortedApiEnum.TRANSFORM_TASK_INSTANCE_WRITE_RESPONSE_FILTER.getOrder();
+        return SortedApiEnum.TRANSFORM_TASK_INSTANCE_RPC_RESPONSE_DATA_FILTER.getOrder();
     }
 }

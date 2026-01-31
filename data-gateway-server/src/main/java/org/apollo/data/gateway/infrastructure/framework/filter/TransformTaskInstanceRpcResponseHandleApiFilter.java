@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
  */
 @Component
 @Slf4j
-public class TransformTaskInstanceHandleResponseApiFilter implements ApiFilter, Ordered {
+public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilter, Ordered {
 
     @Autowired
     private DataTransformExecutorFactory dataTransformExecutorFactory;
@@ -223,6 +223,6 @@ public class TransformTaskInstanceHandleResponseApiFilter implements ApiFilter, 
 
     @Override
     public int getOrder() {
-        return SortedApiEnum.TRANSFORM_TASK_INSTANCE_HANDLE_RESPONSE_FILTER.getOrder();
+        return SortedApiEnum.TRANSFORM_TASK_INSTANCE_RPC_RESPONSE_HANDLE_FILTER.getOrder();
     }
 }

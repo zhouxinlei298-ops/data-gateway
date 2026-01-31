@@ -38,13 +38,13 @@ public enum SortedApiEnum {
     REQUEST_DATA_ORDER_MATCHING_FILTER(Integer.MIN_VALUE + 3, "请求订单匹配过滤器"),
 
     /**
-     * 数据转换任务解析过滤器（第5个执行）
+     * 数据转换任务数据解析过滤器（第5个执行）
      * 职责：解析数据转换任务配置
      */
-    TRANSFORM_TASK_HANDLE_RESOLVER_FILTER(Integer.MIN_VALUE + 4, "数据转换任务解析过滤器"),
+    TRANSFORM_TASK_DATA_RESOLVER_FILTER(Integer.MIN_VALUE + 4, "数据转换任务数据解析过滤器"),
 
     /**
-     * 数据转换任务实例过滤器（第6个执行）
+     * 数据转换任务实例创建过滤器（第6个执行）
      * 职责：创建数据转换任务实例
      */
     TRANSFORM_TASK_INSTANCE_CREATE_FILTER(Integer.MIN_VALUE + 5, "数据转换任务实例创建过滤器"),
@@ -56,17 +56,16 @@ public enum SortedApiEnum {
     TRANSFORM_TASK_INSTANCE_RPC_FILTER(Integer.MIN_VALUE + 6, "数据转换任务实例RPC请求过滤器"),
 
     /**
-     * 响应写入过滤器（第8个执行）
-     * 职责：将处理后的响应数据写入上下文
+     * 数据转换任务实例RPC响应数据过滤器（第8个执行）
+     * 职责：将处理后的RPC响应数据写入上下文
      */
-    TRANSFORM_TASK_INSTANCE_WRITE_RESPONSE_FILTER(Integer.MIN_VALUE + 7, "响应写入过滤器"),
-
+    TRANSFORM_TASK_INSTANCE_RPC_RESPONSE_DATA_FILTER(Integer.MIN_VALUE + 7, "数据转换任务实例RPC响应数据过滤器"),
 
     /**
-     * 响应转换过滤器（最后执行）
+     * 数据转换任务实例RPC响应处理过滤器（最后执行）
      * 职责：处理API响应数据的转换、解密和加密逻辑
      */
-    TRANSFORM_TASK_INSTANCE_HANDLE_RESPONSE_FILTER(Integer.MAX_VALUE, "响应转换过滤器");
+    TRANSFORM_TASK_INSTANCE_RPC_RESPONSE_HANDLE_FILTER(Integer.MAX_VALUE, "数据转换任务实例RPC响应处理过滤器");
 
     private final int order;
     private final String description;

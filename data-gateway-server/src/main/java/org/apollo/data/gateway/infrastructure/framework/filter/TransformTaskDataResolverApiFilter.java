@@ -1,14 +1,12 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
-import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
@@ -28,7 +26,7 @@ import java.util.stream.Collectors;
  * @since 2025-06-10 16:46:18
  */
 @Component
-public class TransformTaskHandleResolverApiFilter implements ApiFilter, Ordered {
+public class TransformTaskDataResolverApiFilter implements ApiFilter, Ordered {
 
     @Autowired
     private TransformTaskRepository transformTaskRepository;
@@ -60,6 +58,6 @@ public class TransformTaskHandleResolverApiFilter implements ApiFilter, Ordered 
 
     @Override
     public int getOrder() {
-        return SortedApiEnum.TRANSFORM_TASK_HANDLE_RESOLVER_FILTER.getOrder();
+        return SortedApiEnum.TRANSFORM_TASK_DATA_RESOLVER_FILTER.getOrder();
     }
 }
