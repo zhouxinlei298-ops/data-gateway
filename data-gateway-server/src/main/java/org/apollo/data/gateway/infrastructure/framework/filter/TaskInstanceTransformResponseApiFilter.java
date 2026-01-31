@@ -26,8 +26,10 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * description: 数据转换任务实例响应映射请求过滤器
- * 负责处理API响应数据的转换、解密和加密逻辑
+ * description: 数据转换任务实例响应转换过滤器
+ * 责任：处理API响应数据的转换、解密和加密逻辑
+ * <p>
+ * 执行顺序：Integer.MAX_VALUE（最后一个执行，作为责任链的终端）
  *
  * @author zhouxinlei
  * @since 2025-07-13 17:33:28
@@ -41,27 +43,48 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
 
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
+        // 从上下文获取响应数据和请求数据
         List<TaskResponseData> responses = getResponseDataList(exchange);
         List<TaskRequest> requests = getRequestDataList(exchange);
 
         ArgumentAssert.notEmpty(requests, "数据转换任务不能为空");
 
+        // 构建响应数据Map（按taskId索引），便于快速查找
         Map<String, TaskResponseData> responseMap = mapResponseDataById(responses);
 
+        // 处理每个任务的响应转换
         return requests.stream()
                 .map(request -> processTask(exchange, request, responseMap))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
     }
 
+    /**
+     * 从上下文获取响应数据列表
+     *
+     * @param exchange 请求上下文
+     * @return 响应数据列表
+     */
     private List<TaskResponseData> getResponseDataList(ServerApiDataExchange exchange) {
         return exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_DATA_LIST);
     }
 
+    /**
+     * 从上下文获取请求数据列表
+     *
+     * @param exchange 请求上下文
+     * @return 请求数据列表
+     */
     private List<TaskRequest> getRequestDataList(ServerApiDataExchange exchange) {
         return exchange.getAttribute(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
     }
 
+    /**
+     * 将响应数据列表转换为按taskId索引的Map
+     *
+     * @param responses 响应数据列表
+     * @return taskId -> TaskResponseData 的映射
+     */
     private Map<String, TaskResponseData> mapResponseDataById(List<TaskResponseData> responses) {
         if (responses == null) {
             return Collections.emptyMap();
@@ -70,6 +93,14 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
                 .collect(Collectors.toMap(TaskResponseData::getTaskId, task -> task, (old, neu) -> old));
     }
 
+    /**
+     * 处理单个任务的响应转换
+     *
+     * @param exchange    请求上下文
+     * @param request     任务请求数据
+     * @param responseMap 响应数据Map（按taskId索引）
+     * @return 转换后的响应数据，如果响应数据为空则返回null
+     */
     private Object processTask(ServerApiDataExchange exchange,
                                TaskRequest request,
                                Map<String, TaskResponseData> responseMap) {
@@ -83,7 +114,7 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
 
         DataTransformExecutor executor = dataTransformExecutorFactory.getExecutor(task);
 
-        // 处理响应数据转换逻辑
+        // 根据是否需要字段映射转换，选择不同的处理路径
         if (task.getResponseTransform()) {
             return processTransformedResponse(exchange, request, response, executor);
         } else {
@@ -93,13 +124,15 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
     }
 
     /**
-     * 处理响应结果数据
+     * 处理需要字段映射转换的响应数据
+     * <p>
+     * 流程：解密（如果需要） -> 字段映射转换 -> 加密（如果需要）
      *
-     * @param exchange exchange
+     * @param exchange 请求上下文
      * @param request  任务请求数据
-     * @param response 任务结果数据
+     * @param response 任务响应数据
      * @param executor 数据转换执行器
-     * @return Object
+     * @return 转换并加密后的响应数据
      */
     private Object processTransformedResponse(ServerApiDataExchange exchange,
                                               TaskRequest request,
@@ -107,21 +140,21 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
                                               DataTransformExecutor executor) {
         ApiData targetApiData = request.getTargetApiData();
 
-        // 如果响应是加密的，先解密再转换
+        // 步骤1: 如果响应是加密的，先解密
         if (targetApiData.getResponseIsEncrypted()) {
             decryptResponseData(request, response);
         }
 
+        // 步骤2: 执行字段映射转换
         List<ResponseFieldData> responseFields = targetApiData.getResponseFields();
         ArgumentAssert.notNull(responseFields, "响应体结构字段集合配置为空");
 
-        // 执行数据转换
         Object transformed = executor.transformResponse(exchange, response, responseFields);
         if (ObjectUtils.isEmpty(transformed)) {
             return null;
         }
 
-        // 根据配置决定是否重新加密
+        // 步骤3: 根据配置决定是否重新加密
         if (request.getTransformTask().getResponseShouldReEncrypt()) {
             return ApiDataDecryptExecutor.encryptData(
                     request.getTargetApplicationData(),
@@ -132,6 +165,15 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
         }
     }
 
+    /**
+     * 解密响应数据
+     * <p>
+     * 只支持字符串类型的解密，其他类型会抛出异常
+     *
+     * @param request  任务请求数据
+     * @param response 任务响应数据（会修改其data字段）
+     * @throws IllegalArgumentException 当响应数据不是字符串类型时抛出
+     */
     private void decryptResponseData(TaskRequest request, TaskResponseData response) {
         Object data = response.getData();
         if (data instanceof String) {
@@ -146,23 +188,42 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
         }
     }
 
+    /**
+     * 构建最终响应
+     * <p>
+     * 根据原始响应是否加密和是否需要重新加密，决定返回格式：
+     * <ul>
+     *   <li>原始响应已加密 -> 直接返回密文</li>
+     *   <li>原始响应未加密 + 需要重新加密 -> 加密后返回</li>
+     *   <li>原始响应未加密 + 不需要重新加密 -> 直接返回明文</li>
+     * </ul>
+     *
+     * @param request            任务请求数据
+     * @param transformedResponse 转换后的响应数据
+     * @return 最终响应数据（可能是明文或密文）
+     */
     private Object buildFinalResponse(TaskRequest request, Object transformedResponse) {
         ApiData targetApiData = request.getTargetApiData();
         TransformTask task = request.getTransformTask();
-        // 原始响应是加密的情况
+
+        // 场景1: 原始响应是加密的 -> 直接返回密文
         if (targetApiData.getResponseIsEncrypted()) {
             ArgumentAssert.isTrue(transformedResponse instanceof String, "响应数据不是密文，请检查配置是否正确");
             return transformedResponse;
         }
-        // 原始响应未加密的情况
+
+        // 场景2: 原始响应未加密的情况
         if (task.getResponseShouldReEncrypt()) {
+            // 需要重新加密
             return ApiDataDecryptExecutor.encryptData(request.getTargetApplicationData(), transformedResponse);
         }
+        // 不需要加密，直接返回明文
         return transformedResponse;
     }
 
     @Override
     public int getOrder() {
+        // 最后一个执行，作为责任链的终端
         return Integer.MAX_VALUE;
     }
 }

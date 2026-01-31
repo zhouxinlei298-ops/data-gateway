@@ -27,7 +27,10 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * description: 数据转换任务实例保存请求过滤器
+ * description: 数据转换任务实例构建过滤器
+ * 责任：将TaskRequest转换为TransformTaskInstance，用于记录和跟踪数据转换任务的执行过程
+ * <p>
+ * 执行顺序：Integer.MIN_VALUE + 4（第5个执行）
  *
  * @author zhouxinlei
  * @since 2025-06-10 16:46:18
@@ -41,12 +44,18 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
 
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
+        // 从上下文获取目标请求数据列表
         List<TaskRequest> targetRequestDataList = exchange.getAttribute(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
         ArgumentAssert.notEmpty(targetRequestDataList, "数据转换任务不能为空");
 
+        // 构建任务实例列表：将TaskRequest转换为TransformTaskInstance
+        log.info("开始构建任务实例列表，任务数量: {}", targetRequestDataList.size());
         List<TransformTaskInstance> transformTaskInstanceList = targetRequestDataList.stream()
                 .map(targetRequestData -> buildTransformTaskInstance(exchange, targetRequestData))
                 .collect(Collectors.toList());
+        log.info("任务实例列表构建完成，实例数量: {}", transformTaskInstanceList.size());
+
+        // 将任务实例列表存入上下文，供后续过滤器使用
         exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST, transformTaskInstanceList);
 
         return chain.filter(exchange);
@@ -54,84 +63,152 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
 
     /**
      * 构建数据转换任务实例
+     * 将TaskRequest转换为TransformTaskInstance，包含任务的完整信息
      *
-     * @param exchange          exchange
+     * @param exchange          请求上下文
      * @param targetRequestData 目标请求数据
-     * @return TransformTaskInstance
+     * @return 数据转换任务实例
      */
     private TransformTaskInstance buildTransformTaskInstance(ServerApiDataExchange exchange, TaskRequest targetRequestData) {
+        // 创建实例并生成唯一ID
         TransformTaskInstance transformTaskInstance = new TransformTaskInstance();
         transformTaskInstance.setId(IdUtil.getSnowflakeNextId());
+
+        // 提取任务和API信息
         TransformTask transformTask = targetRequestData.getTransformTask();
         ApiData targetApiData = targetRequestData.getTargetApiData();
 
-        // 设置基本信息
-        transformTaskInstance.setTenantId(transformTask.getTenantId());
-        transformTaskInstance.setMonth(LocalDate.now());
-        transformTaskInstance.setTaskId(transformTask.getTaskId());
-        transformTaskInstance.setTaskName(transformTask.getTaskName());
-        transformTaskInstance.setRpcType(targetApiData.getRpcType());
-        transformTaskInstance.setRequestUrl(targetRequestData.getUrl());
-        transformTaskInstance.setRequestFormat(targetApiData.getRequestFormat());
-        transformTaskInstance.setRequestMethod(targetApiData.getRequestMethod());
-        transformTaskInstance.setSourceModelCode(transformTask.getSourceModelCode());
-        transformTaskInstance.setSourceModelName(transformTask.getSourceModelName());
-        transformTaskInstance.setTargetAppName(transformTask.getTargetAppName());
-        transformTaskInstance.setTargetModelCode(transformTask.getTargetModelCode());
-        transformTaskInstance.setTargetModelName(transformTask.getTargetModelName());
-        transformTaskInstance.setRetryCount(0);
-        transformTaskInstance.setMaxRetries(transformTask.getMaxRetries());
-
-        // 设置请求头
-        if (MapUtils.isNotEmpty(targetRequestData.getHeaders())) {
-            transformTaskInstance.setRequestHeaders(JsonUtils.getJson().toJson(targetRequestData.getHeaders()));
-        }
-
-        // 设置响应模式定义
-        String targetResponseStructureDefinition = targetApiData.getResponseStructureDefinition();
-        ArgumentAssert.notEmpty(targetResponseStructureDefinition, "响应结构定义未设置");
-        transformTaskInstance.setTargetResponseStructureDefinition(targetResponseStructureDefinition);
-
-        // 设置源数据
-        RequestDataParam requestDataParam = exchange.getRequestDataParam();
-        transformTaskInstance.setSourceData(JsonUtils.getJson().toJson(requestDataParam));
-
-        // 设置源解密数据
-        RequestBodyData originalDecryptBody = targetRequestData.getOriginalDecryptBody();
-        transformTaskInstance.setSourceDecryptData(convertBodyToString(originalDecryptBody));
-
-        // 设置目标解密数据
-        RequestBodyData body = targetRequestData.getBody();
-        transformTaskInstance.setTargetDecryptData(convertBodyToString(body));
-
-        // 解析请求Body数据至请求结构
-        String requestStructureDefinition = targetApiData.getRequestStructureDefinition();
-        ArgumentAssert.notEmpty(requestStructureDefinition, "API接口【{}】请求结构定义不能为空", targetApiData.getApiName());
-        Object requestStructureData = dataSchemaDefinitionResolver.resolver2RequestStructureData(requestStructureDefinition, requestDataParam, targetRequestData);
-        transformTaskInstance.setTargetData(JsonUtils.getJson().toJson(requestStructureData));
-
-        // 设置状态
-        transformTaskInstance.setStatus(TaskStatusEnum.IN_HAND.getCode());
+        // 分步设置实例属性
+        setBasicInfo(transformTaskInstance, transformTask, targetApiData, targetRequestData);
+        setRequestHeaders(transformTaskInstance, targetRequestData);
+        setResponseDefinition(transformTaskInstance, targetApiData);
+        setSourceAndTargetData(transformTaskInstance, exchange, targetRequestData, targetApiData);
+        setStatus(transformTaskInstance);
 
         return transformTaskInstance;
     }
 
     /**
+     * 设置基本信息
+     * 包括租户、任务、API、重试等基本信息
+     *
+     * @param instance 任务实例
+     * @param task     转换任务
+     * @param apiData  目标API数据
+     * @param request  任务请求数据
+     */
+    private void setBasicInfo(TransformTaskInstance instance, TransformTask task, ApiData apiData, TaskRequest request) {
+        // 租户和分区信息
+        instance.setTenantId(task.getTenantId());
+        instance.setMonth(LocalDate.now());
+
+        // 任务信息
+        instance.setTaskId(task.getTaskId());
+        instance.setTaskName(task.getTaskName());
+
+        // RPC类型和请求信息
+        instance.setRpcType(apiData.getRpcType());
+        instance.setRequestUrl(request.getUrl());
+        instance.setRequestFormat(apiData.getRequestFormat());
+        instance.setRequestMethod(apiData.getRequestMethod());
+
+        // 源和目标模型信息
+        instance.setSourceModelCode(task.getSourceModelCode());
+        instance.setSourceModelName(task.getSourceModelName());
+        instance.setTargetAppName(task.getTargetAppName());
+        instance.setTargetModelCode(task.getTargetModelCode());
+        instance.setTargetModelName(task.getTargetModelName());
+
+        // 重试配置
+        instance.setRetryCount(0);
+        instance.setMaxRetries(task.getMaxRetries());
+    }
+
+    /**
+     * 设置请求头
+     * 将请求头Map转换为JSON字符串存储
+     *
+     * @param instance 任务实例
+     * @param request  任务请求数据
+     */
+    private void setRequestHeaders(TransformTaskInstance instance, TaskRequest request) {
+        if (MapUtils.isNotEmpty(request.getHeaders())) {
+            instance.setRequestHeaders(JsonUtils.getJson().toJson(request.getHeaders()));
+        }
+    }
+
+    /**
+     * 设置响应结构定义
+     * 保存目标API的响应结构定义，用于后续响应解析
+     *
+     * @param instance 任务实例
+     * @param apiData  目标API数据
+     */
+    private void setResponseDefinition(TransformTaskInstance instance, ApiData apiData) {
+        String targetResponseStructureDefinition = apiData.getResponseStructureDefinition();
+        ArgumentAssert.notEmpty(targetResponseStructureDefinition, "响应结构定义未设置");
+        instance.setTargetResponseStructureDefinition(targetResponseStructureDefinition);
+    }
+
+    /**
+     * 设置源数据和目标数据
+     * 包括原始请求数据、解密数据、转换后的目标数据
+     *
+     * @param instance 任务实例
+     * @param exchange 请求上下文
+     * @param request  任务请求数据
+     * @param apiData  目标API数据
+     */
+    private void setSourceAndTargetData(TransformTaskInstance instance, ServerApiDataExchange exchange,
+                                        TaskRequest request, ApiData apiData) {
+        RequestDataParam requestDataParam = exchange.getRequestDataParam();
+
+        // 设置原始请求数据（JSON格式）
+        instance.setSourceData(JsonUtils.getJson().toJson(requestDataParam));
+
+        // 设置源解密数据（原始请求体解密后的数据）
+        instance.setSourceDecryptData(convertBodyToString(request.getOriginalDecryptBody()));
+
+        // 设置目标解密数据（转换后请求体的数据）
+        instance.setTargetDecryptData(convertBodyToString(request.getBody()));
+
+        // 解析并设置目标数据（根据目标API的请求结构定义解析）
+        String requestStructureDefinition = apiData.getRequestStructureDefinition();
+        ArgumentAssert.notEmpty(requestStructureDefinition, "API接口【{}】请求结构定义不能为空", apiData.getApiName());
+        Object requestStructureData = dataSchemaDefinitionResolver.resolver2RequestStructureData(requestStructureDefinition, requestDataParam, request);
+        instance.setTargetData(JsonUtils.getJson().toJson(requestStructureData));
+    }
+
+    /**
+     * 设置任务状态
+     * 初始化为"处理中"状态
+     *
+     * @param instance 任务实例
+     */
+    private void setStatus(TransformTaskInstance instance) {
+        instance.setStatus(TaskStatusEnum.IN_HAND.getCode());
+    }
+
+    /**
      * 转换body数据为字符串
+     * 根据body类型选择合适的转换方式
      *
      * @param bodyData 请求Body数据
-     * @return String
+     * @return 字符串格式的body数据
      */
     private String convertBodyToString(RequestBodyData bodyData) {
         Object body = bodyData.getBody();
+        // 如果是字符串或STRING类型，直接转换为字符串
         if (body instanceof String || bodyData.getBodyType().equals(SchemaFieldTypeEnum.STRING)) {
             return Convert.toStr(body);
         }
+        // 否则转换为JSON字符串
         return JsonUtils.getJson().toJson(body);
     }
 
     @Override
     public int getOrder() {
+        // 第5个执行，在数据转换任务解析、请求解密、请求映射之后
         return Integer.MIN_VALUE + 4;
     }
 }
