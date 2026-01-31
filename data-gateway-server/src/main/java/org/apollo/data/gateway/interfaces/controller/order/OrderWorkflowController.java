@@ -124,27 +124,4 @@ public class OrderWorkflowController {
         return orderWorkflowService.deleteById(id);
     }
 
-    /**
-     * Excel导入
-     *
-     * @param multipartFile: 文件
-     * @return Integer
-     */
-    @ApiOperation(value = "Excel导入", httpMethod = "POST", response = Integer.class)
-    @PostMapping("/import")
-    public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
-        return orderWorkflowService.importExcel(multipartFile);
-    }
-
-    /**
-     * Excel导出
-     *
-     * @param orderWorkflowDto 订单工作流导出DTO
-     */
-    @ApiOperation(value = "Excel导出", httpMethod = "POST", response = Integer.class)
-    @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
-    public void exportData(@RequestBody OrderWorkflowDTO orderWorkflowDto, HttpServletResponse response) {
-        orderWorkflowService.exportData(orderWorkflowDto, response);
-    }
-
 }
