@@ -10,7 +10,6 @@ import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant
 import org.apollo.data.gateway.infrastructure.framework.decrypt.ApiDataDecryptExecutor;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
-import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
@@ -82,7 +81,7 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
             return null;
         }
 
-        DataTransformExecutor executor = getDataTransformExecutor(task);
+        DataTransformExecutor executor = dataTransformExecutorFactory.getExecutor(task);
 
         // 处理响应数据转换逻辑
         if (task.getResponseTransform()) {
@@ -91,13 +90,6 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
             Object transformed = executor.transformResponse(exchange, response, null);
             return buildFinalResponse(request, transformed);
         }
-    }
-
-    private DataTransformExecutor getDataTransformExecutor(TransformTask task) {
-        String executorCode = task.getResponseTransform()
-                ? DataTransformEnum.REQUEST_TRANSFORM.getCode()
-                : DataTransformEnum.DEFAULT_NO_TRANSFORM.getCode();
-        return dataTransformExecutorFactory.getExecutor(executorCode);
     }
 
     /**
@@ -150,24 +142,23 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
             );
             response.setData(decrypted);
         } else {
-            log.error("暂不支持其他类型的响应数据解密，数据类型: {}", data.getClass().getName());
+            throw new IllegalArgumentException("暂不支持非字符串类型的响应数据解密，数据类型: " + data.getClass().getName());
         }
     }
 
     private Object buildFinalResponse(TaskRequest request, Object transformedResponse) {
         ApiData targetApiData = request.getTargetApiData();
         TransformTask task = request.getTransformTask();
+        // 原始响应是加密的情况
         if (targetApiData.getResponseIsEncrypted()) {
             ArgumentAssert.isTrue(transformedResponse instanceof String, "响应数据不是密文，请检查配置是否正确");
             return transformedResponse;
-        } else {
-            // 判断是否需要重新加密，如果需要，则执行加密并返回新的密文,如果不需要，则返回原始对象
-            if (task.getResponseShouldReEncrypt()) {
-                return ApiDataDecryptExecutor.encryptData(request.getTargetApplicationData(),transformedResponse);
-            } else {
-                return transformedResponse;
-            }
         }
+        // 原始响应未加密的情况
+        if (task.getResponseShouldReEncrypt()) {
+            return ApiDataDecryptExecutor.encryptData(request.getTargetApplicationData(), transformedResponse);
+        }
+        return transformedResponse;
     }
 
     @Override

@@ -48,7 +48,7 @@ public class TransformTaskResolverApiFilter implements ApiFilter, Ordered {
         // 执行请求转换
         List<TaskRequest> targetRequestDataList = transformTaskList.stream()
                 .map(transformTask -> {
-                    DataTransformExecutor executor = getExecutor(transformTask);
+                    DataTransformExecutor executor = dataTransformExecutorFactory.getExecutor(transformTask);
                     return executor.transformRequest(exchange, applicationApiData, transformTask);
                 })
                 .collect(Collectors.toList());
@@ -56,19 +56,6 @@ public class TransformTaskResolverApiFilter implements ApiFilter, Ordered {
         // 将转换后的请求数据放入上下文中
         exchange.getAttributes().put(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST, targetRequestDataList);
         return chain.filter(exchange);
-    }
-
-    /**
-     * 根据转换任务获取对应的执行器
-     *
-     * @param transformTask 转换任务
-     * @return 数据转换执行器
-     */
-    private DataTransformExecutor getExecutor(TransformTask transformTask) {
-        String executorCode = transformTask.getRequestTransform()
-                ? DataTransformEnum.REQUEST_TRANSFORM.getCode()
-                : DataTransformEnum.DEFAULT_NO_TRANSFORM.getCode();
-        return dataTransformExecutorFactory.getExecutor(executorCode);
     }
 
     @Override

@@ -58,9 +58,8 @@ public class ApiDataDecryptExecutor {
                 );
 
             case RSA:
-                // 验证RSA加密所需参数
-                ArgumentAssert.notEmpty(applicationData.getPublicKey(), "公钥不能为空");
-                ArgumentAssert.notEmpty(applicationData.getPrivateKey(), "私钥不能为空");
+                // 验证RSA解密所需参数（解密使用私钥）
+                ArgumentAssert.notEmpty(applicationData.getPrivateKey(), "RSA私钥不能为空");
 
                 // 执行RSA解密
                 RSAEncryptAlgorithm rsaEncryptAlgorithm = new RSAEncryptAlgorithm();
@@ -79,14 +78,14 @@ public class ApiDataDecryptExecutor {
     }
 
     /**
-     * 根据API配置解密请求体
+     * 根据API配置加密数据
      *
      * @param applicationData 应用数据信息
-     * @param encryptedParam  加密的请求参数
-     * @return 解密后的请求体
+     * @param data            待加密的数据
+     * @return 加密后的数据
      */
-    public static String encryptData(ApplicationData applicationData, Object encryptedParam) {
-        if (ObjectUtils.isEmpty(encryptedParam)) {
+    public static String encryptData(ApplicationData applicationData, Object data) {
+        if (ObjectUtils.isEmpty(data)) {
             return null;
         }
         String cryptoType = applicationData.getCryptoType();
@@ -95,7 +94,7 @@ public class ApiDataDecryptExecutor {
         // 验证加密类型
         ArgumentAssert.notNull(encryptTypeEnum, "未知加密算法");
 
-        // 根据加密类型选择解密算法
+        // 根据加密类型选择加密算法
         switch (encryptTypeEnum) {
             case SM4:
                 // 验证SM4加密所需参数
@@ -103,10 +102,10 @@ public class ApiDataDecryptExecutor {
                 ArgumentAssert.notEmpty(applicationData.getCryptoKey(), "加密key不能为空");
                 ArgumentAssert.notEmpty(applicationData.getCryptoIv(), "加密向量不能为空");
 
-                // 执行SM4解密
+                // 执行SM4加密
                 Sm4EncryptAlgorithm sm4EncryptAlgorithm = new Sm4EncryptAlgorithm();
                 return sm4EncryptAlgorithm.encrypt(
-                        encryptedParam,
+                        data,
                         applicationData.getCryptoAlgorithmName(),
                         applicationData.getCryptoKey(),
                         applicationData.getCryptoIv(),
@@ -115,14 +114,13 @@ public class ApiDataDecryptExecutor {
                 );
 
             case RSA:
-                // 验证RSA加密所需参数
-                ArgumentAssert.notEmpty(applicationData.getPublicKey(), "公钥不能为空");
-                ArgumentAssert.notEmpty(applicationData.getPrivateKey(), "私钥不能为空");
+                // 验证RSA加密所需参数（加密使用公钥）
+                ArgumentAssert.notEmpty(applicationData.getPublicKey(), "RSA公钥不能为空");
 
-                // 执行RSA解密
+                // 执行RSA加密
                 RSAEncryptAlgorithm rsaEncryptAlgorithm = new RSAEncryptAlgorithm();
                 return rsaEncryptAlgorithm.encrypt(
-                        encryptedParam,
+                        data,
                         applicationData.getCryptoAlgorithmName(),
                         applicationData.getCryptoKey(),
                         applicationData.getCryptoIv(),
