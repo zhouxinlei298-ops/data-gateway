@@ -50,6 +50,6 @@ public class RequestDataDecryptApiFilter implements ApiFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return Integer.MIN_VALUE + 1;
+        return SortedApiEnum.REQUEST_DATA_DECRYPT_FILTER.getOrder();
     }
 }

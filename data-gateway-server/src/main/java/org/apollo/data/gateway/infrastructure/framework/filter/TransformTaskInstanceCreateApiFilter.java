@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * description: 数据转换任务实例构建过滤器
+ * description: 数据转换任务实例创建过滤器
  * 责任：将TaskRequest转换为TransformTaskInstance，用于记录和跟踪数据转换任务的执行过程
  * <p>
  * 执行顺序：Integer.MIN_VALUE + 4（第5个执行）
@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Component
-public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
+public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered {
 
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
@@ -208,7 +208,6 @@ public class TransformTaskInstanceApiFilter implements ApiFilter, Ordered {
 
     @Override
     public int getOrder() {
-        // 第5个执行，在数据转换任务解析、请求解密、请求映射之后
-        return Integer.MIN_VALUE + 4;
+        return SortedApiEnum.TRANSFORM_TASK_INSTANCE_CREATE_FILTER.getOrder();
     }
 }

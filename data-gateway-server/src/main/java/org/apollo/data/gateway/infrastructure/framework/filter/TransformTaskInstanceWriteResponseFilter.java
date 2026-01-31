@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Component
-public class TaskInstanceWriteResponseFilter implements ApiFilter, Ordered {
+public class TransformTaskInstanceWriteResponseFilter implements ApiFilter, Ordered {
 
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
@@ -60,6 +60,6 @@ public class TaskInstanceWriteResponseFilter implements ApiFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return Integer.MIN_VALUE + 6;
+        return SortedApiEnum.TRANSFORM_TASK_INSTANCE_WRITE_RESPONSE_FILTER.getOrder();
     }
 }

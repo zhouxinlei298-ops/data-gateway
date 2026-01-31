@@ -1,27 +1,16 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
-import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Opt;
-import cn.hutool.core.lang.TypeReference;
-import cn.hutool.core.util.IdUtil;
-import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang3.ObjectUtils;
-import org.apache.commons.lang3.StringUtils;
-import org.apollo.data.gateway.domain.repository.order.*;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
-import org.apollo.data.gateway.infrastructure.entity.order.*;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.Request;
-import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
-import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.phoenix.core.json.JsonUtils;
 import org.phoenix.core.support.ArgumentAssert;
 import org.phoenix.core.support.ArgumentException;
@@ -29,12 +18,20 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
-import java.lang.reflect.Type;
-import java.util.List;
 import java.util.Map;
 
 /**
- * description: 应用请求过滤器
+ * description: 请求数据映射过滤器
+ * <p>
+ * 责任：应用 Schema 定义验证和转换请求数据
+ * <p>
+ * 主要功能：
+ * <ul>
+ *   <li>获取并验证API请求数据</li>
+ *   <li>根据Schema定义解析JSON请求数据</li>
+   *   <li>应用Schema定义验证和转换请求数据</li>
+ *   <li>将处理后的数据存入上下文供后续过滤器使用</li>
+ * </ul>
  *
  * @author zhouxinlei
  * @since 2025-06-10 16:46:18
@@ -45,19 +42,20 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
 
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
-    @Autowired
-    private OrderInstanceRepository orderInstanceRepository;
-    @Autowired
-    private OrderInstanceTaskRepository orderInstanceTaskRepository;
-    @Autowired
-    private OrderWorkflowRepository orderWorkflowRepository;
-    @Autowired
-    private OrderModelMatchRepository orderModelMatchRepository;
-    @Autowired
-    private OrderWorkflowTaskRepository orderWorkflowTaskRepository;
 
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
+        // 应用Schema验证和转换请求数据
+        applySchemaValidationAndConversion(exchange);
+        return chain.filter(exchange);
+    }
+
+    /**
+     * 应用Schema验证和转换请求数据
+     *
+     * @param exchange 请求上下文
+     */
+    private void applySchemaValidationAndConversion(ServerApiDataExchange exchange) {
         // 获取并验证请求数据
         ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
         Request request = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
@@ -71,6 +69,7 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
                 .map(ApplicationAPIData::getApi)
                 .map(Api::getRequestDataDefinition)
                 .orElse("");
+
         // 解析JSON并存储原始数据
         Map<String, Object> data = parseRequestBody(requestBodyData);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, data);
@@ -81,80 +80,6 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
 
         // 更新请求数据并继续过滤器链
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, request);
-
-        RequestDataParam requestDataParam = exchange.getRequestDataParam();
-        String taskCode = requestDataParam.getCode();
-        OrderModelMatch orderModelMatch = orderModelMatchRepository.getByModelCode(taskCode);
-        if (ObjectUtils.isEmpty(orderModelMatch)) {
-            return chain.filter(exchange);
-        }
-        String orderField = orderModelMatch.getOrderField();
-        String orderFieldName = orderModelMatch.getOrderFieldName();
-        String orderNo = null;
-        String orderName = null;
-        Object body = processedBodyData.getBody();
-        SchemaFieldTypeEnum bodyType = processedBodyData.getBodyType();
-        if (bodyType.equals(SchemaFieldTypeEnum.JSON) || bodyType.equals(SchemaFieldTypeEnum.OBJECT)) {
-            Map<String, Object> dataMap = JsonUtils.getJson().toMap(body);
-            orderNo = Convert.toStr(dataMap.get(orderField));
-            orderName = Convert.toStr(dataMap.get(orderFieldName));
-        } else if (bodyType.equals(SchemaFieldTypeEnum.JSON_ARRAY)) {
-            List<Map<String, Object>> mapList = JsonUtils.getJson().toJavaList(JsonUtils.getJson().toJson(body), new TypeReference<Map<String, Object>>() {
-                @Override
-                public Type getType() {
-                    return super.getType();
-                }
-            });
-            if (CollectionUtils.isNotEmpty(mapList)) {
-                Map<String, Object> dataMap = mapList.get(0);
-                orderNo = Convert.toStr(dataMap.get(orderField));
-                orderName = Convert.toStr(dataMap.get(orderFieldName));
-            }
-        }
-        log.info("匹配到订单号：[{}]", orderNo);
-        if (StringUtils.isEmpty(orderNo)) {
-            return chain.filter(exchange);
-        }
-        OrderInstance orderInstance = orderInstanceRepository.getByOrderNo(orderNo);
-        OrderData orderData = new OrderData();
-        OrderInstanceTask currentOrderInstanceTask = null;
-        if (ObjectUtils.isEmpty(orderInstance)) {
-            OrderWorkflow orderWorkflow = orderWorkflowRepository.getByTaskCode(taskCode);
-            Long orderInstanceId = IdUtil.getSnowflakeNextId();
-            orderInstance = new OrderInstance();
-            orderInstance.setId(orderInstanceId);
-            orderInstance.setOrderNo(orderNo);
-            orderInstance.setOrderName(orderName);
-            orderInstance.setWorkflowDefinitionKey(orderWorkflow.getWorkflowDefinitionKey());
-            orderInstance.setWorkflowName(orderWorkflow.getWorkflowName());
-            List<OrderWorkflowTask> orderWorkflowTaskList = orderWorkflowTaskRepository.listByOrderWorkflowId(orderWorkflow.getId());
-            List<OrderInstanceTask> orderInstanceTaskList = Lists.newArrayList();
-            for (OrderWorkflowTask orderWorkflowTask : orderWorkflowTaskList) {
-                OrderInstanceTask orderInstanceTask = new OrderInstanceTask();
-                orderInstanceTask.setId(IdUtil.getSnowflakeNextId());
-                orderInstanceTask.setOrderInstanceId(orderInstanceId);
-                orderInstanceTask.setTaskType(orderWorkflowTask.getTaskType());
-                orderInstanceTask.setTaskCode(orderWorkflowTask.getTaskCode());
-                orderInstanceTask.setTaskName(orderWorkflowTask.getTaskName());
-                if (taskCode.equals(orderWorkflowTask.getTaskCode())) {
-                    orderInstanceTask.setTaskStatus(TaskStatusEnum.HANDING.getCode());
-                    currentOrderInstanceTask = orderInstanceTask;
-                    continue;
-                } else {
-                    orderInstanceTask.setTaskStatus(TaskStatusEnum.IN_HAND.getCode());
-                }
-                orderInstanceTaskList.add(orderInstanceTask);
-            }
-            orderData.setTaskList(orderInstanceTaskList);
-            orderData.setSaveFlag(true);
-        } else {
-            currentOrderInstanceTask = orderInstanceTaskRepository.getByTaskCode(orderInstance.getId(), taskCode);
-            orderData.setSaveFlag(false);
-        }
-        orderData.setOrderInstance(orderInstance);
-        orderData.setCurrentTask(currentOrderInstanceTask);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_ORDER_DATA, orderData);
-        return chain.filter(exchange);
     }
 
     /**
@@ -187,6 +112,6 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return Integer.MIN_VALUE + 2;
+        return SortedApiEnum.REQUEST_DATA_MAPPING_FILTER.getOrder();
     }
 }

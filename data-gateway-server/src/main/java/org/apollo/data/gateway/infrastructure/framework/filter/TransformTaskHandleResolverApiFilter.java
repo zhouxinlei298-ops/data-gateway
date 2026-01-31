@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
  * @since 2025-06-10 16:46:18
  */
 @Component
-public class TransformTaskResolverApiFilter implements ApiFilter, Ordered {
+public class TransformTaskHandleResolverApiFilter implements ApiFilter, Ordered {
 
     @Autowired
     private TransformTaskRepository transformTaskRepository;
@@ -60,6 +60,6 @@ public class TransformTaskResolverApiFilter implements ApiFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return Integer.MIN_VALUE + 3;
+        return SortedApiEnum.TRANSFORM_TASK_HANDLE_RESOLVER_FILTER.getOrder();
     }
 }

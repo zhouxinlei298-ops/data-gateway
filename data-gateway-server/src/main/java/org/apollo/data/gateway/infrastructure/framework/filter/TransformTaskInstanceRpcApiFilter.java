@@ -40,14 +40,14 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 /**
- * description: 数据转换任务实例转发请求过滤器
+ * description: 数据转换任务实例RPC请求过滤器
  *
  * @author zhouxinlei
  * @since 2025-06-10 16:46:18
  */
 @Slf4j
 @Component
-public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
+public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
 
     /**
      * 批量任务执行超时时间（秒）
@@ -74,7 +74,7 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
     private final AtomicLong totalFailed = new AtomicLong(0);
     private final AtomicLong totalExecutionTime = new AtomicLong(0);
 
-    public TaskInstanceHttpRoutingApiFilter() {
+    public TransformTaskInstanceRpcApiFilter() {
     }
 
     @Override
@@ -428,6 +428,6 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return Integer.MIN_VALUE + 5;
+        return SortedApiEnum.TRANSFORM_TASK_INSTANCE_RPC_FILTER.getOrder();
     }
 }

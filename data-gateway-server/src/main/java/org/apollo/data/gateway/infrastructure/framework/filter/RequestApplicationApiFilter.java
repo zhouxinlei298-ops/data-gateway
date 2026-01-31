@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
  * @since 2025-06-10 16:46:18
  */
 @Component
-public class ApplicationApiFilter implements ApiFilter, Ordered {
+public class RequestApplicationApiFilter implements ApiFilter, Ordered {
 
     @Autowired
     private ApplicationRepository applicationRepository;
@@ -62,6 +62,6 @@ public class ApplicationApiFilter implements ApiFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return Integer.MIN_VALUE;
+        return SortedApiEnum.REQUEST_APPLICATION_FILTER.getOrder();
     }
 }

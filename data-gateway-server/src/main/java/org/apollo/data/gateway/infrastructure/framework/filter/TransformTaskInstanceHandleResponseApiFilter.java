@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
  */
 @Component
 @Slf4j
-public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordered {
+public class TransformTaskInstanceHandleResponseApiFilter implements ApiFilter, Ordered {
 
     @Autowired
     private DataTransformExecutorFactory dataTransformExecutorFactory;
@@ -223,7 +223,6 @@ public class TaskInstanceTransformResponseApiFilter implements ApiFilter, Ordere
 
     @Override
     public int getOrder() {
-        // 最后一个执行，作为责任链的终端
-        return Integer.MAX_VALUE;
+        return SortedApiEnum.TRANSFORM_TASK_INSTANCE_HANDLE_RESPONSE_FILTER.getOrder();
     }
 }
