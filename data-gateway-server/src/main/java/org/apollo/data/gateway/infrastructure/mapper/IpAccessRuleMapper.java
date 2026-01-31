@@ -19,6 +19,13 @@ import java.util.List;
 @Mapper
 public interface IpAccessRuleMapper extends BaseMapper<IpAccessRule> {
 
+    /**
+     * 根据appId查询IP访问规则
+     *
+     * @param appId appId
+     * @return List<IpAccessRule>
+     */
+    @InterceptorIgnore(tenantLine = "true")
     List<IpAccessRule> listByAppId(String appId);
 
     @InterceptorIgnore(tenantLine = "true")
