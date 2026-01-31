@@ -25,6 +25,8 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.annotation.PreDestroy;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -33,6 +35,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -73,7 +76,7 @@ public class TaskRuntimeStoreService {
      * @param taskInstances 任务实例列表
      * @param taskLogs      任务实例日志列表
      */
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 60, rollbackFor = Exception.class)
     public void saveRuntimeData(OrderData orderData,
                                 List<TransformTaskInstance> taskInstances,
                                 List<TransformTaskLog> taskLogs) {
@@ -204,5 +207,33 @@ public class TaskRuntimeStoreService {
             orderInstanceTaskDataList.add(orderInstanceTaskData);
         }
         return orderInstanceTaskDataList;
+    }
+
+    /**
+     * 应用关闭时优雅关闭线程池
+     */
+    @PreDestroy
+    public void shutdown() {
+        if (executorService != null && !executorService.isShutdown()) {
+            log.info("开始关闭告警通知线程池...");
+            executorService.shutdown();
+            try {
+                // 等待现有任务完成，最多等待30秒
+                if (!executorService.awaitTermination(30, TimeUnit.SECONDS)) {
+                    log.warn("告警通知线程池未能在30秒内完成，强制关闭");
+                    executorService.shutdownNow();
+                    // 等待任务响应中断
+                    if (!executorService.awaitTermination(10, TimeUnit.SECONDS)) {
+                        log.error("告警通知线程池强制关闭失败");
+                    }
+                } else {
+                    log.info("告警通知线程池已成功关闭");
+                }
+            } catch (InterruptedException e) {
+                log.warn("告警通知线程池关闭过程中被中断", e);
+                executorService.shutdownNow();
+                Thread.currentThread().interrupt();
+            }
+        }
     }
 }
