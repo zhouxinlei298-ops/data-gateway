@@ -24,6 +24,26 @@ import java.util.Map;
 
 /**
  * description: 请求数据转换执行器
+ * <p>
+ * 责任：处理源API到目标API的请求数据转换
+ * <p>
+ * 主要功能：
+ * <ul>
+ *   <li>字段映射：根据配置的字段映射关系，将源API的请求字段映射到目标API的请求字段</li>
+ *   <li>数据转换：支持JSON、OBJECT、JSON_ARRAY等类型的数据转换</li>
+ *   <li>Schema应用：根据目标API的Schema定义，构建符合要求的请求结构</li>
+ *   <li>加密处理：支持对转换后的数据进行加密</li>
+ * </ul>
+ * <p>
+ * 转换流程：
+ * <ol>
+ *   <li>构建基础请求数据（目标API信息、URL、请求头等）</li>
+ *   <li>加载字段映射配置</li>
+ *   <li>获取源API的请求数据</li>
+ *   <li>根据字段映射进行数据转换</li>
+ *   <li>应用目标API的Schema定义</li>
+ *   <li>根据配置决定是否加密</li>
+ * </ol>
  *
  * @author zhouxinlei
  * @since 2025-06-12 15:54:53
@@ -34,31 +54,39 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
     @Autowired
     private FieldMappingRepository fieldMappingRepository;
 
+    /**
+     * 转换请求数据
+     * <p>
+     * 根据字段映射配置，将源API的请求数据转换为目标API的请求数据
+     *
+     * @param exchange           请求上下文
+     * @param applicationApiData 应用API数据（包含应用和API信息）
+     * @param transformTask      数据转换任务配置
+     * @return 转换后的任务请求数据
+     */
     @Override
     public TaskRequest transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
-        // 构建基础请求数据
+        // 步骤1: 构建基础请求数据（目标API信息、URL、请求头等）
         TaskRequest taskRequestData = buildBaseTaskRequestData(exchange, transformTask);
 
-        // 获取字段映射配置
+        // 步骤2: 获取字段映射配置
         List<FieldMapping> fieldMappingList = fieldMappingRepository.listByMappingId(transformTask.getRequestMappingId());
         ArgumentAssert.notEmpty(fieldMappingList, "字段映射关系为空，请联系管理员");
 
-        // 处理请求体数据
+        // 步骤3: 获取源API的请求数据
         Request request = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
         ArgumentAssert.notNull(request, "API请求数据不能为空");
-        // 获取请求体和Schema定义
         RequestBodyData requestBodyData = request.getBody();
         ArgumentAssert.notNull(requestBodyData, "请求体不能为空");
 
+        // 步骤4: 根据字段映射进行数据转换
         SchemaFieldTypeEnum bodyType = requestBodyData.getBodyType();
         Object body = requestBodyData.getBody();
         ApiData targetApiData = taskRequestData.getTargetApiData();
         String schemaDefinition = Opt.ofNullable(targetApiData).map(ApiData::getRequestDataDefinition).orElse("");
-
-        // 根据不同的内容类型处理请求体
         Object bodyData = processRequestBody(body, bodyType, fieldMappingList, schemaDefinition);
 
-        // 设置各种格式的请求体
+        // 步骤5: 设置各种格式的请求体
         String encryptedParam = exchange.getRequestDataParam().getParam();
         Map<String, Object> decryptBodyMap = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY);
 
@@ -66,7 +94,7 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
         setRequestBody(taskRequestData, TaskRequest::setOriginalDecryptBody, decryptBodyMap, bodyType);
         setRequestBody(taskRequestData, TaskRequest::setBody, bodyData, bodyType);
 
-        // 根据配置进行加密处理
+        // 步骤6: 根据配置决定是否加密
         if (transformTask.getRequestShouldReEncrypt()) {
             // 从ThreadLocal中获取ApplicationData，避免重复查询
             ApplicationData targetApplicationData = getCurrentApplicationData();
@@ -76,6 +104,16 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
         return taskRequestData;
     }
 
+    /**
+     * 转换响应数据
+     * <p>
+     * 根据响应Schema字段定义，将目标API的响应数据映射为标准格式
+     *
+     * @param exchange             请求上下文
+     * @param taskResponseData     任务响应数据
+     * @param responseSchemaFields 响应Schema字段定义
+     * @return 映射后的响应数据Map
+     */
     @Override
     public Object transformResponse(ServerApiDataExchange exchange, TaskResponseData taskResponseData, List<ResponseFieldData> responseSchemaFields) {
         Object data = taskResponseData.getData();
@@ -83,11 +121,18 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
             return data;
         }
         ArgumentAssert.notNull(responseSchemaFields, "响应体结构字段集合配置为空");
+
+        // 将响应字段定义转换为数据字段映射
         List<DataFieldMapping> dataFieldMappingList = responseFieldToDataFieldMappingList(responseSchemaFields);
         String jsonBody = JsonUtils.getJson().toJson(data);
         return DataMappingRequestResolver.parseJsonToMap(jsonBody, dataFieldMappingList);
     }
 
+    /**
+     * 返回执行器名称
+     *
+     * @return "requestTransform" - 请求转换执行器
+     */
     @Override
     public String named() {
         return DataTransformEnum.REQUEST_TRANSFORM.getCode();
