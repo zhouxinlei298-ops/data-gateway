@@ -36,8 +36,7 @@ import lombok.experimental.Accessors;
 @ApiModel(value = "OrderModelMatchVO", description = "订单模型匹配VO对象")
 public class OrderModelMatchVO implements Serializable {
 
-
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 5164885446371929294L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -56,6 +55,9 @@ public class OrderModelMatchVO implements Serializable {
     @ApiModelProperty(value = "状态：1-启用，0-禁用")
     private Boolean status;
 
+    @ApiModelProperty(value = "状态：1-启用，0-禁用")
+    private String statusName;
+
     @ApiModelProperty(value = "创建时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)
     @JsonSerialize(using = LocalDateTimeSerializer.class)
@@ -70,6 +72,8 @@ public class OrderModelMatchVO implements Serializable {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedAt;
 
-
+    public String getStatusName() {
+        return status ? "启用" : "禁用";
+    }
 
 }
