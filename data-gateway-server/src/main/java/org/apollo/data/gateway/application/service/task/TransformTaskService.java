@@ -67,7 +67,6 @@ public interface TransformTaskService {
      */
     boolean updateById(TransformTaskUpdateDTO transformTaskUpdateDto);
 
-
     /**
      * 根据id删除数据转换任务表
      *
@@ -75,7 +74,6 @@ public interface TransformTaskService {
      * @return boolean
      */
     boolean deleteById(Long id);
-
 
     /**
      * Excel导入

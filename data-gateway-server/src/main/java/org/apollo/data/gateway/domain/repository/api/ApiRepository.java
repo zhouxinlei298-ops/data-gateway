@@ -66,5 +66,12 @@ public interface ApiRepository extends IService<Api> {
      */
     void clearApiDataCache(Long apiId);
 
+    /**
+     * 清除API接口定义缓存
+     * @param appId 应用ID
+     * @param modelCode API模型编码
+     */
+    void clearApiByModelCodeCache(String appId, String modelCode);
+
     void deleteByTenantId(String tenantId);
 }

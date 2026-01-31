@@ -520,6 +520,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         }
         LambdaUpdateWrapper<TransformTask> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(transformTask, lambdaUpdateWrapper);
+        // 清除原始缓存
+        transformTaskRepository.clearTransformTaskListCache(originalTransformTask.getSourceAppId(), originalTransformTask.getSourceModelCode());
         return transformTaskRepository.update(transformTask, lambdaUpdateWrapper);
     }
 
@@ -574,6 +576,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         TransformTask transformTask = transformTaskRepository.getById(id);
         if (ObjectUtils.isNotEmpty(transformTask)) {
             clearFieldMappingData(transformTask);
+            // 清除转换任务缓存
+            transformTaskRepository.clearTransformTaskListCache(transformTask.getSourceAppId(), transformTask.getSourceModelCode());
             return transformTaskRepository.removeById(id);
         }
         return Boolean.TRUE;

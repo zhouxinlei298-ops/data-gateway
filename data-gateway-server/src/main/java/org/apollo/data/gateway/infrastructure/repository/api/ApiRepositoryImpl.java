@@ -119,8 +119,11 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
 
     @Override
     public Api getApiByModelCode(String appId, String modelCode) {
-        return baseMapper.selectOne(new LambdaQueryWrapper<Api>().eq(Api::getAppId, appId)
+        String tenantId = RequestLocalContextHolder.getTenant();
+        String apiCacheId = StrUtil.format(CacheKeyDefinition.API, tenantId, appId, modelCode);
+        Function<String, Api> loader = k -> baseMapper.selectOne(new LambdaQueryWrapper<Api>().eq(Api::getAppId, appId)
                 .eq(Api::getModelCode, modelCode).last("limit 1"));
+        return generalCacheService.get(apiCacheId, loader, Duration.ofDays(2));
     }
 
     @Override
@@ -144,14 +147,35 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
         if (generalCacheService.exists(apiDataCacheId)) {
             generalCacheService.del(apiDataCacheId);
         }
+        // 清除API接口定义缓存
+        clearApiByModelCodeCache(appId, modelCode);
+    }
+
+    @Override
+    public void clearApiByModelCodeCache(String appId, String modelCode) {
+        Api api = baseMapper.selectOne(new LambdaQueryWrapper<Api>().eq(Api::getAppId, appId)
+                .eq(Api::getModelCode, modelCode).last("limit 1"));
+        if (api != null) {
+            String apiCacheId = StrUtil.format(CacheKeyDefinition.API, api.getTenantId(), appId, modelCode);
+            if (generalCacheService.exists(apiCacheId)) {
+                generalCacheService.del(apiCacheId);
+            }
+        }
     }
 
     @Override
     public void deleteByTenantId(String tenantId) {
-        String apiDataCacheId = StrUtil.format(CacheKeyDefinition.API_DATA_TENANT, RequestLocalContextHolder.getTenant());
-        Set<String> keys = generalCacheService.keys(apiDataCacheId);
-        if (CollectionUtils.isNotEmpty(keys)) {
-            keys.forEach(key -> generalCacheService.del(key));
+        // 清除该租户的API数据缓存
+        String apiDataCacheId = StrUtil.format(CacheKeyDefinition.API_DATA_TENANT, tenantId);
+        Set<String> apiDataKeys = generalCacheService.keys(apiDataCacheId);
+        if (CollectionUtils.isNotEmpty(apiDataKeys)) {
+            apiDataKeys.forEach(key -> generalCacheService.del(key));
+        }
+        // 清除该租户的API接口定义缓存
+        String apiCacheId = StrUtil.format(CacheKeyDefinition.API_TENANT, tenantId);
+        Set<String> apiKeys = generalCacheService.keys(apiCacheId);
+        if (CollectionUtils.isNotEmpty(apiKeys)) {
+            apiKeys.forEach(key -> generalCacheService.del(key));
         }
         baseMapper.deleteByTenantId(tenantId);
     }

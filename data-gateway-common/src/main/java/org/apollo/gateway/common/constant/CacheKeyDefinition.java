@@ -66,9 +66,8 @@ public interface CacheKeyDefinition {
      */
     String API_DATA = UNIFORM_PREFIX + "api_data:{}:{}:{}";
 
-
     /**
-     * API数据 前缀
+     * API数据 匹配前缀（按租户）
      * 完整key: data-gateway:api_data:{tenantId}:*
      */
     String API_DATA_TENANT = UNIFORM_PREFIX + "api_data:{}:*";
@@ -113,4 +112,28 @@ public interface CacheKeyDefinition {
      * 完整key: data-gateway:order_instance_task:{tenantId}:{orderInstanceId}*
      */
     String ORDER_INSTANCE_TASK_TENANT_MATCH = UNIFORM_PREFIX + "order_instance_task:{}:{}*";
+
+    /**
+     * 数据转换任务列表 前缀
+     * 完整key: data-gateway:transform_task_list:{tenantId}:{appId}:{modelCode} -> list
+     */
+    String TRANSFORM_TASK_LIST = UNIFORM_PREFIX + "transform_task_list:{}:{}:{}";
+
+    /**
+     * 数据转换任务列表 匹配前缀
+     * 完整key: data-gateway:transform_task_list:{tenantId}:*
+     */
+    String TRANSFORM_TASK_LIST_TENANT = UNIFORM_PREFIX + "transform_task_list:{}:*";
+
+    /**
+     * API接口定义 前缀
+     * 完整key: data-gateway:api:{tenantId}:{appId}:{modelCode} -> obj
+     */
+    String API = UNIFORM_PREFIX + "api:{}:{}:{}";
+
+    /**
+     * API接口定义 匹配前缀
+     * 完整key: data-gateway:api:{tenantId}:*
+     */
+    String API_TENANT = UNIFORM_PREFIX + "api:{}:*";
 }

@@ -81,7 +81,7 @@ public class OrderInstanceTaskDataServiceImpl implements OrderInstanceTaskDataSe
      * @since 2026-01-29 10:25:06
      */
     private void buildPageQueryWrapper(OrderInstanceTaskData orderInstanceTaskData, QueryWrapper<OrderInstanceTaskData> queryWrapper) {
-
+        queryWrapper.lambda().orderByDesc(OrderInstanceTaskData::getCreatedAt);
     }
 
     /**
