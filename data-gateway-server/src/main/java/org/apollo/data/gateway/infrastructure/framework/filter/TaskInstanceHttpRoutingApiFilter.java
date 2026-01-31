@@ -49,6 +49,11 @@ import java.util.stream.Collectors;
 @Component
 public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
 
+    /**
+     * 批量任务执行超时时间（秒）
+     */
+    private static final int BATCH_TIMEOUT_SECONDS = 30;
+
     @Autowired
     private DataSourceFactory dataSourceFactory;
     @Autowired
@@ -150,7 +155,8 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
 
         BatchTaskExecutionResult batchResult;
         try {
-            batchResult = batchResultFuture.get();
+            // 添加超时机制，避免长时间阻塞
+            batchResult = batchResultFuture.get(BATCH_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             long batchDuration = ChronoUnit.MILLIS.between(batchStartTime, LocalDateTime.now());
             totalExecutionTime.addAndGet(batchDuration);
 
@@ -159,8 +165,65 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
                     batchResult.getFailedCount(),
                     batchDuration
             );
-        } catch (InterruptedException | ExecutionException e) {
+        } catch (TimeoutException e) {
+            log.error("批次任务执行超时（{}秒），取消所有未完成的任务", BATCH_TIMEOUT_SECONDS);
+            // 取消所有未完成的任务
+            batchResultFuture.cancel(true);
             Thread.currentThread().interrupt();
+
+            // 创建超时错误结果
+            Map<String, TaskExecutionResult> timeoutResultMap = new HashMap<>();
+            TaskExecutionResult timeoutResult = new TaskExecutionResult(
+                    null,
+                    null,
+                    null,
+                    false,
+                    ExceptionErrorCode.TIME_OUT_ERROR.getErrorCode(),
+                    "批次任务执行超时",
+                    null,
+                    0,
+                    batchStartTime,
+                    LocalDateTime.now()
+            );
+            timeoutResultMap.put("timeout_error", timeoutResult);
+
+            batchResult = new BatchTaskExecutionResult(
+                    UUID.randomUUID().toString(),
+                    batchStartTime,
+                    timeoutResultMap,
+                    0,
+                    1
+            );
+            totalFailed.incrementAndGet();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.warn("批次任务执行被中断", e);
+
+            // 创建中断错误结果
+            Map<String, TaskExecutionResult> interruptedResultMap = new HashMap<>();
+            TaskExecutionResult interruptedResult = new TaskExecutionResult(
+                    null,
+                    null,
+                    null,
+                    false,
+                    ExceptionErrorCode.INTERNAL_SERVER_ERROR.getErrorCode(),
+                    "批次任务执行被中断",
+                    null,
+                    0,
+                    batchStartTime,
+                    LocalDateTime.now()
+            );
+            interruptedResultMap.put("interrupted_error", interruptedResult);
+
+            batchResult = new BatchTaskExecutionResult(
+                    UUID.randomUUID().toString(),
+                    batchStartTime,
+                    interruptedResultMap,
+                    0,
+                    1
+            );
+            totalFailed.incrementAndGet();
+        } catch (ExecutionException e) {
             log.error("收集任务结果时发生异常", e);
 
             // 创建一个包含单个失败结果的批次结果
