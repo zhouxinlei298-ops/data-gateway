@@ -31,8 +31,9 @@ public class RequestContextCleanupManager {
             try {
                 cleaner.cleanup();
             } catch (Exception e) {
-                // 记录错误但不中断清理过程
-                log.error("Error cleaning up resource: {}", cleaner.getClass().getName(), e);
+                // 清理失败可能导致ThreadLocal泄漏，线程池复用时会产生数据污染
+                log.error("资源清理失败 | cleaner: {} | 可能导致ThreadLocal泄漏和数据污染",
+                        cleaner.getClass().getSimpleName(), e);
             }
         }
     }

@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.executor;
 
+import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
@@ -29,6 +30,9 @@ public class DataTransformDefaultExecutor extends AbstractDataTransformExecutor 
 
     @Override
     public Object transformResponse(ServerApiDataExchange exchange, TaskResponseData taskResponseData, List<ResponseFieldData> responseSchemaFields) {
+        if (ObjectUtils.isEmpty(taskResponseData)) {
+            return null;
+        }
         return taskResponseData.getData();
     }
 

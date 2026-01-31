@@ -15,7 +15,7 @@ import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
 /**
- * description: 应用请求过滤器
+ * description: 请求数据解密过滤器
  *
  * @author zhouxinlei
  * @since 2025-06-10 16:46:18

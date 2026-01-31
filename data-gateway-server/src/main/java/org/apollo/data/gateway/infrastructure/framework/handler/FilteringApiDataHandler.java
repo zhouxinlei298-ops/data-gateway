@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.handler;
 
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.framework.chain.DefaultApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.context.RequestContextCleanupManager;
 import org.apollo.data.gateway.infrastructure.framework.filter.ApiFilter;
@@ -23,6 +24,7 @@ import java.util.stream.Collectors;
  * @author zhouxinlei
  * @since 2025-06-09 13:56:38
  */
+@Slf4j
 @Getter
 public class FilteringApiDataHandler implements ApiDataHandler {
 
@@ -92,8 +94,7 @@ public class FilteringApiDataHandler implements ApiDataHandler {
             // 执行所有注册的资源清理器
             cleanupManager.cleanupAll();
         } catch (Exception e) {
-            // 记录清理过程中的异常（根据需要添加日志记录）
-            System.err.println("请求资源清理过程中发生错误: " + e.getMessage());
+            log.error("请求资源清理过程中发生错误", e);
         }
     }
 

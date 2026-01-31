@@ -88,7 +88,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
 
         ArgumentAssert.notNull(targetApplicationData, "目标应用信息不存在，appId: {}", targetAppId);
         ArgumentAssert.notNull(targetApiData, "目标API信息不存在，appId: {}, modelCode: {}", targetAppId, targetModelCode);
-        // 将ApplicationData存储到ThreadLocal中
+        // 将applicationData存储到ThreadLocal中
         CURRENT_APPLICATION_DATA.set(targetApplicationData);
 
         // 设置API请求信息
@@ -276,8 +276,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
                 encryptAlgorithm = new Sm4EncryptAlgorithm();
                 break;
             case RSA:
-                ArgumentAssert.notEmpty(targetApplicationData.getPublicKey(), "公钥不能为空");
-                ArgumentAssert.notEmpty(targetApplicationData.getPrivateKey(), "私钥不能为空");
+                ArgumentAssert.notEmpty(targetApplicationData.getPublicKey(), "RSA公钥不能为空");
                 encryptAlgorithm = new RSAEncryptAlgorithm();
                 break;
             default:

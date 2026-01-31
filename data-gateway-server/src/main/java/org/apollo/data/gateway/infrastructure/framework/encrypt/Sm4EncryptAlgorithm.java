@@ -23,7 +23,6 @@ public class Sm4EncryptAlgorithm implements EncryptAlgorithm<String> {
             jsonData = JsonUtils.getJson().toJson(data);
         }
         log.debug("SM4加密原始数据： {}", jsonData);
-        System.out.println("SM4加密原始数据： " + jsonData);
         String encrypt;
         try {
             encrypt = Sm4Util.encryptToBase64String(algorithmName, cryptoKey.getBytes(), cryptoIv.getBytes(), jsonData.getBytes());

@@ -263,7 +263,6 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
                 transformTaskLog.setResponseStatus(HttpStatus.HTTP_OK);
                 // 成功状态
                 updateTaskStatus(instance, TaskStatusEnum.SUCCESS);
-                totalSuccess.incrementAndGet();
             } else {
                 log.warn("HTTP请求失败: {} {}, 错误码: {}, 错误信息: {}",
                         commandType,
@@ -277,7 +276,6 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
                 transformTaskLog.setErrorMessage(responseResult.getErrorMessage());
                 // 失败状态
                 updateTaskStatus(instance, TaskStatusEnum.FAILED);
-                totalFailed.incrementAndGet();
             }
 
             transformTaskLog.setResponseTime(endTime);
@@ -311,7 +309,6 @@ public class TaskInstanceHttpRoutingApiFilter implements ApiFilter, Ordered {
             taskLogs.add(transformTaskLog);
             // 失败状态
             updateTaskStatus(instance, TaskStatusEnum.FAILED);
-            totalFailed.incrementAndGet();
             return result;
         }
     }
