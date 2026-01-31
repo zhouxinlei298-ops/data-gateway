@@ -171,7 +171,7 @@ public class RequestDataOrderMatchingApiFilter implements ApiFilter, Ordered {
      */
     private OrderData createNewOrderWithTasks(OrderInfo orderInfo, String taskCode) {
         // 查询订单工作流
-        OrderWorkflow orderWorkflow = orderWorkflowRepository.getByTaskCode(taskCode);
+        OrderWorkflow orderWorkflow = orderWorkflowRepository.getBySubjectModelCode(taskCode);
         Long orderInstanceId = IdUtil.getSnowflakeNextId();
 
         // 创建订单实例

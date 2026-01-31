@@ -1,5 +1,8 @@
 package org.apollo.data.gateway.domain.service.order;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.apollo.data.gateway.infrastructure.entity.order.OrderWorkflow;
 import org.apollo.data.gateway.domain.repository.order.OrderWorkflowRepository;
 import org.apollo.data.gateway.application.service.order.OrderWorkflowService;
@@ -21,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.web.multipart.MultipartFile;
+
 import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 
@@ -38,15 +42,17 @@ import java.util.List;
 public class OrderWorkflowServiceImpl implements OrderWorkflowService {
 
     private final OrderWorkflowRepository orderWorkflowRepository;
+    private final ApiModelRepository apiModelRepository;
 
     /**
-    * 分页条件查询
-    * @author zhouxinlei
-    * @since 2026-01-28 15:35:16
-    * @param orderWorkflowDto: 订单工作流DTO对象
-    * @param page: 分页入参
-    * @return Page<OrderWorkflowVO>
-    */
+     * 分页条件查询
+     *
+     * @param orderWorkflowDto: 订单工作流DTO对象
+     * @param page:             分页入参
+     * @return Page<OrderWorkflowVO>
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
+     */
     @Override
     public Page<OrderWorkflowVO> page(Page<OrderWorkflow> page, OrderWorkflowDTO orderWorkflowDto) {
         queryPageCheck(orderWorkflowDto);
@@ -59,9 +65,10 @@ public class OrderWorkflowServiceImpl implements OrderWorkflowService {
 
     /**
      * 分页条件检查
+     *
+     * @param orderWorkflowDto: 订单工作流DTO对象
      * @author zhouxinlei
      * @since 2026-01-28 15:35:16
-     * @param orderWorkflowDto: 订单工作流DTO对象
      */
     private void queryPageCheck(OrderWorkflowDTO orderWorkflowDto) {
 
@@ -69,22 +76,23 @@ public class OrderWorkflowServiceImpl implements OrderWorkflowService {
 
     /**
      * 分页查询模型转换
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:16
+     *
      * @param orderWorkflowDto: 订单工作流DTO对象
      * @return OrderWorkflow
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
      */
-     private OrderWorkflow convertPageQueryOrderWorkflow(OrderWorkflowDTO orderWorkflowDto){
+    private OrderWorkflow convertPageQueryOrderWorkflow(OrderWorkflowDTO orderWorkflowDto) {
         return OrderWorkflowConvert.INSTANCE.convertOrderWorkflow(orderWorkflowDto);
     }
 
     /**
      * 构建分页查询条件
      *
+     * @param orderWorkflow: 订单工作流
+     * @param queryWrapper:  查询Wrapper
      * @author zhouxinlei
      * @since 2026-01-28 15:35:16
-     * @param orderWorkflow: 订单工作流
-     * @param queryWrapper: 查询Wrapper
      */
     private void buildPageQueryWrapper(OrderWorkflow orderWorkflow, QueryWrapper<OrderWorkflow> queryWrapper) {
 
@@ -93,10 +101,10 @@ public class OrderWorkflowServiceImpl implements OrderWorkflowService {
     /**
      * 分页,增强返回参数追加
      *
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:16
      * @param orderWorkflowVOPage: 分页显示VO
      * @return Page<OrderWorkflow>
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
      */
     private Page<OrderWorkflowVO> assignment(Page<OrderWorkflowVO> orderWorkflowVOPage) {
         orderWorkflowVOPage.getRecords().forEach(orderWorkflowVO -> {
@@ -107,21 +115,22 @@ public class OrderWorkflowServiceImpl implements OrderWorkflowService {
     /**
      * 分页显示模型转换
      *
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:16
      * @param page: 分页显示VO
      * @return Page<OrderWorkflow>
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
      */
-     private Page<OrderWorkflowVO> convertOrderWorkflowVoPage(Page<OrderWorkflow> page){
+    private Page<OrderWorkflowVO> convertOrderWorkflowVoPage(Page<OrderWorkflow> page) {
         return OrderWorkflowConvert.INSTANCE.convertOrderWorkflowVoPage(page);
     }
 
     /**
      * 集合条件查询
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:16
+     *
      * @param orderWorkflowDto: 订单工作流DTO对象
      * @return List<OrderWorkflowVO>
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
      */
     @Override
     public List<OrderWorkflowVO> list(OrderWorkflowDTO orderWorkflowDto) {
@@ -136,34 +145,35 @@ public class OrderWorkflowServiceImpl implements OrderWorkflowService {
 
     /**
      * 集合条件检查
+     *
+     * @param orderWorkflowDto: 订单工作流DTO对象
      * @author zhouxinlei
      * @since 2026-01-28 15:35:16
-     * @param orderWorkflowDto: 订单工作流DTO对象
      */
-     private void queryListCheck(OrderWorkflowDTO orderWorkflowDto) {
+    private void queryListCheck(OrderWorkflowDTO orderWorkflowDto) {
 
     }
 
     /**
-    * 列表查询模型转换
-    *
-    * @author zhouxinlei
-    * @since 2026-01-28 15:35:16
-    * @param orderWorkflowDto: 订单工作流DTO对象
-    * @return Page<OrderWorkflow>
-    */
-    private OrderWorkflow convertOrderWorkflowListQuery(OrderWorkflowDTO orderWorkflowDto){
+     * 列表查询模型转换
+     *
+     * @param orderWorkflowDto: 订单工作流DTO对象
+     * @return Page<OrderWorkflow>
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
+     */
+    private OrderWorkflow convertOrderWorkflowListQuery(OrderWorkflowDTO orderWorkflowDto) {
         return OrderWorkflowConvert.INSTANCE.convertOrderWorkflow(orderWorkflowDto);
     }
 
     /**
-    * 构建列表查询条件
-    *
-    * @author zhouxinlei
-    * @since 2026-01-28 15:35:16
-    * @param orderWorkflow: 订单工作流
-    * @param queryWrapper: 查询Wrapper
-    */
+     * 构建列表查询条件
+     *
+     * @param orderWorkflow: 订单工作流
+     * @param queryWrapper:  查询Wrapper
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
+     */
     private void buildListQueryWrapper(OrderWorkflow orderWorkflow, QueryWrapper<OrderWorkflow> queryWrapper) {
 
     }
@@ -171,35 +181,36 @@ public class OrderWorkflowServiceImpl implements OrderWorkflowService {
     /**
      * 列表显示模型转换
      *
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:16
      * @param orderWorkflowList: 订单工作流列表
      * @return List<OrderWorkflowVO>
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
      */
-     public List<OrderWorkflowVO> convertOrderWorkflowVoList(List<OrderWorkflow> orderWorkflowList){
-         return OrderWorkflowConvert.INSTANCE.convertOrderWorkflowVoList(orderWorkflowList);
-     }
+    public List<OrderWorkflowVO> convertOrderWorkflowVoList(List<OrderWorkflow> orderWorkflowList) {
+        return OrderWorkflowConvert.INSTANCE.convertOrderWorkflowVoList(orderWorkflowList);
+    }
 
-     /**
-      * 集合,增强返回参数追加
-      *
-      * @author zhouxinlei
-      * @since 2026-01-28 15:35:16
-      * @param orderWorkflowVoList: 订单工作流VO列表
-      * @return List<OrderWorkflow>
-      */
-     private List<OrderWorkflowVO> assignment(List<OrderWorkflowVO> orderWorkflowVoList) {
+    /**
+     * 集合,增强返回参数追加
+     *
+     * @param orderWorkflowVoList: 订单工作流VO列表
+     * @return List<OrderWorkflow>
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
+     */
+    private List<OrderWorkflowVO> assignment(List<OrderWorkflowVO> orderWorkflowVoList) {
         orderWorkflowVoList.forEach(orderWorkflowVO -> {
         });
-        return  orderWorkflowVoList;
-     }
+        return orderWorkflowVoList;
+    }
 
     /**
      * 单条条件查询
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:16
+     *
      * @param id: id
      * @return OrderWorkflowVO
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
      */
     @Override
     public OrderWorkflowVO getById(Long id) {
@@ -211,22 +222,22 @@ public class OrderWorkflowServiceImpl implements OrderWorkflowService {
     /**
      * 详情显示模型转换
      *
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:16
      * @param orderWorkflow: 订单工作流
      * @return OrderWorkflowVO
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
      */
-     private OrderWorkflowVO convertOrderWorkflowVo(OrderWorkflow orderWorkflow){
+    private OrderWorkflowVO convertOrderWorkflowVo(OrderWorkflow orderWorkflow) {
         return OrderWorkflowConvert.INSTANCE.convertOrderWorkflowVo(orderWorkflow);
     }
 
     /**
      * 单条，增强返回参数追加
      *
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:16
      * @param orderWorkflowVO: 订单工作流VO
      * @return OrderWorkflow
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
      */
     private OrderWorkflowVO assignment(OrderWorkflowVO orderWorkflowVO) {
         return orderWorkflowVO;
@@ -234,10 +245,11 @@ public class OrderWorkflowServiceImpl implements OrderWorkflowService {
 
     /**
      * 新增订单工作流
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:16
+     *
      * @param orderWorkflowSaveDto 订单工作流新增对象
      * @return boolean
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
@@ -249,32 +261,42 @@ public class OrderWorkflowServiceImpl implements OrderWorkflowService {
 
     /**
      * 保存检查
+     *
+     * @param orderWorkflowSaveDto: 订单工作流保存Dto
      * @author zhouxinlei
      * @since 2026-01-28 15:35:16
-     * @param orderWorkflowSaveDto: 订单工作流保存Dto
      */
     private void saveCheck(OrderWorkflowSaveDTO orderWorkflowSaveDto) {
-
+        String subjectModelCode = orderWorkflowSaveDto.getSubjectModelCode();
+        long count = orderWorkflowRepository.count(new LambdaQueryWrapper<OrderWorkflow>()
+                .eq(OrderWorkflow::getSubjectModelCode, subjectModelCode));
+        ArgumentAssert.isFalse(count > 0, "工作流主模型编码不能重复");
+        ApiModelInfo apiModelInfo = apiModelRepository.getOne(new LambdaQueryWrapper<ApiModelInfo>()
+                .eq(ApiModelInfo::getCode, subjectModelCode)
+                .last("limit 1"));
+        ArgumentAssert.notNull(apiModelInfo, "API模型为空");
+        orderWorkflowSaveDto.setSubjectModelName(apiModelInfo.getName());
     }
 
     /**
      * 新增模型转换
      *
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:16
      * @param orderWorkflowSaveDto: 订单工作流保存Dto
      * @return OrderWorkflow
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
      */
-     private OrderWorkflow convertOrderWorkflowSaveModel(OrderWorkflowSaveDTO orderWorkflowSaveDto){
+    private OrderWorkflow convertOrderWorkflowSaveModel(OrderWorkflowSaveDTO orderWorkflowSaveDto) {
         return OrderWorkflowConvert.INSTANCE.convertOrderWorkflow(orderWorkflowSaveDto);
     }
 
     /**
      * 修改订单工作流
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:16
+     *
      * @param orderWorkflowUpdateDto 订单工作流修改Dto
      * @return boolean
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
@@ -282,81 +304,73 @@ public class OrderWorkflowServiceImpl implements OrderWorkflowService {
         updateCheck(orderWorkflowUpdateDto);
         OrderWorkflow orderWorkflow = convertUpdateOrderWorkflowModel(orderWorkflowUpdateDto);
         LambdaUpdateWrapper<OrderWorkflow> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        buildUpdateWrapper(orderWorkflow,lambdaUpdateWrapper);
-        return orderWorkflowRepository.update(orderWorkflow,lambdaUpdateWrapper);
+        buildUpdateWrapper(orderWorkflow, lambdaUpdateWrapper);
+        OrderWorkflow originalOrderWorkflow = orderWorkflowRepository.getById(orderWorkflowUpdateDto.getId());
+        orderWorkflowRepository.clearOrderWorkflowCache(originalOrderWorkflow.getSubjectModelCode());
+        return orderWorkflowRepository.update(orderWorkflow, lambdaUpdateWrapper);
     }
 
     /**
      * 更新检查
+     *
+     * @param orderWorkflowUpdateDto: 订单工作流更新对象
      * @author zhouxinlei
      * @since 2026-01-28 15:35:16
-     * @param orderWorkflowUpdateDto: 订单工作流更新对象
      */
-     private void updateCheck(OrderWorkflowUpdateDTO orderWorkflowUpdateDto) {
-
+    private void updateCheck(OrderWorkflowUpdateDTO orderWorkflowUpdateDto) {
+        String subjectModelCode = orderWorkflowUpdateDto.getSubjectModelCode();
+        long count = orderWorkflowRepository.count(new LambdaQueryWrapper<OrderWorkflow>()
+                .eq(OrderWorkflow::getSubjectModelCode, subjectModelCode)
+                .ne(OrderWorkflow::getId, orderWorkflowUpdateDto.getId()));
+        ArgumentAssert.isFalse(count > 0, "工作流主模型编码不能重复");
+        ApiModelInfo apiModelInfo = apiModelRepository.getOne(new LambdaQueryWrapper<ApiModelInfo>()
+                .eq(ApiModelInfo::getCode, subjectModelCode)
+                .last("limit 1"));
+        ArgumentAssert.notNull(apiModelInfo, "API模型为空");
+        orderWorkflowUpdateDto.setSubjectModelName(apiModelInfo.getName());
     }
 
     /**
      * 构建修改条件
      *
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:16
      * @param orderWorkflow: 订单工作流
      * @param updateWrapper: 更新Wrapper
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
      */
     private void buildUpdateWrapper(OrderWorkflow orderWorkflow, LambdaUpdateWrapper<OrderWorkflow> updateWrapper) {
         // 更新条件以及设值
-        updateWrapper.eq(OrderWorkflow::getId,orderWorkflow.getId());
+        updateWrapper.eq(OrderWorkflow::getId, orderWorkflow.getId());
     }
 
     /**
      * 修改模型转换
      *
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:16
      * @param orderWorkflowUpdateDto: 订单工作流更新对象
      * @return OrderWorkflow
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
      */
-    public OrderWorkflow convertUpdateOrderWorkflowModel(OrderWorkflowUpdateDTO orderWorkflowUpdateDto){
-        ArgumentAssert.notNull(orderWorkflowUpdateDto.getId(),"id不能为空");
+    public OrderWorkflow convertUpdateOrderWorkflowModel(OrderWorkflowUpdateDTO orderWorkflowUpdateDto) {
+        ArgumentAssert.notNull(orderWorkflowUpdateDto.getId(), "id不能为空");
         return OrderWorkflowConvert.INSTANCE.convertOrderWorkflow(orderWorkflowUpdateDto);
     }
 
     /**
      * 删除
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:16
+     *
      * @param id: id
      * @return boolean
+     * @author zhouxinlei
+     * @since 2026-01-28 15:35:16
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
+        OrderWorkflow orderWorkflow = orderWorkflowRepository.getById(id);
+        orderWorkflowRepository.clearOrderWorkflowCache(orderWorkflow.getSubjectModelCode());
         return orderWorkflowRepository.removeById(id);
     }
 
-    /**
-     * Excel导入
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:16
-     * @param multipartFile: 文件
-     * @return Integer
-     */
-    @Override
-    public Integer importExcel(MultipartFile multipartFile){
-        return 0;
-    }
-
-    /**
-     * Excel导出
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:16
-     * @param orderWorkflowDto 订单工作流导出DTO
-     * @param response http response
-     */
-     @Override
-     public void exportData(OrderWorkflowDTO orderWorkflowDto, HttpServletResponse response){
-
-    }
 }
 

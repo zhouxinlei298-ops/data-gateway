@@ -2,6 +2,7 @@ package org.apollo.data.gateway.domain.model.vo.order;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
@@ -52,14 +53,11 @@ public class OrderWorkflowVO implements Serializable {
     @ApiModelProperty(value = "主模型名称")
     private String subjectModelName;
 
-    @ApiModelProperty(value = "订单字段")
-    private String orderField;
-
-    @ApiModelProperty(value = "订单字段名称")
-    private String orderFieldName;
-
     @ApiModelProperty(value = "状态：1-启用，0-禁用")
     private Boolean status;
+
+    @ApiModelProperty(value = "状态名称")
+    private Boolean statusName;
 
     @ApiModelProperty(value = "创建时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)
@@ -75,6 +73,8 @@ public class OrderWorkflowVO implements Serializable {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedAt;
 
-
+    public String getStatusName() {
+        return status ? "启用" : "禁用";
+    }
 
 }

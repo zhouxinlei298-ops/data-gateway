@@ -20,4 +20,11 @@ public interface OrderModelMatchRepository extends IService<OrderModelMatch> {
      * @return OrderModelMatch
      */
     OrderModelMatch getByModelCode(String modelCode);
+
+    /**
+     * 清除订单模型匹配缓存
+     *
+     * @param modelCode 模型编码
+     */
+    void clearOrderModelMatchCache(String modelCode);
 }

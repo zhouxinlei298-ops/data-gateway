@@ -31,11 +31,19 @@ public class OrderModelMatchRepositoryImpl extends ServiceImpl<OrderModelMatchMa
 
     @Override
     public OrderModelMatch getByModelCode(String modelCode) {
-        String orderWorkflowCacheId = StrUtil.format(CacheKeyDefinition.ORDER_MODEL_MATCH,
+        String orderModelMatchCacheId = StrUtil.format(CacheKeyDefinition.ORDER_MODEL_MATCH,
                 RequestLocalContextHolder.getTenant(), modelCode);
-        Function<String, OrderModelMatch> loader = k -> baseMapper.selectOne(new LambdaQueryWrapper<OrderModelMatch>()
-                .eq(OrderModelMatch::getModelCode, modelCode)
-                .last("limit 1"));
-        return generalCacheService.get(orderWorkflowCacheId, loader);
+        Function<String, OrderModelMatch> loader = k -> baseMapper.selectOne(
+                new LambdaQueryWrapper<OrderModelMatch>()
+                        .eq(OrderModelMatch::getModelCode, modelCode)
+                        .last("limit 1"));
+        return generalCacheService.get(orderModelMatchCacheId, loader);
+    }
+
+    @Override
+    public void clearOrderModelMatchCache(String modelCode) {
+        String orderModelMatchCacheId = StrUtil.format(CacheKeyDefinition.ORDER_MODEL_MATCH,
+                RequestLocalContextHolder.getTenant(), modelCode);
+        generalCacheService.del(orderModelMatchCacheId);
     }
 }

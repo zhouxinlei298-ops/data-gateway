@@ -14,10 +14,17 @@ import com.baomidou.mybatisplus.extension.service.IService;
 public interface OrderWorkflowRepository extends IService<OrderWorkflow> {
 
     /**
-     * 根据任务编码查询订单工作流
+     * 根据主模型编码查询订单工作流
      *
-     * @param taskCode 任务编码
+     * @param modelCode 模型编码
      * @return OrderWorkflow
      */
-    OrderWorkflow getByTaskCode(String taskCode);
+    OrderWorkflow getBySubjectModelCode(String modelCode);
+
+    /**
+     * 清除订单工作流缓存
+     *
+     * @param modelCode 模型编码
+     */
+    void clearOrderWorkflowCache(String modelCode);
 }

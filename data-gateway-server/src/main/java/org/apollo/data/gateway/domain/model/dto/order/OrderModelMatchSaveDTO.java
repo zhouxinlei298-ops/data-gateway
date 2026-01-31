@@ -19,6 +19,8 @@ import lombok.AllArgsConstructor;
 import lombok.ToString;
 import lombok.experimental.Accessors;
 
+import javax.validation.constraints.NotEmpty;
+
 /**
  * <p>
  * 订单模型匹配保存对象
@@ -41,15 +43,18 @@ public class OrderModelMatchSaveDTO implements Serializable {
     private Long id;
 
     @ApiModelProperty(value = "模型编码")
+    @NotEmpty(message = "模型编码不能为空")
     private String modelCode;
 
     @ApiModelProperty(value = "模型名称")
     private String modelName;
 
     @ApiModelProperty(value = "订单字段")
+    @NotEmpty(message = "订单字段不能为空")
     private String orderField;
 
     @ApiModelProperty(value = "订单字段名称")
+    @NotEmpty(message = "订单字段名称不能为空")
     private String orderFieldName;
 
     @ApiModelProperty(value = "状态：1-启用，0-禁用")

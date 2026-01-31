@@ -12,6 +12,7 @@ import org.apollo.data.gateway.domain.model.dto.order.OrderModelMatchSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.order.OrderModelMatchUpdateDTO;
 import org.apollo.data.gateway.domain.model.dto.order.OrderModelMatchDTO;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apollo.data.gateway.infrastructure.entity.order.OrderWorkflow;
 import org.phoenix.core.support.ArgumentAssert;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.springframework.stereotype.Service;
@@ -268,6 +269,9 @@ public class OrderModelMatchServiceImpl implements OrderModelMatchService {
      */
     private void saveCheck(OrderModelMatchSaveDTO orderModelMatchSaveDto) {
         String modelCode = orderModelMatchSaveDto.getModelCode();
+        long count = orderModelMatchRepository.count(new LambdaQueryWrapper<OrderModelMatch>()
+                .eq(OrderModelMatch::getModelCode, modelCode));
+        ArgumentAssert.isFalse(count > 0, "订单模型匹配不能重复");
         ApiModelInfo apiModelInfo = apiModelRepository.getOne(new LambdaQueryWrapper<ApiModelInfo>()
                 .eq(ApiModelInfo::getCode, modelCode).last("limit 1"));
         ArgumentAssert.notNull(apiModelInfo, "API模型为空");
@@ -301,6 +305,8 @@ public class OrderModelMatchServiceImpl implements OrderModelMatchService {
         OrderModelMatch orderModelMatch = convertUpdateOrderModelMatchModel(orderModelMatchUpdateDto);
         LambdaUpdateWrapper<OrderModelMatch> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(orderModelMatch, lambdaUpdateWrapper);
+        OrderModelMatch originalOrderModelMatch = orderModelMatchRepository.getById(orderModelMatchUpdateDto.getId());
+        orderModelMatchRepository.clearOrderModelMatchCache(originalOrderModelMatch.getModelCode());
         return orderModelMatchRepository.update(orderModelMatch, lambdaUpdateWrapper);
     }
 
@@ -354,6 +360,8 @@ public class OrderModelMatchServiceImpl implements OrderModelMatchService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
+        OrderModelMatch originalOrderModelMatch = orderModelMatchRepository.getById(id);
+        orderModelMatchRepository.clearOrderModelMatchCache(originalOrderModelMatch.getModelCode());
         return orderModelMatchRepository.removeById(id);
     }
 

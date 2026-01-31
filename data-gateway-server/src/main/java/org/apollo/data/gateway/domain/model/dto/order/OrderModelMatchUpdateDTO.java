@@ -2,6 +2,7 @@ package org.apollo.data.gateway.domain.model.dto.order;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
@@ -18,6 +19,8 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import lombok.ToString;
 import lombok.experimental.Accessors;
+
+import javax.validation.constraints.NotEmpty;
 
 /**
  * <p>
@@ -38,6 +41,7 @@ public class OrderModelMatchUpdateDTO implements Serializable {
 
     private static final long serialVersionUID = 1741756756844870392L;
     @ApiModelProperty(value = "主键ID", example = "1")
+    @NotEmpty(message = "主键ID不能为空")
     private Long id;
 
     @ApiModelProperty(value = "模型编码")
@@ -47,9 +51,11 @@ public class OrderModelMatchUpdateDTO implements Serializable {
     private String modelName;
 
     @ApiModelProperty(value = "订单字段")
+    @NotEmpty(message = "订单字段不能为空")
     private String orderField;
 
     @ApiModelProperty(value = "订单字段名称")
+    @NotEmpty(message = "订单字段名称不能为空")
     private String orderFieldName;
 
     @ApiModelProperty(value = "状态：1-启用，0-禁用")

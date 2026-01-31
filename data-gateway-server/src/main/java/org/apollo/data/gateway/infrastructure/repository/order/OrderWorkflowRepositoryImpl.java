@@ -33,11 +33,20 @@ public class OrderWorkflowRepositoryImpl extends ServiceImpl<OrderWorkflowMapper
     private GeneralCacheService generalCacheService;
 
     @Override
-    public OrderWorkflow getByTaskCode(String taskCode) {
-        String orderWorkflowCacheId = StrUtil.format(CacheKeyDefinition.ORDER_WORKFLOW_TENANT, RequestLocalContextHolder.getTenant(), taskCode);
-        Function<String, OrderWorkflow> loader = k -> baseMapper.selectOne(new LambdaQueryWrapper<OrderWorkflow>()
-                .eq(OrderWorkflow::getSubjectModelCode, taskCode)
-                .last("limit 1"));
+    public OrderWorkflow getBySubjectModelCode(String modelCode) {
+        String orderWorkflowCacheId = StrUtil.format(CacheKeyDefinition.ORDER_WORKFLOW_TENANT,
+                RequestLocalContextHolder.getTenant(), modelCode);
+        Function<String, OrderWorkflow> loader = k -> baseMapper.selectOne(
+                new LambdaQueryWrapper<OrderWorkflow>()
+                        .eq(OrderWorkflow::getSubjectModelCode, modelCode)
+                        .last("limit 1"));
         return generalCacheService.get(orderWorkflowCacheId, loader);
+    }
+
+    @Override
+    public void clearOrderWorkflowCache(String modelCode) {
+        String orderWorkflowCacheId = StrUtil.format(CacheKeyDefinition.ORDER_WORKFLOW_TENANT,
+                RequestLocalContextHolder.getTenant(), modelCode);
+        generalCacheService.del(orderWorkflowCacheId);
     }
 }
