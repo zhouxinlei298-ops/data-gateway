@@ -257,21 +257,20 @@ public class RequestDataOrderMatchingApiFilter implements ApiFilter, Ordered {
         List<OrderInstanceTask> orderInstanceTaskList = Lists.newArrayList();
 
         for (OrderWorkflowTask orderWorkflowTask : orderWorkflowTaskList) {
+            // 提前判断：如果是当前任务，直接跳过（不需要加入待处理列表）
+            if (currentTaskCode.equals(orderWorkflowTask.getTaskCode())) {
+                continue;
+            }
+
+            // 只处理非当前任务
             OrderInstanceTask orderInstanceTask = new OrderInstanceTask();
             orderInstanceTask.setId(IdUtil.getSnowflakeNextId());
             orderInstanceTask.setOrderInstanceId(orderInstanceId);
             orderInstanceTask.setTaskType(orderWorkflowTask.getTaskType());
             orderInstanceTask.setTaskCode(orderWorkflowTask.getTaskCode());
             orderInstanceTask.setTaskName(orderWorkflowTask.getTaskName());
-
-            if (currentTaskCode.equals(orderWorkflowTask.getTaskCode())) {
-                // 当前任务：状态设为处理中，不加入待处理列表
-                orderInstanceTask.setTaskStatus(TaskStatusEnum.HANDING.getCode());
-            } else {
-                // 其他任务：状态设为待处理，加入列表
-                orderInstanceTask.setTaskStatus(TaskStatusEnum.IN_HAND.getCode());
-                orderInstanceTaskList.add(orderInstanceTask);
-            }
+            orderInstanceTask.setTaskStatus(TaskStatusEnum.IN_HAND.getCode());
+            orderInstanceTaskList.add(orderInstanceTask);
         }
 
         return orderInstanceTaskList;

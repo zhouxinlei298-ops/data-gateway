@@ -14,10 +14,10 @@ import lombok.Getter;
 public enum SortedApiEnum {
 
     /**
-     * 应用过滤器（第1个执行）
+     * 请求应用过滤器（第1个执行）
      * 职责：获取并验证应用和API信息
      */
-    REQUEST_APPLICATION_FILTER(Integer.MIN_VALUE, "应用过滤器"),
+    REQUEST_APPLICATION_FILTER(Integer.MIN_VALUE, "请求应用过滤器"),
 
     /**
      * 请求数据解密过滤器（第2个执行）
