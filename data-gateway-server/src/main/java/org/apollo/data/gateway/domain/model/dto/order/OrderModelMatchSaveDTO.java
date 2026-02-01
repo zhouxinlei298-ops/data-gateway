@@ -20,6 +20,7 @@ import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.NotNull;
 
 /**
  * <p>
@@ -58,6 +59,7 @@ public class OrderModelMatchSaveDTO implements Serializable {
     private String orderFieldName;
 
     @ApiModelProperty(value = "状态：1-启用，0-禁用")
+    @NotNull(message = "状态不能为空")
     private Boolean status;
 
 }
