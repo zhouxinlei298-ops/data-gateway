@@ -46,7 +46,7 @@ public class TransformTaskDataResolverApiFilter implements ApiFilter, Ordered {
         // 执行请求转换
         List<TaskRequest> targetRequestDataList = transformTaskList.stream()
                 .map(transformTask -> {
-                    DataTransformExecutor executor = dataTransformExecutorFactory.getExecutor(transformTask);
+                    DataTransformExecutor executor = dataTransformExecutorFactory.getExecutor(transformTask.getRequestTransform());
                     return executor.transformRequest(exchange, applicationApiData, transformTask);
                 })
                 .collect(Collectors.toList());

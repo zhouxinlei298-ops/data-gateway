@@ -112,7 +112,7 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
             return null;
         }
 
-        DataTransformExecutor executor = dataTransformExecutorFactory.getExecutor(task);
+        DataTransformExecutor executor = dataTransformExecutorFactory.getExecutor(task.getResponseTransform());
 
         // 根据是否需要字段映射转换，选择不同的处理路径
         if (task.getResponseTransform()) {
