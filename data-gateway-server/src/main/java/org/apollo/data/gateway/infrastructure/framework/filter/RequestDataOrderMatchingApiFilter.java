@@ -6,6 +6,7 @@ import cn.hutool.core.util.IdUtil;
 import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.domain.repository.order.*;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
@@ -172,6 +173,9 @@ public class RequestDataOrderMatchingApiFilter implements ApiFilter, Ordered {
     private OrderData createNewOrderWithTasks(OrderInfo orderInfo, String taskCode) {
         // 查询订单工作流
         OrderWorkflow orderWorkflow = orderWorkflowRepository.getBySubjectModelCode(taskCode);
+        if (ObjectUtils.isEmpty(orderWorkflow)) {
+            return null;
+        }
         Long orderInstanceId = IdUtil.getSnowflakeNextId();
 
         // 创建订单实例
