@@ -28,7 +28,7 @@ import lombok.experimental.Accessors;
 @ApiModel(value = "OrderWorkflowTask对象", description = "订单工作流任务")
 public class OrderWorkflowTask implements Serializable {
 
-    private static final long serialVersionUID = -1332246332513101008L;
+    private static final long serialVersionUID = 7039539325964141961L;
     @ApiModelProperty("主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -48,6 +48,10 @@ public class OrderWorkflowTask implements Serializable {
     @ApiModelProperty("任务名称")
     @TableField("task_name")
     private String taskName;
+
+    @ApiModelProperty("排序")
+    @TableField("sort")
+    private Integer sort;
 
     @ApiModelProperty("状态：1-启用，0-禁用")
     @TableField("status")

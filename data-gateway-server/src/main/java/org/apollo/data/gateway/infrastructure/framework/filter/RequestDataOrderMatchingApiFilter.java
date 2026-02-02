@@ -240,6 +240,7 @@ public class RequestDataOrderMatchingApiFilter implements ApiFilter, Ordered {
                 currentTask.setTaskType(orderWorkflowTask.getTaskType());
                 currentTask.setTaskCode(orderWorkflowTask.getTaskCode());
                 currentTask.setTaskName(orderWorkflowTask.getTaskName());
+                currentTask.setSort(orderWorkflowTask.getSort());
                 currentTask.setTaskStatus(TaskStatusEnum.HANDING.getCode());
                 return currentTask;
             }
@@ -273,6 +274,7 @@ public class RequestDataOrderMatchingApiFilter implements ApiFilter, Ordered {
             orderInstanceTask.setTaskType(orderWorkflowTask.getTaskType());
             orderInstanceTask.setTaskCode(orderWorkflowTask.getTaskCode());
             orderInstanceTask.setTaskName(orderWorkflowTask.getTaskName());
+            orderInstanceTask.setSort(orderWorkflowTask.getSort());
             orderInstanceTask.setTaskStatus(TaskStatusEnum.IN_HAND.getCode());
             orderInstanceTaskList.add(orderInstanceTask);
         }

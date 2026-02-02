@@ -4,8 +4,6 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -36,7 +34,7 @@ import lombok.experimental.Accessors;
 @ApiModel(value = "OrderWorkflowTaskVO", description = "订单工作流任务VO对象")
 public class OrderWorkflowTaskVO implements Serializable {
 
-    private static final long serialVersionUID = -2451619322884548609L;
+    private static final long serialVersionUID = 6876950167035331855L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -51,6 +49,9 @@ public class OrderWorkflowTaskVO implements Serializable {
 
     @ApiModelProperty(value = "任务名称")
     private String taskName;
+
+    @ApiModelProperty("排序")
+    private Integer sort;
 
     @ApiModelProperty(value = "状态：1-启用，0-禁用")
     private Boolean status;
@@ -68,7 +69,5 @@ public class OrderWorkflowTaskVO implements Serializable {
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedAt;
-
-
 
 }

@@ -55,6 +55,10 @@ public class OrderInstanceTask implements Serializable {
     @TableField("task_name")
     private String taskName;
 
+    @ApiModelProperty("排序")
+    @TableField("sort")
+    private Integer sort;
+
     @ApiModelProperty("任务评论")
     @TableField("task_comment")
     private String taskComment;

@@ -9,7 +9,6 @@ import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import com.fasterxml.jackson.annotation.JsonFormat;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderInstanceTaskData;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.springframework.format.annotation.DateTimeFormat;
 import io.swagger.annotations.ApiModel;
@@ -38,7 +37,7 @@ import lombok.experimental.Accessors;
 @ApiModel(value = "OrderInstanceTaskVO", description = "订单实例任务VO对象")
 public class OrderInstanceTaskVO implements Serializable {
 
-    private static final long serialVersionUID = -1821689638829663468L;
+    private static final long serialVersionUID = 7938457878580582554L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -56,6 +55,9 @@ public class OrderInstanceTaskVO implements Serializable {
 
     @ApiModelProperty(value = "任务名称")
     private String taskName;
+
+    @ApiModelProperty("排序")
+    private Integer sort;
 
     @ApiModelProperty(value = "任务评论", example = "1")
     private String taskComment;

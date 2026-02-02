@@ -8,7 +8,6 @@ import org.apollo.data.gateway.domain.model.vo.order.OrderWorkflowTaskVO;
 import org.apollo.data.gateway.domain.model.dto.order.OrderWorkflowTaskSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.order.OrderWorkflowTaskUpdateDTO;
 import org.apollo.data.gateway.domain.model.dto.order.OrderWorkflowTaskDTO;
-import org.apache.commons.lang3.ObjectUtils;
 import org.phoenix.core.support.ArgumentAssert;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.springframework.stereotype.Service;
@@ -165,7 +164,7 @@ public class OrderWorkflowTaskServiceImpl implements OrderWorkflowTaskService {
     * @param queryWrapper: 查询Wrapper
     */
     private void buildListQueryWrapper(OrderWorkflowTask orderWorkflowTask, QueryWrapper<OrderWorkflowTask> queryWrapper) {
-
+        queryWrapper.lambda().orderByAsc(OrderWorkflowTask::getSort);
     }
 
     /**

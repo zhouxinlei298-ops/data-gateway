@@ -1,7 +1,6 @@
 package org.apollo.data.gateway.domain.service.order;
 
 import org.apache.commons.collections4.CollectionUtils;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskDataRepository;
 import org.apollo.data.gateway.infrastructure.entity.order.OrderInstanceTask;
 import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskRepository;
 import org.apollo.data.gateway.application.service.order.OrderInstanceTaskService;
@@ -30,7 +29,6 @@ import java.util.List;
 public class OrderInstanceTaskServiceImpl implements OrderInstanceTaskService {
 
     private final OrderInstanceTaskRepository orderInstanceTaskRepository;
-    private final OrderInstanceTaskDataRepository orderInstanceTaskDataRepository;
 
     @Override
     public List<OrderInstanceTaskVO> list(OrderInstanceTaskDTO orderInstanceTaskDto) {
@@ -76,7 +74,7 @@ public class OrderInstanceTaskServiceImpl implements OrderInstanceTaskService {
      * @since 2026-01-28 15:35:16
      */
     private void buildListQueryWrapper(OrderInstanceTask orderInstanceTask, QueryWrapper<OrderInstanceTask> queryWrapper) {
-
+        queryWrapper.lambda().orderByAsc(OrderInstanceTask::getSort);
     }
 
     /**
