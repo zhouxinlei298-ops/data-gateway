@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.application.service.openapi;
+package org.apollo.data.gateway.application.service.system;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.phoenix.core.entity.cache.CacheExpireKey;

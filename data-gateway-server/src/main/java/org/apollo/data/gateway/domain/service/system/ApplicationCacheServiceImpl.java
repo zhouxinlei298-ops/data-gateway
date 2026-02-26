@@ -1,10 +1,10 @@
-package org.apollo.data.gateway.domain.service.openapi;
+package org.apollo.data.gateway.domain.service.system;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apollo.data.gateway.application.service.openapi.ApplicationCacheService;
+import org.apollo.data.gateway.application.service.system.ApplicationCacheService;
 import org.phoenix.cache.redis.RedisOps;
 import org.phoenix.core.entity.cache.CacheExpireKey;
 import org.phoenix.core.thread.ThreadPoolExecutorFactory;

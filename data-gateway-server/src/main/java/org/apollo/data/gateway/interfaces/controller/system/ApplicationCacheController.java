@@ -1,11 +1,13 @@
-package org.apollo.data.gateway.interfaces.controller.openapi;
+package org.apollo.data.gateway.interfaces.controller.system;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
-import org.apollo.data.gateway.application.service.openapi.ApplicationCacheService;
+import org.apollo.data.gateway.application.service.system.ApplicationCacheService;
 import org.apollo.data.gateway.domain.model.dto.openapi.ApplicationCacheDTO;
+import org.apollo.data.gateway.domain.model.vo.system.CacheDataVO;
+import org.apollo.data.gateway.domain.model.vo.system.CacheKeyVO;
 import org.phoenix.annotation.response.Response;
 import org.phoenix.core.entity.cache.CacheExpireKey;
 import org.phoenix.log.annotation.HttpRequestLog;
@@ -15,7 +17,7 @@ import javax.annotation.Resource;
 import javax.validation.Valid;
 
 /**
- * description: 短信API管理
+ * description: 缓存接口管理
  *
  * @author zhouxinlei
  * @since 2024-10-09 10:20:23
@@ -23,7 +25,7 @@ import javax.validation.Valid;
 @Slf4j
 @Response
 @RestController
-@RequestMapping("/openapi/cache")
+@RequestMapping("/admin/application-cache")
 @Valid
 @Api(tags = {"缓存接口管理"})
 public class ApplicationCacheController {
