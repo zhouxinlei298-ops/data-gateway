@@ -42,7 +42,7 @@ public class OrderModelMatchUpdateDTO implements Serializable {
 
     private static final long serialVersionUID = 1741756756844870392L;
     @ApiModelProperty(value = "主键ID", example = "1")
-    @NotEmpty(message = "主键ID不能为空")
+    @NotNull(message = "主键ID不能为空")
     private Long id;
 
     @ApiModelProperty(value = "模型编码")
