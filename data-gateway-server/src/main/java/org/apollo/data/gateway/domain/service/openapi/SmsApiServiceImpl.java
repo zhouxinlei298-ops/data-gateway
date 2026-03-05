@@ -2,15 +2,18 @@ package org.apollo.data.gateway.domain.service.openapi;
 
 import cn.hutool.core.text.StrFormatter;
 import cn.hutool.core.util.RandomUtil;
+import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.application.service.openapi.SmsApiService;
+import org.apollo.data.gateway.domain.model.dto.system.SmsSendBatchDTO;
 import org.apollo.gateway.common.constant.MessageCacheConstants;
 import org.apollo.gateway.common.constant.SmsParamConstant;
-import org.apollo.gateway.common.enums.SmsVerificationCodeTypeEnum;
-import org.apollo.data.gateway.domain.model.dto.system.SmsTemplateDTO;
+import org.apollo.gateway.common.enums.SmsTemplateEnum;
+import org.apollo.data.gateway.domain.model.dto.system.SmsSendDTO;
 import org.apollo.data.gateway.domain.repository.system.SmsRecordRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.SmsRecord;
 import org.phoenix.cache.service.GeneralCacheService;
@@ -25,8 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
-import java.util.Set;
-import java.util.TreeMap;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -49,7 +51,7 @@ public class SmsApiServiceImpl implements SmsApiService {
     private SmsProperties smsProperties;
 
     @Override
-    public String sendVerificationCode(String mobile, SmsVerificationCodeTypeEnum smsType) {
+    public String sendVerificationCode(String mobile, SmsTemplateEnum smsType) {
         ArgumentAssert.notNull(smsType, "验证码类型不为空");
         SendSmsReq sendSmsReq = new SendSmsReq();
         sendSmsReq.setPhones(Sets.newHashSet(mobile));
@@ -87,15 +89,13 @@ public class SmsApiServiceImpl implements SmsApiService {
     }
 
     @Override
-    public Boolean sendMessage(SmsTemplateDTO smsTemplateDTO) {
+    public SmsRecord sendMessage(SmsSendDTO smsSendDto) {
         try {
-            ArgumentAssert.notNull(smsTemplateDTO, "验证码类型不为空");
-            Set<String> phones = smsTemplateDTO.getPhones();
-            if (CollectionUtils.isEmpty(phones)) {
-                return true;
-            }
-            String smsType = smsTemplateDTO.getSmsType();
-            ArgumentAssert.notEmpty(smsType, "短信模板编号不为空");
+            ArgumentAssert.notNull(smsSendDto, "短信发送对象不为空");
+            Set<String> phones = smsSendDto.getPhones();
+            ArgumentAssert.notEmpty(phones, "手机号不为空");
+            SmsTemplateEnum smsTemplateEnum = SmsTemplateEnum.getByName(smsSendDto.getSmsTemplate());
+            ArgumentAssert.notNull(smsTemplateEnum, "短信模板不为空");
 
             // 过滤无效电话号码
             Set<String> validPhones = phones.stream()
@@ -104,25 +104,24 @@ public class SmsApiServiceImpl implements SmsApiService {
 
             SendSmsReq sendSmsReq = new SendSmsReq();
             sendSmsReq.setPhones(validPhones);
-            sendSmsReq.setTemplateParams(smsTemplateDTO.getTemplateParams());
-            sendSmsReq.setTemplateId(smsType);
+            sendSmsReq.setTemplateParams(smsSendDto.getTemplateParams());
+            sendSmsReq.setTemplateId(smsTemplateEnum.getId());
             sendSmsReq.setSign(smsProperties.getSign());
 
             // 验证和转义输入
-            String templateContent = StrFormatter.format(smsTemplateDTO.getTemplate(), smsProperties.getSign());
+            String templateContent = StrFormatter.format(smsTemplateEnum.getTemplate(), smsProperties.getSign());
             sendSmsReq.setTemplateContent(templateContent);
 
             SmsResult smsResult = smsService.sendSms(sendSmsReq);
 
             SmsRecord smsRecord = new SmsRecord();
-            String desc = smsTemplateDTO.getDesc();
-            smsRecord.setTitle(desc);
-            smsRecord.setType(smsType);
-            smsRecord.setTypeName(desc);
-            smsRecord.setTemplateParam(JsonUtils.getJson().toJson(smsTemplateDTO.getTemplateParams()));
+            smsRecord.setTitle(smsTemplateEnum.getDesc());
+            smsRecord.setType(smsTemplateEnum.name().toLowerCase(Locale.ROOT));
+            smsRecord.setTypeName(smsTemplateEnum.getDesc());
+            smsRecord.setTemplateParam(JsonUtils.getJson().toJson(smsSendDto.getTemplateParams()));
 
             // 格式化上下文并记录日志
-            String context = StrFormatter.format(smsTemplateDTO.getTemplate(), smsProperties.getSign(), "");
+            String context = StrFormatter.format(smsTemplateEnum.getTemplate(), smsProperties.getSign(), "");
             smsRecord.setContext(context);
             smsRecord.setReceiver(String.join(",", validPhones));
 
@@ -135,11 +134,23 @@ public class SmsApiServiceImpl implements SmsApiService {
 
             smsRecord.setSmsResult(smsResult.getResponse());
             smsRecordRepository.save(smsRecord);
-
-            return smsResult.getIsSuccess();
+            return smsRecord;
         } catch (IllegalArgumentException e) {
             log.error("参数校验失败: {}", e.getMessage());
             throw e;
         }
+    }
+
+    @Override
+    public List<SmsRecord> sendBatchMessage(SmsSendBatchDTO smsSendBatchDto) {
+        List<SmsSendDTO> smsSendList = smsSendBatchDto.getSmsSendList();
+        List<SmsRecord> smsRecords = Lists.newArrayList();
+        for (SmsSendDTO smsSendDto : smsSendList) {
+            SmsRecord smsRecord = sendMessage(smsSendDto);
+            if (ObjectUtils.isNotEmpty(smsRecord)) {
+                smsRecords.add(smsRecord);
+            }
+        }
+        return smsRecords;
     }
 }

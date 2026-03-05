@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.domain.model.dto.system;
+package org.apollo.open.docking.entity;
 
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -10,12 +10,11 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * <p>
- * 短信消息记录DTO对象
- * </p>
+ * description: 短信发送请求对象
  *
- * @author sys_sms_record
- * @since 2023-11-30
+ * @author zhouxinlei
+ * @version 1.0
+ * @since 2026-03-05 14:28:13
  */
 @Data
 @NoArgsConstructor
@@ -23,25 +22,18 @@ import java.util.TreeMap;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "SmsTemplateDTO", description = "短信模版DTO对象")
-public class SmsTemplateDTO implements Serializable {
+@ApiModel(value = "SmsSendRequest", description = "短信发送请求对象")
+public class SmsSendRequest implements Serializable {
 
-    private static final long serialVersionUID = 8913748894699753962L;
-
+    private static final long serialVersionUID = 2268659176021583356L;
     @ApiModelProperty(value = "短信手机号码")
     private Set<String> phones;
 
     @ApiModelProperty(value = "短信数据")
     private TreeMap<String,Object> templateParams;
 
-    @ApiModelProperty(value = "短信类型")
-    private String smsType;
-
     @ApiModelProperty(value = "短信模板")
-    private String template;
-
-    @ApiModelProperty(value = "短信描述")
-    private String desc;
+    private String smsTemplate;
 
 
 }
