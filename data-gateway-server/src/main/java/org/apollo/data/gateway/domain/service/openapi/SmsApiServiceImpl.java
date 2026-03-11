@@ -106,10 +106,12 @@ public class SmsApiServiceImpl implements SmsApiService {
             sendSmsReq.setPhones(validPhones);
             sendSmsReq.setTemplateParams(smsSendDto.getTemplateParams());
             sendSmsReq.setTemplateId(smsTemplateEnum.getId());
-            sendSmsReq.setSign(smsProperties.getSign());
+            String sign = smsProperties.getSign();
+            ArgumentAssert.notEmpty(sign,"短信签名不能为空");
+            sendSmsReq.setSign(sign);
 
             // 验证和转义输入
-            String templateContent = StrFormatter.format(smsTemplateEnum.getTemplate(), smsProperties.getSign());
+            String templateContent = StrFormatter.format(smsTemplateEnum.getTemplate(), sign);
             sendSmsReq.setTemplateContent(templateContent);
 
             SmsResult smsResult = smsService.sendSms(sendSmsReq);
@@ -122,7 +124,7 @@ public class SmsApiServiceImpl implements SmsApiService {
             smsRecord.setTemplateParam(JsonUtils.getJson().toJson(smsSendDto.getTemplateParams()));
 
             // 格式化上下文并记录日志
-            String context = StrFormatter.format(smsTemplateEnum.getTemplate(), smsProperties.getSign(), "");
+            String context = StrFormatter.format(smsTemplateEnum.getTemplate(), sign, "");
             smsRecord.setContext(context);
             smsRecord.setReceiver(String.join(",", validPhones));
 
