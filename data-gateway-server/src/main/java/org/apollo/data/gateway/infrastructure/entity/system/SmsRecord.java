@@ -28,8 +28,7 @@ import lombok.experimental.Accessors;
 @ApiModel(value = "SmsRecord对象", description = "短信消息记录")
 public class SmsRecord implements Serializable {
 
-    private static final long serialVersionUID = 1L;
-
+    private static final long serialVersionUID = -3769840192204077882L;
     @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
@@ -72,4 +71,8 @@ public class SmsRecord implements Serializable {
     @ApiModelProperty("更新时间")
     @TableField(value = "update_time", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updateTime;
+
+    @ApiModelProperty(value = "请求id")
+    @TableField(exist = false)
+    private String requestId;
 }

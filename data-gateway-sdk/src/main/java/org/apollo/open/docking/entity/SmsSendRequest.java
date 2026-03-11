@@ -25,7 +25,10 @@ import java.util.TreeMap;
 @ApiModel(value = "SmsSendRequest", description = "短信发送请求对象")
 public class SmsSendRequest implements Serializable {
 
-    private static final long serialVersionUID = 2268659176021583356L;
+    private static final long serialVersionUID = -1674936269602976475L;
+    @ApiModelProperty(value = "请求id")
+    private String requestId;
+
     @ApiModelProperty(value = "短信手机号码")
     private Set<String> phones;
 

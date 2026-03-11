@@ -28,7 +28,10 @@ import java.util.TreeMap;
 @ApiModel(value = "SmsSendDTO", description = "短信发送对象")
 public class SmsSendDTO implements Serializable {
 
-    private static final long serialVersionUID = 9163749697865168063L;
+    private static final long serialVersionUID = 8396592383069546699L;
+    @ApiModelProperty(value = "请求id")
+    private String requestId;
+
     @ApiModelProperty(value = "短信手机号码")
     private Set<String> phones;
 

@@ -115,6 +115,7 @@ public class SmsApiServiceImpl implements SmsApiService {
             SmsResult smsResult = smsService.sendSms(sendSmsReq);
 
             SmsRecord smsRecord = new SmsRecord();
+            smsRecord.setRequestId(smsSendDto.getRequestId());
             smsRecord.setTitle(smsTemplateEnum.getDesc());
             smsRecord.setType(smsTemplateEnum.name().toLowerCase(Locale.ROOT));
             smsRecord.setTypeName(smsTemplateEnum.getDesc());

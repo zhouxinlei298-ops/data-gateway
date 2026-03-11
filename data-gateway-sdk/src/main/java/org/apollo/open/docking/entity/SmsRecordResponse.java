@@ -28,7 +28,7 @@ import java.time.LocalDateTime;
 @ApiModel(value = "SmsRecord响应对象", description = "短信消息记录响应对象")
 public class SmsRecordResponse implements Serializable {
 
-    private static final long serialVersionUID = -4699889485701568590L;
+    private static final long serialVersionUID = -3895218713956601549L;
     @ApiModelProperty("主键ID")
     private Long id;
 
@@ -69,5 +69,8 @@ public class SmsRecordResponse implements Serializable {
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updateTime;
+
+    @ApiModelProperty(value = "请求id")
+    private String requestId;
 
 }
