@@ -25,7 +25,7 @@ import java.math.BigDecimal;
 @ApiModel(value = "ApiModelDataDTO", description = "API模型数据DTO对象")
 public class ApiModelDataDTO implements Serializable {
 
-    private static final long serialVersionUID = -97906696309440877L;
+    private static final long serialVersionUID = 7748768397893739572L;
     @ApiModelProperty(value = "主键ID", example = "1")
     private Long id;
 
@@ -85,4 +85,10 @@ public class ApiModelDataDTO implements Serializable {
 
     @ApiModelProperty(value = "状态：1-启用，2-停用，3-已删除")
     private Boolean status;
+
+    @ApiModelProperty(value = "API主键")
+    private Long apiId;
+
+    @ApiModelProperty(value = "API数据来源")
+    private String apiSource;
 }

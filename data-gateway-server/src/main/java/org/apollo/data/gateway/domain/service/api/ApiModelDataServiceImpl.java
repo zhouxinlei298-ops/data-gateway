@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.service.api;
 
+import cn.hutool.core.convert.Convert;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -7,6 +8,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.google.common.collect.Lists;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.api.ApiModelDataService;
 import org.apollo.data.gateway.domain.convert.api.ApiModelDataConvert;
@@ -14,10 +17,12 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelDataVO;
-import org.apollo.data.gateway.domain.repository.api.ApiModelDataRepository;
-import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
+import org.apollo.data.gateway.domain.repository.api.*;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelData;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
+import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
 import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -43,6 +48,8 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
 
     private final ApiModelDataRepository apiModelDataRepository;
     private final ApiModelRepository apiModelRepository;
+    private final ApiRequestFieldRepository requestFieldRepository;
+    private final ApiResponseFieldRepository responseFieldRepository;
 
     /**
      * 分页条件查询
@@ -210,18 +217,48 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
 
     @Override
     public List<ApiModelDataVO> apiModelDataFilterList(ApiModelDataDTO apiModelDataDto) {
-        if (StringUtils.isEmpty(apiModelDataDto.getModelType()) || StringUtils.isEmpty(apiModelDataDto.getModelCode())) {
+        String modelType = apiModelDataDto.getModelType();
+        String modelCode = apiModelDataDto.getModelCode();
+        if (StringUtils.isEmpty(modelType) || StringUtils.isEmpty(modelCode)) {
             return Lists.newArrayList();
         }
-        ArgumentAssert.notEmpty(apiModelDataDto.getModelType(), "API模型类型不能为空");
-        ArgumentAssert.notEmpty(apiModelDataDto.getModelCode(), "API模型编码不能为空");
-        QueryWrapper<ApiModelData> queryWrapper = new QueryWrapper<>();
-        ApiModelInfo apiModelInfo = apiModelRepository.getOne(new LambdaQueryWrapper<ApiModelInfo>()
-                .eq(ApiModelInfo::getType, apiModelDataDto.getModelType())
-                .eq(ApiModelInfo::getCode, apiModelDataDto.getModelCode()).last("limit 1"));
+        ArgumentAssert.notEmpty(modelType, "API模型类型不能为空");
+        ArgumentAssert.notEmpty(modelCode, "API模型编码不能为空");
+        LambdaQueryWrapper<ApiModelInfo> modelInfoLambdaQueryWrapper = new LambdaQueryWrapper<ApiModelInfo>()
+                .select(ApiModelInfo::getId)
+                .eq(ApiModelInfo::getType, modelType)
+                .eq(ApiModelInfo::getCode, modelCode)
+                .last("limit 1");
+        ApiModelInfo apiModelInfo = apiModelRepository.getOne(modelInfoLambdaQueryWrapper);
         ArgumentAssert.notNull(apiModelInfo, "API模型为空");
-        queryWrapper.lambda().eq(ApiModelData::getModelId, apiModelInfo.getId())
-                .eq(StringUtils.isNotEmpty(apiModelDataDto.getDataType()), ApiModelData::getDataType, apiModelDataDto.getDataType());
+        QueryWrapper<ApiModelData> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(ApiModelData::getModelId, apiModelInfo.getId());
+        if (StringUtils.isNotEmpty(apiModelDataDto.getDataType())) {
+            queryWrapper.lambda().eq(ApiModelData::getDataType, apiModelDataDto.getDataType());
+        }
+        Long apiId = apiModelDataDto.getApiId();
+        String apiSource = apiModelDataDto.getApiSource();
+        MappingTypeEnum apiSourceEnum = MappingTypeEnum.get(apiSource);
+        String fieldCode = apiModelDataDto.getFieldCode();
+
+        if (apiId != null && apiSourceEnum != null) {
+            String excludeTable = apiSourceEnum == MappingTypeEnum.REQUEST
+                    ? "sys_api_request_field"
+                    : "sys_api_response_field";
+
+            // 使用 NOT EXISTS（性能最优）
+            StringBuilder notExistsSql = new StringBuilder(
+                    "SELECT 1 FROM " + excludeTable + " f WHERE f.model_data_id = sys_api_model_data.id AND f.api_id = {0}"
+            );
+
+            Object[] params = new Object[]{apiId};
+
+            if (StringUtils.isNotEmpty(fieldCode)) {
+                notExistsSql.append(" AND f.field_code != {1}");
+                params = new Object[]{apiId, fieldCode};
+            }
+            queryWrapper.notExists(notExistsSql.toString(), params);
+        }
         List<ApiModelData> apiModelDataList = apiModelDataRepository.list(queryWrapper);
         List<ApiModelDataVO> apiModelDataVoList = convertApiModelDataVoList(apiModelDataList);
         return assignment(apiModelDataVoList);
@@ -291,9 +328,7 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
      */
     private void saveCheck(ApiModelDataSaveDTO apiModelDataSaveDto) {
         Long modelId = apiModelDataSaveDto.getModelId();
-        long count = apiModelDataRepository.count(new LambdaQueryWrapper<ApiModelData>()
-                .eq(ApiModelData::getModelId, modelId)
-                .eq(ApiModelData::getFieldCode, apiModelDataSaveDto.getFieldCode()));
+        long count = apiModelDataRepository.count(new LambdaQueryWrapper<ApiModelData>().eq(ApiModelData::getModelId, modelId).eq(ApiModelData::getFieldCode, apiModelDataSaveDto.getFieldCode()));
         ArgumentAssert.isTrue(count == 0, "API模型字段重复");
 
     }
@@ -337,10 +372,7 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
      */
     private void updateCheck(ApiModelDataUpdateDTO apiModelDataUpdateDto) {
         Long modelId = apiModelDataUpdateDto.getModelId();
-        long count = apiModelDataRepository.count(new LambdaQueryWrapper<ApiModelData>()
-                .ne(ApiModelData::getId, apiModelDataUpdateDto.getId())
-                .eq(ApiModelData::getModelId, modelId)
-                .eq(ApiModelData::getFieldCode, apiModelDataUpdateDto.getFieldCode()));
+        long count = apiModelDataRepository.count(new LambdaQueryWrapper<ApiModelData>().ne(ApiModelData::getId, apiModelDataUpdateDto.getId()).eq(ApiModelData::getModelId, modelId).eq(ApiModelData::getFieldCode, apiModelDataUpdateDto.getFieldCode()));
         ArgumentAssert.isTrue(count == 0, "API模型字段重复");
     }
 
