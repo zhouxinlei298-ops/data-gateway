@@ -3,8 +3,7 @@
 <mapper namespace="org.apollo.data.gateway.infrastructure.mapper.ApiMapper">
 
     <select id="listByTenantIdList" resultType="org.apollo.data.gateway.infrastructure.entity.system.TenantAPI">
-        select tenant_id,COUNT(id) apiCount from sys_api where status = 1
-        and tenant_id in
+        select tenant_id,COUNT(id) apiCount from sys_api where tenant_id in
         <foreach collection="tenantIdList" index="index" item="tenantId" separator="," open="(" close=")">
             #{tenantId}
         </foreach>
