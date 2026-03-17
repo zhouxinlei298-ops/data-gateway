@@ -39,7 +39,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         long appCount = applicationRepository.count();
         workspaceVo.setAppCount(appCount);
         long apiCount = apiRepository.count();
-        workspaceVo.setApiModelCount(apiCount);
+        workspaceVo.setApiCount(apiCount);
         long taskCount = transformTaskRepository.count();
         workspaceVo.setTaskCount(taskCount);
         return workspaceVo;
