@@ -164,41 +164,32 @@ sequenceDiagram
     F9-->>Chain: List<Object>
 ```
 
-### 2.2 整体数据流转图
+### 2.4 整体数据流转图
 
 ```mermaid
-graph TD
-    Start([客户端请求]) --> Param[RequestDataParam<br/>appId, code, param, sign...]
-    Param --> Exchange[ServerApiDataExchange<br/>请求上下文]
+graph LR
+    A[客户端请求] --> B[Filter1: 应用验证]
+    B --> C[Filter2: 数据解密]
+    C --> D[Filter3: Schema映射]
+    D --> E[Filter4: 订单匹配]
+    E --> F[Filter5: 任务解析]
+    F --> G[Filter6: 实例创建]
+    G --> H[Filter7: RPC执行]
+    H --> I[Filter8: 数据提取]
+    I --> J[Filter9: 响应处理]
+    J --> K[返回客户端]
 
-    Exchange --> F1[Filter1: 应用验证]
-    F1 --> |GATEWAY_SOURCE_APPLICATION_API_DATA| F2[Filter2: 数据解密]
-
-    F2 --> |GATEWAY_SOURCE_REQUEST_DATA| F3[Filter3: Schema映射]
-    F3 --> |GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY| F4[Filter4: 订单匹配]
-
-    F4 --> |GATEWAY_CURRENT_ORDER_DATA?| F5[Filter5: 任务解析]
-    F5 --> |GATEWAY_TARGET_REQUEST_DATA_LIST<br/>List&lt;TaskRequest&gt;| F6[Filter6: 实例创建]
-
-    F6 --> |GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST<br/>List&lt;TransformTaskInstance&gt;| F7[Filter7: RPC执行]
-
-    F7 --> |GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR<br/>BatchTaskExecutionResult| F8[Filter8: 数据提取]
-
-    F8 --> |GATEWAY_CURRENT_CLIENT_RESPONSE_DATA_LIST<br/>List&lt;TaskResponseData&gt;| F9[Filter9: 响应处理]
-
-    F9 --> Result[处理结果]
-    Result --> Response[R.success响应]
-    Response --> End([返回客户端])
-
-    style F1 fill:#e1f5ff
-    style F2 fill:#e1f5ff
-    style F3 fill:#e1f5ff
-    style F4 fill:#fff4e1
-    style F5 fill:#ffe1f5
-    style F6 fill:#ffe1f5
-    style F7 fill:#ffe1f5
-    style F8 fill:#e1ffe1
-    style F9 fill:#e1ffe1
+    style A fill:#f0f0f0
+    style B fill:#e1f5ff
+    style C fill:#e1f5ff
+    style D fill:#e1f5ff
+    style E fill:#fff4e1
+    style F fill:#ffe1f5
+    style G fill:#ffe1f5
+    style H fill:#ffe1f5
+    style I fill:#e1ffe1
+    style J fill:#e1ffe1
+    style K fill:#f0f0f0
 ```
 
 ---
@@ -209,69 +200,62 @@ graph TD
 
 ```mermaid
 flowchart TD
-    subgraph RequestStage ["请求阶段 (Filter 5)"]
-        Start([开始转换]) --> GetTask[获取 TransformTask 配置]
-        GetTask --> CheckTransform{requestTransform?}
+    Start([开始转换]) --> GetTask[获取 TransformTask 配置]
+    GetTask --> CheckTransform{需要转换?}
 
-        CheckTransform -->|否| NoTransform[DataTransformDefaultExecutor]
-        CheckTransform -->|是| RequestTransform[DataTransformRequestExecutor]
+    CheckTransform -->|否| NoTransform[DataTransformDefaultExecutor]
+    CheckTransform -->|是| RequestTransform[DataTransformRequestExecutor]
 
-        NoTransform --> BuildBase[buildBaseTaskRequestData<br/>获取目标API信息]
-        RequestTransform --> BuildBase
+    NoTransform --> BuildBase[构建基础请求数据]
+    RequestTransform --> BuildBase
 
-        BuildBase --> GetSourceData[获取源请求数据<br/>GATEWAY_SOURCE_REQUEST_DATA]
-        GetSourceData --> LoadMapping[加载字段映射配置<br/>FieldMappingRepository]
+    BuildBase --> GetSourceData[获取源请求数据]
+    GetSourceData --> LoadMapping[加载字段映射配置]
 
-        LoadMapping --> FieldMapping[字段映射转换<br/>FieldMapping → DataFieldMapping]
+    LoadMapping --> FieldMapping[字段映射转换]
+    FieldMapping --> ProcessBody[处理请求体转换]
 
-        FieldMapping --> ProcessBody[processRequestBody<br/>根据映射规则转换数据]
+    ProcessBody --> CheckBodyType{请求体类型}
 
-        ProcessBody --> CheckBodyType{请求体类型?}
+    CheckBodyType -->|JSON/OBJECT| ParseMap[转换为Map]
+    CheckBodyType -->|JSON_ARRAY| ParseList[转换为List]
 
-        CheckBodyType -->|JSON/OBJECT| ParseMap[parseJsonToMap<br/>转换为Map]
-        CheckBodyType -->|JSON_ARRAY| ParseList[parseJsonToList<br/>转换为List]
+    ParseMap --> ApplySchema[应用Schema定义]
+    ParseList --> ApplySchema
 
-        ParseMap --> ApplySchema[应用Schema定义<br/>dataSchemaDefinitionResolver]
-        ParseList --> ApplySchema
+    ApplySchema --> CheckReEncrypt{需要重新加密?}
 
-        ApplySchema --> CheckReEncrypt{requestShouldReEncrypt?}
+    CheckReEncrypt -->|是| Encrypt[加密请求体]
+    CheckReEncrypt -->|否| SetBody[设置请求体]
+    Encrypt --> SetBody
 
-        CheckReEncrypt -->|是| Encrypt[encryptBody<br/>使用目标应用加密算法]
-        CheckReEncrypt -->|否| SetBody[设置请求体]
-        Encrypt --> SetBody
+    SetBody --> RpcCall[并行RPC执行]
+    RpcCall --> GetResponse[获取响应数据]
 
-        SetBody --> StoreContext[存入上下文<br/>GATEWAY_TARGET_REQUEST_DATA_LIST]
-    end
+    GetResponse --> CheckRespTransform{需要响应转换?}
 
-    subgraph ResponseStage ["响应阶段 (Filter 9)"]
-        StoreContext --> RpcCall[并行RPC执行]
-        RpcCall --> GetResponse[获取响应数据]
+    CheckRespTransform -->|否| ReturnRaw[返回原始响应]
+    CheckRespTransform -->|是| ProcessResp[处理响应转换]
 
-        GetResponse --> CheckRespTransform{responseTransform?}
+    ProcessResp --> CheckRespEncrypted{响应已加密?}
 
-        CheckRespTransform -->|否| ReturnRaw[直接返回原始响应]
-        CheckRespTransform -->|是| ProcessResp[处理响应转换]
+    CheckRespEncrypted -->|是| Decrypt[解密响应]
+    CheckRespEncrypted -->|否| FieldMappingResp[字段映射]
 
-        ProcessResp --> CheckRespEncrypted{响应已加密?}
+    Decrypt --> FieldMappingResp
+    FieldMappingResp --> ParseResp[按字段映射提取]
 
-        CheckRespEncrypted -->|是| Decrypt[decryptResponseData<br/>解密响应数据]
-        CheckRespEncrypted -->|否| FieldMappingResp[响应字段映射]
+    ParseResp --> CheckRespReEncrypt{需要重新加密?}
 
-        Decrypt --> FieldMappingResp
-        FieldMappingResp --> ParseResp[parseJsonToMap<br/>按字段映射提取]
+    CheckRespReEncrypt -->|是| EncryptResp[加密响应]
+    CheckRespReEncrypt -->|否| ReturnResult[返回结果]
+    EncryptResp --> ReturnResult
 
-        ParseResp --> CheckRespReEncrypt{responseShouldReEncrypt?}
+    ReturnRaw --> FinalResult([最终响应])
+    ReturnResult --> FinalResult
 
-        CheckRespReEncrypt -->|是| EncryptResp[encryptData<br/>重新加密响应]
-        CheckRespReEncrypt -->|否| ReturnResult[返回结果]
-        EncryptResp --> ReturnResult
-
-        ReturnRaw --> FinalResult([最终响应])
-        ReturnResult --> FinalResult
-    end
-
-    style RequestStage fill:#e8f4fd
-    style ResponseStage fill:#d4edda
+    style Start fill:#e8f4fd
+    style FinalResult fill:#d4edda
     style CheckTransform fill:#fff3cd
     style CheckReEncrypt fill:#fff3cd
     style CheckRespTransform fill:#fff3cd
@@ -283,24 +267,20 @@ flowchart TD
 
 ```mermaid
 sequenceDiagram
-    participant Executor as DataTransformRequestExecutor
-    participant Repo as FieldMappingRepository
-    participant Resolver as DataMappingRequestResolver
-    participant Schema as DataSchemaDefinitionResolver
+    participant Executor as 转换执行器
+    participant Repo as 映射配置库
+    participant Resolver as 映射解析器
+    participant Schema as Schema解析器
 
-    Executor->>Repo: listByMappingId(mappingId)
-    Repo-->>Executor: List<FieldMapping>
+    Executor->>Repo: 查询字段映射配置
+    Repo-->>Executor: 返回映射配置列表
 
-    Note over Executor: 字段映射配置结构
-    Executor->>Executor: 转换为 DataFieldMapping
-    Note over Executor: 源字段: sourceField.fieldPath<br/>目标字段: targetField.fieldCode<br/>类型: targetField.fieldType<br/>必填: targetField.required<br/>默认值: targetField.defaultValue
+    Executor->>Executor: 转换为DataFieldMapping
 
-    Executor->>Resolver: parseJsonToMap(jsonBody, dataFieldMappingList)
+    Executor->>Resolver: 解析JSON并映射字段
 
-    loop 遍历每个字段映射
-        Resolver->>Resolver: 根据 paramPath 提取值
-        Note over Resolver: 支持嵌套路径: user.name[0].id
-
+    loop 每个字段
+        Resolver->>Resolver: 根据路径提取值
         Resolver->>Resolver: 类型转换和验证
         alt 字段为空且必填
             Resolver->>Resolver: 抛出异常
@@ -309,14 +289,13 @@ sequenceDiagram
         end
     end
 
-    Resolver-->>Executor: Map<String, Object> 转换后数据
+    Resolver-->>Executor: 返回转换后数据
 
-    Executor->>Schema: processJsonData(schemaDefinition, data)
-    Note over Schema: 按Schema定义构建请求结构
-    Schema-->>Executor: Object 符合Schema的数据
+    Executor->>Schema: 应用Schema定义
+    Schema-->>Executor: 返回符合Schema的数据
 
-    alt requestShouldReEncrypt = true
-        Executor->>Executor: encryptBody()
+    alt 需要加密
+        Executor->>Executor: 加密数据
     end
 ```
 
@@ -325,38 +304,39 @@ sequenceDiagram
 ```mermaid
 flowchart TD
     Start([Schema定义]) --> Parse[解析Schema JSON]
-
     Parse --> CheckType{Schema类型}
 
     CheckType -->|OBJECT| BuildObject[构建对象结构]
     CheckType -->|ARRAY| BuildArray[构建数组结构]
     CheckType -->|PRIMITIVE| BuildPrimitive[构建原始类型]
 
-    BuildObject --> GetFields[获取字段定义列表]
-    GetFields --> LoopFields
-
+    BuildObject --> GetFields[获取字段定义]
     BuildArray --> GetItemSchema[获取元素Schema]
-    GetItemSchema --> LoopFields
-
     BuildPrimitive --> SetValue[设置值]
 
-    LoopFields{遍历字段}
-    LoopFields -->|有字段| ProcessField[处理字段]
-    LoopFields -->|无字段| Return([返回结构])
+    GetFields --> ProcessField[处理字段]
+    GetItemSchema --> ProcessField
 
     ProcessField --> FieldCheck{字段类型}
-    FieldCheck -->|NESTED| Recursive[递归处理嵌套对象]
+
+    FieldCheck -->|NESTED| Recursive[递归处理]
     FieldCheck -->|REFERENCE| ResolveRef[解析引用]
-    FieldCheck -->|PRIMITIVE| SetFieldValue[设置字段值]
+    FieldCheck -->|PRIMITIVE| SetFieldValue[设置值]
 
-    Recursive --> LoopFields
-    ResolveRef --> LoopFields
-    SetFieldValue --> LoopFields
+    Recursive --> NextField{还有字段?}
+    ResolveRef --> NextField
+    SetFieldValue --> NextField
 
-    style Parse fill:#e1f5ff
-    style BuildObject fill:#fff4e1
-    style BuildArray fill:#fff4e1
-    style ProcessField fill:#ffe1f5
+    NextField -->|是| ProcessField
+    NextField -->|否| Return([返回结构])
+
+    SetValue --> Return
+
+    style Start fill:#e1f5ff
+    style Return fill:#d4edda
+    style CheckType fill:#fff3cd
+    style FieldCheck fill:#fff3cd
+    style NextField fill:#fff3cd
 ```
 
 ---
@@ -722,36 +702,35 @@ DataTransformDefaultExecutor (默认执行器)
 | `GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR` | BatchTaskExecutionResult | 批量执行结果 | Filter7 | Filter8 |
 | `GATEWAY_CURRENT_CLIENT_RESPONSE_DATA_LIST` | List<TaskResponseData> | 响应数据列表 | Filter8 | Filter9 |
 
-### 6.2 数据流转时序图
+### 6.2 上下文数据流转图
 
 ```mermaid
 graph LR
-    A[Filter1<br/>应用验证] -->|设置| B[GATEWAY_SOURCE_APPLICATION_API_DATA]
-    B --> C[Filter2<br/>数据解密]
-    C -->|设置| D[GATEWAY_SOURCE_REQUEST_DATA]
-    D --> E[Filter3<br/>Schema映射]
-    E -->|设置| F[GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY]
-    F --> G[Filter4<br/>订单匹配]
-    G -->|可选设置| H[GATEWAY_CURRENT_ORDER_DATA]
-    H --> I[Filter5<br/>任务解析]
-    I -->|设置| J[GATEWAY_TARGET_REQUEST_DATA_LIST]
-    J --> K[Filter6<br/>实例创建]
-    K -->|设置| L[GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST]
-    L --> M[Filter7<br/>RPC执行]
-    M -->|设置| N[GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR]
-    N --> O[Filter8<br/>数据提取]
-    O -->|设置| P[GATEWAY_CURRENT_CLIENT_RESPONSE_DATA_LIST]
-    P --> Q[Filter9<br/>响应处理]
-    Q -->|读取 J,P| R[返回结果]
+    subgraph 请求阶段
+        A1[Filter1<br/>应用验证] -->|APPLICATION_API_DATA| A2[Filter2<br/>数据解密]
+        A2 -->|SOURCE_REQUEST_DATA| A3[Filter3<br/>Schema映射]
+        A3 -->|DECRYPT_BODY| A4[Filter4<br/>订单匹配]
+        A4 -->|ORDER_DATA| A5[Filter5<br/>任务解析]
+        A5 -->|REQUEST_DATA_LIST| A6[Filter6<br/>实例创建]
+        A6 -->|INSTANCE_LIST| A7[Filter7<br/>RPC执行]
+    end
 
-    style B fill:#e1f5ff
-    style D fill:#e1f5ff
-    style F fill:#e1f5ff
-    style H fill:#fff4e1
-    style J fill:#ffe1f5
-    style L fill:#ffe1f5
-    style N fill:#e1ffe1
-    style P fill:#e1ffe1
+    subgraph 响应阶段
+        A7 -->|RESPONSE_ATTR| B1[Filter8<br/>数据提取]
+        B1 -->|RESPONSE_DATA_LIST| B2[Filter9<br/>响应处理]
+        B2 --> R[返回结果]
+    end
+
+    style A1 fill:#e1f5ff
+    style A2 fill:#e1f5ff
+    style A3 fill:#e1f5ff
+    style A4 fill:#fff4e1
+    style A5 fill:#ffe1f5
+    style A6 fill:#ffe1f5
+    style A7 fill:#ffe1f5
+    style B1 fill:#e1ffe1
+    style B2 fill:#e1ffe1
+    style R fill:#f0f0f0
 ```
 
 ---
