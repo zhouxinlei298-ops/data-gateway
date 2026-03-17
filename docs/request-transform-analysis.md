@@ -61,107 +61,88 @@
 ### 2.1 服务入口流程
 
 ```mermaid
-sequenceDiagram
-    participant Client as 客户端
-    participant Service as RequestAPIServiceImpl
-    participant Handler as FilteringApiDataHandler
-    participant Chain as FilterChain
+flowchart LR
+    A[客户端] --> B[RequestAPIServiceImpl]
+    B --> C[1.参数校验]
+    C --> D[2.IP访问验证]
+    D --> E[3.创建Exchange上下文]
+    E --> F[FilteringApiDataHandler]
+    F --> G[执行过滤器链]
+    G --> H[4.处理返回结果]
+    H --> I[返回R.success]
 
-    Client->>Service: transformRequest()
-    Note over Service: 1. 参数校验
-    Note over Service: 2. IP访问验证
-    Note over Service: 3. 创建Exchange上下文
-    Service->>Handler: handle(exchange)
-    Handler->>Chain: 执行过滤器链
-    Chain-->>Handler: 返回结果
-    Handler-->>Service: handle结果
-    Note over Service: 4. 处理并返回结果
-    Service-->>Client: R.success()
+    style A fill:#f0f0f0
+    style B fill:#e1f5ff
+    style F fill:#fff4e1
+    style I fill:#e1ffe1
 ```
 
 ### 2.2 请求阶段流程 (Filter 1-6)
 
 ```mermaid
-sequenceDiagram
-    participant Chain as FilterChain
-    participant F1 as F1<br/>应用验证
-    participant F2 as F2<br/>数据解密
-    participant F3 as F3<br/>Schema映射
-    participant F4 as F4<br/>订单匹配
-    participant F5 as F5<br/>任务解析
-    participant F6 as F6<br/>实例创建
+flowchart LR
+    A[FilterChain] --> B[F1应用验证]
+    B --> C[F2数据解密]
+    C --> D[F3 Schema映射]
+    D --> E[F4订单匹配]
+    E --> F[F5任务解析]
+    F --> G[F6实例创建]
 
-    Chain->>F1: filter(exchange)
-    Note over F1: 查询ApplicationData,Api
-    Note over F1: 输出: APPLICATION_API_DATA
-    F1->>F2: chain.filter()
+    B -->|输出| BOUT[APPLICATION_API_DATA]
+    C -->|输出| COUT[SOURCE_REQUEST_DATA]
+    D -->|输出| DOUT[DECRYPT_BODY]
+    E -->|输出| EOUT[ORDER_DATA]
+    F -->|输出| FOUT[REQUEST_DATA_LIST]
+    G -->|输出| GOUT[INSTANCE_LIST]
 
-    F2->>F2: 解密请求数据
-    Note over F2: 输出: SOURCE_REQUEST_DATA
-    F2->>F3: chain.filter()
+    GOUT --> H[返回Chain]
 
-    F3->>F3: Schema验证转换
-    Note over F3: 输出: REQUEST_DATA_DECRYPT_BODY
-    F3->>F4: chain.filter()
-
-    F4->>F4: 匹配订单(可选)
-    Note over F4: 输出: CURRENT_ORDER_DATA
-    F4->>F5: chain.filter()
-
-    F5->>F5: 查询TransformTask
-    loop 每个任务
-        F5->>F5: transformRequest()
-        Note over F5: 字段映射+Schema转换
-    end
-    Note over F5: 输出: TARGET_REQUEST_DATA_LIST
-    F5->>F6: chain.filter()
-
-    F6->>F6: 创建任务实例
-    Note over F6: 输出: TRANSFORM_TASK_INSTANCE_LIST
-    F6->>Chain: 返回
+    style B fill:#e1f5ff
+    style C fill:#e1f5ff
+    style D fill:#e1f5ff
+    style E fill:#fff4e1
+    style F fill:#ffe1f5
+    style G fill:#ffe1f5
+    style H fill:#d4edda
 ```
 
 ### 2.3 响应阶段流程 (Filter 7-9)
 
 ```mermaid
-sequenceDiagram
-    participant Chain as FilterChain
-    participant F7 as F7<br/>RPC执行
-    participant RPC as RpcExecutor
-    participant F8 as F8<br/>数据提取
-    participant F9 as F9<br/>响应处理
+flowchart TB
+    A[FilterChain] --> B[F7 RPC执行]
 
-    Chain->>F7: filter(exchange)
-    par 并行执行多个任务
-        loop 每个任务实例
-            F7->>RPC: exec()
-            RPC-->>F7: responseBody
-            F7->>F7: responseToResult()
-        end
-    end
-    Note over F7: 等待全部完成(30s超时)
-    Note over F7: 输出: CLIENT_RESPONSE_ATTR
-    F7->>F8: chain.filter()
+    subgraph parallel ["并行执行"]
+        B --> C1[任务1]
+        B --> C2[任务2]
+        B --> C3[任务N]
 
-    F8->>F8: 检查任务状态
-    loop 每个结果
-        alt 失败
-            F8->>F8: 抛出异常
-        else 成功
-            F8->>F8: 转换为TaskResponseData
-        end
+        C1 --> D[等待全部完成<br/>30s超时]
+        C2 --> D
+        C3 --> D
     end
-    Note over F8: 输出: CLIENT_RESPONSE_DATA_LIST
-    F8->>F9: chain.filter()
 
-    F9->>F9: 处理响应转换
-    loop 每个任务响应
-        alt 需要转换
-            F9->>F9: 解密->字段映射->加密
-        end
-    end
-    Note over F9: 终端过滤器,直接返回
-    F9-->>Chain: List<Object>
+    D --> E[F8数据提取]
+    E --> F{检查状态}
+
+    F -->|失败| G[抛出异常]
+    F -->|成功| H[转换为TaskResponseData]
+
+    H --> I[F9响应处理]
+    I --> J{需要转换?}
+
+    J -->|是| K[解密-字段映射-加密]
+    J -->|否| L[直接返回]
+
+    K --> M[返回结果]
+    L --> M
+
+    style A fill:#f0f0f0
+    style B fill:#ffe1f5
+    style E fill:#e1ffe1
+    style I fill:#e1ffe1
+    style M fill:#d4edda
+    style G fill:#ffcccc
 ```
 
 ### 2.4 整体数据流转图
@@ -266,37 +247,39 @@ flowchart TD
 ### 3.2 字段映射详细流程
 
 ```mermaid
-sequenceDiagram
-    participant Executor as 转换执行器
-    participant Repo as 映射配置库
-    participant Resolver as 映射解析器
-    participant Schema as Schema解析器
+flowchart TD
+    A[转换执行器] --> B[映射配置库]
+    B --> C[返回映射配置]
+    C --> D[转换为DataFieldMapping]
 
-    Executor->>Repo: 查询字段映射配置
-    Repo-->>Executor: 返回映射配置列表
+    D --> E[映射解析器]
 
-    Executor->>Executor: 转换为DataFieldMapping
+    subgraph loop ["遍历每个字段"]
+        E --> F{字段处理}
+        F --> G[根据路径提取值]
+        G --> H[类型转换验证]
 
-    Executor->>Resolver: 解析JSON并映射字段
+        H --> I{字段为空?}
+        I -->|必填| J[抛出异常]
+        I -->|有默认值| K[使用默认值]
+        I -->|正常| L[继续下一个]
 
-    loop 每个字段
-        Resolver->>Resolver: 根据路径提取值
-        Resolver->>Resolver: 类型转换和验证
-        alt 字段为空且必填
-            Resolver->>Resolver: 抛出异常
-        else 字段为空且有默认值
-            Resolver->>Resolver: 使用默认值
-        end
+        K --> L
+        L --> F
     end
 
-    Resolver-->>Executor: 返回转换后数据
+    loop --> M[返回转换后数据]
+    M --> N[Schema解析器]
+    N --> O[返回符合Schema数据]
 
-    Executor->>Schema: 应用Schema定义
-    Schema-->>Executor: 返回符合Schema的数据
+    O --> P{需要加密?}
+    P -->|是| Q[加密数据]
+    P -->|否| R[完成]
+    Q --> R
 
-    alt 需要加密
-        Executor->>Executor: 加密数据
-    end
+    style A fill:#e1f5ff
+    style J fill:#ffcccc
+    style R fill:#d4edda
 ```
 
 ### 3.3 Schema解析流程
@@ -706,18 +689,18 @@ DataTransformDefaultExecutor (默认执行器)
 
 ```mermaid
 graph LR
-    subgraph 请求阶段
-        A1[Filter1<br/>应用验证] -->|APPLICATION_API_DATA| A2[Filter2<br/>数据解密]
-        A2 -->|SOURCE_REQUEST_DATA| A3[Filter3<br/>Schema映射]
-        A3 -->|DECRYPT_BODY| A4[Filter4<br/>订单匹配]
-        A4 -->|ORDER_DATA| A5[Filter5<br/>任务解析]
-        A5 -->|REQUEST_DATA_LIST| A6[Filter6<br/>实例创建]
-        A6 -->|INSTANCE_LIST| A7[Filter7<br/>RPC执行]
+    subgraph request ["请求阶段"]
+        A1[F1应用验证] -->|API_DATA| A2[F2数据解密]
+        A2 -->|REQ_DATA| A3[F3 Schema映射]
+        A3 -->|DECRYPT_BODY| A4[F4订单匹配]
+        A4 -->|ORDER_DATA| A5[F5任务解析]
+        A5 -->|DATA_LIST| A6[F6实例创建]
+        A6 -->|INSTANCE_LIST| A7[F7 RPC执行]
     end
 
-    subgraph 响应阶段
-        A7 -->|RESPONSE_ATTR| B1[Filter8<br/>数据提取]
-        B1 -->|RESPONSE_DATA_LIST| B2[Filter9<br/>响应处理]
+    subgraph response ["响应阶段"]
+        A7 -->|RESPONSE_ATTR| B1[F8数据提取]
+        B1 -->|DATA_LIST| B2[F9响应处理]
         B2 --> R[返回结果]
     end
 
