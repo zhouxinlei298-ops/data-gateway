@@ -182,50 +182,51 @@ graph LR
 #### 3.1.1 用户视角流程（简化版）
 
 ```mermaid
-flowchart TD
-    A([用户发起请求]) --> B[网关接收请求]
-    B --> C[解析任务配置]
+flowchart TB
+    subgraph top ["　请求处理阶段　"]
+        direction TB
+        A([用户发起请求]) --> B[网关接收请求]
+        B --> C[解析任务配置]
+        C --> D{需要格式转换?}
 
-    C --> D{需要数据格式转换?}
+        D -->|不需要| E[直接转发请求]
+        D -->|需要| F[字段映射转换]
 
-    D -->|不需要转换| E[直接转发请求]
-    D -->|需要转换| F[字段映射转换]
+        F --> G[按目标格式重组数据]
 
-    F --> G[按目标格式重组数据]
+        E --> H{需要加密?}
+        G --> H
 
-    E --> H{目标系统需要加密?}
-    G --> H
+        H -->|是| I[加密请求数据]
+        H -->|否| J[发送到目标系统]
 
-    H -->|是| I[加密请求数据]
-    H -->|否| J[调用目标系统]
+        I --> J
+    end
 
-    I --> J
+    subgraph bottom ["　响应处理阶段　"]
+        direction TB
+        J --> K[接收目标系统响应]
+        K --> L{需要转换响应?}
 
-    J --> K[等待目标系统响应]
+        L -->|不需要| M[直接返回给用户]
+        L -->|需要| N{响应已加密?}
 
-    K --> L{需要转换响应格式?}
+        N -->|是| O[解密响应数据]
+        N -->|否| P[字段映射提取]
 
-    L -->|不需要| M[直接返回给用户]
-    L -->|需要转换| N{响应数据已加密?}
+        O --> P
 
-    N -->|是| O[解密响应数据]
-    N -->|否| P[字段映射提取]
+        P --> Q{返回时需要加密?}
 
-    O --> P
+        Q -->|是| R[加密响应数据]
+        Q -->|否| S([返回最终结果])
 
-    P --> Q{返回给用户时需要加密?}
-
-    Q -->|是| R[加密响应数据]
-    Q -->|否| S[返回最终结果]
-
-    R --> S
-
-    M --> S
-
-    S --> T([完成])
+        R --> S
+        M --> S
+    end
 
     style A fill:#e8f4fd
-    style T fill:#d4edda
+    style S fill:#d4edda
     style D fill:#fff3cd
     style H fill:#fff3cd
     style L fill:#fff3cd
@@ -240,6 +241,8 @@ flowchart TD
     style O fill:#e1ffe1
     style P fill:#e1ffe1
     style R fill:#e1ffe1
+    style top fill:#f8f9fa,stroke:#dee2e6,stroke-width:2px
+    style bottom fill:#f8f9fa,stroke:#dee2e6,stroke-width:2px
 ```
 
 **流程说明**：
