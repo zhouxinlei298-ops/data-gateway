@@ -182,8 +182,8 @@ graph LR
 #### 3.1.1 用户视角流程（简化版）
 
 ```mermaid
-flowchart TB
-    subgraph top ["　请求处理阶段　"]
+flowchart LR
+    subgraph request ["　请求处理阶段　"]
         direction TB
         A([用户发起请求]) --> B[网关接收请求]
         B --> C[解析任务配置]
@@ -203,9 +203,9 @@ flowchart TB
         I --> J
     end
 
-    subgraph bottom ["　响应处理阶段　"]
+    subgraph response ["　响应处理阶段　"]
         direction TB
-        J --> K[接收目标系统响应]
+        K[接收目标系统响应]
         K --> L{需要转换响应?}
 
         L -->|不需要| M[直接返回给用户]
@@ -225,6 +225,8 @@ flowchart TB
         M --> S
     end
 
+    request -->|目标系统调用| response
+
     style A fill:#e8f4fd
     style S fill:#d4edda
     style D fill:#fff3cd
@@ -237,12 +239,13 @@ flowchart TB
     style G fill:#ffe1f5
     style I fill:#ffe1f5
     style J fill:#ffe1f5
+    style K fill:#ffe1f5
     style M fill:#e1ffe1
     style O fill:#e1ffe1
     style P fill:#e1ffe1
     style R fill:#e1ffe1
-    style top fill:#f8f9fa,stroke:#dee2e6,stroke-width:2px
-    style bottom fill:#f8f9fa,stroke:#dee2e6,stroke-width:2px
+    style request fill:#f8f9fa,stroke:#dee2e6,stroke-width:2px
+    style response fill:#f8f9fa,stroke:#dee2e6,stroke-width:2px
 ```
 
 **流程说明**：
