@@ -58,151 +58,110 @@
 
 ## 2. 整体流程图
 
-### 2.1 完整调用时序图
+### 2.1 服务入口流程
 
 ```mermaid
 sequenceDiagram
     participant Client as 客户端
     participant Service as RequestAPIServiceImpl
     participant Handler as FilteringApiDataHandler
-    participant Chain as DefaultApiFilterChain
-    participant F1 as RequestApplicationApiFilter
-    participant F2 as RequestDataDecryptApiFilter
-    participant F3 as RequestDataMappingApiFilter
-    participant F4 as RequestDataOrderMatchingApiFilter
-    participant F5 as TransformTaskDataResolverApiFilter
-    participant F6 as TransformTaskInstanceCreateApiFilter
-    participant F7 as TransformTaskInstanceRpcApiFilter
-    participant F8 as TransformTaskInstanceRpcResponseDataFilter
-    participant F9 as TransformTaskInstanceRpcResponseHandleApiFilter
+    participant Chain as FilterChain
 
-    Client->>Service: transformRequest(appId, signRequest, request, response)
-    activate Service
-
+    Client->>Service: transformRequest()
     Note over Service: 1. 参数校验
-    Service->>Service: ArgumentAssert.notEmpty(appId)
-    Service->>Service: IpCidrValidator.validateIpAccess()
-
-    Note over Service: 2. 创建 ServerApiDataExchange
-    Service->>Service: new DefaultServerApiDataExchange(requestDataParam, request, response)
-
-    Note over Service: 3. 执行过滤器链
+    Note over Service: 2. IP访问验证
+    Note over Service: 3. 创建Exchange上下文
     Service->>Handler: handle(exchange)
-    activate Handler
-    Handler->>Chain: filter(exchange)
-    activate Chain
+    Handler->>Chain: 执行过滤器链
+    Chain-->>Handler: 返回结果
+    Handler-->>Service: handle结果
+    Note over Service: 4. 处理并返回结果
+    Service-->>Client: R.success()
+```
 
-    Note over Chain,F1: ═══ Filter 1: 请求应用验证 ═══
-    Chain->>F1: filter(exchange, chain)
-    F1->>F1: 获取 appId, modelCode
-    F1->>F1: 查询 ApplicationData, Api
-    F1->>F1: 设置 GATEWAY_SOURCE_APPLICATION_API_DATA
-    F1->>Chain: chain.filter(exchange)
+### 2.2 请求阶段流程 (Filter 1-6)
 
-    Note over Chain,F2: ═══ Filter 2: 请求数据解密 ═══
-    Chain->>F2: filter(exchange, chain)
-    F2->>F2: 获取 Api.requestIsEncrypted
-    F2->>F2: ApiDataDecryptExecutor.decryptData()
-    F2->>F2: 设置 GATEWAY_SOURCE_REQUEST_DATA
-    F2->>Chain: chain.filter(exchange)
+```mermaid
+sequenceDiagram
+    participant Chain as FilterChain
+    participant F1 as F1<br/>应用验证
+    participant F2 as F2<br/>数据解密
+    participant F3 as F3<br/>Schema映射
+    participant F4 as F4<br/>订单匹配
+    participant F5 as F5<br/>任务解析
+    participant F6 as F6<br/>实例创建
 
-    Note over Chain,F3: ═══ Filter 3: 数据映射转换 ═══
-    Chain->>F3: filter(exchange, chain)
-    F3->>F3: 获取 requestDataDefinition
-    F3->>F3: 解析 JSON 请求体
-    F3->>F3: dataSchemaDefinitionResolver.resolver2RequestData()
-    F3->>F3: 设置 GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY
-    F3->>Chain: chain.filter(exchange)
+    Chain->>F1: filter(exchange)
+    Note over F1: 查询ApplicationData,Api
+    Note over F1: 输出: APPLICATION_API_DATA
+    F1->>F2: chain.filter()
 
-    Note over Chain,F4: ═══ Filter 4: 订单匹配 ═══
-    Chain->>F4: filter(exchange, chain)
-    F4->>F4: 查询 OrderModelMatch
-    F4->>F4: 提取订单号 orderNo
-    F4->>F4: 查询或创建 OrderInstance
-    opt 订单匹配成功
-        F4->>F4: 设置 GATEWAY_CURRENT_ORDER_DATA
+    F2->>F2: 解密请求数据
+    Note over F2: 输出: SOURCE_REQUEST_DATA
+    F2->>F3: chain.filter()
+
+    F3->>F3: Schema验证转换
+    Note over F3: 输出: REQUEST_DATA_DECRYPT_BODY
+    F3->>F4: chain.filter()
+
+    F4->>F4: 匹配订单(可选)
+    Note over F4: 输出: CURRENT_ORDER_DATA
+    F4->>F5: chain.filter()
+
+    F5->>F5: 查询TransformTask
+    loop 每个任务
+        F5->>F5: transformRequest()
+        Note over F5: 字段映射+Schema转换
     end
-    F4->>Chain: chain.filter(exchange)
+    Note over F5: 输出: TARGET_REQUEST_DATA_LIST
+    F5->>F6: chain.filter()
 
-    Note over Chain,F5: ═══ Filter 5: 转换任务解析 ═══
-    Chain->>F5: filter(exchange, chain)
-    F5->>F5: 查询 TransformTask 列表
-    loop 每个转换任务
-        F5->>F5: dataTransformExecutorFactory.getExecutor()
-        F5->>F5: executor.transformRequest()
-        Note over F5: 字段映射 + Schema转换
-    end
-    F5->>F5: 设置 GATEWAY_TARGET_REQUEST_DATA_LIST
-    F5->>Chain: chain.filter(exchange)
+    F6->>F6: 创建任务实例
+    Note over F6: 输出: TRANSFORM_TASK_INSTANCE_LIST
+    F6->>Chain: 返回
+```
 
-    Note over Chain,F6: ═══ Filter 6: 任务实例创建 ═══
-    Chain->>F6: filter(exchange, chain)
-    F6->>F6: 获取 TaskRequest 列表
-    loop 每个请求
-        F6->>F6: buildTransformTaskInstance()
-        Note over F6: 设置基本信息、请求头<br/>响应定义、源/目标数据、状态
-    end
-    F6->>F6: 设置 GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST
-    F6->>Chain: chain.filter(exchange)
+### 2.3 响应阶段流程 (Filter 7-9)
 
-    Note over Chain,F7: ═══ Filter 7: 并行RPC执行 ═══
-    Chain->>F7: filter(exchange, chain)
-    F7->>F7: 获取 TransformTaskInstance 列表
+```mermaid
+sequenceDiagram
+    participant Chain as FilterChain
+    participant F7 as F7<br/>RPC执行
+    participant RPC as RpcExecutor
+    participant F8 as F8<br/>数据提取
+    participant F9 as F9<br/>响应处理
+
+    Chain->>F7: filter(exchange)
     par 并行执行多个任务
         loop 每个任务实例
-            F7->>F7: 创建 CompletableFuture
-            F7->>F7: executeTaskInstance()
-            Note over F7: RpcExecutor.exec() 执行HTTP请求
-            F7->>F7: responseToResult() 解析响应
-            F7->>F7: updateTaskStatus() 更新状态
+            F7->>RPC: exec()
+            RPC-->>F7: responseBody
+            F7->>F7: responseToResult()
         end
     end
-    F7->>F7: 等待所有任务完成 (超时30秒)
-    F7->>F7: saveRuntimeData() 保存日志
-    F7->>F7: 设置 GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR
-    F7->>Chain: chain.filter(exchange)
+    Note over F7: 等待全部完成(30s超时)
+    Note over F7: 输出: CLIENT_RESPONSE_ATTR
+    F7->>F8: chain.filter()
 
-    Note over Chain,F8: ═══ Filter 8: 响应数据提取 ═══
-    Chain->>F8: filter(exchange, chain)
-    F8->>F8: 获取 BatchTaskExecutionResult
-    loop 每个任务结果
-        alt 任务失败
-            F8->>F8: 抛出 DataResponseException
-        else 任务成功
-            F8->>F8: 转换为 TaskResponseData
+    F8->>F8: 检查任务状态
+    loop 每个结果
+        alt 失败
+            F8->>F8: 抛出异常
+        else 成功
+            F8->>F8: 转换为TaskResponseData
         end
     end
-    F8->>F8: 设置 GATEWAY_CURRENT_CLIENT_RESPONSE_DATA_LIST
-    F8->>Chain: chain.filter(exchange)
+    Note over F8: 输出: CLIENT_RESPONSE_DATA_LIST
+    F8->>F9: chain.filter()
 
-    Note over Chain,F9: ═══ Filter 9: 响应处理 (终端) ═══
-    Chain->>F9: filter(exchange, chain)
-    F9->>F9: 获取 TaskRequest + TaskResponseData 列表
-    loop 处理每个任务响应
-        F9->>F9: processTask()
-        alt 需要响应转换
-            alt 响应已加密
-                F9->>F9: decryptResponseData()
-            end
-            F9->>F9: transformResponse() 字段映射
-            alt 需要重新加密
-                F9->>F9: encryptData()
-            end
+    F9->>F9: 处理响应转换
+    loop 每个任务响应
+        alt 需要转换
+            F9->>F9: 解密->字段映射->加密
         end
     end
-    F9-->>Chain: 返回 List<Object> (最终结果)
-
-    Chain-->>Handler: filter结果
-    deactivate Chain
-    Handler->>Handler: cleanupResources() 清理上下文
-    Handler-->>Service: handle结果
-    deactivate Handler
-
-    Note over Service: 4. 处理并返回结果
-    Service->>Service: processResultData()
-    Service->>Service: buildSuccessResponse()
-    Service-->>Client: R.success(resultData)
-    deactivate Service
+    Note over F9: 终端过滤器,直接返回
+    F9-->>Chain: List<Object>
 ```
 
 ### 2.2 整体数据流转图
