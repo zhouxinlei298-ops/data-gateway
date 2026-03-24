@@ -4,8 +4,6 @@ import com.alibaba.fastjson.JSONObject;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.phoenix.alarm.entity.MsgType;
-import org.phoenix.alarm.entity.dingtalk.DingTalkMsgType;
-import org.phoenix.alarm.entity.wechat.WeTalkMsgType;
 import org.phoenix.alarm.enums.AlarmType;
 import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExtractStrategy;
 import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExtractStrategyFactory;
@@ -33,7 +31,7 @@ public class AlarmContentExtractor {
      */
     public String extractPlainText(MsgType msgType) {
         AlarmContentExtractStrategy strategy = strategyFactory.getStrategy(msgType);
-        return strategy.extractPlainText(msgType);
+        return strategy.extractPlainText(msgType, null);
     }
 
     /**
@@ -44,7 +42,7 @@ public class AlarmContentExtractor {
      */
     public String extractTitle(MsgType msgType) {
         AlarmContentExtractStrategy strategy = strategyFactory.getStrategy(msgType);
-        return strategy.extractTitle(msgType);
+        return strategy.extractTitle(msgType, null);
     }
 
     /**
@@ -69,13 +67,9 @@ public class AlarmContentExtractor {
         AlarmType alarmType = "DINGTALK".equals(channel) ? AlarmType.DINGTALK : AlarmType.WETALK;
         String msgtype = content.getString("msgtype");
 
-        // 创建临时 MsgType 用于策略匹配
-        MsgType tempMsgType = new MsgType();
-        tempMsgType.setAlarmType(alarmType);
-        tempMsgType.setMsgtype(msgtype);
-
-        AlarmContentExtractStrategy strategy = strategyFactory.getStrategy(tempMsgType);
-        return strategy.extractPlainText(tempMsgType);
+        // 获取对应策略，直接传递 content
+        AlarmContentExtractStrategy strategy = strategyFactory.getStrategy(alarmType, msgtype);
+        return strategy.extractPlainText(null, content);
     }
 
     /**
@@ -90,13 +84,9 @@ public class AlarmContentExtractor {
         AlarmType alarmType = "DINGTALK".equals(channel) ? AlarmType.DINGTALK : AlarmType.WETALK;
         String msgtype = content.getString("msgtype");
 
-        // 创建临时 MsgType 用于策略匹配
-        MsgType tempMsgType = new MsgType();
-        tempMsgType.setAlarmType(alarmType);
-        tempMsgType.setMsgtype(msgtype);
-
-        AlarmContentExtractStrategy strategy = strategyFactory.getStrategy(tempMsgType);
-        return strategy.extractTitle(tempMsgType);
+        // 获取对应策略，直接传递 content
+        AlarmContentExtractStrategy strategy = strategyFactory.getStrategy(alarmType, msgtype);
+        return strategy.extractTitle(null, content);
     }
 
     /**

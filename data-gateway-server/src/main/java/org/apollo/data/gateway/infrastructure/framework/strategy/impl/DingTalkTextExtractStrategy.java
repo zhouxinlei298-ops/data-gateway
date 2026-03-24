@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.strategy.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson.JSONObject;
 import lombok.extern.slf4j.Slf4j;
 import org.phoenix.alarm.entity.dingtalk.DingTalkText;
 import org.phoenix.alarm.entity.MsgType;
@@ -19,7 +20,13 @@ import org.springframework.stereotype.Component;
 public class DingTalkTextExtractStrategy implements AlarmContentExtractStrategy {
 
     @Override
-    public String extractPlainText(MsgType msgType) {
+    public String extractPlainText(MsgType msgType, JSONObject content) {
+        // 优先从 JSONObject 提取
+        if (content != null && content.containsKey("text")) {
+            JSONObject text = content.getJSONObject("text");
+            return text != null ? text.getString("content") : "";
+        }
+        // 兼容从 MsgType 提取
         if (msgType instanceof DingTalkText) {
             DingTalkText textMsg = (DingTalkText) msgType;
             DingTalkText.Text text = textMsg.getText();
@@ -29,15 +36,23 @@ public class DingTalkTextExtractStrategy implements AlarmContentExtractStrategy 
     }
 
     @Override
-    public String extractTitle(MsgType msgType) {
+    public String extractTitle(MsgType msgType, JSONObject content) {
+        // 优先从 JSONObject 提取
+        if (content != null && content.containsKey("text")) {
+            JSONObject text = content.getJSONObject("text");
+            String textContent = text != null ? text.getString("content") : "";
+            return StrUtil.length(textContent) > 50
+                ? StrUtil.sub(textContent, 0, 50) + "..."
+                : textContent;
+        }
+        // 兼容从 MsgType 提取
         if (msgType instanceof DingTalkText) {
             DingTalkText textMsg = (DingTalkText) msgType;
             DingTalkText.Text text = textMsg.getText();
-            String content = text != null ? text.getContent() : "";
-            // 截取前50个字符作为标题
-            return StrUtil.length(content) > 50
-                ? StrUtil.sub(content, 0, 50) + "..."
-                : content;
+            String textContent = text != null ? text.getContent() : "";
+            return StrUtil.length(textContent) > 50
+                ? StrUtil.sub(textContent, 0, 50) + "..."
+                : textContent;
         }
         return "告警通知";
     }

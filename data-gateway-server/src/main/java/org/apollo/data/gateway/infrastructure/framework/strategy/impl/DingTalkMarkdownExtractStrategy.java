@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.strategy.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson.JSONObject;
 import lombok.extern.slf4j.Slf4j;
 import org.phoenix.alarm.entity.dingtalk.DingTalkMarkDown;
 import org.phoenix.alarm.entity.MsgType;
@@ -19,7 +20,21 @@ import org.springframework.stereotype.Component;
 public class DingTalkMarkdownExtractStrategy implements AlarmContentExtractStrategy {
 
     @Override
-    public String extractPlainText(MsgType msgType) {
+    public String extractPlainText(MsgType msgType, JSONObject content) {
+        // 优先从 JSONObject 提取
+        if (content != null && content.containsKey("markdown")) {
+            JSONObject markdown = content.getJSONObject("markdown");
+            if (markdown != null) {
+                StringBuilder plainText = new StringBuilder();
+                String title = markdown.getString("title");
+                if (StrUtil.isNotBlank(title)) {
+                    plainText.append(title).append(" ");
+                }
+                plainText.append(removeMarkdownSyntax(markdown.getString("text")));
+                return plainText.toString();
+            }
+        }
+        // 兼容从 MsgType 提取
         if (msgType instanceof DingTalkMarkDown) {
             DingTalkMarkDown mdMsg = (DingTalkMarkDown) msgType;
             DingTalkMarkDown.MarkDown markdown = mdMsg.getMarkdown();
@@ -38,7 +53,13 @@ public class DingTalkMarkdownExtractStrategy implements AlarmContentExtractStrat
     }
 
     @Override
-    public String extractTitle(MsgType msgType) {
+    public String extractTitle(MsgType msgType, JSONObject content) {
+        // 优先从 JSONObject 提取
+        if (content != null && content.containsKey("markdown")) {
+            JSONObject markdown = content.getJSONObject("markdown");
+            return markdown != null ? markdown.getString("title") : "";
+        }
+        // 兼容从 MsgType 提取
         if (msgType instanceof DingTalkMarkDown) {
             DingTalkMarkDown mdMsg = (DingTalkMarkDown) msgType;
             DingTalkMarkDown.MarkDown markdown = mdMsg.getMarkdown();
@@ -61,19 +82,19 @@ public class DingTalkMarkdownExtractStrategy implements AlarmContentExtractStrat
         }
         return markdown
                 // 移除标题标记
-            .replaceAll("#+\\s*", "")
+                .replaceAll("#+\\s*", "")
                 // 移除粗体
-            .replaceAll("\\*\\*([^*]+)\\*\\*", "$1")
+                .replaceAll("\\*\\*([^*]+)\\*\\*", "$1")
                 // 移除斜体
-            .replaceAll("\\*([^*]+)\\*", "$1")
+                .replaceAll("\\*([^*]+)\\*", "$1")
                 // 移除图片
-            .replaceAll("!\\[[^\\]]*\\]\\([^)]+\\)", "")
+                .replaceAll("!\\[[^\\]]*\\]\\([^)]+\\)", "")
                 // 移除链接
-            .replaceAll("\\[[^\\]]*\\]\\([^)]+\\)", "")
+                .replaceAll("\\[[^\\]]*\\]\\([^)]+\\)", "")
                 // 移除代码块
-            .replaceAll("```[\\s\\S]*?```", "")
+                .replaceAll("```[\\s\\S]*?```", "")
                 // 移除行内代码
-            .replaceAll("`([^`]+)`", "$1")
-            .trim();
+                .replaceAll("`([^`]+)`", "$1")
+                .trim();
     }
 }

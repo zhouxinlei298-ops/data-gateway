@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.strategy;
 
 import lombok.RequiredArgsConstructor;
 import org.phoenix.alarm.entity.MsgType;
+import org.phoenix.alarm.enums.AlarmType;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -32,6 +33,20 @@ public class AlarmContentExtractStrategyFactory {
         return strategies.stream()
             .filter(strategy -> strategy.support(msgType.getAlarmType(), msgType.getMsgtype()))
             .findFirst()
-            .orElse(new org.apollo.data.gateway.infrastructure.framework.strategy.DefaultExtractStrategy());
+            .orElse(new org.apollo.data.gateway.infrastructure.framework.strategy.impl.DefaultExtractStrategy());
+    }
+
+    /**
+     * 根据 AlarmType 和 msgtype 获取对应的策略
+     *
+     * @param alarmType 告警类型
+     * @param msgtype  消息类型（text/markdown/link等）
+     * @return 提取策略，如果没有匹配的则返回默认策略
+     */
+    public AlarmContentExtractStrategy getStrategy(AlarmType alarmType, String msgtype) {
+        return strategies.stream()
+            .filter(strategy -> strategy.support(alarmType, msgtype))
+            .findFirst()
+            .orElse(new org.apollo.data.gateway.infrastructure.framework.strategy.impl.DefaultExtractStrategy());
     }
 }

@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.strategy;
 
+import com.alibaba.fastjson.JSONObject;
 import org.phoenix.alarm.entity.MsgType;
 import org.phoenix.alarm.enums.AlarmType;
 
@@ -14,19 +15,23 @@ public interface AlarmContentExtractStrategy {
 
     /**
      * 提取纯文本（用于搜索）
+     * 优先从 JSONObject 提取，如果 content 为空则从 MsgType 提取
      *
-     * @param msgType 消息类型对象
+     * @param msgType 消息类型对象（可能为 null）
+     * @param content JSON 内容（优先使用）
      * @return 纯文本内容
      */
-    String extractPlainText(MsgType msgType);
+    String extractPlainText(MsgType msgType, JSONObject content);
 
     /**
      * 提取标题
+     * 优先从 JSONObject 提取，如果 content 为空则从 MsgType 提取
      *
-     * @param msgType 消息类型对象
+     * @param msgType 消息类型对象（可能为 null）
+     * @param content JSON 内容（优先使用）
      * @return 标题
      */
-    String extractTitle(MsgType msgType);
+    String extractTitle(MsgType msgType, JSONObject content);
 
     /**
      * 判断是否支持该告警类型和消息类型组合
