@@ -61,6 +61,11 @@
             <groupId>org.phoenix</groupId>
             <artifactId>phoenix-alarm-starter</artifactId>
         </dependency>
+        <!-- MongoDB 支持 -->
+        <dependency>
+            <groupId>org.phoenix</groupId>
+            <artifactId>phoenix-mongodb-starter</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.github.lianjiatech</groupId>
             <artifactId>retrofit-spring-boot-starter</artifactId>
