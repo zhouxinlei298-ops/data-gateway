@@ -48,12 +48,12 @@ public class AlarmPushLogServiceImpl implements AlarmPushLogService {
 
     // 使用项目已有的线程池工厂创建线程池
     private final ExecutorService executorService = ThreadPoolExecutorFactory.getThreadPoolExecutor(
-            1,      // 核心线程数
-            2,      // 最大线程数
-            5,      // 空闲线程存活时间（分钟）
-            50,     // 队列大小
-            "alarm-thread-pool",  // 线程名前缀
-            new ThreadPoolExecutor.CallerRunsPolicy()  // 拒绝策略
+            1,
+            2,
+            5,
+            50,
+            "alarm-thread-pool",
+            new ThreadPoolExecutor.CallerRunsPolicy()
     );
 
     @Override
