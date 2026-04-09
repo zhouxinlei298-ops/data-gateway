@@ -149,7 +149,12 @@ public class DataMigrationController {
                 String colName = meta.getColumnName(i);
                 Object value = rs.getObject(i);
                 String fieldName = toCamelCase(colName);
-                doc.put(fieldName, value);
+                // MySQL id → MongoDB _id，保持 Long 类型而非自动生成 ObjectId
+                if ("id".equals(fieldName)) {
+                    doc.put("_id", value);
+                } else {
+                    doc.put(fieldName, value);
+                }
             }
 
             // 补充可能缺失的审计字段
@@ -157,6 +162,12 @@ public class DataMigrationController {
             doc.putIfAbsent("updatedBy", "0");
             doc.putIfAbsent("createName", "admin");
             doc.putIfAbsent("updateName", "admin");
+
+            // expireAt 与 createdAt 一致，复用 TTL 自动过期
+            Object createdAt = doc.get("createdAt");
+            if (createdAt != null && !doc.containsKey("expireAt")) {
+                doc.put("expireAt", createdAt);
+            }
 
             return doc;
         } catch (Exception e) {
