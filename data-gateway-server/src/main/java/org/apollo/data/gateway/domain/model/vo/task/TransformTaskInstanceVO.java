@@ -41,7 +41,6 @@ public class TransformTaskInstanceVO implements Serializable {
     @ApiModelProperty(value = "租户ID")
     private String tenantId;
 
-
     @ApiModelProperty(value = "任务唯一标识")
     private String taskId;
 
