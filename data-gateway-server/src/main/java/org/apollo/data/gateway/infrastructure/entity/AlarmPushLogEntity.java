@@ -24,19 +24,8 @@ import java.time.LocalDateTime;
 @Document(collection = "alarm_push_log")
 @ApiModel(value = "AlarmPushLogEntity", description = "告警推送日志实体")
 public class AlarmPushLogEntity extends Entity<Long> implements Serializable {
-    private static final long serialVersionUID = 8594832228211299887L;
 
-    // ========== 继承自父类的字段（自动填充）==========
-    // private String id;              // 主键（MongoDB ObjectId）
-    // private String createdBy;       // 创建人ID（自动填充）
-    // private String createUserName;  // 创建人姓名（自动填充）
-    // private LocalDateTime createdTime;  // 创建时间（自动填充）
-    // private String updatedBy;       // 更新人ID（自动填充）
-    // private String updateUserName;  // 更新人姓名（自动填充）
-    // private LocalDateTime updatedTime;  // 更新时间（自动填充）
-
-    // ========== 业务字段 ==========
-
+    private static final long serialVersionUID = 8509905912552532505L;
     @ApiModelProperty("租户ID")
     @Indexed
     @Field("tenantId")
@@ -98,4 +87,9 @@ public class AlarmPushLogEntity extends Entity<Long> implements Serializable {
     @ApiModelProperty("是否删除")
     @Field("isDelete")
     private Boolean isDelete = false;
+
+    @ApiModelProperty("过期时间（TTL索引，到时间自动删除文档）")
+    @Indexed(name = "expireAt_ttl_idx", expireAfterSeconds = 0)
+    @Field("expireAt")
+    private LocalDateTime expireAt;
 }

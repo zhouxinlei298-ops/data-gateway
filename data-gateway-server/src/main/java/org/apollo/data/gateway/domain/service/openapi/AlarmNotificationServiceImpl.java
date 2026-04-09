@@ -21,6 +21,8 @@ import org.phoenix.core.context.RequestLocalContextHolder;
 import org.phoenix.core.util.NetworkUtil;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+
 import javax.servlet.http.HttpServletRequest;
 
 /**
@@ -113,7 +115,10 @@ public class AlarmNotificationServiceImpl implements AlarmNotificationService {
     /**
      * 构建日志实体（使用 AlarmContentExtractor 提取内容）
      */
-    private AlarmPushLogEntity buildLogEntity(AlarmChannel channel, JSONObject content, String requestUrl, HttpServletRequest request) {
+    private AlarmPushLogEntity buildLogEntity(AlarmChannel channel,
+                                              JSONObject content,
+                                              String requestUrl,
+                                              HttpServletRequest request) {
         AlarmPushLogEntity entity = new AlarmPushLogEntity();
         entity.setTenantId(RequestLocalContextHolder.getTenant());
         entity.setChannel(channel.getCode());
@@ -135,7 +140,8 @@ public class AlarmNotificationServiceImpl implements AlarmNotificationService {
         // 使用 phoenix 框架的 NetworkUtil 获取客户端 IP
         entity.setRequestIp(NetworkUtil.getIpAddress(request));
         entity.setIsDelete(false);
-        // createdBy 和 createdTime 由 phoenix 框架自动填充
+        // 设置过期时间：30天后自动删除
+        entity.setExpireAt(LocalDateTime.now().plusDays(30));
         return entity;
     }
 }
