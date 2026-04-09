@@ -41,12 +41,6 @@ public class TransformTaskLogVO implements Serializable {
     @ApiModelProperty(value = "租户ID")
     private String tenantId;
 
-    @ApiModelProperty("年月")
-    @JsonDeserialize(using = LocalDateDeserializer.class)
-    @JsonSerialize(using = LocalDateSerializer.class)
-    @DateTimeFormat(pattern = "yyyy-MM-dd")
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd", timezone = "GMT+8")
-    private LocalDate month;
 
     @ApiModelProperty(value = "请求ID", example = "1")
     private Long requestId;

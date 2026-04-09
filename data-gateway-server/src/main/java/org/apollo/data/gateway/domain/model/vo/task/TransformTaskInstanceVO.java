@@ -41,12 +41,6 @@ public class TransformTaskInstanceVO implements Serializable {
     @ApiModelProperty(value = "租户ID")
     private String tenantId;
 
-    @ApiModelProperty("年月")
-    @JsonDeserialize(using = LocalDateDeserializer.class)
-    @JsonSerialize(using = LocalDateSerializer.class)
-    @DateTimeFormat(pattern = "yyyy-MM-dd")
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd", timezone = "GMT+8")
-    private LocalDate month;
 
     @ApiModelProperty(value = "任务唯一标识")
     private String taskId;
@@ -57,23 +51,14 @@ public class TransformTaskInstanceVO implements Serializable {
     @ApiModelProperty(value = "RPC类型：http,dubbo,websocket")
     private String rpcType;
 
-    @ApiModelProperty("RPC类型名称")
-    private String rpcTypeName;
-
     @ApiModelProperty(value = "请求URL")
     private String requestUrl;
 
     @ApiModelProperty(value = "请求格式：JSON、XML、FORM等")
     private String requestFormat;
 
-    @ApiModelProperty("请求格式名称")
-    private String requestFormatName;
-
     @ApiModelProperty(value = "请求方法：GET、POST、PUT、DELETE等")
     private String requestMethod;
-
-    @ApiModelProperty("请求方法名称")
-    private String requestMethodName;
 
     @ApiModelProperty(value = "请求头")
     private String requestHeaders;
