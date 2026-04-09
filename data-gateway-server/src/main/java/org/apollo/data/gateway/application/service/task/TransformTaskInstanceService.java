@@ -23,10 +23,10 @@ public interface TransformTaskInstanceService {
      * 数据转换任务实例分页条件查询
      *
      * @param page                      分页入参
-     * @param transformTaskInstanceDto: 数据转换任务实例DTO分页查询对象
+     * @param instanceQueryDto: 数据转换任务实例DTO分页查询对象
      * @return Page<TransformTaskInstanceVO>
      */
-    Page<TransformTaskInstanceVO> page(Page<TransformTaskInstance> page, TransformTaskInstanceDTO transformTaskInstanceDto);
+    Page<TransformTaskInstanceVO> page(Page<TransformTaskInstance> page, TransformTaskInstanceQueryDTO instanceQueryDto);
 
 
     /**

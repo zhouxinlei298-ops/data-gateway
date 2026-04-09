@@ -46,26 +46,26 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
     /**
      * 分页条件查询
      *
-     * @param transformTaskInstanceDto: 数据转换任务实例DTO对象
+     * @param instanceQueryDto: 数据转换任务实例DTO对象
      * @param page:                     分页入参
      * @return Page<TransformTaskInstanceVO>
      * @author zhouxinlei
      * @since 2025-06-09
      */
     @Override
-    public Page<TransformTaskInstanceVO> page(Page<TransformTaskInstance> page, TransformTaskInstanceDTO transformTaskInstanceDto) {
-        queryPageCheck(transformTaskInstanceDto);
-        LocalDate[] monthRange = transformTaskInstanceDto.getMonthRange();
+    public Page<TransformTaskInstanceVO> page(Page<TransformTaskInstance> page, TransformTaskInstanceQueryDTO instanceQueryDto) {
+        queryPageCheck(instanceQueryDto);
+        LocalDate[] monthRange = instanceQueryDto.getMonthRange();
         ArgumentAssert.isTrue(ArrayUtil.isNotEmpty(monthRange) && monthRange.length == 2, "日期范围查询有误，请重新输入");
         LocalDate startDate = monthRange[0];
         LocalDate endDate = monthRange[1];
-        TransformTaskInstance transformTaskInstance = convertPageQueryTransformTaskInstance(transformTaskInstanceDto);
+        TransformTaskInstance transformTaskInstance = convertPageQueryTransformTaskInstance(instanceQueryDto);
         QueryWrapper<TransformTaskInstance> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().eq(ObjectUtils.isNotEmpty(transformTaskInstanceDto.getId()), TransformTaskInstance::getId, transformTaskInstanceDto.getId());
-        queryWrapper.lambda().eq(StringUtils.isNotEmpty(transformTaskInstanceDto.getTaskId()), TransformTaskInstance::getTaskId, transformTaskInstanceDto.getTaskId());
-        queryWrapper.lambda().like(StringUtils.isNotEmpty(transformTaskInstanceDto.getSourceDecryptData()), TransformTaskInstance::getSourceDecryptData, transformTaskInstanceDto.getSourceDecryptData());
-        queryWrapper.lambda().like(StringUtils.isNotEmpty(transformTaskInstanceDto.getRequestUrl()), TransformTaskInstance::getRequestUrl, transformTaskInstanceDto.getRequestUrl());
-        queryWrapper.lambda().eq(ObjectUtils.isNotEmpty(transformTaskInstanceDto.getStatus()), TransformTaskInstance::getStatus, transformTaskInstanceDto.getStatus());
+        queryWrapper.lambda().eq(ObjectUtils.isNotEmpty(instanceQueryDto.getId()), TransformTaskInstance::getId, instanceQueryDto.getId());
+        queryWrapper.lambda().eq(StringUtils.isNotEmpty(instanceQueryDto.getTaskId()), TransformTaskInstance::getTaskId, instanceQueryDto.getTaskId());
+        queryWrapper.lambda().like(StringUtils.isNotEmpty(instanceQueryDto.getSourceDecryptData()), TransformTaskInstance::getSourceDecryptData, instanceQueryDto.getSourceDecryptData());
+        queryWrapper.lambda().like(StringUtils.isNotEmpty(instanceQueryDto.getRequestUrl()), TransformTaskInstance::getRequestUrl, instanceQueryDto.getRequestUrl());
+        queryWrapper.lambda().eq(ObjectUtils.isNotEmpty(instanceQueryDto.getStatus()), TransformTaskInstance::getStatus, instanceQueryDto.getStatus());
         long daysDiff = ChronoUnit.DAYS.between(startDate, endDate);
         ArgumentAssert.isFalse(daysDiff < 0, "日期范围查询有误，开始时间不能大于结束时间");
         ArgumentAssert.isTrue(daysDiff <= 7, "日期范围有误，日期范围差值不能超过7天");
@@ -83,24 +83,24 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
     /**
      * 分页条件检查
      *
-     * @param transformTaskInstanceDto: 数据转换任务实例DTO对象
+     * @param instanceQueryDto: 数据转换任务实例DTO对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void queryPageCheck(TransformTaskInstanceDTO transformTaskInstanceDto) {
+    private void queryPageCheck(TransformTaskInstanceQueryDTO instanceQueryDto) {
 
     }
 
     /**
      * 分页查询模型转换
      *
-     * @param transformTaskInstanceDto: 数据转换任务实例DTO对象
+     * @param instanceQueryDto: 数据转换任务实例DTO对象
      * @return TransformTaskInstance
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private TransformTaskInstance convertPageQueryTransformTaskInstance(TransformTaskInstanceDTO transformTaskInstanceDto) {
-        TransformTaskInstance transformTaskInstance = TransformTaskInstanceConvert.INSTANCE.convertTransformTaskInstance(transformTaskInstanceDto);
+    private TransformTaskInstance convertPageQueryTransformTaskInstance(TransformTaskInstanceQueryDTO instanceQueryDto) {
+        TransformTaskInstance transformTaskInstance = TransformTaskInstanceConvert.INSTANCE.convertTransformTaskInstance(instanceQueryDto);
         // 增加范围查询，所以该条件不生效，所以置为空
         transformTaskInstance.setMonth(null);
         return transformTaskInstance;

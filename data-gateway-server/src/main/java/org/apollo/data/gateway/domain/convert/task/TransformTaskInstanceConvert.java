@@ -2,6 +2,7 @@ package org.apollo.data.gateway.domain.convert.task;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceDTO;
+import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceQueryDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
@@ -23,6 +24,14 @@ import java.util.List;
 public interface TransformTaskInstanceConvert {
 
     TransformTaskInstanceConvert INSTANCE = Mappers.getMapper(TransformTaskInstanceConvert.class);
+
+    /**
+     * instanceQueryDto转换为TransformTaskInstance
+     *
+     * @param instanceQueryDto 数据转换任务实例查询DTO对象
+     * @return TransformTaskInstance
+     */
+    TransformTaskInstance convertTransformTaskInstance(TransformTaskInstanceQueryDTO instanceQueryDto);
 
     /**
      * transformTaskInstanceDto转换为TransformTaskInstance

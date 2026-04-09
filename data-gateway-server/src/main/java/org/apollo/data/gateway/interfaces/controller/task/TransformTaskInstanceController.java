@@ -52,7 +52,7 @@ public class TransformTaskInstanceController {
      *
      * @param current:                  当前页
      * @param size:                     分页显示数量
-     * @param transformTaskInstanceDto: 数据转换任务实例DTO分页查询对象
+     * @param instanceQueryDto: 数据转换任务实例DTO分页查询对象
      * @return Page<TransformTaskInstance>
      */
     @ApiOperation(value = "数据转换任务实例分页查询", httpMethod = "POST", response = Page.class)
@@ -62,8 +62,8 @@ public class TransformTaskInstanceController {
     })
     @PostMapping("/page")
     public Page<TransformTaskInstanceVO> transformTaskInstancePage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
-                                                                   @RequestBody TransformTaskInstanceDTO transformTaskInstanceDto) {
-        return transformTaskInstanceService.page(new Page<>(current, size), transformTaskInstanceDto);
+                                                                   @RequestBody TransformTaskInstanceQueryDTO instanceQueryDto) {
+        return transformTaskInstanceService.page(new Page<>(current, size), instanceQueryDto);
     }
 
 
