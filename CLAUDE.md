@@ -13,6 +13,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Transform Task（转换任务）**: 定时或触发的数据转换作业
 - **Data Mapping（数据映射）**: 不同数据格式间的字段级映射
 
+## 运行环境
+
+- **JDK**: Java 8（Zulu 8）
+- 编译和运行均基于 Java 8，不要使用 Java 17 编译
+
 ## 构建与开发命令
 
 ```bash

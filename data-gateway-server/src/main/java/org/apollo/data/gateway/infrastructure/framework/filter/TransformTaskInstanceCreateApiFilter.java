@@ -4,9 +4,9 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.IdUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.MapUtils;
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
-import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
@@ -22,7 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -50,7 +50,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
 
         // 构建任务实例列表：将TaskRequest转换为TransformTaskInstance
         log.info("开始构建任务实例列表，任务数量: {}", targetRequestDataList.size());
-        List<TransformTaskInstance> transformTaskInstanceList = targetRequestDataList.stream()
+        List<TransformTaskInstanceDocument> transformTaskInstanceList = targetRequestDataList.stream()
                 .map(targetRequestData -> buildTransformTaskInstance(exchange, targetRequestData))
                 .collect(Collectors.toList());
         log.info("任务实例列表构建完成，实例数量: {}", transformTaskInstanceList.size());
@@ -69,9 +69,9 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      * @param targetRequestData 目标请求数据
      * @return 数据转换任务实例
      */
-    private TransformTaskInstance buildTransformTaskInstance(ServerApiDataExchange exchange, TaskRequest targetRequestData) {
+    private TransformTaskInstanceDocument buildTransformTaskInstance(ServerApiDataExchange exchange, TaskRequest targetRequestData) {
         // 创建实例并生成唯一ID
-        TransformTaskInstance transformTaskInstance = new TransformTaskInstance();
+        TransformTaskInstanceDocument transformTaskInstance = new TransformTaskInstanceDocument();
         transformTaskInstance.setId(IdUtil.getSnowflakeNextId());
 
         // 提取任务和API信息
@@ -97,10 +97,9 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      * @param apiData  目标API数据
      * @param request  任务请求数据
      */
-    private void setBasicInfo(TransformTaskInstance instance, TransformTask task, ApiData apiData, TaskRequest request) {
+    private void setBasicInfo(TransformTaskInstanceDocument instance, TransformTask task, ApiData apiData, TaskRequest request) {
         // 租户和分区信息
         instance.setTenantId(task.getTenantId());
-        instance.setMonth(LocalDate.now());
 
         // 任务信息
         instance.setTaskId(task.getTaskId());
@@ -131,7 +130,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      * @param instance 任务实例
      * @param request  任务请求数据
      */
-    private void setRequestHeaders(TransformTaskInstance instance, TaskRequest request) {
+    private void setRequestHeaders(TransformTaskInstanceDocument instance, TaskRequest request) {
         if (MapUtils.isNotEmpty(request.getHeaders())) {
             instance.setRequestHeaders(JsonUtils.getJson().toJson(request.getHeaders()));
         }
@@ -144,7 +143,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      * @param instance 任务实例
      * @param apiData  目标API数据
      */
-    private void setResponseDefinition(TransformTaskInstance instance, ApiData apiData) {
+    private void setResponseDefinition(TransformTaskInstanceDocument instance, ApiData apiData) {
         String targetResponseStructureDefinition = apiData.getResponseStructureDefinition();
         ArgumentAssert.notEmpty(targetResponseStructureDefinition, "响应结构定义未设置");
         instance.setTargetResponseStructureDefinition(targetResponseStructureDefinition);
@@ -159,7 +158,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      * @param request  任务请求数据
      * @param apiData  目标API数据
      */
-    private void setSourceAndTargetData(TransformTaskInstance instance, ServerApiDataExchange exchange,
+    private void setSourceAndTargetData(TransformTaskInstanceDocument instance, ServerApiDataExchange exchange,
                                         TaskRequest request, ApiData apiData) {
         RequestDataParam requestDataParam = exchange.getRequestDataParam();
 
@@ -185,7 +184,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      *
      * @param instance 任务实例
      */
-    private void setStatus(TransformTaskInstance instance) {
+    private void setStatus(TransformTaskInstanceDocument instance) {
         instance.setStatus(TaskStatusEnum.IN_HAND.getCode());
     }
 

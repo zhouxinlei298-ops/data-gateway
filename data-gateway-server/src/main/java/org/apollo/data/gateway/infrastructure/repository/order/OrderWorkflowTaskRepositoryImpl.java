@@ -2,7 +2,6 @@ package org.apollo.data.gateway.infrastructure.repository.order;
 
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderInstance;
 import org.apollo.data.gateway.infrastructure.entity.order.OrderWorkflowTask;
 import org.apollo.data.gateway.infrastructure.mapper.OrderWorkflowTaskMapper;
 import org.apollo.data.gateway.domain.repository.order.OrderWorkflowTaskRepository;

@@ -4,22 +4,27 @@ import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceRepository;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskDataRepository;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskRepository;
-import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
-import org.apollo.data.gateway.domain.repository.task.TransformTaskLogRepository;
+import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceTaskDataDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceTaskDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.entity.order.OrderData;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderInstance;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderInstanceTask;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderInstanceTaskData;
-import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
-import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskLog;
 import org.apollo.data.gateway.infrastructure.framework.notice.AlarmSendNoticeService;
+import org.apollo.data.gateway.infrastructure.repository.mongo.OrderInstanceMongoRepository;
+import org.apollo.data.gateway.infrastructure.repository.mongo.OrderInstanceTaskDataMongoRepository;
+import org.apollo.data.gateway.infrastructure.repository.mongo.OrderInstanceTaskMongoRepository;
+import org.apollo.data.gateway.infrastructure.repository.mongo.TransformTaskInstanceMongoRepository;
+import org.apollo.data.gateway.infrastructure.repository.mongo.TransformTaskLogMongoRepository;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.apollo.gateway.common.enums.TaskTypeEnum;
+import org.phoenix.core.context.RequestLocalContextHolder;
 import org.phoenix.core.thread.ThreadPoolExecutorFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -27,7 +32,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.PreDestroy;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -39,7 +43,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
- * description: 任务运行持久化 服务类
+ * 任务运行持久化 服务类
+ * 全部数据存储在 MongoDB 中，支持 MongoDB 多文档事务
  *
  * @author zhouxinlei
  * @version 1.0
@@ -50,17 +55,19 @@ import java.util.stream.Collectors;
 public class TaskRuntimeStoreService {
 
     @Autowired
-    private TransformTaskInstanceRepository transformTaskInstanceRepository;
+    private TransformTaskInstanceMongoRepository transformTaskInstanceMongoRepository;
     @Autowired
-    private TransformTaskLogRepository transformTaskLogRepository;
+    private TransformTaskLogMongoRepository transformTaskLogMongoRepository;
     @Autowired
     private AlarmSendNoticeService alarmSendNoticeService;
     @Autowired
-    private OrderInstanceRepository orderInstanceRepository;
+    private OrderInstanceMongoRepository orderInstanceMongoRepository;
     @Autowired
-    private OrderInstanceTaskRepository orderInstanceTaskRepository;
+    private OrderInstanceTaskMongoRepository orderInstanceTaskMongoRepository;
     @Autowired
-    private OrderInstanceTaskDataRepository orderInstanceTaskDataRepository;
+    private OrderInstanceTaskDataMongoRepository orderInstanceTaskDataMongoRepository;
+    @Autowired
+    private MongoTemplate mongoTemplate;
 
     private final ExecutorService executorService = ThreadPoolExecutorFactory.getThreadPoolExecutor(
             1,
@@ -78,21 +85,24 @@ public class TaskRuntimeStoreService {
      */
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 60, rollbackFor = Exception.class)
     public void saveRuntimeData(OrderData orderData,
-                                List<TransformTaskInstance> taskInstances,
-                                List<TransformTaskLog> taskLogs) {
+                                List<TransformTaskInstanceDocument> taskInstances,
+                                List<TransformTaskLogDocument> taskLogs) {
+        // 设置过期时间：30天后自动删除
+        LocalDateTime ttlDateTime = LocalDateTime.now().plusDays(30);
         // ===== 1. 保存任务实例 =====
-        saveTransformTaskInstance(taskInstances);
+        saveTransformTaskInstance(taskInstances, ttlDateTime);
         // ===== 2. 保存更新订单任务实例 =====
         saveOrUpdateOrderInstance(orderData, taskInstances);
         // ===== 3. 日志处理与告警通知 =====
-        saveTransformTaskLogs(taskLogs);
+        saveTransformTaskLogs(taskLogs, ttlDateTime);
     }
 
 
-    private void saveTransformTaskLogs(List<TransformTaskLog> taskLogs) {
+    private void saveTransformTaskLogs(List<TransformTaskLogDocument> taskLogs, LocalDateTime ttlDateTime) {
         if (CollectionUtils.isNotEmpty(taskLogs)) {
+            taskLogs.forEach(log -> log.setExpireAt(ttlDateTime));
             try {
-                transformTaskLogRepository.saveBatch(taskLogs);
+                transformTaskLogMongoRepository.saveAll(taskLogs);
                 log.debug("成功保存 {} 条任务日志", taskLogs.size());
             } catch (Exception e) {
                 log.error("保存任务日志失败", e);
@@ -101,6 +111,8 @@ public class TaskRuntimeStoreService {
             // 异步/隔离发送通知，避免单条失败阻断整体
             CompletableFuture.runAsync(() -> taskLogs.forEach(taskLog -> {
                 try {
+                    // 注意：AlarmSendNoticeService 需要适配接收 TransformTaskLogDocument
+                    // 这里保持原有逻辑，具体适配在 AlarmSendNoticeService 内部处理
                     alarmSendNoticeService.sendNotice(taskLog);
                 } catch (Exception e) {
                     log.warn("发送告警通知失败 | logId: {}", taskLog.getId(), e);
@@ -109,10 +121,11 @@ public class TaskRuntimeStoreService {
         }
     }
 
-    private void saveTransformTaskInstance(List<TransformTaskInstance> taskInstances) {
+    private void saveTransformTaskInstance(List<TransformTaskInstanceDocument> taskInstances, LocalDateTime ttlDateTime) {
         if (CollectionUtils.isNotEmpty(taskInstances)) {
+            taskInstances.forEach(inst -> inst.setExpireAt(ttlDateTime));
             try {
-                transformTaskInstanceRepository.saveBatch(taskInstances);
+                transformTaskInstanceMongoRepository.saveAll(taskInstances);
                 log.debug("成功批量更新 {} 个任务实例状态", taskInstances.size());
             } catch (Exception e) {
                 log.error("批量更新任务实例状态失败", e);
@@ -122,7 +135,7 @@ public class TaskRuntimeStoreService {
     }
 
     private void saveOrUpdateOrderInstance(OrderData orderData,
-                                           List<TransformTaskInstance> taskInstances) {
+                                           List<TransformTaskInstanceDocument> taskInstances) {
         if (ObjectUtils.isEmpty(orderData) || ObjectUtils.isEmpty(orderData.getOrderInstance())
                 || ObjectUtils.isEmpty(orderData.getCurrentTask()) || CollectionUtils.isEmpty(taskInstances)) {
             String errorMsg = String.format(
@@ -135,7 +148,7 @@ public class TaskRuntimeStoreService {
             log.warn(errorMsg);
             return;
         }
-        OrderInstanceTask currentTask = orderData.getCurrentTask();
+        OrderInstanceTaskDocument currentTask = orderData.getCurrentTask();
         boolean hasFailure = taskInstances.stream().anyMatch(x -> Objects.equals(x.getStatus(), TaskStatusEnum.FAILED.getCode()));
         if (hasFailure) {
             currentTask.setTaskStatus(TaskStatusEnum.FAILED.getCode());
@@ -146,20 +159,20 @@ public class TaskRuntimeStoreService {
             currentTask.setFinishTime(LocalDateTime.now());
         }
         // 构建任务数据关联
-        List<Long> taskInstanceIdList = taskInstances.stream().map(TransformTaskInstance::getId).collect(Collectors.toList());
-        List<OrderInstanceTaskData> orderInstanceTaskDataList = getOrderInstanceTaskDataList(taskInstanceIdList, currentTask);
+        List<Long> taskInstanceIdList = taskInstances.stream().map(TransformTaskInstanceDocument::getId).collect(Collectors.toList());
+        List<OrderInstanceTaskDataDocument> orderInstanceTaskDataList = getOrderInstanceTaskDataList(taskInstanceIdList, currentTask);
         try {
-            OrderInstance orderInstance = orderData.getOrderInstance();
+            OrderInstanceDocument orderInstance = orderData.getOrderInstance();
             if (orderData.isSaveFlag()) {
                 // 创建模式：保存主实例 + 任务列表 + 当前任务
-                orderInstanceRepository.saveOrUpdate(orderInstance);
+                orderInstanceMongoRepository.save(orderInstance);
                 log.debug("订单实例 {} 已创建", orderInstance.getId());
 
-                orderInstanceTaskRepository.saveOrUpdate(currentTask);
+                orderInstanceTaskMongoRepository.save(currentTask);
                 log.debug("当前订单任务 {} 已保存 | 状态: {}", currentTask.getId(), currentTask.getTaskStatus());
 
                 if (CollectionUtils.isNotEmpty(orderData.getTaskList())) {
-                    orderInstanceTaskRepository.saveOrUpdateBatch(orderData.getTaskList());
+                    orderInstanceTaskMongoRepository.saveAll(orderData.getTaskList());
                     log.debug("订单实例任务列表（{}项）已保存", orderData.getTaskList().size());
                 }
             } else {
@@ -167,15 +180,15 @@ public class TaskRuntimeStoreService {
                 if (TaskTypeEnum.END_TASK.getCode().equals(currentTask.getTaskType())
                         && !hasFailure) {
                     orderInstance.setOrderStatus(true);
-                    orderInstanceRepository.updateStatusById(orderInstance);
+                    orderInstanceMongoRepository.save(orderInstance);
                     log.debug("订单实例 {} 状态已更新为完成", orderInstance.getId());
                 }
-                orderInstanceTaskRepository.updateTaskById(currentTask);
+                orderInstanceTaskMongoRepository.save(currentTask);
                 log.debug("订单实例任务 {} 状态已更新 | 状态: {}", currentTask.getId(), currentTask.getTaskStatus());
             }
             // 保存任务明细数据
             if (CollectionUtils.isNotEmpty(orderInstanceTaskDataList)) {
-                orderInstanceTaskDataRepository.saveBatch(orderInstanceTaskDataList);
+                orderInstanceTaskDataMongoRepository.saveAll(orderInstanceTaskDataList);
                 log.debug("订单任务明细数据（{}条）已保存", orderInstanceTaskDataList.size());
             }
             log.info("订单实例 {} 任务状态处理完成 | 当前任务ID: {}, 最终状态: {}",
@@ -195,15 +208,15 @@ public class TaskRuntimeStoreService {
      *
      * @param taskInstanceIdList 任务实例ID集合
      * @param currentTask        订单实例任务
-     * @return List<OrderInstanceTaskData>
+     * @return List<OrderInstanceTaskDataDocument>
      */
-    private List<OrderInstanceTaskData> getOrderInstanceTaskDataList(List<Long> taskInstanceIdList, OrderInstanceTask currentTask) {
-        List<OrderInstanceTaskData> orderInstanceTaskDataList = Lists.newArrayList();
+    private List<OrderInstanceTaskDataDocument> getOrderInstanceTaskDataList(List<Long> taskInstanceIdList, OrderInstanceTaskDocument currentTask) {
+        List<OrderInstanceTaskDataDocument> orderInstanceTaskDataList = Lists.newArrayList();
         for (Long taskInstanceId : taskInstanceIdList) {
-            OrderInstanceTaskData orderInstanceTaskData = new OrderInstanceTaskData();
+            OrderInstanceTaskDataDocument orderInstanceTaskData = new OrderInstanceTaskDataDocument();
             orderInstanceTaskData.setOrderInstanceTaskId(currentTask.getId());
-            orderInstanceTaskData.setMonth(LocalDate.now());
             orderInstanceTaskData.setTaskInstanceId(taskInstanceId);
+            orderInstanceTaskData.setTenantId(RequestLocalContextHolder.getTenant());
             orderInstanceTaskDataList.add(orderInstanceTaskData);
         }
         return orderInstanceTaskDataList;

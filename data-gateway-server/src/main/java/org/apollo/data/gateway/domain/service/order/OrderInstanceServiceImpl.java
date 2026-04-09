@@ -1,29 +1,32 @@
 package org.apollo.data.gateway.domain.service.order;
 
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskRepository;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderInstance;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceRepository;
-import org.apollo.data.gateway.application.service.order.OrderInstanceService;
-import org.apollo.data.gateway.domain.convert.OrderInstanceConvert;
-import org.apollo.data.gateway.domain.model.vo.order.OrderInstanceVO;
-import org.apollo.data.gateway.domain.model.dto.order.OrderInstanceDTO;
-import org.springframework.stereotype.Service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.apollo.data.gateway.application.service.order.OrderInstanceService;
+import org.apollo.data.gateway.domain.model.dto.order.OrderInstanceDTO;
+import org.apollo.data.gateway.domain.model.vo.order.OrderInstanceVO;
+import org.apollo.data.gateway.domain.repository.order.OrderInstanceRepository;
+import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskRepository;
+import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceDocument;
+import org.phoenix.core.context.RequestLocalContextHolder;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import lombok.extern.slf4j.Slf4j;
-import lombok.RequiredArgsConstructor;
 
 import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * <p>
- * 订单实例 服务实现类
- * </p>
+ * 订单实例 服务实现类（MongoDB）
  *
  * @author zhouxinlei
  * @since 2026-01-28 15:35:15
@@ -35,91 +38,46 @@ public class OrderInstanceServiceImpl implements OrderInstanceService {
 
     private final OrderInstanceRepository orderInstanceRepository;
     private final OrderInstanceTaskRepository orderInstanceTaskRepository;
+    private final MongoTemplate mongoTemplate;
 
-    /**
-     * 分页条件查询
-     *
-     * @param orderInstanceDto: 订单实例DTO对象
-     * @param page:             分页入参
-     * @return Page<OrderInstanceVO>
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:15
-     */
     @Override
-    public Page<OrderInstanceVO> page(Page<OrderInstance> page, OrderInstanceDTO orderInstanceDto) {
-        queryPageCheck(orderInstanceDto);
-        OrderInstance orderInstance = convertPageQueryOrderInstance(orderInstanceDto);
-        QueryWrapper<OrderInstance> queryWrapper = new QueryWrapper<>(orderInstance);
-        buildPageQueryWrapper(orderInstance, queryWrapper);
-        Page<OrderInstance> orderInstancePage = orderInstanceRepository.page(page, queryWrapper);
-        return assignment(convertOrderInstanceVoPage(orderInstancePage));
-    }
+    public Page<OrderInstanceVO> page(Page<?> page, OrderInstanceDTO orderInstanceDto) {
+        String tenantId = RequestLocalContextHolder.getTenant();
+        Criteria criteria = Criteria.where("tenantId").is(tenantId);
 
-    /**
-     * 分页条件检查
-     *
-     * @param orderInstanceDto: 订单实例DTO对象
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:15
-     */
-    private void queryPageCheck(OrderInstanceDTO orderInstanceDto) {
+        // 精确匹配
+        if (orderInstanceDto.getOrderStatus() != null) {
+            criteria.and("orderStatus").is(orderInstanceDto.getOrderStatus());
+        }
+        // 模糊匹配
+        if (StringUtils.isNotBlank(orderInstanceDto.getOrderNo())) {
+            criteria.and("orderNo").regex(orderInstanceDto.getOrderNo(), "i");
+        }
+        if (StringUtils.isNotBlank(orderInstanceDto.getOrderName())) {
+            criteria.and("orderName").regex(orderInstanceDto.getOrderName(), "i");
+        }
 
-    }
+        Query query = new Query(criteria)
+                .with(Sort.by(Sort.Direction.DESC, "createdTime"))
+                .with(PageRequest.of((int) page.getCurrent() - 1, (int) page.getSize()));
 
-    /**
-     * 分页查询模型转换
-     *
-     * @param orderInstanceDto: 订单实例DTO对象
-     * @return OrderInstance
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:15
-     */
-    private OrderInstance convertPageQueryOrderInstance(OrderInstanceDTO orderInstanceDto) {
-        return OrderInstanceConvert.INSTANCE.convertOrderInstance(orderInstanceDto);
-    }
+        // 只返回需要的字段
+        query.fields().include("id", "orderNo", "orderName", "orderStatus", "status",
+                "workflowDefinitionKey", "workflowName", "createdTime", "updatedTime");
 
-    /**
-     * 构建分页查询条件
-     *
-     * @param orderInstance: 订单实例
-     * @param queryWrapper:  查询Wrapper
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:15
-     */
-    private void buildPageQueryWrapper(OrderInstance orderInstance, QueryWrapper<OrderInstance> queryWrapper) {
-        queryWrapper.lambda().orderByDesc(OrderInstance::getCreatedAt);
-    }
+        List<OrderInstanceDocument> list = mongoTemplate.find(query, OrderInstanceDocument.class);
+        long total = mongoTemplate.count(Query.of(query).limit(-1).skip(-1), OrderInstanceDocument.class);
 
-    /**
-     * 分页,增强返回参数追加
-     *
-     * @param orderInstanceVOPage: 分页显示VO
-     * @return Page<OrderInstance>
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:15
-     */
-    private Page<OrderInstanceVO> assignment(Page<OrderInstanceVO> orderInstanceVOPage) {
-        orderInstanceVOPage.getRecords().forEach(orderInstanceVO -> {
-        });
-        return orderInstanceVOPage;
-    }
-
-    /**
-     * 分页显示模型转换
-     *
-     * @param page: 分页显示VO
-     * @return Page<OrderInstance>
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:15
-     */
-    private Page<OrderInstanceVO> convertOrderInstanceVoPage(Page<OrderInstance> page) {
-        return OrderInstanceConvert.INSTANCE.convertOrderInstanceVoPage(page);
+        List<OrderInstanceVO> voList = list.stream().map(this::convertToVO).collect(Collectors.toList());
+        Page<OrderInstanceVO> result = new Page<>(page.getCurrent(), page.getSize(), total);
+        result.setRecords(voList);
+        return result;
     }
 
     @Override
     public OrderInstanceVO getById(Long id) {
-        OrderInstance orderInstance = orderInstanceRepository.getById(id);
-        return OrderInstanceConvert.INSTANCE.convertOrderInstanceVo(orderInstance);
+        OrderInstanceDocument doc = orderInstanceRepository.findById(id).orElse(null);
+        return doc != null ? convertToVO(doc) : null;
     }
 
     @Override
@@ -129,17 +87,23 @@ public class OrderInstanceServiceImpl implements OrderInstanceService {
         return orderInstanceRepository.deleteOrderInstance(id);
     }
 
-    /**
-     * Excel导出
-     *
-     * @param orderInstanceDto 订单实例导出DTO
-     * @param response         http response
-     * @author zhouxinlei
-     * @since 2026-01-28 15:35:15
-     */
     @Override
     public void exportData(OrderInstanceDTO orderInstanceDto, HttpServletResponse response) {
+        // 保留空实现
+    }
 
+    private OrderInstanceVO convertToVO(OrderInstanceDocument doc) {
+        OrderInstanceVO vo = new OrderInstanceVO();
+        vo.setId(doc.getId());
+        vo.setTenantId(doc.getTenantId());
+        vo.setOrderNo(doc.getOrderNo());
+        vo.setOrderName(doc.getOrderName());
+        vo.setWorkflowDefinitionKey(doc.getWorkflowDefinitionKey());
+        vo.setWorkflowName(doc.getWorkflowName());
+        vo.setOrderStatus(doc.getOrderStatus());
+        vo.setStatus(doc.getStatus());
+        vo.setCreatedAt(doc.getCreatedTime());
+        vo.setUpdatedAt(doc.getUpdatedTime());
+        return vo;
     }
 }
-

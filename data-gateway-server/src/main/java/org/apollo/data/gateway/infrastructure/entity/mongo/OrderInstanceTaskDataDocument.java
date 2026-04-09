@@ -1,0 +1,44 @@
+package org.apollo.data.gateway.infrastructure.entity.mongo;
+
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.experimental.Accessors;
+import org.phoenix.mongodb.entity.Entity;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
+
+import java.io.Serializable;
+
+/**
+ * 订单实例任务数据 MongoDB 文档
+ *
+ * @author zhouxinlei
+ * @since 2026-04-09
+ */
+@Data
+@EqualsAndHashCode(callSuper = true)
+@Accessors(chain = true)
+@Document(collection = "order_instance_task_data")
+@ApiModel(value = "OrderInstanceTaskDataDocument", description = "订单实例任务数据")
+public class OrderInstanceTaskDataDocument extends Entity<Long> implements Serializable {
+
+    private static final long serialVersionUID = 2887695200062260749L;
+
+    @ApiModelProperty("租户ID")
+    @Indexed
+    @Field("tenantId")
+    private String tenantId;
+
+    @ApiModelProperty("订单实例任务ID")
+    @Indexed
+    @Field("orderInstanceTaskId")
+    private Long orderInstanceTaskId;
+
+    @ApiModelProperty("任务实例ID")
+    @Indexed
+    @Field("taskInstanceId")
+    private Long taskInstanceId;
+}

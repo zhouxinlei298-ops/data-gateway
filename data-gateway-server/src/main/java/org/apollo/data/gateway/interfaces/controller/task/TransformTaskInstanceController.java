@@ -1,11 +1,6 @@
 package org.apollo.data.gateway.interfaces.controller.task;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
@@ -19,13 +14,9 @@ import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
 import org.phoenix.annotation.response.IgnoreResponseWrap;
 import org.phoenix.annotation.response.Response;
 import org.phoenix.core.base.result.R;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
-import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -87,15 +78,8 @@ public class TransformTaskInstanceController {
      */
     @ApiOperation(value = "数据转换任务实例详情查询", httpMethod = "GET", response = TransformTaskInstanceVO.class)
     @GetMapping("/getById")
-    public TransformTaskInstanceVO getTransformTaskInstanceById(
-            @RequestParam(value = "id") Long id,
-            @RequestParam(value = "month")
-            @JsonDeserialize(using = LocalDateDeserializer.class)
-            @JsonSerialize(using = LocalDateSerializer.class)
-            @DateTimeFormat(pattern = "yyyy-MM-dd")
-            @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd", timezone = "GMT+8")
-            LocalDate month) {
-        return transformTaskInstanceService.getById(id, month);
+    public TransformTaskInstanceVO getTransformTaskInstanceById(@RequestParam(value = "id") Long id) {
+        return transformTaskInstanceService.getById(id);
     }
 
     /**
@@ -132,14 +116,8 @@ public class TransformTaskInstanceController {
      */
     @ApiOperation(value = "数据转换任务实例删除", httpMethod = "DELETE", response = boolean.class)
     @DeleteMapping("/delete")
-    public boolean deleteById(@RequestParam(value = "id") Long id,
-                              @RequestParam(value = "month")
-                              @JsonDeserialize(using = LocalDateDeserializer.class)
-                              @JsonSerialize(using = LocalDateSerializer.class)
-                              @DateTimeFormat(pattern = "yyyy-MM-dd")
-                              @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd", timezone = "GMT+8")
-                              LocalDate month) {
-        return transformTaskInstanceService.deleteById(id, month);
+    public boolean deleteById(@RequestParam(value = "id") Long id) {
+        return transformTaskInstanceService.deleteById(id);
     }
 
     @ApiOperation(value = "清理数据转换任务实例", httpMethod = "DELETE", response = boolean.class)

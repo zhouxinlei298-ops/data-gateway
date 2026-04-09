@@ -1,9 +1,9 @@
 package org.apollo.data.gateway.infrastructure.framework.notice;
 
-import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskLog;
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 
 /**
- * description: 告警通知 服务类
+ * 告警通知 服务类
  *
  * @author zhouxinlei
  * @since 2025-06-19 15:36:30
@@ -15,5 +15,5 @@ public interface AlarmSendNoticeService {
      *
      * @param transformTaskLog 任务调用日志
      */
-    void sendNotice(TransformTaskLog transformTaskLog);
+    void sendNotice(TransformTaskLogDocument transformTaskLog);
 }

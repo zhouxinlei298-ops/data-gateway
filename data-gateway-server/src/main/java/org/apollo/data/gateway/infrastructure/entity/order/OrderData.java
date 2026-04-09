@@ -2,6 +2,8 @@ package org.apollo.data.gateway.infrastructure.entity.order;
 
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceTaskDocument;
 
 import java.io.Serializable;
 import java.util.List;
@@ -22,12 +24,12 @@ public class OrderData implements Serializable {
     private boolean saveFlag;
 
     @ApiModelProperty("订单实例")
-    private OrderInstance orderInstance;
+    private OrderInstanceDocument orderInstance;
 
     @ApiModelProperty("当前订单任务")
-    private OrderInstanceTask currentTask;
+    private OrderInstanceTaskDocument currentTask;
 
     @ApiModelProperty("订单任务列表")
-    private List<OrderInstanceTask> taskList;
+    private List<OrderInstanceTaskDocument> taskList;
 
 }

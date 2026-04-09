@@ -1,0 +1,218 @@
+package org.apollo.data.gateway.interfaces.controller.migration;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.phoenix.annotation.response.Response;
+import org.phoenix.core.base.result.R;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.bind.annotation.*;
+
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * 数据迁移控制器
+ * 通过 REST 接口触发，将 MySQL 数据全量迁移到 MongoDB
+ *
+ * 启用方式：配置 migration.enabled=true
+ *
+ * @author zhouxinlei
+ * @since 2026-04-09
+ */
+@Slf4j
+@Response
+@RestController
+@RequestMapping("/admin/migration")
+@ConditionalOnProperty(name = "migration.enabled", havingValue = "true")
+@RequiredArgsConstructor
+public class DataMigrationController {
+
+    private final JdbcTemplate jdbcTemplate;
+    private final MongoTemplate mongoTemplate;
+
+    private static final int BATCH_SIZE = 500;
+
+    /**
+     * 全量迁移
+     * POST /admin/migration/run
+     */
+    @PostMapping("/run")
+    public R<String> runMigration() {
+        log.info("===== 开始数据迁移 =====");
+        long start = System.currentTimeMillis();
+
+        // 1. 迁移 Order 单表
+        int orderCount = migrateTable("sys_order_instance", "order_instance");
+        int orderTaskCount = migrateTable("sys_order_instance_task", "order_instance_task");
+        int orderTaskDataCount = migrateTable("sys_order_instance_task_data", "order_instance_task_data");
+
+        // 2. 迁移分片表
+        int instanceCount = migrateShardedTable("sys_transform_task_instance", "transform_task_instance");
+        int logCount = migrateShardedTable("sys_transform_task_log", "transform_task_log");
+
+        long cost = System.currentTimeMillis() - start;
+        String result = String.format(
+                "迁移完成 | 耗时: %dms | order_instance: %d, order_instance_task: %d, " +
+                        "order_instance_task_data: %d, transform_task_instance: %d, transform_task_log: %d",
+                cost, orderCount, orderTaskCount, orderTaskDataCount, instanceCount, logCount
+        );
+        log.info("===== {} =====", result);
+        return R.success(result);
+    }
+
+    /**
+     * 验证数据完整性
+     * POST /admin/migration/verify
+     */
+    @PostMapping("/verify")
+    public R<String> verify() {
+        StringBuilder sb = new StringBuilder("数据验证结果:\n");
+
+        verifyTable("sys_order_instance", "order_instance", sb);
+        verifyTable("sys_order_instance_task", "order_instance_task", sb);
+        verifyTable("sys_order_instance_task_data", "order_instance_task_data", sb);
+        verifyShardedTable("sys_transform_task_instance", "transform_task_instance", sb);
+        verifyShardedTable("sys_transform_task_log", "transform_task_log", sb);
+
+        return R.success(sb.toString());
+    }
+
+    /**
+     * 迁移单张 MySQL 表 → MongoDB 集合
+     */
+    private int migrateTable(String mysqlTable, String mongoCollection) {
+        log.info("开始迁移: {} → {}", mysqlTable, mongoCollection);
+        AtomicInteger total = new AtomicInteger(0);
+        List<org.bson.Document> batch = new ArrayList<>(BATCH_SIZE);
+
+        jdbcTemplate.query("SELECT * FROM " + mysqlTable, (rs) -> {
+            org.bson.Document doc = buildDocumentFromResultSet(rs);
+            batch.add(doc);
+
+            if (batch.size() >= BATCH_SIZE) {
+                mongoTemplate.getCollection(mongoCollection).insertMany(batch);
+                total.addAndGet(batch.size());
+                batch.clear();
+            }
+        });
+
+        // 写入最后一批
+        if (!batch.isEmpty()) {
+            mongoTemplate.getCollection(mongoCollection).insertMany(batch);
+            total.addAndGet(batch.size());
+        }
+
+        log.info("迁移完成: {} → {}, 共 {} 条", mysqlTable, mongoCollection, total.get());
+        return total.get();
+    }
+
+    /**
+     * 迁移分片表 — 遍历所有分片后缀，合并写入单集合
+     */
+    private int migrateShardedTable(String logicalTable, String mongoCollection) {
+        log.info("开始迁移分片表: {} → {}", logicalTable, mongoCollection);
+        int total = 0;
+
+        for (int year = 2025; year <= 2027; year++) {
+            for (int month = 1; month <= 12; month++) {
+                for (int half = 1; half <= 2; half++) {
+                    String suffix = String.format("%d%02d%d", year, month, half);
+                    String physicalTable = logicalTable + "_" + suffix;
+
+                    if (!tableExists(physicalTable)) continue;
+
+                    int count = migrateTable(physicalTable, mongoCollection);
+                    total += count;
+                    log.info("分片 {} → {}, {} 条", physicalTable, mongoCollection, count);
+                }
+            }
+        }
+        log.info("分片表迁移完成: {} → {}, 共 {} 条", logicalTable, mongoCollection, total);
+        return total;
+    }
+
+    /**
+     * 将 ResultSet 当前行转为 MongoDB Document（snake_case → camelCase）
+     */
+    private org.bson.Document buildDocumentFromResultSet(ResultSet rs) {
+        try {
+            org.bson.Document doc = new org.bson.Document();
+            ResultSetMetaData meta = rs.getMetaData();
+            int colCount = meta.getColumnCount();
+            for (int i = 1; i <= colCount; i++) {
+                String colName = meta.getColumnName(i);
+                Object value = rs.getObject(i);
+                String fieldName = toCamelCase(colName);
+                doc.put(fieldName, value);
+            }
+            return doc;
+        } catch (Exception e) {
+            throw new RuntimeException("ResultSet → Document 转换失败", e);
+        }
+    }
+
+    private boolean tableExists(String tableName) {
+        try {
+            jdbcTemplate.queryForObject("SELECT 1 FROM " + tableName + " LIMIT 1", Integer.class);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void verifyTable(String mysqlTable, String mongoCollection, StringBuilder sb) {
+        try {
+            Long mysqlCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM " + mysqlTable, Long.class);
+            long mongoCount = mongoTemplate.getCollection(mongoCollection).countDocuments();
+            boolean match = mysqlCount != null && mysqlCount.equals(mongoCount);
+            sb.append(String.format("%s → %s: MySQL=%d, MongoDB=%d %s\n",
+                    mysqlTable, mongoCollection, mysqlCount != null ? mysqlCount : 0, mongoCount,
+                    match ? "OK" : "MISMATCH!"));
+        } catch (Exception e) {
+            sb.append(String.format("%s → %s: 验证失败 - %s\n", mysqlTable, mongoCollection, e.getMessage()));
+        }
+    }
+
+    private void verifyShardedTable(String logicalTable, String mongoCollection, StringBuilder sb) {
+        long mysqlTotal = 0;
+        for (int year = 2025; year <= 2027; year++) {
+            for (int month = 1; month <= 12; month++) {
+                for (int half = 1; half <= 2; half++) {
+                    String suffix = String.format("%d%02d%d", year, month, half);
+                    String physicalTable = logicalTable + "_" + suffix;
+                    if (!tableExists(physicalTable)) continue;
+                    Long count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM " + physicalTable, Long.class);
+                    if (count != null) mysqlTotal += count;
+                }
+            }
+        }
+        long mongoCount = mongoTemplate.getCollection(mongoCollection).countDocuments();
+        boolean match = mysqlTotal == mongoCount;
+        sb.append(String.format("%s (所有分片) → %s: MySQL=%d, MongoDB=%d %s\n",
+                logicalTable, mongoCollection, mysqlTotal, mongoCount,
+                match ? "OK" : "MISMATCH!"));
+    }
+
+    private String toCamelCase(String snakeCase) {
+        StringBuilder result = new StringBuilder();
+        boolean nextUpper = false;
+        for (char c : snakeCase.toCharArray()) {
+            if (c == '_') {
+                nextUpper = true;
+            } else {
+                if (nextUpper) {
+                    result.append(Character.toUpperCase(c));
+                    nextUpper = false;
+                } else {
+                    result.append(c);
+                }
+            }
+        }
+        return result.toString();
+    }
+}

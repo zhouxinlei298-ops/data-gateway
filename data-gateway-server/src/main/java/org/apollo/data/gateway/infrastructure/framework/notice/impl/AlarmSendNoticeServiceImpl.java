@@ -3,7 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.notice.impl;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.http.HttpStatus;
 import com.google.common.collect.Maps;
-import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskLog;
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.framework.notice.AlarmSendNoticeService;
 import org.phoenix.alarm.entity.AlarmRequest;
 import org.phoenix.alarm.enums.MessageSubType;
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import java.util.Map;
 
 /**
- * description: 告警通知 服务实现类
+ * 告警通知 服务实现类
  *
  * @author zhouxinlei
  * @since 2025-06-19 15:37:35
@@ -33,7 +33,7 @@ public class AlarmSendNoticeServiceImpl implements AlarmSendNoticeService {
     private AlarmSender alarmSender;
 
     @Override
-    public void sendNotice(TransformTaskLog transformTaskLog) {
+    public void sendNotice(TransformTaskLogDocument transformTaskLog) {
         Integer responseStatus = transformTaskLog.getResponseStatus();
         if (responseStatus != null && responseStatus != HttpStatus.HTTP_OK) {
             AlarmRequest request = new AlarmRequest();

@@ -3,9 +3,9 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.http.HttpStatus;
 import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.entity.order.OrderData;
-import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskInstance;
-import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskLog;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.datasource.DataSourceFactory;
@@ -85,17 +85,17 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
             MDC.put("traceId", traceId);
         }
         String clientIp = NetworkUtil.getIpAddress(exchange.getRequest());
-        List<TransformTaskInstance> taskInstances = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST);
+        List<TransformTaskInstanceDocument> taskInstances = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST);
         ArgumentAssert.notEmpty(taskInstances, "任务实例不能为空");
 
         OrderData orderData = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_ORDER_DATA);
 
         LocalDateTime batchStartTime = LocalDateTime.now();
         totalRequests.incrementAndGet();
-        List<TransformTaskLog> taskLogs = new ArrayList<>();
+        List<TransformTaskLogDocument> taskLogs = new ArrayList<>();
         Map<String, CompletableFuture<TaskExecutionResult>> futureMap = new ConcurrentHashMap<>();
         // 并行执行多个任务实例
-        for (TransformTaskInstance instance : taskInstances) {
+        for (TransformTaskInstanceDocument instance : taskInstances) {
             String targetModelCode = instance.getTargetModelCode();
             String executionId = instance.getTargetModelCode()
                     .concat("-").concat(instance.getTaskId())
@@ -258,14 +258,13 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
         return chain.filter(exchange);
     }
 
-    private TaskExecutionResult executeTaskInstance(TransformTaskInstance instance,
-                                                    List<TransformTaskLog> taskLogs,
+    private TaskExecutionResult executeTaskInstance(TransformTaskInstanceDocument instance,
+                                                    List<TransformTaskLogDocument> taskLogs,
                                                     String clientIp) {
         LocalDateTime startTime = LocalDateTime.now();
-        TransformTaskLog transformTaskLog = new TransformTaskLog();
+        TransformTaskLogDocument transformTaskLog = new TransformTaskLogDocument();
         transformTaskLog.setIpAddress(clientIp);
         transformTaskLog.setRequestId(IdUtil.getSnowflakeNextId());
-        transformTaskLog.setMonth(LocalDate.now());
         transformTaskLog.setTaskId(instance.getTaskId());
         transformTaskLog.setInstanceId(instance.getId());
         transformTaskLog.setModelCode(instance.getTargetModelCode());
@@ -376,7 +375,7 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
         }
     }
 
-    private TaskExecutionResult createFailedResult(TransformTaskInstance instance, String errorCode, String errorMessage) {
+    private TaskExecutionResult createFailedResult(TransformTaskInstanceDocument instance, String errorCode, String errorMessage) {
         LocalDateTime now = LocalDateTime.now();
         return new TaskExecutionResult(
                 instance.getTaskId(),
@@ -392,9 +391,9 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
         );
     }
 
-    private void updateTaskStatus(TransformTaskInstance instance, TaskStatusEnum taskStatusEnum) {
+    private void updateTaskStatus(TransformTaskInstanceDocument instance, TaskStatusEnum taskStatusEnum) {
         instance.setStatus(taskStatusEnum.getCode());
-        instance.setUpdatedAt(LocalDateTime.now());
+        instance.setUpdatedTime(LocalDateTime.now());
     }
 
     @PreDestroy
