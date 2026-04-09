@@ -88,7 +88,7 @@ public class TaskRuntimeStoreService {
                                 List<TransformTaskInstanceDocument> taskInstances,
                                 List<TransformTaskLogDocument> taskLogs) {
         // 设置过期时间：30天后自动删除
-        LocalDateTime ttlDateTime = LocalDateTime.now().plusDays(30);
+        LocalDateTime ttlDateTime = LocalDateTime.now().plusDays(45);
         // ===== 1. 保存任务实例 =====
         saveTransformTaskInstance(taskInstances, ttlDateTime);
         // ===== 2. 保存更新订单任务实例 =====

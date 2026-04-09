@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -36,6 +37,16 @@ public class DataMigrationController {
     private final MongoTemplate mongoTemplate;
 
     private static final int BATCH_SIZE = 500;
+
+    /**
+     * MySQL 中存在但 MongoDB Entity 中没有的字段，迁移时跳过
+     */
+    private static final List<String> EXCLUDED_FIELDS = new ArrayList<String>() {{
+        add("month");
+        add("rpcTypeName");
+        add("requestFormatName");
+        add("requestMethodName");
+    }};
 
     /**
      * 全量迁移
@@ -149,6 +160,10 @@ public class DataMigrationController {
                 String colName = meta.getColumnName(i);
                 Object value = rs.getObject(i);
                 String fieldName = toCamelCase(colName);
+                // 跳过 MySQL 多余字段（分片键、字典翻译字段等）
+                if (EXCLUDED_FIELDS.contains(fieldName)) {
+                    continue;
+                }
                 // MySQL id → MongoDB _id，保持 Long 类型而非自动生成 ObjectId
                 if ("id".equals(fieldName)) {
                     doc.put("_id", value);
@@ -165,9 +180,7 @@ public class DataMigrationController {
 
             // expireAt 与 createdAt 一致，复用 TTL 自动过期
             Object createdAt = doc.get("createdAt");
-            if (createdAt != null && !doc.containsKey("expireAt")) {
-                doc.put("expireAt", createdAt);
-            }
+            doc.put("expireAt", LocalDateTime.now().plusDays(45));
 
             return doc;
         } catch (Exception e) {
