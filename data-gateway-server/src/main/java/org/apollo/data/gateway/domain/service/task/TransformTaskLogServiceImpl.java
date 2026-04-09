@@ -52,13 +52,13 @@ public class TransformTaskLogServiceImpl implements TransformTaskLogService {
         // month 转为时间范围查询
         if (ObjectUtils.isNotEmpty(transformTaskLogDto.getMonth())) {
             LocalDate month = transformTaskLogDto.getMonth();
-            criteria.and("createdTime")
+            criteria.and("createdAt")
                     .gte(month.atStartOfDay())
                     .lte(month.atTime(23, 59, 59));
         } else {
             // 默认当天
             LocalDate today = LocalDate.now();
-            criteria.and("createdTime")
+            criteria.and("createdAt")
                     .gte(today.atStartOfDay())
                     .lte(today.atTime(23, 59, 59));
         }
@@ -72,7 +72,7 @@ public class TransformTaskLogServiceImpl implements TransformTaskLogService {
         }
 
         Query query = new Query(criteria)
-                .with(Sort.by(Sort.Direction.DESC, "createdTime"))
+                .with(Sort.by(Sort.Direction.DESC, "createdAt"))
                 .with(PageRequest.of((int) page.getCurrent() - 1, (int) page.getSize()));
 
         // 字段投影：排除大字段
@@ -96,7 +96,7 @@ public class TransformTaskLogServiceImpl implements TransformTaskLogService {
             criteria.and("instanceId").is(transformTaskLogDto.getInstanceId());
         }
 
-        Query query = new Query(criteria).with(Sort.by(Sort.Direction.DESC, "createdTime"));
+        Query query = new Query(criteria).with(Sort.by(Sort.Direction.DESC, "createdAt"));
         List<TransformTaskLogDocument> list = mongoTemplate.find(query, TransformTaskLogDocument.class);
         return list.stream().map(this::convertToVO).collect(Collectors.toList());
     }
@@ -174,7 +174,7 @@ public class TransformTaskLogServiceImpl implements TransformTaskLogService {
         vo.setErrorMessage(doc.getErrorMessage());
         vo.setIpAddress(doc.getIpAddress());
         vo.setUserAgent(doc.getUserAgent());
-        vo.setCreatedAt(doc.getCreatedTime());
+        vo.setCreatedAt(doc.getCreatedAt());
         return vo;
     }
 }

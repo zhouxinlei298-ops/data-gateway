@@ -58,8 +58,8 @@ public class OrderInstanceTaskServiceImpl implements OrderInstanceTaskService {
         vo.setTaskComment(doc.getTaskComment());
         vo.setFinishTime(doc.getFinishTime());
         vo.setTaskStatus(doc.getTaskStatus());
-        vo.setCreatedAt(doc.getCreatedTime());
-        vo.setUpdatedAt(doc.getUpdatedTime());
+        vo.setCreatedAt(doc.getCreatedAt());
+        vo.setUpdatedAt(doc.getUpdatedAt());
         return vo;
     }
 }

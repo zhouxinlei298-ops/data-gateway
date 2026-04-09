@@ -57,7 +57,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
             long daysDiff = ChronoUnit.DAYS.between(startDate, endDate);
             ArgumentAssert.isFalse(daysDiff < 0, "日期范围查询有误，开始时间不能大于结束时间");
             ArgumentAssert.isTrue(daysDiff <= 7, "日期范围有误，日期范围差值不能超过7天");
-            criteria.and("createdTime")
+            criteria.and("createdAt")
                     .gte(startDate.atStartOfDay())
                     .lte(endDate.atTime(23, 59, 59));
         }
@@ -82,7 +82,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         }
 
         Query query = new Query(criteria)
-                .with(Sort.by(Sort.Direction.DESC, "createdTime"))
+                .with(Sort.by(Sort.Direction.DESC, "createdAt"))
                 .with(PageRequest.of((int) page.getCurrent() - 1, (int) page.getSize()));
 
         // 字段投影：排除大字段
@@ -106,7 +106,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         if (transformTaskInstanceDto.getMonthRange() != null && transformTaskInstanceDto.getMonthRange().length == 2) {
             LocalDate startDate = transformTaskInstanceDto.getMonthRange()[0];
             LocalDate endDate = transformTaskInstanceDto.getMonthRange()[1];
-            criteria.and("createdTime")
+            criteria.and("createdAt")
                     .gte(startDate.atStartOfDay())
                     .lte(endDate.atTime(23, 59, 59));
         }
@@ -117,7 +117,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
             criteria.and("status").is(transformTaskInstanceDto.getStatus());
         }
 
-        Query query = new Query(criteria).with(Sort.by(Sort.Direction.DESC, "createdTime"));
+        Query query = new Query(criteria).with(Sort.by(Sort.Direction.DESC, "createdAt"));
         List<TransformTaskInstanceDocument> list = mongoTemplate.find(query, TransformTaskInstanceDocument.class);
         return list.stream().map(this::convertToVO).collect(Collectors.toList());
     }
@@ -204,8 +204,8 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         vo.setRetryCount(doc.getRetryCount());
         vo.setMaxRetries(doc.getMaxRetries());
         vo.setStatus(doc.getStatus());
-        vo.setCreatedAt(doc.getCreatedTime());
-        vo.setUpdatedAt(doc.getUpdatedTime());
+        vo.setCreatedAt(doc.getCreatedAt());
+        vo.setUpdatedAt(doc.getUpdatedAt());
         return vo;
     }
 }

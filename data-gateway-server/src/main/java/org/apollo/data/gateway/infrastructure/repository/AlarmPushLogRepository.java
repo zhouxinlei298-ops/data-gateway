@@ -19,22 +19,22 @@ public interface AlarmPushLogRepository extends BaseRepository<AlarmPushLogEntit
     /**
      * 根据租户ID查询（未删除）
      */
-    List<AlarmPushLogEntity> findByTenantIdAndIsDeleteOrderByCreatedTimeDesc(String tenantId, Boolean isDelete);
+    List<AlarmPushLogEntity> findByTenantIdAndIsDeleteOrderByCreatedAtDesc(String tenantId, Boolean isDelete);
 
     /**
      * 根据租户、渠道查询（未删除）
      */
-    List<AlarmPushLogEntity> findByTenantIdAndChannelAndIsDeleteOrderByCreatedTimeDesc(String tenantId, String channel, Boolean isDelete);
+    List<AlarmPushLogEntity> findByTenantIdAndChannelAndIsDeleteOrderByCreatedAtDesc(String tenantId, String channel, Boolean isDelete);
 
     /**
      * 根据租户、状态查询（未删除）
      */
-    List<AlarmPushLogEntity> findByTenantIdAndStatusAndIsDeleteOrderByCreatedTimeDesc(String tenantId, String status, Boolean isDelete);
+    List<AlarmPushLogEntity> findByTenantIdAndStatusAndIsDeleteOrderByCreatedAtDesc(String tenantId, String status, Boolean isDelete);
 
     /**
      * 根据租户、状态、时间范围查询（未删除）
      */
-    @Query("{ 'tenantId': ?0, 'status': ?1, 'isDelete': false, 'createdTime': { $gte: ?2, $lte: ?3 } }")
+    @Query("{ 'tenantId': ?0, 'status': ?1, 'isDelete': false, 'createdAt': { $gte: ?2, $lte: ?3 } }")
     List<AlarmPushLogEntity> findByTenantIdAndStatusAndTimeRange(String tenantId, String status, LocalDateTime startTime, LocalDateTime endTime);
 
     /**

@@ -97,10 +97,10 @@ public class AlarmPushLogServiceImpl implements AlarmPushLogService {
             query.addCriteria(Criteria.where("status").is(dto.getStatus()));
         }
         if (dto.getStartTime() != null) {
-            query.addCriteria(Criteria.where("createdTime").gte(dto.getStartTime()));
+            query.addCriteria(Criteria.where("createdAt").gte(dto.getStartTime()));
         }
         if (dto.getEndTime() != null) {
-            query.addCriteria(Criteria.where("createdTime").lte(dto.getEndTime()));
+            query.addCriteria(Criteria.where("createdAt").lte(dto.getEndTime()));
         }
 
         // 分页
@@ -112,17 +112,17 @@ public class AlarmPushLogServiceImpl implements AlarmPushLogService {
             // 文本搜索按相关性分数排序
             query.with(Sort.by(
                 Sort.Order.desc("$meta:textScore"),
-                Sort.Order.desc("createdTime")
+                Sort.Order.desc("createdAt")
             ));
         } else {
             // 普通查询按时间降序
-            query.with(Sort.by(Sort.Direction.DESC, "createdTime"));
+            query.with(Sort.by(Sort.Direction.DESC, "createdAt"));
         }
 
         // 字段投影：只返回需要的字段，排除大字段
         query.fields()
             .include("id", "channel", "channelName", "title", "status",
-                     "consumingTime", "requestIp", "createdTime")
+                     "consumingTime", "requestIp", "createdAt")
             .exclude("content", "responseBody", "errorMessage", "errorCode", "plainText");
 
         // 查询
@@ -154,7 +154,7 @@ public class AlarmPushLogServiceImpl implements AlarmPushLogService {
         vo.setStatusName(AlarmPushStatus.getNameByCode(entity.getStatus()));
         vo.setConsumingTime(entity.getConsumingTime());
         vo.setRequestIp(entity.getRequestIp());
-        vo.setCreatedTime(entity.getCreatedTime());
+        vo.setCreatedAt(entity.getCreatedAt());
 
         // 详情包含完整内容
         vo.setContent(entity.getContent());
@@ -181,7 +181,7 @@ public class AlarmPushLogServiceImpl implements AlarmPushLogService {
         long failedCount = repository.countByTenantIdAndStatusAndIsDelete(tenantId, "FAILED", false);
 
         // 简化的平均耗时计算（从查询结果中计算）
-        List<AlarmPushLogEntity> allLogs = repository.findByTenantIdAndIsDeleteOrderByCreatedTimeDesc(tenantId, false);
+        List<AlarmPushLogEntity> allLogs = repository.findByTenantIdAndIsDeleteOrderByCreatedAtDesc(tenantId, false);
         double avgConsumingTime = allLogs.stream()
             .filter(log -> log.getConsumingTime() != null)
             .mapToLong(AlarmPushLogEntity::getConsumingTime)
@@ -191,7 +191,7 @@ public class AlarmPushLogServiceImpl implements AlarmPushLogService {
         // 各渠道统计
         List<AlarmPushStatisticsVO.ChannelStatisticsVO> channelStats = new ArrayList<>();
         for (String channel : new String[]{"DINGTALK", "WECHAT"}) {
-            List<AlarmPushLogEntity> channelLogs = repository.findByTenantIdAndChannelAndIsDeleteOrderByCreatedTimeDesc(tenantId, channel, false);
+            List<AlarmPushLogEntity> channelLogs = repository.findByTenantIdAndChannelAndIsDeleteOrderByCreatedAtDesc(tenantId, channel, false);
             int channelTotal = channelLogs.size();
             int channelSuccess = (int) channelLogs.stream().filter(log -> "SUCCESS".equals(log.getStatus())).count();
             int channelFailed = channelTotal - channelSuccess;
@@ -232,7 +232,7 @@ public class AlarmPushLogServiceImpl implements AlarmPushLogService {
         vo.setStatusName(AlarmPushStatus.getNameByCode(entity.getStatus()));
         vo.setConsumingTime(entity.getConsumingTime());
         vo.setRequestIp(entity.getRequestIp());
-        vo.setCreatedTime(entity.getCreatedTime());
+        vo.setCreatedAt(entity.getCreatedAt());
         return vo;
     }
 }

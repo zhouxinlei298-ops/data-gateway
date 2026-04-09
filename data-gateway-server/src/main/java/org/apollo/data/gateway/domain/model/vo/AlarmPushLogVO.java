@@ -44,5 +44,5 @@ public class AlarmPushLogVO implements Serializable {
     private String requestIp;
 
     @ApiModelProperty("创建时间")
-    private LocalDateTime createdTime;
+    private LocalDateTime createdAt;
 }

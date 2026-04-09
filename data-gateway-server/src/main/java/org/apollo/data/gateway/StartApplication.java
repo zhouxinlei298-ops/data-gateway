@@ -2,7 +2,6 @@ package org.apollo.data.gateway;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfiguration;
 import org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration;
 
 /**
@@ -11,10 +10,7 @@ import org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration;
  * @author zhouxinlei
  * @since 2023-02-14 09:36:45
  */
-@SpringBootApplication(exclude = {
-        MongoAutoConfiguration.class,
-        MongoDataAutoConfiguration.class
-})
+@SpringBootApplication(exclude = {MongoAutoConfiguration.class})
 public class StartApplication {
 
     public static void main(String[] args) {

@@ -58,12 +58,12 @@ public class OrderInstanceServiceImpl implements OrderInstanceService {
         }
 
         Query query = new Query(criteria)
-                .with(Sort.by(Sort.Direction.DESC, "createdTime"))
+                .with(Sort.by(Sort.Direction.DESC, "createdAt"))
                 .with(PageRequest.of((int) page.getCurrent() - 1, (int) page.getSize()));
 
         // 只返回需要的字段
         query.fields().include("id", "orderNo", "orderName", "orderStatus", "status",
-                "workflowDefinitionKey", "workflowName", "createdTime", "updatedTime");
+                "workflowDefinitionKey", "workflowName", "createdAt", "updatedAt");
 
         List<OrderInstanceDocument> list = mongoTemplate.find(query, OrderInstanceDocument.class);
         long total = mongoTemplate.count(Query.of(query).limit(-1).skip(-1), OrderInstanceDocument.class);
@@ -102,8 +102,8 @@ public class OrderInstanceServiceImpl implements OrderInstanceService {
         vo.setWorkflowName(doc.getWorkflowName());
         vo.setOrderStatus(doc.getOrderStatus());
         vo.setStatus(doc.getStatus());
-        vo.setCreatedAt(doc.getCreatedTime());
-        vo.setUpdatedAt(doc.getUpdatedTime());
+        vo.setCreatedAt(doc.getCreatedAt());
+        vo.setUpdatedAt(doc.getUpdatedAt());
         return vo;
     }
 }

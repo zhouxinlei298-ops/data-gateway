@@ -393,7 +393,7 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
 
     private void updateTaskStatus(TransformTaskInstanceDocument instance, TaskStatusEnum taskStatusEnum) {
         instance.setStatus(taskStatusEnum.getCode());
-        instance.setUpdatedTime(LocalDateTime.now());
+        instance.setUpdatedAt(LocalDateTime.now());
     }
 
     @PreDestroy

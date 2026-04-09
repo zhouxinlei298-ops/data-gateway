@@ -44,7 +44,7 @@ public class OrderInstanceTaskDataServiceImpl implements OrderInstanceTaskDataSe
                 .and("orderInstanceTaskId").is(orderInstanceTaskId);
 
         Query query = new Query(criteria)
-                .with(Sort.by(Sort.Direction.DESC, "createdTime"))
+                .with(Sort.by(Sort.Direction.DESC, "createdAt"))
                 .with(PageRequest.of((int) page.getCurrent() - 1, (int) page.getSize()));
 
         List<OrderInstanceTaskDataDocument> list = mongoTemplate.find(query, OrderInstanceTaskDataDocument.class);
@@ -62,7 +62,7 @@ public class OrderInstanceTaskDataServiceImpl implements OrderInstanceTaskDataSe
         vo.setTenantId(doc.getTenantId());
         vo.setOrderInstanceTaskId(doc.getOrderInstanceTaskId());
         vo.setTaskInstanceId(doc.getTaskInstanceId());
-        vo.setCreatedAt(doc.getCreatedTime());
+        vo.setCreatedAt(doc.getCreatedAt());
         return vo;
     }
 }

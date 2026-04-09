@@ -137,7 +137,8 @@ public class DataMigrationController {
     }
 
     /**
-     * 将 ResultSet 当前行转为 MongoDB Document（snake_case → camelCase）
+     * 将 ResultSet 当前行转为 MongoDB Document
+     * 默认值：createdBy/updatedBy=0, createUserName/updateUserName=admin
      */
     private org.bson.Document buildDocumentFromResultSet(ResultSet rs) {
         try {
@@ -150,6 +151,13 @@ public class DataMigrationController {
                 String fieldName = toCamelCase(colName);
                 doc.put(fieldName, value);
             }
+
+            // 补充可能缺失的审计字段
+            doc.putIfAbsent("createdBy", "0");
+            doc.putIfAbsent("updatedBy", "0");
+            doc.putIfAbsent("createName", "admin");
+            doc.putIfAbsent("updateName", "admin");
+
             return doc;
         } catch (Exception e) {
             throw new RuntimeException("ResultSet → Document 转换失败", e);
