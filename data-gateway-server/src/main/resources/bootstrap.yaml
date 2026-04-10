@@ -49,7 +49,7 @@ spring:
         username: ${spring.cloud.nacos.username}
         password: ${spring.cloud.nacos.password}
         file-extension: yaml
-        prefix: ${spring.application.name}-1
+        prefix: ${spring.application.name}
         shared-configs:
           - dataId: redis.yaml
             group: ${nacos.group}
