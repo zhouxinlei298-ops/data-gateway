@@ -44,8 +44,4 @@ public interface TransformTaskInstanceService {
      */
     boolean deleteById(Long id);
 
-    /**
-     * 清理数据转换任务实例
-     */
-    boolean clearTaskInstance(ClearTaskInstanceDTO clearTaskInstanceDto);
 }

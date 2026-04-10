@@ -1,7 +1,5 @@
 package org.apollo.data.gateway.domain.service.task;
 
-import cn.hutool.core.util.ArrayUtil;
-import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,10 +22,8 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -175,15 +171,6 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
 
         Query query = new Query(Criteria.where("id").is(id));
         return mongoTemplate.remove(query, TransformTaskInstanceDocument.class).getDeletedCount() > 0;
-    }
-
-    @Override
-    public boolean clearTaskInstance(ClearTaskInstanceDTO clearTaskInstanceDto) {
-        // MongoDB 使用 TTL 自动过期，此方法保留为空
-        // 如果需要立即清理，可以按时间范围删除
-        log.info("clearTaskInstance called with clearType={}, clearLog={}",
-                clearTaskInstanceDto.getClearType(), clearTaskInstanceDto.getClearLog());
-        return true;
     }
 
     private TransformTaskInstanceVO convertToVO(TransformTaskInstanceDocument doc) {

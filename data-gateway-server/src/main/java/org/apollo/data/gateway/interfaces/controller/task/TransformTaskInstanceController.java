@@ -120,12 +120,6 @@ public class TransformTaskInstanceController {
         return transformTaskInstanceService.deleteById(id);
     }
 
-    @ApiOperation(value = "清理数据转换任务实例", httpMethod = "DELETE", response = boolean.class)
-    @DeleteMapping("/clearTaskInstance")
-    public boolean clearTaskInstance(@RequestBody ClearTaskInstanceDTO clearTaskInstanceDto) {
-        return transformTaskInstanceService.clearTaskInstance(clearTaskInstanceDto);
-    }
-
     @ApiOperation(value = "执行任务实例", httpMethod = "POST", response = boolean.class)
     @PostMapping("/executeData")
     @IgnoreResponseWrap
