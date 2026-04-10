@@ -169,6 +169,8 @@ public class DataMigrationController {
                 if ("id".equals(fieldName)) {
                     doc.put("_id", value);
                 } else {
+                    // 转换INTEGER到Boolean（针对状态字段）
+                    value = convertIntegerToBoolean(fieldName, value);
                     doc.put(fieldName, value);
                 }
             }
@@ -228,6 +230,27 @@ public class DataMigrationController {
         sb.append(String.format("%s (所有分片) → %s: MySQL=%d, MongoDB=%d %s\n",
                 logicalTable, mongoCollection, mysqlTotal, mongoCount,
                 match ? "OK" : "MISMATCH!"));
+    }
+
+    /**
+     * 转换INTEGER到Boolean
+     * 将MySQL的INTEGER类型(0/1)转换为Boolean类型
+     */
+    private Object convertIntegerToBoolean(String fieldName, Object value) {
+        if (value == null) {
+            return null;
+        }
+
+        // 需要转换的Boolean字段列表
+        boolean isBooleanField = "orderStatus".equals(fieldName)
+                || "status".equals(fieldName);
+
+        if (isBooleanField && value instanceof Integer) {
+            Integer intValue = (Integer) value;
+            return intValue != null && intValue > 0;
+        }
+
+        return value;
     }
 
     private String toCamelCase(String snakeCase) {

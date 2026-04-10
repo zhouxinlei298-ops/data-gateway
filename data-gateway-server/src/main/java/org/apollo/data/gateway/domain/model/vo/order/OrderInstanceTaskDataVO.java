@@ -46,9 +46,6 @@ public class OrderInstanceTaskDataVO implements Serializable {
     @ApiModelProperty(value = "订单实例任务ID", example = "1")
     private Long orderInstanceTaskId;
 
-    @ApiModelProperty("年月")
-    private LocalDate month;
-
     @ApiModelProperty(value = "任务实例ID")
     private Long taskInstanceId;
 
