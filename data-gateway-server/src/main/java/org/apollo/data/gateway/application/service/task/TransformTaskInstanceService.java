@@ -20,11 +20,6 @@ public interface TransformTaskInstanceService {
     Page<TransformTaskInstanceVO> page(Page<?> page, TransformTaskInstanceQueryDTO instanceQueryDto);
 
     /**
-     * 集合条件查询
-     */
-    List<TransformTaskInstanceVO> list(TransformTaskInstanceDTO transformTaskInstanceDto);
-
-    /**
      * 根据id查询
      */
     TransformTaskInstanceVO getById(Long id);

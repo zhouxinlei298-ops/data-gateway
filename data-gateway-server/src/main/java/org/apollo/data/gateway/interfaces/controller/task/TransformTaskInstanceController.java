@@ -57,19 +57,6 @@ public class TransformTaskInstanceController {
         return transformTaskInstanceService.page(new Page<>(current, size), instanceQueryDto);
     }
 
-
-    /**
-     * 数据转换任务实例列表查询
-     *
-     * @param transformTaskInstanceDto: 数据转换任务实例DTO列表查询对象
-     * @return List<TransformTaskInstanceVO>
-     */
-    @ApiOperation(value = "数据转换任务实例列表查询", httpMethod = "POST", response = TransformTaskInstanceVO.class)
-    @PostMapping("/list")
-    public List<TransformTaskInstanceVO> transformTaskInstanceList(@RequestBody TransformTaskInstanceDTO transformTaskInstanceDto) {
-        return transformTaskInstanceService.list(transformTaskInstanceDto);
-    }
-
     /**
      * 数据转换任务实例详情查询
      *

@@ -95,30 +95,6 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
     }
 
     @Override
-    public List<TransformTaskInstanceVO> list(TransformTaskInstanceDTO transformTaskInstanceDto) {
-        String tenantId = RequestLocalContextHolder.getTenant();
-        Criteria criteria = Criteria.where("tenantId").is(tenantId);
-
-        if (transformTaskInstanceDto.getMonthRange() != null && transformTaskInstanceDto.getMonthRange().length == 2) {
-            LocalDate startDate = transformTaskInstanceDto.getMonthRange()[0];
-            LocalDate endDate = transformTaskInstanceDto.getMonthRange()[1];
-            criteria.and("createdAt")
-                    .gte(startDate.atStartOfDay())
-                    .lte(endDate.atTime(23, 59, 59));
-        }
-        if (StringUtils.isNotEmpty(transformTaskInstanceDto.getTaskId())) {
-            criteria.and("taskId").is(transformTaskInstanceDto.getTaskId());
-        }
-        if (ObjectUtils.isNotEmpty(transformTaskInstanceDto.getStatus())) {
-            criteria.and("status").is(transformTaskInstanceDto.getStatus());
-        }
-
-        Query query = new Query(criteria).with(Sort.by(Sort.Direction.DESC, "createdAt"));
-        List<TransformTaskInstanceDocument> list = mongoTemplate.find(query, TransformTaskInstanceDocument.class);
-        return list.stream().map(this::convertToVO).collect(Collectors.toList());
-    }
-
-    @Override
     public TransformTaskInstanceVO getById(Long id) {
         TransformTaskInstanceDocument doc = mongoTemplate.findById(id, TransformTaskInstanceDocument.class);
         ArgumentAssert.notNull(doc, "任务实例不存在");
