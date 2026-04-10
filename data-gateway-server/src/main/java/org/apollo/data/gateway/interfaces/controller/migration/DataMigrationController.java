@@ -46,6 +46,7 @@ public class DataMigrationController {
         add("rpcTypeName");
         add("requestFormatName");
         add("requestMethodName");
+        add("month");
     }};
 
     /**
