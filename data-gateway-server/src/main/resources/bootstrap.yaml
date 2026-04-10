@@ -56,14 +56,6 @@ spring:
             refresh: true
         enable-remote-sync-config: true
         refresh-enabled: true
-  dynamic:
-    mongodb:
-      enabled: true
-      id-type: hu_tool
-      primary: master
-      provider:
-        master:
-          uri: mongodb://admin:123456@172.16.200.235:27017/apollo_data_gateway?authSource=admin&useTimezone=true&timezone=Asia/Shanghai
 logging:
   level:
     io.seata.spring.annotation.GlobalTransactionScanner: off
