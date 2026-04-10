@@ -194,7 +194,7 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
     public void handleExecutionResult(TransformTaskInstanceDocument instance, TransformTaskLogDocument taskLog) {
         int newRetryCount = Optional.ofNullable(instance.getRetryCount()).orElse(0) + 1;
 
-        LocalDateTime expireAt = LocalDateTime.now().plusDays(45);
+        LocalDateTime expireAt = LocalDateTime.now();
         // 1. 更新关联订单任务状态
         updateOrderTaskStatus(instance.getId(), instance.getStatus());
 

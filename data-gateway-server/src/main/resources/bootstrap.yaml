@@ -63,7 +63,7 @@ spring:
       primary: master
       provider:
         master:
-          uri: mongodb://admin:123456@172.16.200.235:27017/apollo_data_gateway?authSource=admin
+          uri: mongodb://admin:123456@172.16.200.235:27017/apollo_data_gateway?authSource=admin&useTimezone=true&timezone=Asia/Shanghai
 logging:
   level:
     io.seata.spring.annotation.GlobalTransactionScanner: off

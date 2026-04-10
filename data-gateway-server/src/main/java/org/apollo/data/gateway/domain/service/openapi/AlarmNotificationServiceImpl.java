@@ -141,7 +141,7 @@ public class AlarmNotificationServiceImpl implements AlarmNotificationService {
         entity.setRequestIp(NetworkUtil.getIpAddress(request));
         entity.setIsDelete(false);
         // 设置过期时间：30天后自动删除
-        entity.setExpireAt(LocalDateTime.now().plusDays(45));
+        entity.setExpireAt(LocalDateTime.now());
         return entity;
     }
 }

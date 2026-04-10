@@ -180,8 +180,7 @@ public class DataMigrationController {
             doc.putIfAbsent("updateName", "admin");
 
             // expireAt 与 createdAt 一致，复用 TTL 自动过期
-            Object createdAt = doc.get("createdAt");
-            doc.put("expireAt", LocalDateTime.now().plusDays(45));
+            doc.put("expireAt", LocalDateTime.now());
 
             return doc;
         } catch (Exception e) {

@@ -92,7 +92,7 @@ public class TransformTaskInstanceDocument extends Entity<Long> implements Seria
     private Integer status;
 
     @ApiModelProperty("过期时间（TTL索引，到时间自动删除文档）")
-    @Indexed(name = "expireAt_ttl_idx", expireAfterSeconds = 0)
+    @Indexed
     @Field("expireAt")
     private LocalDateTime expireAt;
 

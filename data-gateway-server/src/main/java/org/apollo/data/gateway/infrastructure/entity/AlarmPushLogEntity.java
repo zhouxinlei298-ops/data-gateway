@@ -89,7 +89,7 @@ public class AlarmPushLogEntity extends Entity<Long> implements Serializable {
     private Boolean isDelete = false;
 
     @ApiModelProperty("过期时间（TTL索引，到时间自动删除文档）")
-    @Indexed(name = "expireAt_ttl_idx", expireAfterSeconds = 0)
+    @Indexed
     @Field("expireAt")
     private LocalDateTime expireAt;
 }
