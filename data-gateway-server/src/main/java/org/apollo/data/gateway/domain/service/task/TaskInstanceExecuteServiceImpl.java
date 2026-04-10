@@ -133,6 +133,7 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
     private TransformTaskLogDocument buildTaskLog(String requestUrl, TransformTaskInstanceDocument instance,
                                                    TransformTask transformTask, LocalDateTime requestTime) {
         TransformTaskLogDocument log = new TransformTaskLogDocument();
+        log.setTenantId(instance.getTenantId());
         log.setRequestId(IdUtil.getSnowflakeNextId());
         log.setTaskId(instance.getTaskId());
         log.setInstanceId(instance.getId());
@@ -141,7 +142,6 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
         log.setRequestUrl(requestUrl);
         log.setRequestMethod(instance.getRequestMethod());
         log.setRequestTime(requestTime);
-        log.setExpireAt(instance.getExpireAt());
         return log;
     }
 
@@ -194,6 +194,7 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
     public void handleExecutionResult(TransformTaskInstanceDocument instance, TransformTaskLogDocument taskLog) {
         int newRetryCount = Optional.ofNullable(instance.getRetryCount()).orElse(0) + 1;
 
+        LocalDateTime expireAt = LocalDateTime.now().plusDays(45);
         // 1. 更新关联订单任务状态
         updateOrderTaskStatus(instance.getId(), instance.getStatus());
 
@@ -201,10 +202,12 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
         Query updateQuery = new Query(Criteria.where("id").is(instance.getId()));
         Update update = new Update()
                 .set("status", instance.getStatus())
+                .set("expireAt", expireAt)
                 .set("retryCount", newRetryCount);
         mongoTemplate.updateFirst(updateQuery, update, TransformTaskInstanceDocument.class);
 
         // 3. 保存执行日志
+        taskLog.setExpireAt(expireAt);
         transformTaskLogRepository.save(taskLog);
     }
 

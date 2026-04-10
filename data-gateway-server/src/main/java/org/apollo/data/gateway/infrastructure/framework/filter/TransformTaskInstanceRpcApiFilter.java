@@ -263,6 +263,7 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
                                                     String clientIp) {
         LocalDateTime startTime = LocalDateTime.now();
         TransformTaskLogDocument transformTaskLog = new TransformTaskLogDocument();
+        transformTaskLog.setTenantId(instance.getTenantId());
         transformTaskLog.setIpAddress(clientIp);
         transformTaskLog.setRequestId(IdUtil.getSnowflakeNextId());
         transformTaskLog.setTaskId(instance.getTaskId());
