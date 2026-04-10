@@ -76,7 +76,7 @@ public class MongoIndexConfig {
             Index index = new Index()
                     .on("expireAt", Sort.Direction.ASC)
                     .named("expireAt_ttl_idx")
-                    .expire(15, TimeUnit.DAYS);
+                    .expire(30, TimeUnit.DAYS);
 
             mongoTemplate.indexOps(AlarmPushLogEntity.class).ensureIndex(index);
             log.info("告警推送日志TTL索引创建成功（20秒过期）");
