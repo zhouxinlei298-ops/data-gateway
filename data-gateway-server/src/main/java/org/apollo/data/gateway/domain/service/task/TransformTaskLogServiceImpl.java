@@ -3,13 +3,9 @@ package org.apollo.data.gateway.domain.service.task;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.application.service.task.TransformTaskLogService;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskLogDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskLogSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskLogUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskLogVO;
-import org.apollo.data.gateway.domain.repository.task.TransformTaskLogRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.phoenix.core.context.RequestLocalContextHolder;
 import org.phoenix.core.support.ArgumentAssert;
@@ -25,8 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -41,7 +35,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class TransformTaskLogServiceImpl implements TransformTaskLogService {
 
-    private final TransformTaskLogRepository transformTaskLogRepository;
     private final MongoTemplate mongoTemplate;
 
     @Override
@@ -49,24 +42,8 @@ public class TransformTaskLogServiceImpl implements TransformTaskLogService {
         String tenantId = RequestLocalContextHolder.getTenant();
         Criteria criteria = Criteria.where("tenantId").is(tenantId);
 
-        // month 转为时间范围查询
-        if (ObjectUtils.isNotEmpty(transformTaskLogDto.getMonth())) {
-            LocalDate month = transformTaskLogDto.getMonth();
-            criteria.and("createdAt")
-                    .gte(month.atStartOfDay())
-                    .lte(month.atTime(23, 59, 59));
-        } else {
-            // 默认当天
-            LocalDate today = LocalDate.now();
-            criteria.and("createdAt")
-                    .gte(today.atStartOfDay())
-                    .lte(today.atTime(23, 59, 59));
-        }
-
-        // 精确匹配
-        if (transformTaskLogDto.getInstanceId() != null) {
-            criteria.and("instanceId").is(transformTaskLogDto.getInstanceId());
-        }
+        ArgumentAssert.notNull(transformTaskLogDto.getInstanceId(),"任务实例ID不能为空");
+        criteria.and("instanceId").is(transformTaskLogDto.getInstanceId());
         if (transformTaskLogDto.getTaskId() != null) {
             criteria.and("taskId").is(transformTaskLogDto.getTaskId());
         }
@@ -76,7 +53,7 @@ public class TransformTaskLogServiceImpl implements TransformTaskLogService {
                 .with(PageRequest.of((int) page.getCurrent() - 1, (int) page.getSize()));
 
         // 字段投影：排除大字段
-        query.fields().exclude("requestBody", "responseBody", "requestHeaders");
+        query.fields().exclude("requestBody", "requestHeaders");
 
         List<TransformTaskLogDocument> list = mongoTemplate.find(query, TransformTaskLogDocument.class);
         long total = mongoTemplate.count(Query.of(query).limit(-1).skip(-1), TransformTaskLogDocument.class);
@@ -88,51 +65,9 @@ public class TransformTaskLogServiceImpl implements TransformTaskLogService {
     }
 
     @Override
-    public List<TransformTaskLogVO> list(TransformTaskLogDTO transformTaskLogDto) {
-        String tenantId = RequestLocalContextHolder.getTenant();
-        Criteria criteria = Criteria.where("tenantId").is(tenantId);
-
-        if (transformTaskLogDto.getInstanceId() != null) {
-            criteria.and("instanceId").is(transformTaskLogDto.getInstanceId());
-        }
-
-        Query query = new Query(criteria).with(Sort.by(Sort.Direction.DESC, "createdAt"));
-        List<TransformTaskLogDocument> list = mongoTemplate.find(query, TransformTaskLogDocument.class);
-        return list.stream().map(this::convertToVO).collect(Collectors.toList());
-    }
-
-    @Override
     public TransformTaskLogVO getById(Long id) {
         TransformTaskLogDocument doc = mongoTemplate.findById(id, TransformTaskLogDocument.class);
         return doc != null ? convertToVO(doc) : null;
-    }
-
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public boolean save(TransformTaskLogSaveDTO transformTaskLogSaveDto) {
-        TransformTaskLogDocument doc = new TransformTaskLogDocument();
-        doc.setTenantId(RequestLocalContextHolder.getTenant());
-        doc.setTaskId(transformTaskLogSaveDto.getTaskId());
-        doc.setRequestUrl(transformTaskLogSaveDto.getRequestUrl());
-        doc.setRequestMethod(transformTaskLogSaveDto.getRequestMethod());
-        doc.setRequestTime(transformTaskLogSaveDto.getRequestTime());
-        doc.setResponseTime(transformTaskLogSaveDto.getResponseTime());
-        doc.setDuration(transformTaskLogSaveDto.getDuration());
-        doc.setResponseStatus(transformTaskLogSaveDto.getResponseStatus());
-        doc.setErrorCode(transformTaskLogSaveDto.getErrorCode());
-        doc.setErrorMessage(transformTaskLogSaveDto.getErrorMessage());
-        transformTaskLogRepository.save(doc);
-        return true;
-    }
-
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public boolean updateById(TransformTaskLogUpdateDTO transformTaskLogUpdateDto) {
-        ArgumentAssert.notNull(transformTaskLogUpdateDto.getId(), "id不能为空");
-        TransformTaskLogDocument doc = mongoTemplate.findById(transformTaskLogUpdateDto.getId(), TransformTaskLogDocument.class);
-        ArgumentAssert.notNull(doc, "任务日志不存在");
-        transformTaskLogRepository.save(doc);
-        return true;
     }
 
     @Override

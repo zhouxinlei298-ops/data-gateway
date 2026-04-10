@@ -9,16 +9,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.task.TransformTaskLogService;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskLogDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskLogSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskLogUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskLogVO;
 import org.phoenix.annotation.response.Response;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
-import java.util.List;
 
 /**
  * <p>
@@ -57,19 +53,6 @@ public class TransformTaskLogController {
         return transformTaskLogService.page(new Page<>(current, size), transformTaskLogDto);
     }
 
-
-    /**
-     * 任务调用日志列表查询
-     *
-     * @param transformTaskLogDto: 任务调用日志DTO列表查询对象
-     * @return List<TransformTaskLogVO>
-     */
-    @ApiOperation(value = "任务调用日志列表查询", httpMethod = "POST", response = TransformTaskLogVO.class)
-    @PostMapping("/list")
-    public List<TransformTaskLogVO> transformTaskLogList(@RequestBody TransformTaskLogDTO transformTaskLogDto) {
-        return transformTaskLogService.list(transformTaskLogDto);
-    }
-
     /**
      * 任务调用日志详情查询
      *
@@ -81,32 +64,6 @@ public class TransformTaskLogController {
     public TransformTaskLogVO getTransformTaskLogById(@RequestParam(value = "id") Long id) {
         return transformTaskLogService.getById(id);
     }
-
-    /**
-     * 任务调用日志新增
-     *
-     * @param transformTaskLogSaveDTO: 任务调用日志新增DTO
-     * @return boolean
-     */
-    @ApiOperation(value = "任务调用日志新增", httpMethod = "POST", response = Boolean.class)
-    @PostMapping("/save")
-    public boolean saveTransformTaskLog(@Validated @RequestBody TransformTaskLogSaveDTO transformTaskLogSaveDTO) {
-        return transformTaskLogService.save(transformTaskLogSaveDTO);
-    }
-
-
-    /**
-     * 任务调用日志修改
-     *
-     * @param transformTaskLogUpdateDTO: 任务调用日志修改DTO
-     * @return boolean
-     */
-    @ApiOperation(value = "任务调用日志修改", httpMethod = "POST", response = boolean.class)
-    @PostMapping("/update")
-    public boolean updateTransformTaskLog(@Validated @RequestBody TransformTaskLogUpdateDTO transformTaskLogUpdateDTO) {
-        return transformTaskLogService.updateById(transformTaskLogUpdateDTO);
-    }
-
 
     /**
      * 任务调用日志删除
