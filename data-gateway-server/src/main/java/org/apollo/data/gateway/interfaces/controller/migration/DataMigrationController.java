@@ -103,7 +103,7 @@ public class DataMigrationController {
         List<org.bson.Document> batch = new ArrayList<>(BATCH_SIZE);
 
         jdbcTemplate.query("SELECT * FROM " + mysqlTable, (rs) -> {
-            org.bson.Document doc = buildDocumentFromResultSet(rs);
+            org.bson.Document doc = buildDocumentFromResultSet(rs, mongoCollection);
             batch.add(doc);
 
             if (batch.size() >= BATCH_SIZE) {
@@ -152,7 +152,7 @@ public class DataMigrationController {
      * 将 ResultSet 当前行转为 MongoDB Document
      * 默认值：createdBy/updatedBy=0, createUserName/updateUserName=admin
      */
-    private org.bson.Document buildDocumentFromResultSet(ResultSet rs) {
+    private org.bson.Document buildDocumentFromResultSet(ResultSet rs, String mongoCollection) {
         try {
             org.bson.Document doc = new org.bson.Document();
             ResultSetMetaData meta = rs.getMetaData();
@@ -170,7 +170,7 @@ public class DataMigrationController {
                     doc.put("_id", value);
                 } else {
                     // 转换INTEGER到Boolean（针对状态字段）
-                    value = convertIntegerToBoolean(fieldName, value);
+                    value = convertIntegerToBoolean(fieldName, mongoCollection, value);
                     doc.put(fieldName, value);
                 }
             }
@@ -236,9 +236,14 @@ public class DataMigrationController {
      * 转换INTEGER到Boolean
      * 将MySQL的INTEGER类型(0/1)转换为Boolean类型
      */
-    private Object convertIntegerToBoolean(String fieldName, Object value) {
+    private Object convertIntegerToBoolean(String fieldName, String mongoCollection, Object value) {
         if (value == null) {
             return null;
+        }
+
+        // transform_task_instance集合的status字段不转换（保持Integer类型）
+        if ("transform_task_instance".equals(mongoCollection) && "status".equals(fieldName)) {
+            return value;
         }
 
         // 需要转换的Boolean字段列表
