@@ -14,8 +14,8 @@ import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnu
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ResponseFieldData;
-import org.phoenix.core.json.JsonUtils;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 

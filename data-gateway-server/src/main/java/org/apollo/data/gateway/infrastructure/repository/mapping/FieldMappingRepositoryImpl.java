@@ -12,8 +12,8 @@ import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.mapper.ApiRequestFieldMapper;
 import org.apollo.data.gateway.infrastructure.mapper.FieldMappingMapper;
-import org.phoenix.cache.service.GeneralCacheService;
-import org.phoenix.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.cache.service.CacheService;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
@@ -39,14 +39,14 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
     @Autowired
     private ApiRequestFieldMapper apiRequestFieldMapper;
     @Autowired
-    private GeneralCacheService generalCacheService;
+    private CacheService cacheService;
 
     @Override
     public List<FieldMapping> listByMappingId(Long mappingId) {
         if (ObjectUtils.isEmpty(mappingId)) {
             return Lists.newArrayList();
         }
-        String fieldMappingCacheId = StrUtil.format(CacheKeyDefinition.FIELD_MAPPING, RequestLocalContextHolder.getTenant(), mappingId);
+        String fieldMappingCacheId = StrUtil.format(CacheKeyDefinition.FIELD_MAPPING, RequestLocalContextHolder.getTenantId(), mappingId);
         Function<String, List<FieldMapping>> loader = k -> {
             LambdaQueryWrapper<FieldMapping> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.eq(FieldMapping::getMappingId, mappingId);
@@ -68,23 +68,23 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
             });
             return fieldMappingList;
         };
-        return generalCacheService.get(fieldMappingCacheId, loader, Duration.ofDays(2));
+        return cacheService.get(fieldMappingCacheId, loader, Duration.ofDays(2));
     }
 
     @Override
     public void clearFieldMappingCache(Long mappingId) {
-        String fieldMappingCacheId = StrUtil.format(CacheKeyDefinition.FIELD_MAPPING, RequestLocalContextHolder.getTenant(), mappingId);
-        if (generalCacheService.exists(fieldMappingCacheId)) {
-            generalCacheService.del(fieldMappingCacheId);
+        String fieldMappingCacheId = StrUtil.format(CacheKeyDefinition.FIELD_MAPPING, RequestLocalContextHolder.getTenantId(), mappingId);
+        if (cacheService.exists(fieldMappingCacheId)) {
+            cacheService.del(fieldMappingCacheId);
         }
     }
 
     @Override
     public void deleteByTenantId(String tenantId) {
-        String fieldMappingCacheId = StrUtil.format(CacheKeyDefinition.FIELD_MAPPING_TENANT, RequestLocalContextHolder.getTenant());
-        Set<String> keys = generalCacheService.keys(fieldMappingCacheId);
+        String fieldMappingCacheId = StrUtil.format(CacheKeyDefinition.FIELD_MAPPING_TENANT, RequestLocalContextHolder.getTenantId());
+        Set<String> keys = cacheService.keys(fieldMappingCacheId);
         if (CollectionUtils.isNotEmpty(keys)) {
-            keys.forEach(k -> generalCacheService.del(k));
+            keys.forEach(k -> cacheService.del(k));
         }
         baseMapper.deleteByTenantId(tenantId);
     }

@@ -11,12 +11,12 @@
     <artifactId>data-gateway-server</artifactId>
 
     <properties>
-        <maven.compiler.source>8</maven.compiler.source>
-        <maven.compiler.target>8</maven.compiler.target>
+        <maven.compiler.source>${java.version}</maven.compiler.source>
+        <maven.compiler.target>${java.version}</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <!-- jwt组件-->
-        <jwt.version>9.12.1</jwt.version>
+        <jwt.version>9.39.3</jwt.version>
     </properties>
     <dependencies>
         <dependency>
@@ -29,16 +29,16 @@
             <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.phoenix</groupId>
-            <artifactId>phoenix-boot-starter</artifactId>
+            <groupId>com.github.sparkzxl</groupId>
+            <artifactId>sparkzxl-boot-starter</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.phoenix</groupId>
-            <artifactId>phoenix-distributed-cloud-starter</artifactId>
+            <groupId>com.github.sparkzxl</groupId>
+            <artifactId>sparkzxl-distributed-cloud-starter</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.phoenix</groupId>
-            <artifactId>phoenix-sentinel-starter</artifactId>
+            <groupId>com.github.sparkzxl</groupId>
+            <artifactId>sparkzxl-sentinel-starter</artifactId>
         </dependency>
         <!-- Sentinel 对 Nacos 作为数据源的支持 -->
         <dependency>
@@ -46,34 +46,33 @@
             <artifactId>sentinel-datasource-nacos</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.phoenix</groupId>
-            <artifactId>phoenix-cache-starter</artifactId>
+            <groupId>com.github.sparkzxl</groupId>
+            <artifactId>sparkzxl-cache-starter</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.phoenix</groupId>
-            <artifactId>phoenix-sms-starter</artifactId>
+            <groupId>com.github.sparkzxl</groupId>
+            <artifactId>sparkzxl-sms-starter</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.phoenix</groupId>
-            <artifactId>phoenix-alarm-wetalk-starter</artifactId>
+            <groupId>com.github.sparkzxl</groupId>
+            <artifactId>sparkzxl-alarm-wetalk-starter</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.phoenix</groupId>
-            <artifactId>phoenix-alarm-starter</artifactId>
+            <groupId>com.github.sparkzxl</groupId>
+            <artifactId>sparkzxl-alarm-dingtalk-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.github.sparkzxl</groupId>
+            <artifactId>sparkzxl-alarm-starter</artifactId>
         </dependency>
         <!-- MongoDB 支持 -->
         <dependency>
-            <groupId>org.phoenix</groupId>
-            <artifactId>phoenix-mongodb-starter</artifactId>
+            <groupId>com.github.sparkzxl</groupId>
+            <artifactId>sparkzxl-mongodb-starter</artifactId>
         </dependency>
-        <dependency>
-            <groupId>com.github.lianjiatech</groupId>
-            <artifactId>retrofit-spring-boot-starter</artifactId>
-            <version>2.4.5</version>
-        </dependency>
-        <dependency>
+                <dependency>
             <groupId>io.github.resilience4j</groupId>
-            <artifactId>resilience4j-spring-cloud2</artifactId>
+            <artifactId>resilience4j-spring-boot3</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.cloud</groupId>
@@ -100,8 +99,8 @@
             <optional>true</optional>
         </dependency>
         <dependency>
-            <groupId>org.phoenix</groupId>
-            <artifactId>phoenix-jwt-starter</artifactId>
+            <groupId>com.github.sparkzxl</groupId>
+            <artifactId>sparkzxl-jwt-starter</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -131,8 +130,8 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
-                    <source>8</source>
-                    <target>8</target>
+                    <source>${java.version}</source>
+                    <target>${java.version}</target>
                 </configuration>
             </plugin>
         </plugins>

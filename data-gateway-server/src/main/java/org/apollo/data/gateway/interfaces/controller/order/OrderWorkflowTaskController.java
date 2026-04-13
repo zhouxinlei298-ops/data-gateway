@@ -1,25 +1,24 @@
 package org.apollo.data.gateway.interfaces.controller.order;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.swagger.annotations.ApiImplicitParam;
-import io.swagger.annotations.ApiImplicitParams;
-import io.swagger.annotations.ApiOperation;
-import lombok.extern.slf4j.Slf4j;
-import java.util.List;
-import org.springframework.web.bind.annotation.*;
+import com.github.sparkzxl.web.annotation.ResponseResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameters;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.phoenix.annotation.response.Response;
-
-import org.springframework.validation.annotation.Validated;
-import io.swagger.annotations.Api;
-import org.apollo.data.gateway.domain.model.vo.order.OrderWorkflowTaskVO;
+import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.application.service.order.OrderWorkflowTaskService;
+import org.apollo.data.gateway.domain.model.dto.order.OrderWorkflowTaskDTO;
 import org.apollo.data.gateway.domain.model.dto.order.OrderWorkflowTaskSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.order.OrderWorkflowTaskUpdateDTO;
-import org.apollo.data.gateway.domain.model.dto.order.OrderWorkflowTaskDTO;
-
-import org.apollo.data.gateway.application.service.order.OrderWorkflowTaskService;
+import org.apollo.data.gateway.domain.model.vo.order.OrderWorkflowTaskVO;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import javax.servlet.http.HttpServletResponse;
+
+import java.util.List;
 
 /**
  * <p>
@@ -30,10 +29,10 @@ import javax.servlet.http.HttpServletResponse;
  * @since 2026-01-28 15:35:16
  */
 @Slf4j
-@Response
+@ResponseResult
 @RestController
 @RequestMapping("/admin/order-workflow-task")
-@Api(tags = {"订单工作流任务管理"})
+@Tag(name = "订单工作流任务管理")
 @RequiredArgsConstructor
 public class OrderWorkflowTaskController {
 
@@ -47,10 +46,10 @@ public class OrderWorkflowTaskController {
      * @param orderWorkflowTaskDto: 订单工作流任务DTO分页查询对象
      * @return Page<OrderWorkflowTask>
      */
-    @ApiOperation(value = "订单工作流任务分页查询", httpMethod = "POST", response = Page.class)
-    @ApiImplicitParams({
-        @ApiImplicitParam(name = "current", value = "当前页", dataType = "int", example = "1"),
-        @ApiImplicitParam(name = "size", value = "分页显示数量", dataType = "int", example = "10"),
+    @Operation(summary = "订单工作流任务分页查询", method="POST")
+    @Parameters({
+        @Parameter(name = "current", description = "当前页", example = "1"),
+        @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
     @PostMapping("/page")
     public Page<OrderWorkflowTaskVO> orderWorkflowTaskPage(@RequestParam(value="current") Integer current,@RequestParam(value="size") Integer size,
@@ -65,7 +64,7 @@ public class OrderWorkflowTaskController {
      * @param orderWorkflowTaskDto: 订单工作流任务DTO列表查询对象
      * @return List<OrderWorkflowTaskVO>
      */
-    @ApiOperation(value = "订单工作流任务列表查询", httpMethod = "POST", response = OrderWorkflowTaskVO.class)
+    @Operation(summary = "订单工作流任务列表查询", method="POST")
     @PostMapping("/list")
     public List<OrderWorkflowTaskVO> orderWorkflowTaskList(@RequestBody OrderWorkflowTaskDTO orderWorkflowTaskDto) {
         return orderWorkflowTaskService.list(orderWorkflowTaskDto);
@@ -77,7 +76,7 @@ public class OrderWorkflowTaskController {
      * @param id id
      * @return OrderWorkflowTaskVO
      */
-    @ApiOperation(value = "订单工作流任务详情查询", httpMethod = "GET", response = OrderWorkflowTaskVO.class)
+    @Operation(summary = "订单工作流任务详情查询", method="GET")
     @GetMapping("/getById")
     public OrderWorkflowTaskVO getOrderWorkflowTaskById(@RequestParam(value="id") Long id) {
         return orderWorkflowTaskService.getById(id);
@@ -89,7 +88,7 @@ public class OrderWorkflowTaskController {
      * @param orderWorkflowTaskSaveDTO: 订单工作流任务新增DTO
      * @return boolean
      */
-    @ApiOperation(value = "订单工作流任务新增", httpMethod = "POST", response = Boolean.class)
+    @Operation(summary = "订单工作流任务新增", method="POST")
     @PostMapping("/save")
     public boolean saveOrderWorkflowTask(@Validated @RequestBody OrderWorkflowTaskSaveDTO orderWorkflowTaskSaveDTO) {
         return orderWorkflowTaskService.save(orderWorkflowTaskSaveDTO);
@@ -102,7 +101,7 @@ public class OrderWorkflowTaskController {
      * @param orderWorkflowTaskUpdateDTO: 订单工作流任务修改DTO
      * @return boolean
      */
-    @ApiOperation(value = "订单工作流任务修改", httpMethod = "POST", response = boolean.class)
+    @Operation(summary = "订单工作流任务修改", method="POST")
     @PostMapping("/update")
     public boolean updateOrderWorkflowTask(@Validated @RequestBody OrderWorkflowTaskUpdateDTO orderWorkflowTaskUpdateDTO) {
         return orderWorkflowTaskService.updateById(orderWorkflowTaskUpdateDTO);
@@ -115,7 +114,7 @@ public class OrderWorkflowTaskController {
      * @param id id
      * @return Boolean
      */
-    @ApiOperation(value = "订单工作流任务删除", httpMethod = "DELETE", response = boolean.class)
+    @Operation(summary = "订单工作流任务删除", method="DELETE")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value="id") Long id) {
         return orderWorkflowTaskService.deleteById(id);
@@ -126,7 +125,7 @@ public class OrderWorkflowTaskController {
      * @param multipartFile: 文件
      * @return Integer
      */
-    @ApiOperation(value = "Excel导入", httpMethod = "POST", response = Integer.class)
+    @Operation(summary = "Excel导入", method="POST")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
         return orderWorkflowTaskService.importExcel(multipartFile);
@@ -136,7 +135,7 @@ public class OrderWorkflowTaskController {
      * Excel导出
      * @param orderWorkflowTaskDto 订单工作流任务导出DTO
      */
-    @ApiOperation(value = "Excel导出", httpMethod = "POST", response = Integer.class)
+    @Operation(summary = "Excel导出", method="POST")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody OrderWorkflowTaskDTO orderWorkflowTaskDto, HttpServletResponse response) {
         orderWorkflowTaskService.exportData(orderWorkflowTaskDto,response);

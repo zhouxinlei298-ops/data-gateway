@@ -13,8 +13,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.baomidou.mybatisplus.annotation.*;
 <#if swagger>
-    import io.swagger.annotations.ApiModel;
-    import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 </#if>
 <#if entityLombokModel>
 import lombok.Getter;
@@ -45,7 +44,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 @TableName("${table.name}")
 </#if>
 <#if swagger>
-@ApiModel(value = "${entity}对象", description = "${table.comment!}")
+@Schema(description = "${table.comment!}")
 </#if>
 <#if superEntityClass??>
 public class ${entity} extends ${superEntityClass}<#if activeRecord><${entity}></#if> {
@@ -69,11 +68,11 @@ public class ${entity} {
 
     <#if field.comment!?length gt 0>
         <#if swagger && (field.propertyType == "Integer" || field.propertyType == "Long")>
-    @ApiModelProperty(value = "${field.comment}", example = "1")
+    @Schema(description = "${field.comment}", example = "1")
         <#elseif swagger && field.propertyType == "BigDecimal" >
-    @ApiModelProperty(value = "${field.comment}", example = "1.00")
+    @Schema(description = "${field.comment}", example = "1.00")
         <#elseif swagger>
-    @ApiModelProperty(value = "${field.comment}")
+    @Schema(description = "${field.comment}")
         <#else>
     /**
      * ${field.comment}

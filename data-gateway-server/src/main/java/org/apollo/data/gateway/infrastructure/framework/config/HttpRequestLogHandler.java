@@ -1,11 +1,12 @@
 package org.apollo.data.gateway.infrastructure.framework.config;
 
+import com.github.sparkzxl.alarm.send.AlarmClient;
 import com.google.common.collect.Maps;
 import lombok.extern.slf4j.Slf4j;
-import org.phoenix.alarm.entity.AlarmRequest;
-import org.phoenix.alarm.enums.MessageSubType;
-import org.phoenix.alarm.send.AlarmSender;
-import org.phoenix.log.entity.RequestInfoLog;
+import com.github.sparkzxl.alarm.entity.AlarmRequest;
+import com.github.sparkzxl.alarm.enums.MessageSubType;
+
+import com.github.sparkzxl.log.entity.RequestInfoLog;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -24,7 +25,7 @@ import java.util.function.Consumer;
 public class HttpRequestLogHandler {
 
     @Autowired(required = false)
-    private AlarmSender alarmSender;
+    private AlarmClient alarmClient;
 
     @Value("${spring.application.name}")
     private String applicationName;
@@ -36,7 +37,7 @@ public class HttpRequestLogHandler {
         return requestInfoLog -> {
             log.info("请求接口名【{}】,请求IP【{}】,请求接口：【{}】请求耗时：【{}】,请求入参【{}】",
                     requestInfoLog.getCategory(),
-                    requestInfoLog.getRequestIp(),
+                    requestInfoLog.getIp(),
                     requestInfoLog.getRequestUrl(),
                     requestInfoLog.getConsumingTime(),
                     requestInfoLog.getRequestParams());
@@ -67,7 +68,7 @@ public class HttpRequestLogHandler {
                 variables.put("startTime", requestInfoLog.getStartTime());
                 variables.put("endTime", requestInfoLog.getFinishTime());
                 request.setVariables(variables);
-                alarmSender.designatedRobotSend("business", MessageSubType.MARKDOWN, request);
+                alarmClient.designatedRobotSend("business", MessageSubType.MARKDOWN, request);
             }
         };
     }

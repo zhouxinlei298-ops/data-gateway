@@ -3,7 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.encrypt;
 import cn.hutool.crypto.SecureUtil;
 import cn.hutool.crypto.asymmetric.KeyType;
 import cn.hutool.crypto.asymmetric.RSA;
-import org.phoenix.core.json.JsonUtils;
+import com.github.sparkzxl.core.json.JsonUtils;
 
 import java.nio.charset.StandardCharsets;
 

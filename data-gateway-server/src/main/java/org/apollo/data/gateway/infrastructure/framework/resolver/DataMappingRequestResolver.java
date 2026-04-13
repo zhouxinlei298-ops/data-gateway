@@ -7,9 +7,9 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import org.apollo.data.gateway.infrastructure.framework.entity.DataFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.utils.Sm4Util;
-import org.phoenix.core.json.impl.jackson.JacksonImpl;
-import org.phoenix.core.support.ArgumentAssert;
-import org.phoenix.core.support.ArgumentException;
+import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.core.support.ArgumentException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

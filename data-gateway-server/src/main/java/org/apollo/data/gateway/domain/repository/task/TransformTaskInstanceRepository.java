@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.domain.repository.task;
 
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
-import org.phoenix.mongodb.repository.BaseRepository;
+import com.github.sparkzxl.mongodb.repository.BaseRepository;
 
 /**
  * 数据转换任务实例 仓储类

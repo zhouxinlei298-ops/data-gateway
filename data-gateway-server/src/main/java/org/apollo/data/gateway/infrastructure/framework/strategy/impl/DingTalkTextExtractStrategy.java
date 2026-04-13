@@ -2,10 +2,10 @@ package org.apollo.data.gateway.infrastructure.framework.strategy.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONObject;
+import com.github.sparkzxl.alarm.dingtalk.entity.DingTalkText;
+import com.github.sparkzxl.alarm.enums.AlarmChannel;
 import lombok.extern.slf4j.Slf4j;
-import org.phoenix.alarm.entity.dingtalk.DingTalkText;
-import org.phoenix.alarm.entity.MsgType;
-import org.phoenix.alarm.enums.AlarmType;
+import com.github.sparkzxl.alarm.entity.MsgType;
 import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExtractStrategy;
 import org.springframework.stereotype.Component;
 
@@ -27,8 +27,7 @@ public class DingTalkTextExtractStrategy implements AlarmContentExtractStrategy 
             return text != null ? text.getString("content") : "";
         }
         // 兼容从 MsgType 提取
-        if (msgType instanceof DingTalkText) {
-            DingTalkText textMsg = (DingTalkText) msgType;
+        if (msgType instanceof DingTalkText textMsg) {
             DingTalkText.Text text = textMsg.getText();
             return text != null ? text.getContent() : "";
         }
@@ -58,7 +57,7 @@ public class DingTalkTextExtractStrategy implements AlarmContentExtractStrategy 
     }
 
     @Override
-    public boolean support(AlarmType alarmType, String msgType) {
-        return AlarmType.DINGTALK.equals(alarmType) && "text".equals(msgType);
+    public boolean support(AlarmChannel channel, String msgType) {
+        return AlarmChannel.DINGTALK.equals(channel) && "text".equals(msgType);
     }
 }

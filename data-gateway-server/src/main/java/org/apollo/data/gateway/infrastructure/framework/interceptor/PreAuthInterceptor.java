@@ -1,18 +1,18 @@
 package org.apollo.data.gateway.infrastructure.framework.interceptor;
 
+import com.github.sparkzxl.core.constant.BaseContextConstants;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.context.LoginUserContextManager;
 import org.apollo.data.gateway.infrastructure.entity.common.LoginUserInfo;
-import org.phoenix.constant.BaseContextConstants;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.spring.SpringContextUtils;
-import org.phoenix.spi.Join;
-import org.phoenix.web.interceptor.AbstractInnerInterceptor;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.spring.SpringContextUtils;
+import com.github.sparkzxl.spi.Join;
+import com.github.sparkzxl.web.interceptor.AbstractInnerInterceptor;
 import org.springframework.web.servlet.ModelAndView;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * description: 权限校验拦截器

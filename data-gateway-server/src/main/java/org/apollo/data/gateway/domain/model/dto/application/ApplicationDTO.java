@@ -1,7 +1,9 @@
 package org.apollo.data.gateway.domain.model.dto.application;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -21,29 +23,29 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "ApplicationDTO", description = "应用信息DTO对象")
+@Schema(description = "应用信息DTO对象")
 public class ApplicationDTO implements Serializable {
 
     private static final long serialVersionUID = -7335289143878974335L;
-    @ApiModelProperty(value = "主键ID", example = "1")
+    @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @ApiModelProperty(value = "应用ID")
+    @Schema(description = "应用ID")
     private String appId;
 
-    @ApiModelProperty(value = "应用类型")
+    @Schema(description = "应用类型")
     private String appType;
 
-    @ApiModelProperty(value = "应用名称")
+    @Schema(description = "应用名称")
     private String appName;
 
-    @ApiModelProperty(value = "应用描述")
+    @Schema(description = "应用描述")
     private String description;
 
-    @ApiModelProperty(value = "服务端点URL")
+    @Schema(description = "服务端点URL")
     private String endpoint;
 
-    @ApiModelProperty(value = "RPC类型：http,dubbo,websocket")
+    @Schema(description = "RPC类型：http,dubbo,websocket")
     private String rpcType;
 
 }

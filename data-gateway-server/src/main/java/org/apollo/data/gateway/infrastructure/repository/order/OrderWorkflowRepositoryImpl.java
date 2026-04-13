@@ -9,9 +9,9 @@ import org.apollo.data.gateway.domain.repository.order.OrderWorkflowRepository;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.apollo.gateway.common.entity.ApiData;
-import org.phoenix.cache.redis.RedisOps;
-import org.phoenix.cache.service.GeneralCacheService;
-import org.phoenix.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.cache.redis.RedisOps;
+import com.github.sparkzxl.cache.service.CacheService;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
@@ -30,23 +30,23 @@ import java.util.function.Function;
 public class OrderWorkflowRepositoryImpl extends ServiceImpl<OrderWorkflowMapper, OrderWorkflow> implements OrderWorkflowRepository {
 
     @Autowired
-    private GeneralCacheService generalCacheService;
+    private CacheService cacheService;
 
     @Override
     public OrderWorkflow getBySubjectModelCode(String modelCode) {
         String orderWorkflowCacheId = StrUtil.format(CacheKeyDefinition.ORDER_WORKFLOW_TENANT,
-                RequestLocalContextHolder.getTenant(), modelCode);
+                RequestLocalContextHolder.getTenantId(), modelCode);
         Function<String, OrderWorkflow> loader = k -> baseMapper.selectOne(
                 new LambdaQueryWrapper<OrderWorkflow>()
                         .eq(OrderWorkflow::getSubjectModelCode, modelCode)
                         .last("limit 1"));
-        return generalCacheService.get(orderWorkflowCacheId, loader);
+        return cacheService.get(orderWorkflowCacheId, loader);
     }
 
     @Override
     public void clearOrderWorkflowCache(String modelCode) {
         String orderWorkflowCacheId = StrUtil.format(CacheKeyDefinition.ORDER_WORKFLOW_TENANT,
-                RequestLocalContextHolder.getTenant(), modelCode);
-        generalCacheService.del(orderWorkflowCacheId);
+                RequestLocalContextHolder.getTenantId(), modelCode);
+        cacheService.del(orderWorkflowCacheId);
     }
 }

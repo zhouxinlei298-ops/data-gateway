@@ -1,12 +1,14 @@
 package org.apollo.data.gateway.domain.model.dto.system;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
 import lombok.*;
 import lombok.experimental.Accessors;
 import org.apollo.gateway.common.enums.SmsTemplateEnum;
 
-import javax.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotEmpty;
 import java.io.Serializable;
 import java.util.Set;
 import java.util.TreeMap;
@@ -25,20 +27,20 @@ import java.util.TreeMap;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "SmsSendDTO", description = "短信发送对象")
+@Schema(description = "短信发送对象")
 public class SmsSendDTO implements Serializable {
 
     private static final long serialVersionUID = 8396592383069546699L;
-    @ApiModelProperty(value = "请求id")
+    @Schema(description = "请求id")
     private String requestId;
 
-    @ApiModelProperty(value = "短信手机号码")
+    @Schema(description = "短信手机号码")
     private Set<String> phones;
 
-    @ApiModelProperty(value = "短信模板参数数据")
+    @Schema(description = "短信模板参数数据")
     private TreeMap<String, Object> templateParams;
 
-    @ApiModelProperty(value = "短信模板")
+    @Schema(description = "短信模板")
     @NotEmpty(message = "短信模板不能为空")
     private String smsTemplate;
 

@@ -22,9 +22,9 @@ import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.json.JsonUtils;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
@@ -136,7 +136,7 @@ public class RequestDataOrderMatchingApiFilter implements ApiFilter, Ordered {
             return null;
         }
         Long orderInstanceId = IdUtil.getSnowflakeNextId();
-        String tenantId = RequestLocalContextHolder.getTenant();
+        String tenantId = RequestLocalContextHolder.getTenantId();
 
         OrderInstanceDocument orderInstance = new OrderInstanceDocument();
         orderInstance.setId(orderInstanceId);

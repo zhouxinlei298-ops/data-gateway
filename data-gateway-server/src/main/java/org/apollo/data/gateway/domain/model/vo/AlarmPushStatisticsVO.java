@@ -1,7 +1,9 @@
 package org.apollo.data.gateway.domain.model.vo;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
 import lombok.Data;
 
 import java.io.Serializable;
@@ -14,27 +16,27 @@ import java.util.List;
  * @since 2026-03-24
  */
 @Data
-@ApiModel(description = "告警推送统计VO")
+@Schema(description = "告警推送统计VO")
 public class AlarmPushStatisticsVO implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty("总推送数")
+    @Schema(description = "总推送数")
     private Integer totalCount;
 
-    @ApiModelProperty("成功数")
+    @Schema(description = "成功数")
     private Integer successCount;
 
-    @ApiModelProperty("失败数")
+    @Schema(description = "失败数")
     private Integer failedCount;
 
-    @ApiModelProperty("成功率（%）")
+    @Schema(description = "成功率（%）")
     private Double successRate;
 
-    @ApiModelProperty("平均耗时（毫秒）")
+    @Schema(description = "平均耗时（毫秒）")
     private Long avgConsumingTime;
 
-    @ApiModelProperty("各渠道统计")
+    @Schema(description = "各渠道统计")
     private List<ChannelStatisticsVO> channelStats;
 
     /**
@@ -45,19 +47,19 @@ public class AlarmPushStatisticsVO implements Serializable {
 
         private static final long serialVersionUID = 1L;
 
-        @ApiModelProperty("渠道代码：DINGTALK、WECHAT")
+        @Schema(description = "渠道代码：DINGTALK、WECHAT")
         private String channel;
 
-        @ApiModelProperty("渠道名称")
+        @Schema(description = "渠道名称")
         private String channelName;
 
-        @ApiModelProperty("推送总数")
+        @Schema(description = "推送总数")
         private Integer count;
 
-        @ApiModelProperty("成功数")
+        @Schema(description = "成功数")
         private Integer successCount;
 
-        @ApiModelProperty("失败数")
+        @Schema(description = "失败数")
         private Integer failedCount;
     }
 }

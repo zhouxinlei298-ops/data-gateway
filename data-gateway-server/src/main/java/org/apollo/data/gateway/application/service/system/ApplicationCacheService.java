@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.application.service.system;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import org.phoenix.core.entity.cache.CacheExpireKey;
+import com.github.sparkzxl.core.entity.cache.CacheExpireKey;
 
 /**
  * description: 应用缓存 服务类

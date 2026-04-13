@@ -5,14 +5,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.context.LoginUserContextManager;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.apollo.data.gateway.infrastructure.entity.common.LoginUserInfo;
-import org.phoenix.cache.service.GeneralCacheService;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.json.JsonUtils;
-import org.phoenix.core.support.ArgumentAssert;
-import org.phoenix.core.support.LoginExpireException;
+import com.github.sparkzxl.cache.service.CacheService;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.core.support.LoginExpireException;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 
 /**
  * description: 用户状态管理实现
@@ -24,12 +24,12 @@ import javax.annotation.Resource;
 public class DefaultLoginUserContextManager implements LoginUserContextManager {
 
     @Resource
-    private GeneralCacheService generalCacheService;
+    private CacheService cacheService;
 
     @Override
     public LoginUserInfo getUser(String token) {
         String userTokenKey = StrUtil.format(CacheKeyDefinition.AUTH_USER_TOKEN, token);
-        Object val = generalCacheService.get(userTokenKey);
+        Object val = cacheService.get(userTokenKey);
         LoginUserInfo userinfo = JsonUtils.getJson().toJavaObject(val, LoginUserInfo.class);
         ArgumentAssert.notNull(userinfo, LoginExpireException::new);
         return userinfo;

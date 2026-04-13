@@ -1,10 +1,12 @@
 package org.apollo.data.gateway.interfaces.controller.api;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiImplicitParam;
-import io.swagger.annotations.ApiImplicitParams;
-import io.swagger.annotations.ApiOperation;
+import com.github.sparkzxl.web.annotation.ResponseResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameters;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.api.ApiHeaderService;
@@ -12,12 +14,10 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiHeaderDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiHeaderSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiHeaderUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiHeaderVO;
-import org.phoenix.annotation.response.Response;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**
@@ -29,10 +29,10 @@ import java.util.List;
  * @since 2025-06-09
  */
 @Slf4j
-@Response
+@ResponseResult
 @RestController
 @RequestMapping("/admin/api-header")
-@Api(tags = {"API请求头定义管理"})
+@Tag(name = "API请求头定义管理")
 @RequiredArgsConstructor
 public class ApiHeaderController {
 
@@ -46,10 +46,10 @@ public class ApiHeaderController {
      * @param apiHeaderDto: API请求头定义DTO分页查询对象
      * @return Page<ApiHeader>
      */
-    @ApiOperation(value = "API请求头定义分页查询", httpMethod = "POST", response = Page.class)
-    @ApiImplicitParams({
-            @ApiImplicitParam(name = "current", value = "当前页", dataType = "int", example = "1"),
-            @ApiImplicitParam(name = "size", value = "分页显示数量", dataType = "int", example = "10"),
+    @Operation(summary = "API请求头定义分页查询", method="POST")
+    @Parameters({
+            @Parameter(name = "current", description = "当前页", example = "1"),
+            @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
     @PostMapping("/page")
     public Page<ApiHeaderVO> apiHeaderPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
@@ -64,7 +64,7 @@ public class ApiHeaderController {
      * @param apiHeaderDto: API请求头定义DTO列表查询对象
      * @return List<ApiHeaderVO>
      */
-    @ApiOperation(value = "API请求头定义列表查询", httpMethod = "POST", response = ApiHeaderVO.class)
+    @Operation(summary = "API请求头定义列表查询", method="POST")
     @PostMapping("/list")
     public List<ApiHeaderVO> apiHeaderList(@RequestBody ApiHeaderDTO apiHeaderDto) {
         return apiHeaderService.list(apiHeaderDto);
@@ -76,7 +76,7 @@ public class ApiHeaderController {
      * @param id id
      * @return ApiHeaderVO
      */
-    @ApiOperation(value = "API请求头定义详情查询", httpMethod = "GET", response = ApiHeaderVO.class)
+    @Operation(summary = "API请求头定义详情查询", method="GET")
     @GetMapping("/getById")
     public ApiHeaderVO getApiHeaderById(@RequestParam(value = "id") Long id) {
         return apiHeaderService.getById(id);
@@ -88,7 +88,7 @@ public class ApiHeaderController {
      * @param apiHeaderSaveDTO: API请求头定义新增DTO
      * @return boolean
      */
-    @ApiOperation(value = "API请求头定义新增", httpMethod = "POST", response = Boolean.class)
+    @Operation(summary = "API请求头定义新增", method="POST")
     @PostMapping("/save")
     public boolean saveApiHeader(@Validated @RequestBody ApiHeaderSaveDTO apiHeaderSaveDTO) {
         return apiHeaderService.save(apiHeaderSaveDTO);
@@ -101,7 +101,7 @@ public class ApiHeaderController {
      * @param apiHeaderUpdateDTO: API请求头定义修改DTO
      * @return boolean
      */
-    @ApiOperation(value = "API请求头定义修改", httpMethod = "POST", response = boolean.class)
+    @Operation(summary = "API请求头定义修改", method="POST")
     @PostMapping("/update")
     public boolean updateApiHeader(@Validated @RequestBody ApiHeaderUpdateDTO apiHeaderUpdateDTO) {
         return apiHeaderService.updateById(apiHeaderUpdateDTO);
@@ -114,7 +114,7 @@ public class ApiHeaderController {
      * @param id id
      * @return Boolean
      */
-    @ApiOperation(value = "API请求头定义删除", httpMethod = "DELETE", response = boolean.class)
+    @Operation(summary = "API请求头定义删除", method="DELETE")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return apiHeaderService.deleteById(id);
@@ -126,7 +126,7 @@ public class ApiHeaderController {
      * @param multipartFile: 文件
      * @return Integer
      */
-    @ApiOperation(value = "Excel导入", httpMethod = "POST", response = Integer.class)
+    @Operation(summary = "Excel导入", method="POST")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
         return apiHeaderService.importExcel(multipartFile);
@@ -137,7 +137,7 @@ public class ApiHeaderController {
      *
      * @param apiHeaderDto API请求头定义导出DTO
      */
-    @ApiOperation(value = "Excel导出", httpMethod = "POST", response = Integer.class)
+    @Operation(summary = "Excel导出", method="POST")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody ApiHeaderDTO apiHeaderDto, HttpServletResponse response) {
         apiHeaderService.exportData(apiHeaderDto, response);

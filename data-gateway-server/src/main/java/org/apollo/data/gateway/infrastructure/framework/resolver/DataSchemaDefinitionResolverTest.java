@@ -6,7 +6,7 @@ import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnu
 import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestSchemaDefinition;
-import org.phoenix.core.json.JsonUtils;
+import com.github.sparkzxl.core.json.JsonUtils;
 
 import java.util.HashMap;
 import java.util.Map;

@@ -30,10 +30,10 @@ import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefin
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.HeaderData;
 import org.apollo.gateway.common.entity.ResponseFieldData;
-import org.phoenix.core.json.JsonUtils;
-import org.phoenix.core.support.ArgumentAssert;
-import org.phoenix.core.support.ExceptionAssert;
-import org.phoenix.core.util.StrPool;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.core.support.ExceptionAssert;
+import com.github.sparkzxl.core.util.StrPool;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 
@@ -101,7 +101,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         taskRequestData.setTargetApiData(targetApiData);
         taskRequestData.setTargetApplicationData(targetApplicationData);
         taskRequestData.setUrl(buildApiUrl(targetApplicationData.getEndpoint(), targetApiData.getApiPath()));
-        taskRequestData.setMethod(HttpMethod.resolve(targetApiData.getRequestMethod()));
+        taskRequestData.setMethod(HttpMethod.valueOf(targetApiData.getRequestMethod()));
 
         // 设置请求头
         taskRequestData.addHeader(AppConstant.APP_ID, targetAppId);

@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.infrastructure.support;
 
 import lombok.extern.slf4j.Slf4j;
-import org.phoenix.core.base.result.R;
+import com.github.sparkzxl.core.base.result.R;
 import org.springframework.core.Ordered;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -20,7 +20,7 @@ public class GlobalExceptionHandler implements Ordered {
 
     @ExceptionHandler(DataResponseException.class)
     public R<?> handleDataGatewayException(DataResponseException e) {
-        return R.failDetail(e.getErrorCode(), e.getErrorMessage());
+        return R.failDetail(e.getErrorCode(), e.getErrorMsg());
     }
 
     @Override

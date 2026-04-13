@@ -1,5 +1,7 @@
 package org.apollo.data.gateway.domain.model.vo.order;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -10,8 +12,8 @@ import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import org.springframework.format.annotation.DateTimeFormat;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+
+
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -33,23 +35,23 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "OrderInstanceTaskDataVO", description = "订单实例任务数据VO对象")
+@Schema(description = "订单实例任务数据VO对象")
 public class OrderInstanceTaskDataVO implements Serializable {
 
     private static final long serialVersionUID = 6021619005309968580L;
-    @ApiModelProperty(value = "主键ID", example = "1")
+    @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @ApiModelProperty(value = "租户ID")
+    @Schema(description = "租户ID")
     private String tenantId;
 
-    @ApiModelProperty(value = "订单实例任务ID", example = "1")
+    @Schema(description = "订单实例任务ID", example = "1")
     private Long orderInstanceTaskId;
 
-    @ApiModelProperty(value = "任务实例ID")
+    @Schema(description = "任务实例ID")
     private Long taskInstanceId;
 
-    @ApiModelProperty(value = "创建时间")
+    @Schema(description = "创建时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)
     @JsonSerialize(using = LocalDateTimeSerializer.class)
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")

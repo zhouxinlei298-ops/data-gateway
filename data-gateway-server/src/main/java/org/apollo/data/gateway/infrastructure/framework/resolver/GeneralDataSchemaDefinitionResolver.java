@@ -13,13 +13,13 @@ import org.apollo.data.gateway.infrastructure.framework.enums.ResponseSchemaRole
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.processor.FieldGetValueProcessor;
 import org.apollo.data.gateway.infrastructure.framework.resolver.processor.FieldProcessor;
-import org.phoenix.core.base.result.R;
-import org.phoenix.core.json.JsonUtils;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.base.result.R;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;

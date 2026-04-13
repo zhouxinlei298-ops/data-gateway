@@ -1,10 +1,12 @@
 package org.apollo.data.gateway.interfaces.controller.system;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiImplicitParam;
-import io.swagger.annotations.ApiImplicitParams;
-import io.swagger.annotations.ApiOperation;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
+import com.github.sparkzxl.web.annotation.ResponseResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameters;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.system.TenantInfoService;
@@ -12,13 +14,9 @@ import org.apollo.data.gateway.domain.model.dto.system.TenantInfoDTO;
 import org.apollo.data.gateway.domain.model.dto.system.TenantInfoSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.TenantInfoUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.system.TenantInfoVO;
-import org.phoenix.annotation.response.Response;
-import org.phoenix.log.annotation.HttpRequestLog;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**
@@ -30,10 +28,10 @@ import java.util.List;
  * @since 2025-06-09
  */
 @Slf4j
-@Response
+@ResponseResult
 @RestController
 @RequestMapping("/admin/tenant")
-@Api(tags = {"租户信息管理"})
+@Tag(name = "租户信息管理")
 @RequiredArgsConstructor
 public class TenantInfoController {
 
@@ -47,10 +45,10 @@ public class TenantInfoController {
      * @param tenantInfoDto: 租户信息DTO分页查询对象
      * @return Page<TenantInfo>
      */
-    @ApiOperation(value = "租户信息分页查询", httpMethod = "POST", response = Page.class)
-    @ApiImplicitParams({
-            @ApiImplicitParam(name = "current", value = "当前页", dataType = "int", example = "1"),
-            @ApiImplicitParam(name = "size", value = "分页显示数量", dataType = "int", example = "10"),
+    @Operation(summary = "租户信息分页查询", method="POST")
+    @Parameters({
+            @Parameter(name = "current", description = "当前页", example = "1"),
+            @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
     @PostMapping("/page")
     public Page<TenantInfoVO> tenantInfoPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
@@ -65,7 +63,7 @@ public class TenantInfoController {
      * @param tenantInfoDto: 租户信息DTO列表查询对象
      * @return List<TenantInfoVO>
      */
-    @ApiOperation(value = "租户信息列表查询", httpMethod = "POST", response = TenantInfoVO.class)
+    @Operation(summary = "租户信息列表查询", method="POST")
     @PostMapping("/list")
     public List<TenantInfoVO> tenantInfoList(@RequestBody TenantInfoDTO tenantInfoDto) {
         return tenantInfoService.list(tenantInfoDto);
@@ -77,13 +75,13 @@ public class TenantInfoController {
      * @param id id
      * @return TenantInfoVO
      */
-    @ApiOperation(value = "租户信息详情查询", httpMethod = "GET", response = TenantInfoVO.class)
+    @Operation(summary = "租户信息详情查询", method="GET")
     @GetMapping("/getById")
     public TenantInfoVO getTenantInfoById(@RequestParam(value = "id") Long id) {
         return tenantInfoService.getById(id);
     }
 
-    @ApiOperation(value = "根据租户id查询租户信息详情", httpMethod = "GET", response = TenantInfoVO.class)
+    @Operation(summary = "根据租户id查询租户信息详情", method="GET")
     @HttpRequestLog(value = "根据租户id查询租户信息详情")
     @GetMapping("/getByTenantId")
     public TenantInfoVO getByTenantId(@RequestParam(value = "tenantId") String tenantId) {
@@ -96,7 +94,7 @@ public class TenantInfoController {
      * @param tenantInfoSaveDTO: 租户信息新增DTO
      * @return boolean
      */
-    @ApiOperation(value = "租户信息新增", httpMethod = "POST", response = Boolean.class)
+    @Operation(summary = "租户信息新增", method="POST")
     @PostMapping("/save")
     public boolean saveTenantInfo(@Validated @RequestBody TenantInfoSaveDTO tenantInfoSaveDTO) {
         return tenantInfoService.save(tenantInfoSaveDTO);
@@ -109,7 +107,7 @@ public class TenantInfoController {
      * @param tenantInfoUpdateDTO: 租户信息修改DTO
      * @return boolean
      */
-    @ApiOperation(value = "租户信息修改", httpMethod = "POST", response = boolean.class)
+    @Operation(summary = "租户信息修改", method="POST")
     @PostMapping("/update")
     public boolean updateTenantInfo(@Validated @RequestBody TenantInfoUpdateDTO tenantInfoUpdateDTO) {
         return tenantInfoService.updateById(tenantInfoUpdateDTO);
@@ -122,7 +120,7 @@ public class TenantInfoController {
      * @param id id
      * @return Boolean
      */
-    @ApiOperation(value = "租户信息删除", httpMethod = "DELETE", response = boolean.class)
+    @Operation(summary = "租户信息删除", method="DELETE")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return tenantInfoService.deleteById(id);

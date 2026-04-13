@@ -1,17 +1,20 @@
 package org.apollo.data.gateway.interfaces.controller.order;
 
-import io.swagger.annotations.ApiOperation;
-import lombok.extern.slf4j.Slf4j;
-import java.util.List;
-import org.springframework.web.bind.annotation.*;
+
+import com.github.sparkzxl.web.annotation.ResponseResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.phoenix.annotation.response.Response;
-
-import io.swagger.annotations.Api;
-import org.apollo.data.gateway.domain.model.vo.order.OrderInstanceTaskVO;
-import org.apollo.data.gateway.domain.model.dto.order.OrderInstanceTaskDTO;
-
+import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.order.OrderInstanceTaskService;
+import org.apollo.data.gateway.domain.model.dto.order.OrderInstanceTaskDTO;
+import org.apollo.data.gateway.domain.model.vo.order.OrderInstanceTaskVO;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * <p>
@@ -22,10 +25,10 @@ import org.apollo.data.gateway.application.service.order.OrderInstanceTaskServic
  * @since 2026-01-28 15:35:16
  */
 @Slf4j
-@Response
+@ResponseResult
 @RestController
 @RequestMapping("/admin/order-instance-task")
-@Api(tags = {"订单实例任务管理"})
+@Tag(name = "订单实例任务管理")
 @RequiredArgsConstructor
 public class OrderInstanceTaskController {
 
@@ -37,7 +40,7 @@ public class OrderInstanceTaskController {
      * @param orderInstanceTaskDto: 订单实例任务DTO列表查询对象
      * @return List<OrderInstanceTaskVO>
      */
-    @ApiOperation(value = "订单实例任务列表查询", httpMethod = "POST", response = OrderInstanceTaskVO.class)
+    @Operation(summary = "订单实例任务列表查询", method= "POST")
     @PostMapping("/list")
     public List<OrderInstanceTaskVO> orderInstanceTaskList(@RequestBody OrderInstanceTaskDTO orderInstanceTaskDto) {
         return orderInstanceTaskService.list(orderInstanceTaskDto);

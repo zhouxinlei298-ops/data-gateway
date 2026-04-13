@@ -11,7 +11,7 @@ import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformEx
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApplicationData;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;

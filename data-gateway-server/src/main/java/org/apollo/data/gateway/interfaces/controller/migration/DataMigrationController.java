@@ -1,13 +1,15 @@
 package org.apollo.data.gateway.interfaces.controller.migration;
 
+import com.github.sparkzxl.core.base.result.R;
+import com.github.sparkzxl.web.annotation.ResponseResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.phoenix.annotation.response.Response;
-import org.phoenix.core.base.result.R;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
@@ -26,7 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * @since 2026-04-09
  */
 @Slf4j
-@Response
+@ResponseResult
 @RestController
 @RequestMapping("/admin/migration")
 @ConditionalOnProperty(name = "migration.enabled", havingValue = "true")

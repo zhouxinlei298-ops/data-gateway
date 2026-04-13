@@ -39,17 +39,17 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.json.JsonUtils;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.ServletOutputStream;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.ServletOutputStream;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URLEncoder;
@@ -624,7 +624,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         List<TransformTask> finalTransformTaskList = Lists.newArrayList();
         List<DataMapping> finalDataMappingList = Lists.newArrayList();
         List<FieldMapping> finalFieldMappingList = Lists.newArrayList();
-        String tenantId = RequestLocalContextHolder.getTenant();
+        String tenantId = RequestLocalContextHolder.getTenantId();
         List<String> appTypeList = Stream.concat(
                         transformTaskExportVoList.stream().map(TransformTaskExportVO::getSourceAppType),
                         transformTaskExportVoList.stream().map(TransformTaskExportVO::getTargetAppType)

@@ -1,10 +1,10 @@
 package org.apollo.data.gateway.application.service.openapi;
 
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
-import org.phoenix.core.base.result.R;
+import com.github.sparkzxl.core.base.result.R;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * description: RequestAPI 服务类

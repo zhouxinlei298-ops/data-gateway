@@ -1,6 +1,5 @@
 package org.apollo.data.gateway.domain.service.api;
 
-import cn.hutool.core.convert.Convert;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -8,8 +7,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.google.common.collect.Lists;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.api.ApiModelDataService;
 import org.apollo.data.gateway.domain.convert.api.ApiModelDataConvert;
@@ -20,17 +17,15 @@ import org.apollo.data.gateway.domain.model.vo.api.ApiModelDataVO;
 import org.apollo.data.gateway.domain.repository.api.*;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelData;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**
@@ -48,8 +43,6 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
 
     private final ApiModelDataRepository apiModelDataRepository;
     private final ApiModelRepository apiModelRepository;
-    private final ApiRequestFieldRepository requestFieldRepository;
-    private final ApiResponseFieldRepository responseFieldRepository;
 
     /**
      * 分页条件查询

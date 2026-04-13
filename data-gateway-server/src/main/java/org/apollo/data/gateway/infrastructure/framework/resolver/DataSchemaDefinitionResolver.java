@@ -3,7 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.resolver;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
-import org.phoenix.core.base.result.R;
+import com.github.sparkzxl.core.base.result.R;
 
 import java.util.Map;
 

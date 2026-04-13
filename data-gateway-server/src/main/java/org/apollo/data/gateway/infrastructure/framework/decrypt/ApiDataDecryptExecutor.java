@@ -6,8 +6,8 @@ import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.RSAEncryptAlgorithm;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.Sm4EncryptAlgorithm;
-import org.phoenix.core.support.ArgumentAssert;
-import org.phoenix.core.support.ArgumentException;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.core.support.ArgumentException;
 
 /**
  * description: API数据解密执行器

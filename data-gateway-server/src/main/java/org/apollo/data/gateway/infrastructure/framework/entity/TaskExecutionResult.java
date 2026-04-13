@@ -1,7 +1,9 @@
 package org.apollo.data.gateway.infrastructure.framework.entity;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
 import lombok.Getter;
 
 import java.time.LocalDateTime;
@@ -13,37 +15,37 @@ import java.time.LocalDateTime;
  * @since 2025-06-16 16:43:09
  */
 @Getter
-@ApiModel(value = "TaskExecutionResult", description = "单个任务执行结果")
+@Schema(description = "单个任务执行结果")
 public class TaskExecutionResult {
 
-    @ApiModelProperty(value = "任务ID")
+    @Schema(description = "任务ID")
     private final String taskId;
 
-    @ApiModelProperty(value = "API模型编码")
+    @Schema(description = "API模型编码")
     private final String modelCode;
 
-    @ApiModelProperty(value = "API模型名称")
+    @Schema(description = "API模型名称")
     private final String modelName;
 
-    @ApiModelProperty(value = "是否成功")
+    @Schema(description = "是否成功")
     private final boolean success;
 
-    @ApiModelProperty(value = "异常码")
+    @Schema(description = "异常码")
     private final String errorCode;
 
-    @ApiModelProperty(value = "异常信息")
+    @Schema(description = "异常信息")
     private final String errorMessage;
 
-    @ApiModelProperty(value = "响应数据")
+    @Schema(description = "响应数据")
     private final Object data;
 
-    @ApiModelProperty(value = "执行时间（毫秒）")
+    @Schema(description = "执行时间（毫秒）")
     private final long duration;
 
-    @ApiModelProperty(value = "执行开始时间")
+    @Schema(description = "执行开始时间")
     private final LocalDateTime startTime;
 
-    @ApiModelProperty(value = "执行结束时间")
+    @Schema(description = "执行结束时间")
     private final LocalDateTime endTime;
 
     public TaskExecutionResult(

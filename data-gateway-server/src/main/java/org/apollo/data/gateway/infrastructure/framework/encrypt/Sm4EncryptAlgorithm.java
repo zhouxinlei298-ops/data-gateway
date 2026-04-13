@@ -2,8 +2,8 @@ package org.apollo.data.gateway.infrastructure.framework.encrypt;
 
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.framework.utils.Sm4Util;
-import org.phoenix.core.json.JsonUtils;
-import org.phoenix.core.support.ArgumentException;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.support.ArgumentException;
 
 /**
  * description: SM4国密加密算法实现

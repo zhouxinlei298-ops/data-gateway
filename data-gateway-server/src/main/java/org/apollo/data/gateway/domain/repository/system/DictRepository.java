@@ -1,8 +1,7 @@
 package org.apollo.data.gateway.domain.repository.system;
 
-import com.baomidou.mybatisplus.extension.service.IService;
 import org.apollo.data.gateway.infrastructure.entity.system.Dict;
-import org.phoenix.database.base.service.SuperCacheService;
+import com.github.sparkzxl.mybatis.base.service.SuperCacheService;
 
 import java.util.List;
 

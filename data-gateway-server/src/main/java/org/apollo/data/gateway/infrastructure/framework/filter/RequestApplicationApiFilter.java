@@ -9,8 +9,8 @@ import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIDat
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApplicationData;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
@@ -41,7 +41,7 @@ public class RequestApplicationApiFilter implements ApiFilter, Ordered {
         // 获取并验证应用信息
         ApplicationData applicationData = applicationRepository.getApplicationDataByAppId(appId);
         ArgumentAssert.notNull(applicationData, "应用信息不存在，appId: {}", appId);
-        RequestLocalContextHolder.setTenant(applicationData.getTenantId());
+        RequestLocalContextHolder.setTenantId(applicationData.getTenantId());
 
         // 获取并验证接口信息
         String modelCode = requestDataParam.getCode();

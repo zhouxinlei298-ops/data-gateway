@@ -7,8 +7,8 @@ import org.apollo.data.gateway.domain.model.dto.order.OrderInstanceTaskDTO;
 import org.apollo.data.gateway.domain.model.vo.order.OrderInstanceTaskVO;
 import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceTaskDocument;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -37,7 +37,7 @@ public class OrderInstanceTaskServiceImpl implements OrderInstanceTaskService {
         Long orderInstanceId = orderInstanceTaskDto.getOrderInstanceId();
         ArgumentAssert.notNull(orderInstanceId, "订单实例ID不能为空");
 
-        String tenantId = RequestLocalContextHolder.getTenant();
+        String tenantId = RequestLocalContextHolder.getTenantId();
         Criteria criteria = Criteria.where("tenantId").is(tenantId)
                 .and("orderInstanceId").is(orderInstanceId);
 

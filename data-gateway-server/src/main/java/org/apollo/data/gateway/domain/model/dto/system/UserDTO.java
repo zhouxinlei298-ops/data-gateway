@@ -1,7 +1,9 @@
 package org.apollo.data.gateway.domain.model.dto.system;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -21,26 +23,26 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "UsersDTO", description = "系统用户DTO对象")
+@Schema(description = "系统用户DTO对象")
 public class UserDTO implements Serializable {
 
     private static final long serialVersionUID = 5465532916553119313L;
-    @ApiModelProperty(value = "主键ID", example = "1")
+    @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @ApiModelProperty(value = "用户名")
+    @Schema(description = "用户名")
     private String username;
 
-    @ApiModelProperty(value = "用户姓名")
+    @Schema(description = "用户姓名")
     private String name;
 
-    @ApiModelProperty(value = "密码")
+    @Schema(description = "密码")
     private String password;
 
-    @ApiModelProperty(value = "头像")
+    @Schema(description = "头像")
     private String avatar;
 
-    @ApiModelProperty(value = "删除状态（0：未删除，1：删除）")
+    @Schema(description = "删除状态（0：未删除，1：删除）")
     private Boolean status;
 
 }

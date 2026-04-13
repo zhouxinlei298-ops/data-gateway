@@ -9,7 +9,7 @@ import ${customizeConfig.saveDtoConfig.packageName}.${entity}SaveDTO;
 import ${customizeConfig.updateDtoConfig.packageName}.${entity}UpdateDTO;
 import ${customizeConfig.dtoConfig.packageName}.${entity}DTO;
 import org.apache.commons.lang3.ObjectUtils;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.springframework.stereotype.Service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;

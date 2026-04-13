@@ -1,0 +1,65 @@
+nacos:
+  url: 127.0.0.1:8848
+  namespace: ${NACOS_NAMESPACE:8b432520-66e0-4ec6-8c2c-5bf8cd8d2f88}
+  group: DEFAULT_GROUP
+  username:
+  password:
+server:
+  shutdown: graceful
+  port: 8090
+  undertow:
+    buffer-size: 1024
+    direct-buffers: on
+    always-set-keep-alive: true
+    threads:
+      # 设置IO线程数, 它主要执行非阻塞的任务,它们会负责多个连接, 默认设置每个CPU核心一个线程
+      io: 4
+      # 阻塞任务线程池, 当执行类似servlet请求阻塞操作, undertow会从这个线程池中取得线程,它的值设置取决于系统的负载
+      worker: 160
+spring:
+  profiles:
+    active: dev
+    include: mybatis,swagger
+  main:
+    allow-bean-definition-overriding: true
+    allow-circular-references: true  # Spring Boot 3.x 仍支持循环引用
+  application:
+    name: @application.name@
+  lifecycle:
+    timeout-per-shutdown-phase: 60s
+  config:
+    import:
+      - nacos:redis-3.x.yaml?group=${nacos.group}&refreshEnabled=true
+      - nacos:application.yaml?group=${nacos.group}&refreshEnabled=true
+      - nacos:application.yaml?group=${nacos.group}&refreshEnabled=true
+      - nacos:${spring.application.name}-3.x.yaml?refreshEnabled=true
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${nacos.url}
+        namespace: ${nacos.namespace}
+        group: ${nacos.group}
+        username: ${nacos.username}
+        password: ${nacos.password}
+      config:
+        server-addr: ${nacos.url}
+        namespace: ${nacos.namespace}
+        group: ${nacos.group}
+        username: ${nacos.username}
+        password: ${nacos.password}
+        file-extension: yaml
+        prefix: ${spring.application.name}
+        refresh-enabled: true
+logging:
+  level:
+    io.seata.spring.annotation.GlobalTransactionScanner: off
+    com.alibaba.druid.pool.DruidAbstractDataSource: error
+    org.apollo.data.gateway.infrastructure.mapper: debug
+    org.springframework.data.mongodb.core.MongoTemplate: debug
+    io.github.resilience4j: info
+resilience4j.retry:
+  configs:
+    default:
+      max-attempts: 3 # 最大重试次数。包括第一次调用,默认为 3
+      wait-duration: 1s # 下次重试的间隔，单位：微秒。默认为 500 毫秒
+      retry-exceptions: # 需要重试的异常列表。默认为空

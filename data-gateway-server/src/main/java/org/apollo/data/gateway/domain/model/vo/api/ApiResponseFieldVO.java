@@ -1,12 +1,14 @@
 package org.apollo.data.gateway.domain.model.vo.api;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+
+
 import lombok.*;
 import lombok.experimental.Accessors;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -28,75 +30,75 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "ApiResponseFieldVO", description = "API响应字段定义VO对象")
+@Schema(description = "API响应字段定义VO对象")
 public class ApiResponseFieldVO implements Serializable {
 
     private static final long serialVersionUID = -404278382504650127L;
-    @ApiModelProperty(value = "主键ID", example = "1")
+    @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @ApiModelProperty(value = "租户ID")
+    @Schema(description = "租户ID")
     private String tenantId;
 
-    @ApiModelProperty("关联API ID")
+    @Schema(description = "关联API ID")
     private Long apiId;
 
-    @ApiModelProperty("关联API模型数据ID")
+    @Schema(description = "关联API模型数据ID")
     private Long modelDataId;
 
-    @ApiModelProperty("字段编码")
+    @Schema(description = "字段编码")
     private String fieldCode;
 
-    @ApiModelProperty("字段名称")
+    @Schema(description = "字段名称")
     private String fieldName;
 
-    @ApiModelProperty("字段类型：STRING、NUMBER、BOOLEAN、ARRAY、OBJECT等")
+    @Schema(description = "字段类型：STRING、NUMBER、BOOLEAN、ARRAY、OBJECT等")
     private String fieldType;
 
-    @ApiModelProperty("字段类型名称")
+    @Schema(description = "字段类型名称")
     private String fieldTypeName;
 
-    @ApiModelProperty("字段路径（JSONPath格式）")
+    @Schema(description = "字段路径（JSONPath格式）")
     private String fieldPath;
 
-    @ApiModelProperty("数据格式：date、date-time、email等")
+    @Schema(description = "数据格式：date、date-time、email等")
     private String dataFormat;
 
-    @ApiModelProperty("数据格式名称")
+    @Schema(description = "数据格式名称")
     private String dataFormatName;
 
-    @ApiModelProperty(value = "字段描述")
+    @Schema(description = "字段描述")
     private String description;
 
-    @ApiModelProperty(value = "是否必填")
+    @Schema(description = "是否必填")
     private Boolean required;
 
-    @ApiModelProperty(value = "是否必填名称")
+    @Schema(description = "是否必填名称")
     private String requiredName;
 
-    @ApiModelProperty(value = "默认值")
+    @Schema(description = "默认值")
     private String defaultValue;
 
-    @ApiModelProperty("版本号")
+    @Schema(description = "版本号")
     private String version;
 
-    @ApiModelProperty("状态：0-禁用，1-启用")
+    @Schema(description = "状态：0-禁用，1-启用")
     private Boolean status;
 
-    @ApiModelProperty(value = "创建人")
+    @Schema(description = "创建人")
     private String createdBy;
 
-    @ApiModelProperty(value = "创建时间")
+    @Schema(description = "创建时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)
     @JsonSerialize(using = LocalDateTimeSerializer.class)
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime createdAt;
 
-    @ApiModelProperty(value = "更新人")
+    @Schema(description = "更新人")
     private String updatedBy;
 
-    @ApiModelProperty(value = "更新时间")
+    @Schema(description = "更新时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)
     @JsonSerialize(using = LocalDateTimeSerializer.class)
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")

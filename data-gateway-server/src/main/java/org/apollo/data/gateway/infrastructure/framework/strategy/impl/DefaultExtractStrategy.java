@@ -1,9 +1,9 @@
 package org.apollo.data.gateway.infrastructure.framework.strategy.impl;
 
 import com.alibaba.fastjson.JSONObject;
+import com.github.sparkzxl.alarm.enums.AlarmChannel;
 import lombok.extern.slf4j.Slf4j;
-import org.phoenix.alarm.entity.MsgType;
-import org.phoenix.alarm.enums.AlarmType;
+import com.github.sparkzxl.alarm.entity.MsgType;
 import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExtractStrategy;
 
 /**
@@ -38,7 +38,7 @@ public class DefaultExtractStrategy implements AlarmContentExtractStrategy {
     }
 
     @Override
-    public boolean support(AlarmType alarmType, String msgType) {
+    public boolean support(AlarmChannel channel, String msgType) {
         // 兜底策略，支持所有类型
         return true;
     }

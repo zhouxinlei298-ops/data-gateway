@@ -1,8 +1,10 @@
 package org.apollo.data.gateway.infrastructure.entity.system;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.baomidou.mybatisplus.annotation.*;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+
+
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -22,36 +24,36 @@ import java.time.LocalDateTime;
 @Setter
 @Accessors(chain = true)
 @TableName("sys_segment_sequence")
-@ApiModel(value = "SegmentSequence对象", description = "自增序列")
+@Schema(description = "自增序列")
 public class SegmentSequence implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty("主键ID")
+    @Schema(description = "主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
-    @ApiModelProperty("类型")
+    @Schema(description = "类型")
     @TableField("type")
     private String type;
 
-    @ApiModelProperty("当前id值")
+    @Schema(description = "当前id值")
     @TableField("max_id")
     private Long maxId;
 
-    @ApiModelProperty("步长")
+    @Schema(description = "步长")
     @TableField("step")
     private Integer step;
 
-    @ApiModelProperty("描述")
+    @Schema(description = "描述")
     @TableField("description")
     private String description;
 
-    @ApiModelProperty("创建时间")
+    @Schema(description = "创建时间")
     @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 
-    @ApiModelProperty("更新时间")
+    @Schema(description = "更新时间")
     @TableField(value = "updated_at", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
 }

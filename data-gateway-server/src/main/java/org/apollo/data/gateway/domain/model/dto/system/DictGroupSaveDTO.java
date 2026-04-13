@@ -1,7 +1,9 @@
 package org.apollo.data.gateway.domain.model.dto.system;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -21,23 +23,23 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "DictGroupSaveDTO", description = "字典类型分组保存对象")
+@Schema(description = "字典类型分组保存对象")
 public class DictGroupSaveDTO implements Serializable {
 
     private static final long serialVersionUID = 4356822297147062874L;
-    @ApiModelProperty(value = "类型：(system:系统配置,business:业务配置)")
+    @Schema(description = "类型：(system:系统配置,business:业务配置)")
     private String type;
 
-    @ApiModelProperty(value = "编码一颗树仅仅有一个统一的编码")
+    @Schema(description = "编码一颗树仅仅有一个统一的编码")
     private String code;
 
-    @ApiModelProperty(value = "名称")
+    @Schema(description = "名称")
     private String name;
 
-    @ApiModelProperty(value = "描述")
+    @Schema(description = "描述")
     private String describe;
 
-    @ApiModelProperty(value = "状态 0禁用,1启用")
+    @Schema(description = "状态 0禁用,1启用")
     private Boolean status;
 
 }

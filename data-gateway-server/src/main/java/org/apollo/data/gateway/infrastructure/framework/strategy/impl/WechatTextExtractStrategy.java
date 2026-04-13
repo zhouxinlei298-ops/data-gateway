@@ -2,10 +2,10 @@ package org.apollo.data.gateway.infrastructure.framework.strategy.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONObject;
+import com.github.sparkzxl.alarm.enums.AlarmChannel;
+import com.github.sparkzxl.alarm.wetalk.entity.WeText;
 import lombok.extern.slf4j.Slf4j;
-import org.phoenix.alarm.entity.wechat.WeText;
-import org.phoenix.alarm.entity.MsgType;
-import org.phoenix.alarm.enums.AlarmType;
+import com.github.sparkzxl.alarm.entity.MsgType;
 import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExtractStrategy;
 import org.springframework.stereotype.Component;
 
@@ -29,8 +29,7 @@ public class WechatTextExtractStrategy implements AlarmContentExtractStrategy {
             return extractPlainTextFromJson(content);
         }
         // 兼容从 MsgType 提取
-        if (msgType instanceof WeText) {
-            WeText textMsg = (WeText) msgType;
+        if (msgType instanceof WeText textMsg) {
             WeText.Text text = textMsg.getText();
             if (text == null) {
                 return "";
@@ -68,8 +67,7 @@ public class WechatTextExtractStrategy implements AlarmContentExtractStrategy {
             return extractTitleFromJson(content);
         }
         // 兼容从 MsgType 提取
-        if (msgType instanceof WeText) {
-            WeText textMsg = (WeText) msgType;
+        if (msgType instanceof WeText textMsg) {
             WeText.Text text = textMsg.getText();
             String textContent = text != null ? text.getContent() : "";
             // 截取前50个字符作为标题
@@ -81,8 +79,8 @@ public class WechatTextExtractStrategy implements AlarmContentExtractStrategy {
     }
 
     @Override
-    public boolean support(AlarmType alarmType, String msgType) {
-        return AlarmType.WETALK.equals(alarmType) && "text".equals(msgType);
+    public boolean support(AlarmChannel channel, String msgType) {
+        return AlarmChannel.WETALK.equals(channel) && "text".equals(msgType);
     }
 
     /**

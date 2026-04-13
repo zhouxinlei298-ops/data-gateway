@@ -7,8 +7,8 @@ import org.apollo.data.gateway.application.service.task.TransformTaskLogService;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskLogDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskLogVO;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -39,7 +39,7 @@ public class TransformTaskLogServiceImpl implements TransformTaskLogService {
 
     @Override
     public Page<TransformTaskLogVO> page(Page<?> page, TransformTaskLogDTO transformTaskLogDto) {
-        String tenantId = RequestLocalContextHolder.getTenant();
+        String tenantId = RequestLocalContextHolder.getTenantId();
         Criteria criteria = Criteria.where("tenantId").is(tenantId);
 
         ArgumentAssert.notNull(transformTaskLogDto.getInstanceId(),"任务实例ID不能为空");

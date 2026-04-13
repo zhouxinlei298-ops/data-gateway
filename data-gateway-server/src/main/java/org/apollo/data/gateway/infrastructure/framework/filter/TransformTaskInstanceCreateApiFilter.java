@@ -16,9 +16,9 @@ import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnu
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.json.JsonUtils;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
@@ -74,7 +74,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
         // 创建实例并生成唯一ID
         TransformTaskInstanceDocument transformTaskInstance = new TransformTaskInstanceDocument();
         transformTaskInstance.setId(IdUtil.getSnowflakeNextId());
-        transformTaskInstance.setTenantId(RequestLocalContextHolder.getTenant());
+        transformTaskInstance.setTenantId(RequestLocalContextHolder.getTenantId());
 
         // 提取任务和API信息
         TransformTask transformTask = targetRequestData.getTransformTask();

@@ -1,9 +1,9 @@
 package org.apollo.data.gateway.infrastructure.framework.config;
 
+import com.github.sparkzxl.core.constant.BaseContextConstants;
+import com.github.sparkzxl.mybatis.mybatis.hander.MetaDataHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.reflection.MetaObject;
-import org.phoenix.constant.BaseContextConstants;
-import org.phoenix.database.mybatis.hander.MetaDataHandler;
 import org.springframework.stereotype.Component;
 
 /**
@@ -21,8 +21,8 @@ public class AutoMetaDataHandler extends MetaDataHandler {
     }
 
     @Override
-    public void insertCommonColumn(MetaObject metaObject) {
-        super.insertCommonColumn(metaObject);
+    public void insertFill(MetaObject metaObject) {
+        injectId(metaObject);
         injectField(metaObject, "createdAt", null);
         injectField(metaObject, "updatedAt", null);
         injectField(metaObject, "createdBy", BaseContextConstants.JWT_KEY_NAME);

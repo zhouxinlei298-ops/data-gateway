@@ -13,8 +13,8 @@ import org.apollo.data.gateway.application.service.openapi.AlarmPushLogService;
 import org.apollo.data.gateway.infrastructure.entity.AlarmPushLogEntity;
 import org.apollo.data.gateway.infrastructure.repository.AlarmPushLogRepository;
 import org.apollo.gateway.common.enums.AlarmPushStatus;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.thread.ThreadPoolExecutorFactory;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.thread.ThreadPoolExecutorFactory;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -71,7 +71,7 @@ public class AlarmPushLogServiceImpl implements AlarmPushLogService {
     @Override
     public IPage<AlarmPushLogVO> page(Integer current, Integer size, AlarmPushLogDTO dto) {
         // 从上下文获取租户ID
-        String tenantId = RequestLocalContextHolder.getTenant();
+        String tenantId = RequestLocalContextHolder.getTenantId();
 
         // 判断是否使用文本搜索
         boolean useTextSearch = StrUtil.isNotBlank(dto.getKeyword());
@@ -171,7 +171,7 @@ public class AlarmPushLogServiceImpl implements AlarmPushLogService {
     @Override
     public AlarmPushStatisticsVO getStatistics(AlarmPushLogDTO dto) {
         // 从上下文获取租户ID
-        String tenantId = RequestLocalContextHolder.getTenant();
+        String tenantId = RequestLocalContextHolder.getTenantId();
         LocalDateTime startTime = dto.getStartTime() != null ? dto.getStartTime() : LocalDateTime.now().minusDays(7);
         LocalDateTime endTime = dto.getEndTime() != null ? dto.getEndTime() : LocalDateTime.now();
 

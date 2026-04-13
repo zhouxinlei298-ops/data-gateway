@@ -1,7 +1,9 @@
 package org.apollo.data.gateway.domain.model.dto.openapi;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -21,11 +23,11 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "ApplicationCacheDTO", description = "应用缓存DTO对象")
+@Schema(description = "应用缓存DTO对象")
 public class ApplicationCacheDTO implements Serializable {
 
     private static final long serialVersionUID = 5155829581652675564L;
-    @ApiModelProperty("key")
+    @Schema(description = "key")
     private String key;
 
 }

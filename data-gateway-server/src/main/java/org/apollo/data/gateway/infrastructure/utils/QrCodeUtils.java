@@ -5,7 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.qrcode.QrCodeUtil;
 import cn.hutool.extra.qrcode.QrConfig;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
-import org.phoenix.core.support.ArgumentException;
+import com.github.sparkzxl.core.support.ArgumentException;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;

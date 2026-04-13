@@ -6,9 +6,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.domain.repository.order.OrderInstanceRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceDocument;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
-import org.phoenix.cache.service.GeneralCacheService;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.cache.service.CacheService;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -30,17 +30,17 @@ import java.util.function.Function;
 public class OrderInstanceRepositoryImpl implements OrderInstanceRepository {
 
     private final MongoTemplate mongoTemplate;
-    private final GeneralCacheService generalCacheService;
+    private final CacheService cacheService;
 
     @Override
     public OrderInstanceDocument getByOrderNo(String orderNo) {
         String cacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TENANT,
-                RequestLocalContextHolder.getTenant(), orderNo);
+                RequestLocalContextHolder.getTenantId(), orderNo);
         Function<String, OrderInstanceDocument> loader = k -> {
             Query query = new Query(Criteria.where("orderNo").is(orderNo));
             return mongoTemplate.findOne(query, OrderInstanceDocument.class);
         };
-        return generalCacheService.get(cacheId, loader);
+        return cacheService.get(cacheId, loader);
     }
 
     @Override
@@ -54,8 +54,8 @@ public class OrderInstanceRepositoryImpl implements OrderInstanceRepository {
 
         // 清除缓存
         String cacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TENANT,
-                RequestLocalContextHolder.getTenant(), orderNo);
-        generalCacheService.del(cacheId);
+                RequestLocalContextHolder.getTenantId(), orderNo);
+        cacheService.del(cacheId);
 
         // MongoDB 更新
         Query query = new Query(Criteria.where("id").is(orderInstanceId));
@@ -69,8 +69,8 @@ public class OrderInstanceRepositoryImpl implements OrderInstanceRepository {
         ArgumentAssert.notNull(orderInstance, "订单实例不存在");
 
         String cacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TENANT,
-                RequestLocalContextHolder.getTenant(), orderInstance.getOrderNo());
-        generalCacheService.del(cacheId);
+                RequestLocalContextHolder.getTenantId(), orderInstance.getOrderNo());
+        cacheService.del(cacheId);
 
         Query query = new Query(Criteria.where("id").is(id));
         return mongoTemplate.remove(query, OrderInstanceDocument.class).getDeletedCount() > 0;

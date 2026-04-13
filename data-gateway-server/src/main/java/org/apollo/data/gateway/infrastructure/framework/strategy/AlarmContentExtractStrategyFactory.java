@@ -1,8 +1,8 @@
 package org.apollo.data.gateway.infrastructure.framework.strategy;
 
+import com.github.sparkzxl.alarm.enums.AlarmChannel;
 import lombok.RequiredArgsConstructor;
-import org.phoenix.alarm.entity.MsgType;
-import org.phoenix.alarm.enums.AlarmType;
+import com.github.sparkzxl.alarm.entity.MsgType;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -31,7 +31,7 @@ public class AlarmContentExtractStrategyFactory {
      */
     public AlarmContentExtractStrategy getStrategy(MsgType msgType) {
         return strategies.stream()
-            .filter(strategy -> strategy.support(msgType.getAlarmType(), msgType.getMsgtype()))
+            .filter(strategy -> strategy.support(msgType.getAlarmChannel(), msgType.getMsgtype()))
             .findFirst()
             .orElse(new org.apollo.data.gateway.infrastructure.framework.strategy.impl.DefaultExtractStrategy());
     }
@@ -39,13 +39,13 @@ public class AlarmContentExtractStrategyFactory {
     /**
      * 根据 AlarmType 和 msgtype 获取对应的策略
      *
-     * @param alarmType 告警类型
+     * @param channel 告警类型
      * @param msgtype  消息类型（text/markdown/link等）
      * @return 提取策略，如果没有匹配的则返回默认策略
      */
-    public AlarmContentExtractStrategy getStrategy(AlarmType alarmType, String msgtype) {
+    public AlarmContentExtractStrategy getStrategy(AlarmChannel channel, String msgtype) {
         return strategies.stream()
-            .filter(strategy -> strategy.support(alarmType, msgtype))
+            .filter(strategy -> strategy.support(channel, msgtype))
             .findFirst()
             .orElse(new org.apollo.data.gateway.infrastructure.framework.strategy.impl.DefaultExtractStrategy());
     }

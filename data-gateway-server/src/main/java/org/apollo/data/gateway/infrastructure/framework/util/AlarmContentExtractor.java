@@ -1,10 +1,10 @@
 package org.apollo.data.gateway.infrastructure.framework.util;
 
 import com.alibaba.fastjson.JSONObject;
+import com.github.sparkzxl.alarm.enums.AlarmChannel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.phoenix.alarm.entity.MsgType;
-import org.phoenix.alarm.enums.AlarmType;
+import com.github.sparkzxl.alarm.entity.MsgType;
 import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExtractStrategy;
 import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExtractStrategyFactory;
 import org.springframework.stereotype.Component;
@@ -62,13 +62,11 @@ public class AlarmContentExtractor {
      * @param content JSON 内容
      * @return 纯文本内容
      */
-    public String extractPlainText(String channel, JSONObject content) {
-        // 根据渠道确定 AlarmType
-        AlarmType alarmType = "DINGTALK".equals(channel) ? AlarmType.DINGTALK : AlarmType.WETALK;
+    public String extractPlainText(AlarmChannel channel, JSONObject content) {
         String msgtype = content.getString("msgtype");
 
         // 获取对应策略，直接传递 content
-        AlarmContentExtractStrategy strategy = strategyFactory.getStrategy(alarmType, msgtype);
+        AlarmContentExtractStrategy strategy = strategyFactory.getStrategy(channel, msgtype);
         return strategy.extractPlainText(null, content);
     }
 
@@ -79,13 +77,12 @@ public class AlarmContentExtractor {
      * @param content JSON 内容
      * @return 标题
      */
-    public String extractTitle(String channel, JSONObject content) {
+    public String extractTitle(AlarmChannel channel, JSONObject content) {
         // 根据渠道确定 AlarmType
-        AlarmType alarmType = "DINGTALK".equals(channel) ? AlarmType.DINGTALK : AlarmType.WETALK;
         String msgtype = content.getString("msgtype");
 
         // 获取对应策略，直接传递 content
-        AlarmContentExtractStrategy strategy = strategyFactory.getStrategy(alarmType, msgtype);
+        AlarmContentExtractStrategy strategy = strategyFactory.getStrategy(channel, msgtype);
         return strategy.extractTitle(null, content);
     }
 

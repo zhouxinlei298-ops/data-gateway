@@ -8,8 +8,8 @@ import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.mapper.TransformTaskMapper;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
-import org.phoenix.cache.service.GeneralCacheService;
-import org.phoenix.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.cache.service.CacheService;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
@@ -30,7 +30,7 @@ import java.util.function.Function;
 public class TransformTaskRepositoryImpl extends ServiceImpl<TransformTaskMapper, TransformTask> implements TransformTaskRepository {
 
     @Autowired
-    private GeneralCacheService generalCacheService;
+    private CacheService cacheService;
 
     @Override
     public TransformTask getByTaskId(String taskId) {
@@ -39,13 +39,13 @@ public class TransformTaskRepositoryImpl extends ServiceImpl<TransformTaskMapper
 
     @Override
     public List<TransformTask> listByAppIdAndModelCode(String appId, String modelCode) {
-        String tenantId = RequestLocalContextHolder.getTenant();
+        String tenantId = RequestLocalContextHolder.getTenantId();
         String transformTaskListCacheId = StrUtil.format(CacheKeyDefinition.TRANSFORM_TASK_LIST, tenantId, appId, modelCode);
         Function<String, List<TransformTask>> loader = k -> baseMapper.selectList(new LambdaQueryWrapper<TransformTask>()
                 .eq(TransformTask::getSourceAppId, appId)
                 .eq(TransformTask::getSourceModelCode, modelCode)
                 .eq(TransformTask::getStatus, Boolean.TRUE));
-        return generalCacheService.get(transformTaskListCacheId, loader, Duration.ofDays(2));
+        return cacheService.get(transformTaskListCacheId, loader, Duration.ofDays(2));
     }
 
     @Override
@@ -57,8 +57,8 @@ public class TransformTaskRepositoryImpl extends ServiceImpl<TransformTaskMapper
                 .last("limit 1"));
         if (task != null) {
             String transformTaskListCacheId = StrUtil.format(CacheKeyDefinition.TRANSFORM_TASK_LIST, task.getTenantId(), appId, modelCode);
-            if (generalCacheService.exists(transformTaskListCacheId)) {
-                generalCacheService.del(transformTaskListCacheId);
+            if (cacheService.exists(transformTaskListCacheId)) {
+                cacheService.del(transformTaskListCacheId);
             }
         }
     }
@@ -67,9 +67,9 @@ public class TransformTaskRepositoryImpl extends ServiceImpl<TransformTaskMapper
     public void deleteByTenantId(String tenantId) {
         // 清除该租户的数据转换任务列表缓存
         String transformTaskCacheId = StrUtil.format(CacheKeyDefinition.TRANSFORM_TASK_LIST_TENANT, tenantId);
-        Set<String> keys = generalCacheService.keys(transformTaskCacheId);
+        Set<String> keys = cacheService.keys(transformTaskCacheId);
         if (CollectionUtils.isNotEmpty(keys)) {
-            keys.forEach(key -> generalCacheService.del(key));
+            keys.forEach(key -> cacheService.del(key));
         }
         baseMapper.deleteByTenantId(tenantId);
     }

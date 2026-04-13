@@ -1,5 +1,7 @@
 package org.apollo.data.gateway.domain.model.dto.order;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
@@ -10,8 +12,8 @@ import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import org.springframework.format.annotation.DateTimeFormat;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+
+
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -19,8 +21,8 @@ import lombok.AllArgsConstructor;
 import lombok.ToString;
 import lombok.experimental.Accessors;
 
-import javax.validation.constraints.NotEmpty;
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 
 /**
  * <p>
@@ -36,29 +38,29 @@ import javax.validation.constraints.NotNull;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "OrderModelMatchSaveDTO", description = "订单模型匹配保存对象")
+@Schema(description = "订单模型匹配保存对象")
 public class OrderModelMatchSaveDTO implements Serializable {
 
     private static final long serialVersionUID = 7184692751843951092L;
-    @ApiModelProperty(value = "主键ID", example = "1")
+    @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @ApiModelProperty(value = "模型编码")
+    @Schema(description = "模型编码")
     @NotEmpty(message = "模型编码不能为空")
     private String modelCode;
 
-    @ApiModelProperty(value = "模型名称")
+    @Schema(description = "模型名称")
     private String modelName;
 
-    @ApiModelProperty(value = "订单字段")
+    @Schema(description = "订单字段")
     @NotEmpty(message = "订单字段不能为空")
     private String orderField;
 
-    @ApiModelProperty(value = "订单字段名称")
+    @Schema(description = "订单字段名称")
     @NotEmpty(message = "订单字段名称不能为空")
     private String orderFieldName;
 
-    @ApiModelProperty(value = "状态：1-启用，0-禁用")
+    @Schema(description = "状态：1-启用，0-禁用")
     @NotNull(message = "状态不能为空")
     private Boolean status;
 

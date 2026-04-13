@@ -1,26 +1,24 @@
 package org.apollo.data.gateway.interfaces.controller.system;
 
-import cn.hutool.core.net.NetUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.swagger.annotations.ApiImplicitParam;
-import io.swagger.annotations.ApiImplicitParams;
-import io.swagger.annotations.ApiOperation;
-import lombok.extern.slf4j.Slf4j;
-import java.util.List;
-import org.springframework.web.bind.annotation.*;
+import com.github.sparkzxl.web.annotation.ResponseResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameters;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.phoenix.annotation.response.Response;
-
-import org.springframework.validation.annotation.Validated;
-import io.swagger.annotations.Api;
-import org.apollo.data.gateway.domain.model.vo.system.IpAccessRuleVO;
+import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.application.service.system.IpAccessRuleService;
+import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleDTO;
 import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleUpdateDTO;
-import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleDTO;
-
-import org.apollo.data.gateway.application.service.system.IpAccessRuleService;
+import org.apollo.data.gateway.domain.model.vo.system.IpAccessRuleVO;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import javax.servlet.http.HttpServletResponse;
+
+import java.util.List;
 
 /**
  * <p>
@@ -31,10 +29,10 @@ import javax.servlet.http.HttpServletResponse;
  * @since 2025-07-29
  */
 @Slf4j
-@Response
+@ResponseResult
 @RestController
 @RequestMapping("/admin/ip-access-rule")
-@Api(tags = {"IP访问规则管理"})
+@Tag(name = "IP访问规则管理")
 @RequiredArgsConstructor
 public class IpAccessRuleController {
 
@@ -48,10 +46,10 @@ public class IpAccessRuleController {
      * @param ipAccessRuleDto: IP访问规则DTO分页查询对象
      * @return Page<IpAccessRule>
      */
-    @ApiOperation(value = "IP访问规则分页查询", httpMethod = "POST", response = Page.class)
-    @ApiImplicitParams({
-        @ApiImplicitParam(name = "current", value = "当前页", dataType = "int", example = "1"),
-        @ApiImplicitParam(name = "size", value = "分页显示数量", dataType = "int", example = "10"),
+    @Operation(summary = "IP访问规则分页查询", method="POST")
+    @Parameters({
+        @Parameter(name = "current", description = "当前页", example = "1"),
+        @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
     @PostMapping("/page")
     public Page<IpAccessRuleVO> ipAccessRulePage(@RequestParam(value="current") Integer current,@RequestParam(value="size") Integer size,
@@ -66,7 +64,7 @@ public class IpAccessRuleController {
      * @param ipAccessRuleDto: IP访问规则DTO列表查询对象
      * @return List<IpAccessRuleVO>
      */
-    @ApiOperation(value = "IP访问规则列表查询", httpMethod = "POST", response = IpAccessRuleVO.class)
+    @Operation(summary = "IP访问规则列表查询", method="POST")
     @PostMapping("/list")
     public List<IpAccessRuleVO> ipAccessRuleList(@RequestBody IpAccessRuleDTO ipAccessRuleDto) {
         return ipAccessRuleService.list(ipAccessRuleDto);
@@ -78,7 +76,7 @@ public class IpAccessRuleController {
      * @param id id
      * @return IpAccessRuleVO
      */
-    @ApiOperation(value = "IP访问规则详情查询", httpMethod = "GET", response = IpAccessRuleVO.class)
+    @Operation(summary = "IP访问规则详情查询", method="GET")
     @GetMapping("/getById")
     public IpAccessRuleVO getIpAccessRuleById(@RequestParam(value="id") Long id) {
         return ipAccessRuleService.getById(id);
@@ -90,7 +88,7 @@ public class IpAccessRuleController {
      * @param ipAccessRuleSaveDTO: IP访问规则新增DTO
      * @return boolean
      */
-    @ApiOperation(value = "IP访问规则新增", httpMethod = "POST", response = Boolean.class)
+    @Operation(summary = "IP访问规则新增", method="POST")
     @PostMapping("/save")
     public boolean saveIpAccessRule(@Validated @RequestBody IpAccessRuleSaveDTO ipAccessRuleSaveDTO) {
         return ipAccessRuleService.save(ipAccessRuleSaveDTO);
@@ -103,7 +101,7 @@ public class IpAccessRuleController {
      * @param ipAccessRuleUpdateDTO: IP访问规则修改DTO
      * @return boolean
      */
-    @ApiOperation(value = "IP访问规则修改", httpMethod = "POST", response = boolean.class)
+    @Operation(summary = "IP访问规则修改", method="POST")
     @PostMapping("/update")
     public boolean updateIpAccessRule(@Validated @RequestBody IpAccessRuleUpdateDTO ipAccessRuleUpdateDTO) {
         return ipAccessRuleService.updateById(ipAccessRuleUpdateDTO);
@@ -116,7 +114,7 @@ public class IpAccessRuleController {
      * @param id id
      * @return Boolean
      */
-    @ApiOperation(value = "IP访问规则删除", httpMethod = "DELETE", response = boolean.class)
+    @Operation(summary = "IP访问规则删除", method="DELETE")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value="id") Long id) {
         return ipAccessRuleService.deleteById(id);
@@ -127,7 +125,7 @@ public class IpAccessRuleController {
      * @param multipartFile: 文件
      * @return Integer
      */
-    @ApiOperation(value = "Excel导入", httpMethod = "POST", response = Integer.class)
+    @Operation(summary = "Excel导入", method="POST")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
         return ipAccessRuleService.importExcel(multipartFile);
@@ -137,7 +135,7 @@ public class IpAccessRuleController {
      * Excel导出
      * @param ipAccessRuleDto IP访问规则导出DTO
      */
-    @ApiOperation(value = "Excel导出", httpMethod = "POST", response = Integer.class)
+    @Operation(summary = "Excel导出", method="POST")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody IpAccessRuleDTO ipAccessRuleDto, HttpServletResponse response) {
         ipAccessRuleService.exportData(ipAccessRuleDto,response);

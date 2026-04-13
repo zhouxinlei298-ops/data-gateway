@@ -1,8 +1,8 @@
 package org.apollo.data.gateway.infrastructure.framework.strategy;
 
 import com.alibaba.fastjson.JSONObject;
-import org.phoenix.alarm.entity.MsgType;
-import org.phoenix.alarm.enums.AlarmType;
+import com.github.sparkzxl.alarm.entity.MsgType;
+import com.github.sparkzxl.alarm.enums.AlarmChannel;
 
 /**
  * 告警内容提取策略接口
@@ -36,9 +36,9 @@ public interface AlarmContentExtractStrategy {
     /**
      * 判断是否支持该告警类型和消息类型组合
      *
-     * @param alarmType 告警类型（DINGTALK/WETALK）
+     * @param channel 告警类型（DINGTALK/WETALK）
      * @param msgType  消息类型（text/markdown/link等）
      * @return 是否支持
      */
-    boolean support(AlarmType alarmType, String msgType);
+    boolean support(AlarmChannel channel, String msgType);
 }

@@ -2,10 +2,10 @@ package org.apollo.data.gateway.infrastructure.framework.strategy.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONObject;
+import com.github.sparkzxl.alarm.dingtalk.entity.DingTalkMarkDown;
+import com.github.sparkzxl.alarm.enums.AlarmChannel;
 import lombok.extern.slf4j.Slf4j;
-import org.phoenix.alarm.entity.dingtalk.DingTalkMarkDown;
-import org.phoenix.alarm.entity.MsgType;
-import org.phoenix.alarm.enums.AlarmType;
+import com.github.sparkzxl.alarm.entity.MsgType;
 import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExtractStrategy;
 import org.springframework.stereotype.Component;
 
@@ -69,8 +69,8 @@ public class DingTalkMarkdownExtractStrategy implements AlarmContentExtractStrat
     }
 
     @Override
-    public boolean support(AlarmType alarmType, String msgType) {
-        return AlarmType.DINGTALK.equals(alarmType) && "markdown".equals(msgType);
+    public boolean support(AlarmChannel channel, String msgType) {
+        return AlarmChannel.DINGTALK.equals(channel) && "markdown".equals(msgType);
     }
 
     /**

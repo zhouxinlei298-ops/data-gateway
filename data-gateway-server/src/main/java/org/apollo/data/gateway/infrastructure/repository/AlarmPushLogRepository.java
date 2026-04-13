@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.infrastructure.repository;
 
 import org.apollo.data.gateway.infrastructure.entity.AlarmPushLogEntity;
-import org.phoenix.mongodb.repository.BaseRepository;
+import com.github.sparkzxl.mongodb.repository.BaseRepository;
 import org.springframework.data.mongodb.repository.Query;
 
 import java.time.LocalDateTime;

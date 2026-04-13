@@ -32,17 +32,17 @@ import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationCrypto;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
 import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.json.JsonUtils;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.ServletOutputStream;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.ServletOutputStream;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
@@ -335,7 +335,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         Application application = convertUpdateApplicationModel(applicationUpdateDto);
         LambdaUpdateWrapper<Application> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(application, lambdaUpdateWrapper);
-        applicationRepository.clearApplicationCache(RequestLocalContextHolder.getTenant(), application.getAppId());
+        applicationRepository.clearApplicationCache(RequestLocalContextHolder.getTenantId(), application.getAppId());
         return applicationRepository.update(application, lambdaUpdateWrapper);
     }
 
@@ -392,7 +392,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     public boolean deleteById(Long id) {
         Application application = applicationRepository.getById(id);
         ArgumentAssert.notNull(application, "应用数据不存在，无法删除");
-        applicationRepository.clearApplicationCache(RequestLocalContextHolder.getTenant(), application.getAppId());
+        applicationRepository.clearApplicationCache(RequestLocalContextHolder.getTenantId(), application.getAppId());
         return applicationRepository.removeById(id);
     }
 

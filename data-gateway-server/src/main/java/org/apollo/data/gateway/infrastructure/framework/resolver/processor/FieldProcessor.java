@@ -5,9 +5,9 @@ import cn.hutool.http.HttpStatus;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.framework.entity.ResponseSchemaDefinition;
-import org.phoenix.core.base.HttpCode;
-import org.phoenix.core.base.result.R;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.base.HttpCode;
+import com.github.sparkzxl.core.base.result.R;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 
 import java.util.Map;
 

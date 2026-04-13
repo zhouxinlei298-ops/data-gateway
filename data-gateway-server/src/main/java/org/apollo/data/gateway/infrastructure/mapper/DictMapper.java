@@ -3,7 +3,7 @@ package org.apollo.data.gateway.infrastructure.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apollo.data.gateway.infrastructure.entity.system.Dict;
-import org.phoenix.database.base.mapper.SuperMapper;
+import com.github.sparkzxl.mybatis.base.mapper.SuperMapper;
 
 /**
  * <p>

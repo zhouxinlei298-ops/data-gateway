@@ -6,7 +6,7 @@ import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVari
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
-import org.phoenix.core.json.JsonUtils;
+import com.github.sparkzxl.core.json.JsonUtils;
 
 import java.util.Map;
 

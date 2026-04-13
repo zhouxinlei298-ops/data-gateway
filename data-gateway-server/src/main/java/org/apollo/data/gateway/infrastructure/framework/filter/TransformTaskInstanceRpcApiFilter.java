@@ -19,18 +19,18 @@ import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefin
 import org.apollo.data.gateway.infrastructure.framework.store.TaskRuntimeStoreService;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
-import org.phoenix.core.base.result.ExceptionErrorCode;
-import org.phoenix.core.base.result.R;
-import org.phoenix.core.json.JsonUtils;
-import org.phoenix.core.support.ArgumentAssert;
-import org.phoenix.core.thread.ThreadPoolExecutorFactory;
-import org.phoenix.core.util.NetworkUtil;
+import com.github.sparkzxl.core.support.code.ExceptionErrorCode;
+import com.github.sparkzxl.core.base.result.R;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.core.thread.ThreadPoolExecutorFactory;
+import com.github.sparkzxl.core.util.NetworkUtil;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.PreDestroy;
+import jakarta.annotation.PreDestroy;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;

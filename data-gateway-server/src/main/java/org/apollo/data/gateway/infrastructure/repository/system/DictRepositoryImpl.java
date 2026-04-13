@@ -4,8 +4,12 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.github.sparkzxl.mybatis.base.service.impl.SuperCacheServiceImpl;
+import com.github.sparkzxl.mybatis.echo.core.LoadService;
+import com.github.sparkzxl.mybatis.echo.properties.EchoProperties;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.domain.repository.system.DictRepository;
@@ -13,13 +17,10 @@ import org.apollo.data.gateway.infrastructure.entity.system.Dict;
 import org.apollo.data.gateway.infrastructure.mapper.DictMapper;
 import org.apollo.data.gateway.infrastructure.repository.cache.DictCacheKeyBuilder;
 import org.apollo.data.gateway.infrastructure.repository.cache.DictDataTypeCacheKeyBuilder;
-import org.phoenix.core.entity.cache.CacheKey;
-import org.phoenix.core.entity.cache.CacheKeyBuilder;
-import org.phoenix.core.support.ArgumentAssert;
-import org.phoenix.core.util.MapHelper;
-import org.phoenix.database.base.service.impl.SuperCacheServiceImpl;
-import org.phoenix.database.echo.core.LoadService;
-import org.phoenix.database.echo.properties.EchoProperties;
+import com.github.sparkzxl.core.entity.cache.CacheKey;
+import com.github.sparkzxl.core.entity.cache.CacheKeyBuilder;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.core.util.MapHelper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
@@ -79,6 +80,11 @@ public class DictRepositoryImpl extends SuperCacheServiceImpl<DictMapper, Dict> 
         Map<Serializable, Object> typeCodeNameMap = new HashMap<>(typeMap.size());
         typeCodeNameMap.putAll(typeMap);
         return typeCodeNameMap;
+    }
+
+    @Override
+    public Map<Serializable, Object> findByIdsAndFilter(Set<Serializable> ids) {
+        return Maps.newHashMap();
     }
 
     @Override

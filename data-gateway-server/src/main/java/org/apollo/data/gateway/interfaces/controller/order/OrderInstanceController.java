@@ -1,22 +1,18 @@
 package org.apollo.data.gateway.interfaces.controller.order;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.swagger.annotations.ApiImplicitParam;
-import io.swagger.annotations.ApiImplicitParams;
-import io.swagger.annotations.ApiOperation;
-import lombok.extern.slf4j.Slf4j;
-
-import org.springframework.web.bind.annotation.*;
+import com.github.sparkzxl.web.annotation.ResponseResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameters;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.phoenix.annotation.response.Response;
-
-import io.swagger.annotations.Api;
-import org.apollo.data.gateway.domain.model.vo.order.OrderInstanceVO;
-import org.apollo.data.gateway.domain.model.dto.order.OrderInstanceDTO;
-
+import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.order.OrderInstanceService;
-
-import javax.servlet.http.HttpServletResponse;
+import org.apollo.data.gateway.domain.model.dto.order.OrderInstanceDTO;
+import org.apollo.data.gateway.domain.model.vo.order.OrderInstanceVO;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * <p>
@@ -27,10 +23,10 @@ import javax.servlet.http.HttpServletResponse;
  * @since 2026-01-28 15:35:15
  */
 @Slf4j
-@Response
+@ResponseResult
 @RestController
 @RequestMapping("/admin/order-instance")
-@Api(tags = {"订单实例管理"})
+@Tag(name = "订单实例管理")
 @RequiredArgsConstructor
 public class OrderInstanceController {
 
@@ -44,10 +40,10 @@ public class OrderInstanceController {
      * @param orderInstanceDto: 订单实例DTO分页查询对象
      * @return Page<OrderInstance>
      */
-    @ApiOperation(value = "订单实例分页查询", httpMethod = "POST", response = Page.class)
-    @ApiImplicitParams({
-            @ApiImplicitParam(name = "current", value = "当前页", dataType = "int", example = "1"),
-            @ApiImplicitParam(name = "size", value = "分页显示数量", dataType = "int", example = "10"),
+    @Operation(summary = "订单实例分页查询", method="POST")
+    @Parameters({
+            @Parameter(name = "current", description = "当前页", example = "1"),
+            @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
     @PostMapping("/page")
     public Page<OrderInstanceVO> orderInstancePage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
@@ -61,7 +57,7 @@ public class OrderInstanceController {
      * @param id id
      * @return OrderInstanceVO
      */
-    @ApiOperation(value = "订单实例详情查询", httpMethod = "GET", response = OrderInstanceVO.class)
+    @Operation(summary = "订单实例详情查询", method="GET")
     @GetMapping("/getById")
     public OrderInstanceVO getOrderInstanceById(@RequestParam(value = "id") Long id) {
         return orderInstanceService.getById(id);
@@ -73,7 +69,7 @@ public class OrderInstanceController {
      * @param id id
      * @return Boolean
      */
-    @ApiOperation(value = "订单实例删除", httpMethod = "DELETE", response = boolean.class)
+    @Operation(summary = "订单实例删除", method="DELETE")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return orderInstanceService.deleteById(id);
@@ -84,7 +80,7 @@ public class OrderInstanceController {
      *
      * @param orderInstanceDto 订单实例导出DTO
      */
-    @ApiOperation(value = "Excel导出", httpMethod = "POST", response = Integer.class)
+    @Operation(summary = "Excel导出", method="POST")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody OrderInstanceDTO orderInstanceDto, HttpServletResponse response) {
         orderInstanceService.exportData(orderInstanceDto, response);

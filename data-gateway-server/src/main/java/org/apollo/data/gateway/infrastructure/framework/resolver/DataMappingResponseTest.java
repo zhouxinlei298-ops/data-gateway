@@ -4,7 +4,7 @@ import cn.hutool.core.util.IdUtil;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.ResponseSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.entity.ResponseSchemaDefinition;
-import org.phoenix.core.json.JsonUtils;
+import com.github.sparkzxl.core.json.JsonUtils;
 
 import java.util.*;
 

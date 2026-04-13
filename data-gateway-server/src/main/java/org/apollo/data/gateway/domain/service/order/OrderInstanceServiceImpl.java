@@ -10,7 +10,7 @@ import org.apollo.data.gateway.domain.model.vo.order.OrderInstanceVO;
 import org.apollo.data.gateway.domain.repository.order.OrderInstanceRepository;
 import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceDocument;
-import org.phoenix.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -42,7 +42,7 @@ public class OrderInstanceServiceImpl implements OrderInstanceService {
 
     @Override
     public Page<OrderInstanceVO> page(Page<?> page, OrderInstanceDTO orderInstanceDto) {
-        String tenantId = RequestLocalContextHolder.getTenant();
+        String tenantId = RequestLocalContextHolder.getTenantId();
         Criteria criteria = Criteria.where("tenantId").is(tenantId);
 
         // 精确匹配

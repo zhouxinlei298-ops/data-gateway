@@ -20,8 +20,7 @@ import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import org.springframework.format.annotation.DateTimeFormat;
 <#if swagger>
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 </#if>
 <#if entityLombokModel>
 import lombok.Data;
@@ -53,7 +52,7 @@ import lombok.experimental.Accessors;
 @EqualsAndHashCode(callSuper = false)
 </#if>
 <#if swagger>
-@ApiModel(value = "${entity}VO", description = "${table.comment!?replace("\r\n"," ")?replace("\r"," ")?replace("\n"," ")}VO对象")
+@Schema(description = "${table.comment!?replace("\r\n"," ")?replace("\r"," ")?replace("\n"," ")}VO对象")
 </#if>
 <#if superEntityClass??>
 public class ${entity}VO extends ${superEntityClass}<#if activeRecord><${entity}></#if> {
@@ -77,11 +76,11 @@ public class ${entity}VO {
     </#if>
     <#if field.comment!?length gt 0>
         <#if swagger && (field.propertyType == "Integer" || field.propertyType == "Long")>
-    @ApiModelProperty(value = "${field.comment}", example = "1")
+    @Schema(description = "${field.comment}", example = "1")
         <#elseif swagger && field.propertyType == "BigDecimal" >
-    @ApiModelProperty(value = "${field.comment}", example = "1.00")
+    @Schema(description = "${field.comment}", example = "1.00")
         <#elseif swagger>
-    @ApiModelProperty(value = "${field.comment}")
+    @Schema(description = "${field.comment}")
         <#else>
     /**
      * ${field.comment}

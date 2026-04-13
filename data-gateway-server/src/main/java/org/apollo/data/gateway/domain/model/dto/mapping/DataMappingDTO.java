@@ -1,7 +1,9 @@
 package org.apollo.data.gateway.domain.model.dto.mapping;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -21,23 +23,23 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "DataMappingDTO", description = "数据映射规则DTO对象")
+@Schema(description = "数据映射规则DTO对象")
 public class DataMappingDTO implements Serializable {
 
     private static final long serialVersionUID = -6513524841141723742L;
-    @ApiModelProperty(value = "主键ID", example = "1")
+    @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @ApiModelProperty("API模型编码")
+    @Schema(description = "API模型编码")
     private String modelCode;
 
-    @ApiModelProperty(value = "映射名称")
+    @Schema(description = "映射名称")
     private String mappingName;
 
-    @ApiModelProperty(value = "映射类型：request-请求参数，response-响应参数")
+    @Schema(description = "映射类型：request-请求参数，response-响应参数")
     private String mappingType;
 
-    @ApiModelProperty(value = "状态：0-禁用，1-启用")
+    @Schema(description = "状态：0-禁用，1-启用")
     private Boolean status;
 
 }

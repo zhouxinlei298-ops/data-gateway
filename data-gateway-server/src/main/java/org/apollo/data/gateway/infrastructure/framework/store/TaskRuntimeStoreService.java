@@ -18,8 +18,8 @@ import org.apollo.data.gateway.infrastructure.repository.mongo.TransformTaskInst
 import org.apollo.data.gateway.infrastructure.repository.mongo.TransformTaskLogMongoRepository;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.apollo.gateway.common.enums.TaskTypeEnum;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.thread.ThreadPoolExecutorFactory;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.thread.ThreadPoolExecutorFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -30,7 +30,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.annotation.PreDestroy;
+import jakarta.annotation.PreDestroy;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -216,7 +216,7 @@ public class TaskRuntimeStoreService {
             OrderInstanceTaskDataDocument orderInstanceTaskData = new OrderInstanceTaskDataDocument();
             orderInstanceTaskData.setOrderInstanceTaskId(currentTask.getId());
             orderInstanceTaskData.setTaskInstanceId(taskInstanceId);
-            orderInstanceTaskData.setTenantId(RequestLocalContextHolder.getTenant());
+            orderInstanceTaskData.setTenantId(RequestLocalContextHolder.getTenantId());
             orderInstanceTaskDataList.add(orderInstanceTaskData);
         }
         return orderInstanceTaskDataList;

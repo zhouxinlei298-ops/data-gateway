@@ -1,8 +1,10 @@
 package org.apollo.data.gateway.infrastructure.entity.mapping;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.baomidou.mybatisplus.annotation.*;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+
+
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -23,51 +25,51 @@ import java.time.LocalDateTime;
 @Setter
 @Accessors(chain = true)
 @TableName(value = "sys_field_mapping")
-@ApiModel(value = "FieldMapping对象", description = "字段映射关系表")
+@Schema(description = "字段映射关系表")
 public class FieldMapping implements Serializable {
 
     private static final long serialVersionUID = 1585764754457535501L;
-    @ApiModelProperty("主键ID")
+    @Schema(description = "主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
-    @ApiModelProperty("租户ID")
+    @Schema(description = "租户ID")
     @TableField(value = "tenant_id", fill = FieldFill.INSERT)
     private String tenantId;
 
-    @ApiModelProperty("所属映射规则ID")
+    @Schema(description = "所属映射规则ID")
     @TableField("mapping_id")
     private Long mappingId;
 
-    @ApiModelProperty("源API请求字段定义ID")
+    @Schema(description = "源API请求字段定义ID")
     @TableField("source_field_id")
     private Long sourceFieldId;
 
-    @ApiModelProperty("源API请求字段定义对象")
+    @Schema(description = "源API请求字段定义对象")
     @TableField(exist = false)
     private ApiRequestField sourceField;
 
-    @ApiModelProperty("目标API请求字段定义ID")
+    @Schema(description = "目标API请求字段定义ID")
     @TableField("target_field_id")
     private Long targetFieldId;
 
-    @ApiModelProperty("目标API请求字段定义对象")
+    @Schema(description = "目标API请求字段定义对象")
     @TableField(exist = false)
     private ApiRequestField targetField;
 
-    @ApiModelProperty("创建人")
+    @Schema(description = "创建人")
     @TableField(value = "created_by", fill = FieldFill.INSERT)
     private String createdBy;
 
-    @ApiModelProperty("创建时间")
+    @Schema(description = "创建时间")
     @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 
-    @ApiModelProperty("更新人")
+    @Schema(description = "更新人")
     @TableField(value = "updated_by", fill = FieldFill.INSERT_UPDATE)
     private String updatedBy;
 
-    @ApiModelProperty("更新时间")
+    @Schema(description = "更新时间")
     @TableField(value = "updated_at", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
 }
