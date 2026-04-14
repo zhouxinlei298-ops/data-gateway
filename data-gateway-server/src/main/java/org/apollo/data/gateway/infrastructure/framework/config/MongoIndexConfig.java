@@ -60,8 +60,7 @@ public class MongoIndexConfig {
                     .on("expireAt", Sort.Direction.ASC)
                     .named("expireAt_ttl_idx")
                     .expire(45, TimeUnit.DAYS);
-
-            mongoTemplate.indexOps(TransformTaskInstanceDocument.class).ensureIndex(index);
+            mongoTemplate.indexOps(TransformTaskInstanceDocument.class).createIndex(index);
             log.info("数据转换任务实例TTL索引创建成功（45天过期）");
         } catch (Exception e) {
             log.warn("创建数据转换任务实例TTL索引失败，索引可能已存在", e);
@@ -76,10 +75,10 @@ public class MongoIndexConfig {
             Index index = new Index()
                     .on("expireAt", Sort.Direction.ASC)
                     .named("expireAt_ttl_idx")
-                    .expire(30, TimeUnit.DAYS);
+                    .expire(45, TimeUnit.DAYS);
 
-            mongoTemplate.indexOps(AlarmPushLogEntity.class).ensureIndex(index);
-            log.info("告警推送日志TTL索引创建成功（20秒过期）");
+            mongoTemplate.indexOps(AlarmPushLogEntity.class).createIndex(index);
+            log.info("告警推送日志TTL索引创建成功（45天过期）");
         } catch (Exception e) {
             log.warn("创建告警推送日志TTL索引失败，索引可能已存在", e);
         }
@@ -95,7 +94,7 @@ public class MongoIndexConfig {
                     .named("expireAt_ttl_idx")
                     .expire(45, TimeUnit.DAYS);
 
-            mongoTemplate.indexOps(TransformTaskLogDocument.class).ensureIndex(index);
+            mongoTemplate.indexOps(TransformTaskLogDocument.class).createIndex(index);
             log.info("任务调用日志TTL索引创建成功（45天过期）");
         } catch (Exception e) {
             log.warn("创建任务调用日志TTL索引失败，索引可能已存在", e);
