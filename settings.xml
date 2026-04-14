@@ -1,34 +1,39 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
-          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+<settings>
   <mirrors>
+
+    <!-- ✅ 1. 关闭 Maven HTTP 拦截 -->
     <mirror>
-        <id>hznexus-releases</id>
-        <mirrorOf>central</mirrorOf>
-        <name>Nexus repository</name>
-        <url>http://t.cngongbao.com:10003/repository/maven-public</url>
+      <id>disable-http-blocker</id>
+      <mirrorOf>external:http:*</mirrorOf>
+      <url>http://0.0.0.0/</url>
+      <blocked>false</blocked>
     </mirror>
+
+    <!-- ✅ 2. 所有仓库统一走你的私服 -->
+    <mirror>
+      <id>nexus</id>
+      <mirrorOf>*</mirrorOf>
+      <url>http://t.cngongbao.com:10003/repository/maven-public</url>
+    </mirror>
+
   </mirrors>
 
   <profiles>
     <profile>
-      <id>jdk-21</id>
-
-      <activation>
-        <jdk>21</jdk>
-      </activation>
-
+      <id>nexus</id>
       <repositories>
         <repository>
-            <id>nexus</id>
-            <name>Nexus repository</name>
-            <url>http://t.cngongbao.com:10003/repository/maven-public</url>
+          <id>central</id>
+          <url>http://t.cngongbao.com:10003/repository/maven-public</url>
+          <releases><enabled>true</enabled></releases>
+          <snapshots><enabled>true</enabled></snapshots>
         </repository>
       </repositories>
     </profile>
   </profiles>
+
   <activeProfiles>
-    <activeProfile>jdk-21</activeProfile>
+    <activeProfile>nexus</activeProfile>
   </activeProfiles>
 </settings>
