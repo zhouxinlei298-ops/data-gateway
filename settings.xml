@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+  <mirrors>
+    <mirror>
+        <id>hznexus-releases</id>
+        <mirrorOf>central</mirrorOf>
+        <name>Nexus repository</name>
+        <url>http://t.cngongbao.com:10003/repository/maven-public</url>
+    </mirror>
+  </mirrors>
+
+  <profiles>
+    <profile>
+      <id>jdk-21</id>
+
+      <activation>
+        <jdk>21</jdk>
+      </activation>
+
+      <repositories>
+        <repository>
+            <id>nexus</id>
+            <name>Nexus repository</name>
+            <url>http://t.cngongbao.com:10003/repository/maven-public</url>
+        </repository>
+      </repositories>
+    </profile>
+  </profiles>
+  <activeProfiles>
+    <activeProfile>jdk-21</activeProfile>
+  </activeProfiles>
+</settings>
