@@ -1,9 +1,3 @@
-nacos:
-  url: ${SPRING_CLOUD_NACOS_CONFIG_SERVER_ADDR}
-  namespace: ${SPRING_CLOUD_NACOS_CONFIG_NAMESPACE}
-  group: DEFAULT_GROUP
-  username:
-  password:
 server:
   shutdown: graceful
   port: 8090
