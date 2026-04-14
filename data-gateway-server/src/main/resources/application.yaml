@@ -30,8 +30,6 @@ spring:
   config:
     import:
       - nacos:redis-3.x.yaml?group=${nacos.group}&refreshEnabled=true
-      - nacos:application.yaml?group=${nacos.group}&refreshEnabled=true
-      - nacos:application.yaml?group=${nacos.group}&refreshEnabled=true
       - nacos:${spring.application.name}-3.x.yaml?refreshEnabled=true
   cloud:
     nacos:
