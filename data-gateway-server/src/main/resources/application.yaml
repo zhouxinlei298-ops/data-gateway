@@ -57,9 +57,3 @@ logging:
     org.apollo.data.gateway.infrastructure.mapper: debug
     org.springframework.data.mongodb.core.MongoTemplate: debug
     io.github.resilience4j: info
-resilience4j.retry:
-  configs:
-    default:
-      max-attempts: 3 # 最大重试次数。包括第一次调用,默认为 3
-      wait-duration: 1s # 下次重试的间隔，单位：微秒。默认为 500 毫秒
-      retry-exceptions: # 需要重试的异常列表。默认为空
