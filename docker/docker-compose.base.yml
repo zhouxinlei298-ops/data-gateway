@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  data-gateway:
+    image: data-gateway:${IMAGE_TAG:-latest}
+    container_name: data-gateway-${ENV:-dev}
+    ports:
+      - "${PORT:-8090}:8090"
+    environment:
+      # JVM 参数
+      - JAVA_OPTS=${JAVA_OPTS}
+      # Nacos 配置
+      - NACOS_GROUP=${NACOS_GROUP:-DEFAULT_GROUP}
+      - NACOS_NAMESPACE=${NACOS_NAMESPACE:-998b79c4-8597-47ac-851b-b459f2428ad6}
+      - NACOS_PASSWORD=${NACOS_PASSWORD}
+      - NACOS_URL=${NACOS_URL:-172.16.200.201:8848}
+      - NACOS_USERNAME=${NACOS_USERNAME}
+      - SPRING_CLOUD_NACOS_DISCOVERY_METADATA_ZONE=${ZONE:-dev}
+    volumes:
+      - config:/app/config:ro
+      - logs:/app/logs
+    restart: ${RESTART_POLICY:-unless-stopped}
+    networks:
+      - data-gateway-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8090/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+networks:
+  data-gateway-network:
+    driver: bridge
+
+volumes:
+  config:
+  logs:

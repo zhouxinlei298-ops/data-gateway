@@ -1,6 +1,6 @@
 nacos:
-  url: 127.0.0.1:8848
-  namespace: ${NACOS_NAMESPACE:8b432520-66e0-4ec6-8c2c-5bf8cd8d2f88}
+  url: ${SPRING_CLOUD_NACOS_CONFIG_SERVER_ADDR}
+  namespace: ${SPRING_CLOUD_NACOS_CONFIG_NAMESPACE}
   group: DEFAULT_GROUP
   username:
   password:
