@@ -1,3 +1,5 @@
+nacos:
+  group: DEFAULT_GROUP
 server:
   shutdown: graceful
   port: 8090
