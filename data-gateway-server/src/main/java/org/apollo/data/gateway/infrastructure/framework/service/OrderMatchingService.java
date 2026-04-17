@@ -103,11 +103,9 @@ public class OrderMatchingService {
         // 回填 Redis 缓存，避免下次请求穿透到 MongoDB
         String orderCacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TENANT, tenantId, orderNo);
         cacheService.set(orderCacheId, orderInstance);
-        if (currentTask != null) {
-            String taskCacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TASK_TENANT,
-                    tenantId, orderInstanceId, taskCode);
-            cacheService.set(taskCacheId, currentTask);
-        }
+        String taskCacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TASK_TENANT,
+                tenantId, orderInstanceId, taskCode);
+        cacheService.set(taskCacheId, currentTask);
 
         OrderData orderData = new OrderData();
         orderData.setOrderInstance(orderInstance);
@@ -135,19 +133,29 @@ public class OrderMatchingService {
                                                       String taskCode) {
         for (OrderWorkflowTask orderWorkflowTask : orderWorkflowTaskList) {
             if (taskCode.equals(orderWorkflowTask.getTaskCode())) {
-                OrderInstanceTaskDocument currentTask = new OrderInstanceTaskDocument();
-                currentTask.setId(IdUtil.getSnowflakeNextId());
-                currentTask.setTenantId(tenantId);
-                currentTask.setOrderInstanceId(orderInstanceId);
-                currentTask.setTaskType(orderWorkflowTask.getTaskType());
-                currentTask.setTaskCode(orderWorkflowTask.getTaskCode());
-                currentTask.setTaskName(orderWorkflowTask.getTaskName());
-                currentTask.setSort(orderWorkflowTask.getSort());
-                currentTask.setTaskStatus(TaskStatusEnum.HANDING.getCode());
-                return currentTask;
+                return buildOrderInstanceTaskDocument(orderInstanceId,
+                        tenantId,
+                        orderWorkflowTask,
+                        TaskStatusEnum.HANDING.getCode());
             }
         }
         return null;
+    }
+
+    private OrderInstanceTaskDocument buildOrderInstanceTaskDocument(Long orderInstanceId,
+                                                                     String tenantId,
+                                                                     OrderWorkflowTask orderWorkflowTask,
+                                                                     Integer taskStatus) {
+        OrderInstanceTaskDocument currentTask = new OrderInstanceTaskDocument();
+        currentTask.setId(IdUtil.getSnowflakeNextId());
+        currentTask.setTenantId(tenantId);
+        currentTask.setOrderInstanceId(orderInstanceId);
+        currentTask.setTaskType(orderWorkflowTask.getTaskType());
+        currentTask.setTaskCode(orderWorkflowTask.getTaskCode());
+        currentTask.setTaskName(orderWorkflowTask.getTaskName());
+        currentTask.setTaskStatus(taskStatus);
+        currentTask.setSort(orderWorkflowTask.getSort());
+        return currentTask;
     }
 
     private List<OrderInstanceTaskDocument> buildOrderInstanceTaskList(Long orderInstanceId,
@@ -160,16 +168,10 @@ public class OrderMatchingService {
             if (currentTaskCode.equals(orderWorkflowTask.getTaskCode())) {
                 continue;
             }
-
-            OrderInstanceTaskDocument orderInstanceTask = new OrderInstanceTaskDocument();
-            orderInstanceTask.setId(IdUtil.getSnowflakeNextId());
-            orderInstanceTask.setTenantId(tenantId);
-            orderInstanceTask.setOrderInstanceId(orderInstanceId);
-            orderInstanceTask.setTaskType(orderWorkflowTask.getTaskType());
-            orderInstanceTask.setTaskCode(orderWorkflowTask.getTaskCode());
-            orderInstanceTask.setTaskName(orderWorkflowTask.getTaskName());
-            orderInstanceTask.setSort(orderWorkflowTask.getSort());
-            orderInstanceTask.setTaskStatus(TaskStatusEnum.IN_HAND.getCode());
+            OrderInstanceTaskDocument orderInstanceTask = buildOrderInstanceTaskDocument(orderInstanceId,
+                    tenantId,
+                    orderWorkflowTask,
+                    TaskStatusEnum.IN_HAND.getCode());
             orderInstanceTaskList.add(orderInstanceTask);
         }
 
