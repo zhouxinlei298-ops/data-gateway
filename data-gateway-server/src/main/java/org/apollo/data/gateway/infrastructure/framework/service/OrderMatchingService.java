@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.service;
 
 import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.StrUtil;
 import com.google.common.collect.Lists;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,8 +16,10 @@ import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceTaskDocu
 import org.apollo.data.gateway.infrastructure.entity.order.OrderData;
 import org.apollo.data.gateway.infrastructure.entity.order.OrderWorkflow;
 import org.apollo.data.gateway.infrastructure.entity.order.OrderWorkflowTask;
+import com.github.sparkzxl.cache.service.CacheService;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.lock.annotation.DistributedLock;
+import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.springframework.stereotype.Service;
 
@@ -40,6 +43,7 @@ public class OrderMatchingService {
     private final OrderInstanceTaskRepository orderInstanceTaskRepository;
     private final OrderWorkflowRepository orderWorkflowRepository;
     private final OrderWorkflowTaskRepository orderWorkflowTaskRepository;
+    private final CacheService cacheService;
 
     /**
      * 获取或创建订单实例（分布式锁保护）
@@ -94,6 +98,15 @@ public class OrderMatchingService {
         if (CollectionUtils.isNotEmpty(orderInstanceTaskList)) {
             orderInstanceTaskRepository.saveAll(orderInstanceTaskList);
             log.debug("订单实例任务列表（{}项）已保存", orderInstanceTaskList.size());
+        }
+
+        // 回填 Redis 缓存，避免下次请求穿透到 MongoDB
+        String orderCacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TENANT, tenantId, orderNo);
+        cacheService.set(orderCacheId, orderInstance);
+        if (currentTask != null) {
+            String taskCacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TASK_TENANT,
+                    tenantId, orderInstanceId, taskCode);
+            cacheService.set(taskCacheId, currentTask);
         }
 
         OrderData orderData = new OrderData();
