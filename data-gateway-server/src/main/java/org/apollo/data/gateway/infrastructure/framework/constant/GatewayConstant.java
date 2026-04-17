@@ -23,4 +23,6 @@ public class GatewayConstant {
     public static final String GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR = "gateway_current_client_response_attr";
 
     public static final String GATEWAY_CURRENT_CLIENT_RESPONSE_DATA_LIST = "gateway_current_client_response_data_list";
+
+    public static final String GATEWAY_CURRENT_TASK_LOG_LIST = "gateway_current_task_log_list";
 }

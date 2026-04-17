@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.infrastructure.framework.store;
+package org.apollo.data.gateway.infrastructure.framework.service;
 
 import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
@@ -21,10 +21,6 @@ import org.apollo.gateway.common.enums.TaskTypeEnum;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.thread.ThreadPoolExecutorFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.Criteria;
-import org.springframework.data.mongodb.core.query.Query;
-import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -66,8 +62,6 @@ public class TaskRuntimeStoreService {
     private OrderInstanceTaskMongoRepository orderInstanceTaskMongoRepository;
     @Autowired
     private OrderInstanceTaskDataMongoRepository orderInstanceTaskDataMongoRepository;
-    @Autowired
-    private MongoTemplate mongoTemplate;
 
     private final ExecutorService executorService = ThreadPoolExecutorFactory.getThreadPoolExecutor(
             1,
@@ -164,17 +158,10 @@ public class TaskRuntimeStoreService {
         try {
             OrderInstanceDocument orderInstance = orderData.getOrderInstance();
             if (orderData.isSaveFlag()) {
-                // 创建模式：保存主实例 + 任务列表 + 当前任务
-                orderInstanceMongoRepository.save(orderInstance);
-                log.debug("订单实例 {} 已创建", orderInstance.getId());
-
+                // 创建模式：OrderInstance + Tasks 已在 OrderMatchingService 中提前持久化
+                // 此处仅更新当前任务状态为最终结果
                 orderInstanceTaskMongoRepository.save(currentTask);
-                log.debug("当前订单任务 {} 已保存 | 状态: {}", currentTask.getId(), currentTask.getTaskStatus());
-
-                if (CollectionUtils.isNotEmpty(orderData.getTaskList())) {
-                    orderInstanceTaskMongoRepository.saveAll(orderData.getTaskList());
-                    log.debug("订单实例任务列表（{}项）已保存", orderData.getTaskList().size());
-                }
+                log.debug("当前订单任务 {} 状态已更新 | 状态: {}", currentTask.getId(), currentTask.getTaskStatus());
             } else {
                 // 更新模式：仅更新当前任务；若为成功结束任务，更新订单主状态
                 if (TaskTypeEnum.END_TASK.getCode().equals(currentTask.getTaskType())

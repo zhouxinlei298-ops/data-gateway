@@ -56,10 +56,16 @@ public enum SortedApiEnum {
     TRANSFORM_TASK_INSTANCE_RPC_FILTER(Integer.MIN_VALUE + 6, "数据转换任务实例RPC请求过滤器"),
 
     /**
-     * 数据转换任务实例RPC响应数据过滤器（第8个执行）
+     * 数据转换任务实例持久化过滤器（第8个执行）
+     * 职责：持久化运行时数据（任务实例、日志、订单状态更新）
+     */
+    TRANSFORM_TASK_INSTANCE_PERSIST_FILTER(Integer.MIN_VALUE + 7, "数据转换任务实例持久化过滤器"),
+
+    /**
+     * 数据转换任务实例RPC响应数据过滤器（第9个执行）
      * 职责：将处理后的RPC响应数据写入上下文
      */
-    TRANSFORM_TASK_INSTANCE_RPC_RESPONSE_DATA_FILTER(Integer.MIN_VALUE + 7, "数据转换任务实例RPC响应数据过滤器"),
+    TRANSFORM_TASK_INSTANCE_RPC_RESPONSE_DATA_FILTER(Integer.MIN_VALUE + 8, "数据转换任务实例RPC响应数据过滤器"),
 
     /**
      * 数据转换任务实例RPC响应处理过滤器（最后执行）

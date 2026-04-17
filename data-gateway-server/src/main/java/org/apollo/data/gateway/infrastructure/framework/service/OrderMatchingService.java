@@ -1,6 +1,5 @@
 package org.apollo.data.gateway.infrastructure.framework.service;
 
-import cn.hutool.core.lang.Opt;
 import cn.hutool.core.util.IdUtil;
 import com.google.common.collect.Lists;
 import lombok.RequiredArgsConstructor;
@@ -84,6 +83,18 @@ public class OrderMatchingService {
         List<OrderWorkflowTask> orderWorkflowTaskList = orderWorkflowTaskRepository.listByOrderWorkflowId(orderWorkflow.getId());
         List<OrderInstanceTaskDocument> orderInstanceTaskList = buildOrderInstanceTaskList(orderInstanceId, tenantId, orderWorkflowTaskList, taskCode);
         OrderInstanceTaskDocument currentTask = findCurrentTask(orderInstanceId, tenantId, orderWorkflowTaskList, taskCode);
+
+        // 立即持久化到 MongoDB，避免跨 Filter 传递期间数据丢失
+        orderInstanceRepository.save(orderInstance);
+        log.info("订单实例 {} 已创建 | orderNo: {}", orderInstanceId, orderNo);
+
+        orderInstanceTaskRepository.save(currentTask);
+        log.debug("当前订单任务 {} 已保存 | 状态: {}", currentTask.getId(), currentTask.getTaskStatus());
+
+        if (CollectionUtils.isNotEmpty(orderInstanceTaskList)) {
+            orderInstanceTaskRepository.saveAll(orderInstanceTaskList);
+            log.debug("订单实例任务列表（{}项）已保存", orderInstanceTaskList.size());
+        }
 
         OrderData orderData = new OrderData();
         orderData.setOrderInstance(orderInstance);

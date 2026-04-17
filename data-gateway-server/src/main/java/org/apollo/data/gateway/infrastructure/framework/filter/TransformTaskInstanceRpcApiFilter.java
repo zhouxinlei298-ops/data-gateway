@@ -5,7 +5,6 @@ import cn.hutool.http.HttpStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderData;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.datasource.DataSourceFactory;
@@ -16,7 +15,6 @@ import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResu
 import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
-import org.apollo.data.gateway.infrastructure.framework.store.TaskRuntimeStoreService;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
 import com.github.sparkzxl.core.support.code.ExceptionErrorCode;
@@ -65,9 +63,6 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
             5,
             100, "http-routing-thread-pool", new ThreadPoolExecutor.CallerRunsPolicy());
 
-    @Autowired
-    private TaskRuntimeStoreService taskRuntimeStoreService;
-
     // 性能监控指标
     private final AtomicLong totalRequests = new AtomicLong(0);
     private final AtomicLong totalSuccess = new AtomicLong(0);
@@ -87,8 +82,6 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
         String clientIp = NetworkUtil.getIpAddress(exchange.getRequest());
         List<TransformTaskInstanceDocument> taskInstances = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST);
         ArgumentAssert.notEmpty(taskInstances, "任务实例不能为空");
-
-        OrderData orderData = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_ORDER_DATA);
 
         LocalDateTime batchStartTime = LocalDateTime.now();
         totalRequests.incrementAndGet();
@@ -252,9 +245,10 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
             totalFailed.incrementAndGet();
         }
 
-        taskRuntimeStoreService.saveRuntimeData(orderData, taskInstances, taskLogs);
         // 返回统一封装的结果
         exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR, batchResult);
+        // 将 taskLogs 传递给后续 PersistFilter
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TASK_LOG_LIST, taskLogs);
         return chain.filter(exchange);
     }
 
