@@ -1,0 +1,154 @@
+package org.apollo.data.gateway.infrastructure.framework.service;
+
+import cn.hutool.core.lang.Opt;
+import cn.hutool.core.util.IdUtil;
+import com.google.common.collect.Lists;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apollo.data.gateway.domain.repository.order.OrderInstanceRepository;
+import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskRepository;
+import org.apollo.data.gateway.domain.repository.order.OrderWorkflowRepository;
+import org.apollo.data.gateway.domain.repository.order.OrderWorkflowTaskRepository;
+import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceTaskDocument;
+import org.apollo.data.gateway.infrastructure.entity.order.OrderData;
+import org.apollo.data.gateway.infrastructure.entity.order.OrderWorkflow;
+import org.apollo.data.gateway.infrastructure.entity.order.OrderWorkflowTask;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.lock.annotation.DistributedLock;
+import org.apollo.gateway.common.enums.TaskStatusEnum;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * 订单匹配服务
+ * <p>
+ * 从 RequestDataOrderMatchingApiFilter 中提取的订单实例管理逻辑，
+ * 使用 @DistributedLock 防止并发场景下同一订单号重复创建。
+ *
+ * @author zhouxinlei
+ * @since 2026-04-17
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class OrderMatchingService {
+
+    private final OrderInstanceRepository orderInstanceRepository;
+    private final OrderInstanceTaskRepository orderInstanceTaskRepository;
+    private final OrderWorkflowRepository orderWorkflowRepository;
+    private final OrderWorkflowTaskRepository orderWorkflowTaskRepository;
+
+    /**
+     * 获取或创建订单实例（分布式锁保护）
+     * <p>
+     * lock key = lock:orderMatching:{orderNo}，按订单号粒度加锁，
+     * 保证同一订单号同一时间只有一个线程执行创建/更新操作。
+     *
+     * @param orderNo   订单号
+     * @param orderName 订单名称
+     * @param taskCode  任务编码
+     * @return OrderData，无匹配工作流时返回 null
+     */
+    @DistributedLock(name = "orderMatching", keys = {"#orderNo"}, expire = 10000, acquireTimeout = 3000)
+    public OrderData getOrCreateOrderInstance(String orderNo, String orderName, String taskCode) {
+        OrderInstanceDocument orderInstance = orderInstanceRepository.getByOrderNo(orderNo);
+
+        if (orderInstance == null) {
+            return createNewOrderWithTasks(orderNo, orderName, taskCode);
+        } else {
+            return updateExistingOrderInstance(orderInstance, taskCode);
+        }
+    }
+
+    private OrderData createNewOrderWithTasks(String orderNo, String orderName, String taskCode) {
+        OrderWorkflow orderWorkflow = orderWorkflowRepository.getBySubjectModelCode(taskCode);
+        if (ObjectUtils.isEmpty(orderWorkflow)) {
+            return null;
+        }
+
+        Long orderInstanceId = IdUtil.getSnowflakeNextId();
+        String tenantId = RequestLocalContextHolder.getTenantId();
+
+        OrderInstanceDocument orderInstance = new OrderInstanceDocument();
+        orderInstance.setId(orderInstanceId);
+        orderInstance.setTenantId(tenantId);
+        orderInstance.setOrderNo(orderNo);
+        orderInstance.setOrderName(orderName);
+        orderInstance.setWorkflowDefinitionKey(orderWorkflow.getWorkflowDefinitionKey());
+        orderInstance.setWorkflowName(orderWorkflow.getWorkflowName());
+
+        List<OrderWorkflowTask> orderWorkflowTaskList = orderWorkflowTaskRepository.listByOrderWorkflowId(orderWorkflow.getId());
+        List<OrderInstanceTaskDocument> orderInstanceTaskList = buildOrderInstanceTaskList(orderInstanceId, tenantId, orderWorkflowTaskList, taskCode);
+        OrderInstanceTaskDocument currentTask = findCurrentTask(orderInstanceId, tenantId, orderWorkflowTaskList, taskCode);
+
+        OrderData orderData = new OrderData();
+        orderData.setOrderInstance(orderInstance);
+        orderData.setTaskList(orderInstanceTaskList);
+        orderData.setCurrentTask(currentTask);
+        orderData.setSaveFlag(true);
+
+        return orderData;
+    }
+
+    private OrderData updateExistingOrderInstance(OrderInstanceDocument orderInstance, String taskCode) {
+        OrderInstanceTaskDocument currentOrderInstanceTask = orderInstanceTaskRepository.getByTaskCode(orderInstance.getId(), taskCode);
+
+        OrderData orderData = new OrderData();
+        orderData.setOrderInstance(orderInstance);
+        orderData.setCurrentTask(currentOrderInstanceTask);
+        orderData.setSaveFlag(false);
+
+        return orderData;
+    }
+
+    private OrderInstanceTaskDocument findCurrentTask(Long orderInstanceId,
+                                                      String tenantId,
+                                                      List<OrderWorkflowTask> orderWorkflowTaskList,
+                                                      String taskCode) {
+        for (OrderWorkflowTask orderWorkflowTask : orderWorkflowTaskList) {
+            if (taskCode.equals(orderWorkflowTask.getTaskCode())) {
+                OrderInstanceTaskDocument currentTask = new OrderInstanceTaskDocument();
+                currentTask.setId(IdUtil.getSnowflakeNextId());
+                currentTask.setTenantId(tenantId);
+                currentTask.setOrderInstanceId(orderInstanceId);
+                currentTask.setTaskType(orderWorkflowTask.getTaskType());
+                currentTask.setTaskCode(orderWorkflowTask.getTaskCode());
+                currentTask.setTaskName(orderWorkflowTask.getTaskName());
+                currentTask.setSort(orderWorkflowTask.getSort());
+                currentTask.setTaskStatus(TaskStatusEnum.HANDING.getCode());
+                return currentTask;
+            }
+        }
+        return null;
+    }
+
+    private List<OrderInstanceTaskDocument> buildOrderInstanceTaskList(Long orderInstanceId,
+                                                                       String tenantId,
+                                                                       List<OrderWorkflowTask> orderWorkflowTaskList,
+                                                                       String currentTaskCode) {
+        List<OrderInstanceTaskDocument> orderInstanceTaskList = Lists.newArrayList();
+
+        for (OrderWorkflowTask orderWorkflowTask : orderWorkflowTaskList) {
+            if (currentTaskCode.equals(orderWorkflowTask.getTaskCode())) {
+                continue;
+            }
+
+            OrderInstanceTaskDocument orderInstanceTask = new OrderInstanceTaskDocument();
+            orderInstanceTask.setId(IdUtil.getSnowflakeNextId());
+            orderInstanceTask.setTenantId(tenantId);
+            orderInstanceTask.setOrderInstanceId(orderInstanceId);
+            orderInstanceTask.setTaskType(orderWorkflowTask.getTaskType());
+            orderInstanceTask.setTaskCode(orderWorkflowTask.getTaskCode());
+            orderInstanceTask.setTaskName(orderWorkflowTask.getTaskName());
+            orderInstanceTask.setSort(orderWorkflowTask.getSort());
+            orderInstanceTask.setTaskStatus(TaskStatusEnum.IN_HAND.getCode());
+            orderInstanceTaskList.add(orderInstanceTask);
+        }
+
+        return orderInstanceTaskList;
+    }
+}

@@ -1,30 +1,21 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import cn.hutool.core.convert.Convert;
-import cn.hutool.core.lang.Opt;
-import cn.hutool.core.util.IdUtil;
-import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apollo.data.gateway.domain.repository.order.*;
-import org.apollo.data.gateway.infrastructure.entity.api.Api;
-import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceDocument;
-import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceTaskDocument;
-import org.apollo.data.gateway.infrastructure.entity.order.*;
+import org.apollo.data.gateway.domain.repository.order.OrderModelMatchRepository;
+import org.apollo.data.gateway.infrastructure.entity.order.OrderData;
+import org.apollo.data.gateway.infrastructure.entity.order.OrderModelMatch;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
-import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.Request;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.service.OrderMatchingService;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
-import org.apollo.gateway.common.enums.TaskStatusEnum;
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.json.JsonUtils;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
@@ -46,13 +37,7 @@ public class RequestDataOrderMatchingApiFilter implements ApiFilter, Ordered {
     @Autowired
     private OrderModelMatchRepository orderModelMatchRepository;
     @Autowired
-    private OrderInstanceRepository orderInstanceRepository;
-    @Autowired
-    private OrderInstanceTaskRepository orderInstanceTaskRepository;
-    @Autowired
-    private OrderWorkflowRepository orderWorkflowRepository;
-    @Autowired
-    private OrderWorkflowTaskRepository orderWorkflowTaskRepository;
+    private OrderMatchingService orderMatchingService;
 
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
@@ -79,7 +64,7 @@ public class RequestDataOrderMatchingApiFilter implements ApiFilter, Ordered {
             return null;
         }
 
-        return getOrCreateOrderInstance(orderInfo, taskCode);
+        return orderMatchingService.getOrCreateOrderInstance(orderInfo.orderNo, orderInfo.orderName, taskCode);
     }
 
     private OrderInfo extractOrderInfo(ServerApiDataExchange exchange, OrderModelMatch orderModelMatch) {
@@ -118,103 +103,6 @@ public class RequestDataOrderMatchingApiFilter implements ApiFilter, Ordered {
         }
 
         return new OrderInfo(orderNo, orderName);
-    }
-
-    private OrderData getOrCreateOrderInstance(OrderInfo orderInfo, String taskCode) {
-        OrderInstanceDocument orderInstance = orderInstanceRepository.getByOrderNo(orderInfo.orderNo);
-
-        if (orderInstance == null) {
-            return createNewOrderWithTasks(orderInfo, taskCode);
-        } else {
-            return updateExistingOrderInstance(orderInstance, taskCode);
-        }
-    }
-
-    private OrderData createNewOrderWithTasks(OrderInfo orderInfo, String taskCode) {
-        OrderWorkflow orderWorkflow = orderWorkflowRepository.getBySubjectModelCode(taskCode);
-        if (ObjectUtils.isEmpty(orderWorkflow)) {
-            return null;
-        }
-        Long orderInstanceId = IdUtil.getSnowflakeNextId();
-        String tenantId = RequestLocalContextHolder.getTenantId();
-
-        OrderInstanceDocument orderInstance = new OrderInstanceDocument();
-        orderInstance.setId(orderInstanceId);
-        orderInstance.setTenantId(tenantId);
-        orderInstance.setOrderNo(orderInfo.orderNo);
-        orderInstance.setOrderName(orderInfo.orderName);
-        orderInstance.setWorkflowDefinitionKey(orderWorkflow.getWorkflowDefinitionKey());
-        orderInstance.setWorkflowName(orderWorkflow.getWorkflowName());
-
-        List<OrderWorkflowTask> orderWorkflowTaskList = orderWorkflowTaskRepository.listByOrderWorkflowId(orderWorkflow.getId());
-        List<OrderInstanceTaskDocument> orderInstanceTaskList = buildOrderInstanceTaskList(orderInstanceId, tenantId, orderWorkflowTaskList, taskCode);
-        OrderInstanceTaskDocument currentTask = findCurrentTask(orderInstanceId, tenantId, orderWorkflowTaskList, taskCode);
-
-        OrderData orderData = new OrderData();
-        orderData.setOrderInstance(orderInstance);
-        orderData.setTaskList(orderInstanceTaskList);
-        orderData.setCurrentTask(currentTask);
-        orderData.setSaveFlag(true);
-
-        return orderData;
-    }
-
-    private OrderData updateExistingOrderInstance(OrderInstanceDocument orderInstance, String taskCode) {
-        OrderInstanceTaskDocument currentOrderInstanceTask = orderInstanceTaskRepository.getByTaskCode(orderInstance.getId(), taskCode);
-
-        OrderData orderData = new OrderData();
-        orderData.setOrderInstance(orderInstance);
-        orderData.setCurrentTask(currentOrderInstanceTask);
-        orderData.setSaveFlag(false);
-
-        return orderData;
-    }
-
-    private OrderInstanceTaskDocument findCurrentTask(Long orderInstanceId,
-                                                      String tenantId,
-                                                      List<OrderWorkflowTask> orderWorkflowTaskList,
-                                                      String taskCode) {
-        for (OrderWorkflowTask orderWorkflowTask : orderWorkflowTaskList) {
-            if (taskCode.equals(orderWorkflowTask.getTaskCode())) {
-                OrderInstanceTaskDocument currentTask = new OrderInstanceTaskDocument();
-                currentTask.setId(IdUtil.getSnowflakeNextId());
-                currentTask.setTenantId(tenantId);
-                currentTask.setOrderInstanceId(orderInstanceId);
-                currentTask.setTaskType(orderWorkflowTask.getTaskType());
-                currentTask.setTaskCode(orderWorkflowTask.getTaskCode());
-                currentTask.setTaskName(orderWorkflowTask.getTaskName());
-                currentTask.setSort(orderWorkflowTask.getSort());
-                currentTask.setTaskStatus(TaskStatusEnum.HANDING.getCode());
-                return currentTask;
-            }
-        }
-        return null;
-    }
-
-    private List<OrderInstanceTaskDocument> buildOrderInstanceTaskList(Long orderInstanceId,
-                                                                       String tenantId,
-                                                                       List<OrderWorkflowTask> orderWorkflowTaskList,
-                                                                       String currentTaskCode) {
-        List<OrderInstanceTaskDocument> orderInstanceTaskList = Lists.newArrayList();
-
-        for (OrderWorkflowTask orderWorkflowTask : orderWorkflowTaskList) {
-            if (currentTaskCode.equals(orderWorkflowTask.getTaskCode())) {
-                continue;
-            }
-
-            OrderInstanceTaskDocument orderInstanceTask = new OrderInstanceTaskDocument();
-            orderInstanceTask.setId(IdUtil.getSnowflakeNextId());
-            orderInstanceTask.setTenantId(tenantId);
-            orderInstanceTask.setOrderInstanceId(orderInstanceId);
-            orderInstanceTask.setTaskType(orderWorkflowTask.getTaskType());
-            orderInstanceTask.setTaskCode(orderWorkflowTask.getTaskCode());
-            orderInstanceTask.setTaskName(orderWorkflowTask.getTaskName());
-            orderInstanceTask.setSort(orderWorkflowTask.getSort());
-            orderInstanceTask.setTaskStatus(TaskStatusEnum.IN_HAND.getCode());
-            orderInstanceTaskList.add(orderInstanceTask);
-        }
-
-        return orderInstanceTaskList;
     }
 
     @Override
