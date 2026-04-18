@@ -208,13 +208,13 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         List<DataFieldMapping> dataFieldMappingList = getDataFieldMappingList(fieldMappingList);
 
         Object resultData;
-        if (bodyType.equals(SchemaFieldTypeEnum.JSON) || bodyType.equals(SchemaFieldTypeEnum.OBJECT)) {
+        if (bodyType.isJsonObject()) {
             // 应用字段映射
             resultData = Collections.emptyMap();
             if (CollectionUtils.isNotEmpty(dataFieldMappingList)) {
                 resultData = DataMappingRequestResolver.parseJsonToMap(jsonBody, dataFieldMappingList);
             }
-        } else if (bodyType.equals(SchemaFieldTypeEnum.JSON_ARRAY)) {
+        } else if (bodyType.isJsonArray()) {
             resultData = new ArrayList<>();
             if (CollectionUtils.isNotEmpty(dataFieldMappingList)) {
                 resultData = DataMappingRequestResolver.parseJsonToList(jsonBody, dataFieldMappingList);

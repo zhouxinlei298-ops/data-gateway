@@ -1,6 +1,5 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
-import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.IdUtil;
 import com.github.sparkzxl.core.json.JSON;
 import lombok.extern.slf4j.Slf4j;
@@ -14,10 +13,10 @@ import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIDat
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
-import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
+import org.apollo.data.gateway.infrastructure.framework.utils.RequestBodyDataUtils;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.ApplicationData;
@@ -223,13 +222,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      * @return 字符串格式的body数据
      */
     private String convertBodyToString(RequestBodyData bodyData) {
-        Object body = bodyData.getBody();
-        // 如果是字符串或STRING类型，直接转换为字符串
-        if (body instanceof String || bodyData.getBodyType().equals(SchemaFieldTypeEnum.STRING)) {
-            return Convert.toStr(body);
-        }
-        // 否则转换为JSON字符串
-        return JSON.toJson(body);
+        return RequestBodyDataUtils.convertBodyToString(bodyData);
     }
 
     @Override

@@ -24,4 +24,42 @@ public enum SchemaFieldTypeEnum {
     private final String code;
     private final String message;
 
+    /**
+     * 判断是否为JSON对象类型（JSON或OBJECT）
+     * JSON和OBJECT在业务中等价，都表示键值对对象结构
+     *
+     * @return true if this is JSON or OBJECT type
+     */
+    public boolean isJsonObject() {
+        return this == JSON || this == OBJECT;
+    }
+
+    /**
+     * 判断是否为字符串类型
+     *
+     * @return true if this is STRING type
+     */
+    public boolean isString() {
+        return this == STRING;
+    }
+
+    /**
+     * 判断是否为JSON数组类型
+     *
+     * @return true if this is JSON_ARRAY type
+     */
+    public boolean isJsonArray() {
+        return this == JSON_ARRAY;
+    }
+
+    /**
+     * 判断是否为对象类型（OBJECT）
+     * 用于嵌套对象处理的精确判断
+     *
+     * @return true if this is OBJECT type
+     */
+    public boolean isObject() {
+        return this == OBJECT;
+    }
+
 }

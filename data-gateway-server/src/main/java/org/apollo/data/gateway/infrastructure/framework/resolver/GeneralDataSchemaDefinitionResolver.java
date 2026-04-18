@@ -177,7 +177,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     @SuppressWarnings("unchecked")
     private Object processField(String fieldName, RequestSchemaDefinition fieldDef, Map<String, Object> requestDataParamMap, Map<String, EnvironmentVariable> environmentVariableMap, TaskRequest targetRequestData) {
         // 处理嵌套对象：递归处理
-        if (SchemaFieldTypeEnum.OBJECT.equals(fieldDef.getType())) {
+        if (fieldDef.getType().isObject()) {
             return processNestedObject(fieldDef, requestDataParamMap, environmentVariableMap, targetRequestData);
         }
 
