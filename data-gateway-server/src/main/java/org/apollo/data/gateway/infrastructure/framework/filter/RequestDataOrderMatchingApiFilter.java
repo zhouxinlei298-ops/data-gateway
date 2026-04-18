@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import cn.hutool.core.convert.Convert;
+import cn.hutool.core.lang.Assert;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.domain.repository.order.OrderModelMatchRepository;
@@ -19,6 +20,7 @@ import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * 请求订单匹配过滤器
@@ -65,7 +67,8 @@ public class RequestDataOrderMatchingApiFilter implements ApiFilter, Ordered {
 
     private OrderInfo extractOrderInfo(ServerApiDataExchange exchange, OrderModelMatch orderModelMatch) {
         Request request = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
-        RequestBodyData processedBodyData = request.getBody();
+        Assert.notNull(request,"Request Data为空");
+        RequestBodyData processedBodyData = Objects.requireNonNull(request).getBody();
 
         String orderField = orderModelMatch.getOrderField();
         String orderFieldName = orderModelMatch.getOrderFieldName();
@@ -78,11 +81,11 @@ public class RequestDataOrderMatchingApiFilter implements ApiFilter, Ordered {
             orderName = Convert.toStr(dataMap.get(orderFieldName));
         }
 
-        log.info("匹配到订单号：[{}]", orderNo);
         if (StringUtils.isEmpty(orderNo)) {
             return null;
         }
 
+        log.info("匹配到订单号：[{}]", orderNo);
         return new OrderInfo(orderNo, orderName);
     }
 
