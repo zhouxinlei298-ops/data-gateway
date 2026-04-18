@@ -23,6 +23,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class RequestDataDecryptApiFilter implements ApiFilter, Ordered {
 
+    private final ApiDataDecryptExecutor apiDataDecryptExecutor;
+
+    public RequestDataDecryptApiFilter(ApiDataDecryptExecutor apiDataDecryptExecutor) {
+        this.apiDataDecryptExecutor = apiDataDecryptExecutor;
+    }
+
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         // 获取请求上下文数据
@@ -37,7 +43,7 @@ public class RequestDataDecryptApiFilter implements ApiFilter, Ordered {
         RequestBodyData bodyData = new RequestBodyData();
 
         // 根据配置进行数据解密
-        String decryptBody = ApiDataDecryptExecutor.decryptData(api.getRequestIsEncrypted(), applicationApiData.getApplicationData(), param);
+        String decryptBody = apiDataDecryptExecutor.decryptData(api.getRequestIsEncrypted(), applicationApiData.getApplicationData(), param);
 
         // 设置解密后的请求体并继续过滤器链
         bodyData.setBodyType(SchemaFieldTypeEnum.STRING);

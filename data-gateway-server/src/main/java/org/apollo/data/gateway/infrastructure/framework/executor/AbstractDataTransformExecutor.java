@@ -16,10 +16,9 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.context.ResourceCleaner;
+import org.apollo.data.gateway.infrastructure.framework.encrypt.CryptoContext;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithm;
-import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptTypeEnum;
-import org.apollo.data.gateway.infrastructure.framework.encrypt.RSAEncryptAlgorithm;
-import org.apollo.data.gateway.infrastructure.framework.encrypt.Sm4EncryptAlgorithm;
+import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithmFactory;
 import org.apollo.data.gateway.infrastructure.framework.entity.DataFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.Request;
@@ -56,18 +55,14 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      */
     private static final ThreadLocal<ApplicationData> CURRENT_APPLICATION_DATA = new ThreadLocal<>();
 
-    /**
-     * 加密算法单例：避免每次加密都创建新实例
-     */
-    private static final Sm4EncryptAlgorithm SM4_ENCRYPT_ALGORITHM = new Sm4EncryptAlgorithm();
-    private static final RSAEncryptAlgorithm RSA_ENCRYPT_ALGORITHM = new RSAEncryptAlgorithm();
-
     @Autowired
     protected ApplicationRepository applicationRepository;
     @Autowired
     protected ApiRepository apiRepository;
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
+    @Autowired
+    private EncryptAlgorithmFactory encryptAlgorithmFactory;
 
     /**
      * 构建基础请求数据，包含通用逻辑
@@ -263,41 +258,16 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
 
     /**
      * 对请求体进行加密处理
-     * <p>
-     * 使用单例加密算法，避免重复创建实例
      *
      * @param bodyData              body数据
      * @param targetApplicationData 目标应用数据信息
      * @return 加密后的字符串
      */
     protected String encryptBody(Object bodyData, ApplicationData targetApplicationData) {
-        String cryptoType = targetApplicationData.getCryptoType();
-        EncryptTypeEnum encryptTypeEnum = EncryptTypeEnum.getEnumByCode(cryptoType);
-        ArgumentAssert.notNull(encryptTypeEnum, "未知加密算法");
-
-        // 根据加密类型选择对应的单例算法实例
-        switch (encryptTypeEnum) {
-            case SM4:
-                ArgumentAssert.notEmpty(targetApplicationData.getCryptoAlgorithmName(), "加密算法名称不能为空");
-                ArgumentAssert.notEmpty(targetApplicationData.getCryptoKey(), "加密key不能为空");
-                ArgumentAssert.notEmpty(targetApplicationData.getCryptoIv(), "加密向量不能为空");
-                return SM4_ENCRYPT_ALGORITHM.encrypt(bodyData,
-                        targetApplicationData.getCryptoAlgorithmName(),
-                        targetApplicationData.getCryptoKey(),
-                        targetApplicationData.getCryptoIv(),
-                        targetApplicationData.getPublicKey(),
-                        targetApplicationData.getPrivateKey());
-            case RSA:
-                ArgumentAssert.notEmpty(targetApplicationData.getPublicKey(), "RSA公钥不能为空");
-                return RSA_ENCRYPT_ALGORITHM.encrypt(bodyData,
-                        targetApplicationData.getCryptoAlgorithmName(),
-                        targetApplicationData.getCryptoKey(),
-                        targetApplicationData.getCryptoIv(),
-                        targetApplicationData.getPublicKey(),
-                        targetApplicationData.getPrivateKey());
-            default:
-                throw new IllegalArgumentException("不支持的加密类型: " + encryptTypeEnum);
-        }
+        CryptoContext context = CryptoContext.from(targetApplicationData);
+        EncryptAlgorithm<String> algorithm = encryptAlgorithmFactory.getAlgorithm(targetApplicationData.getCryptoType());
+        algorithm.validateForEncrypt(context);
+        return algorithm.encrypt(bodyData, context);
     }
 
     /**

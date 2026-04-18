@@ -40,6 +40,8 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
 
     @Autowired
     private DataTransformExecutorFactory dataTransformExecutorFactory;
+    @Autowired
+    private ApiDataDecryptExecutor apiDataDecryptExecutor;
 
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
@@ -156,7 +158,7 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
 
         // 步骤3: 根据配置决定是否重新加密
         if (request.getTransformTask().getResponseShouldReEncrypt()) {
-            return ApiDataDecryptExecutor.encryptData(
+            return apiDataDecryptExecutor.encryptData(
                     request.getTargetApplicationData(),
                     transformed);
         } else {
@@ -177,7 +179,7 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
     private void decryptResponseData(TaskRequest request, TaskResponseData response) {
         Object data = response.getData();
         if (data instanceof String) {
-            String decrypted = ApiDataDecryptExecutor.decryptData(
+            String decrypted = apiDataDecryptExecutor.decryptData(
                     true,
                     request.getTargetApplicationData(),
                     Convert.toStr(data)
@@ -215,7 +217,7 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
         // 场景2: 原始响应未加密的情况
         if (task.getResponseShouldReEncrypt()) {
             // 需要重新加密
-            return ApiDataDecryptExecutor.encryptData(request.getTargetApplicationData(), transformedResponse);
+            return apiDataDecryptExecutor.encryptData(request.getTargetApplicationData(), transformedResponse);
         }
         // 不需要加密，直接返回明文
         return transformedResponse;

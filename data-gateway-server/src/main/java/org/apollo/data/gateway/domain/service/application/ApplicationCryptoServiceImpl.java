@@ -270,7 +270,6 @@ public class ApplicationCryptoServiceImpl implements ApplicationCryptoService {
         ArgumentAssert.notNull(encryptTypeEnum, "未知加密算法");
         switch (encryptTypeEnum) {
             case SM4:
-                // 验证SM4加密所需参数
                 ArgumentAssert.notEmpty(applicationCryptoSaveDto.getAlgorithmName(), "加密算法名称不能为空");
                 ArgumentAssert.notEmpty(applicationCryptoSaveDto.getCryptoKey(), "加密key不能为空");
                 ArgumentAssert.notEmpty(applicationCryptoSaveDto.getCryptoIv(), "加密向量不能为空");
@@ -278,7 +277,6 @@ public class ApplicationCryptoServiceImpl implements ApplicationCryptoService {
                 applicationCryptoSaveDto.setPrivateKey(null);
                 break;
             case RSA:
-                // 验证RSA加密所需参数
                 ArgumentAssert.notEmpty(applicationCryptoSaveDto.getPublicKey(), "公钥不能为空");
                 ArgumentAssert.notEmpty(applicationCryptoSaveDto.getPrivateKey(), "私钥不能为空");
                 applicationCryptoSaveDto.setAlgorithmName(null);
@@ -288,7 +286,6 @@ public class ApplicationCryptoServiceImpl implements ApplicationCryptoService {
             default:
                 throw new ArgumentException("暂不支持该加密算法");
         }
-
     }
 
     /**
@@ -336,7 +333,6 @@ public class ApplicationCryptoServiceImpl implements ApplicationCryptoService {
         ArgumentAssert.notNull(encryptTypeEnum, "未知加密算法");
         switch (encryptTypeEnum) {
             case SM4:
-                // 验证SM4加密所需参数
                 ArgumentAssert.notEmpty(applicationCryptoUpdateDto.getAlgorithmName(), "加密算法名称不能为空");
                 ArgumentAssert.notEmpty(applicationCryptoUpdateDto.getCryptoKey(), "加密key不能为空");
                 ArgumentAssert.notEmpty(applicationCryptoUpdateDto.getCryptoIv(), "加密向量不能为空");
@@ -344,7 +340,6 @@ public class ApplicationCryptoServiceImpl implements ApplicationCryptoService {
                 applicationCryptoUpdateDto.setPrivateKey(null);
                 break;
             case RSA:
-                // 验证RSA加密所需参数
                 ArgumentAssert.notEmpty(applicationCryptoUpdateDto.getPublicKey(), "公钥不能为空");
                 ArgumentAssert.notEmpty(applicationCryptoUpdateDto.getPrivateKey(), "私钥不能为空");
                 applicationCryptoUpdateDto.setAlgorithmName(null);

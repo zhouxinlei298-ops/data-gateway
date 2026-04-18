@@ -4,6 +4,8 @@ import cn.hutool.crypto.SecureUtil;
 import cn.hutool.crypto.asymmetric.KeyType;
 import cn.hutool.crypto.asymmetric.RSA;
 import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 
@@ -14,11 +16,12 @@ import java.nio.charset.StandardCharsets;
  * @author zhouxinlei
  * @since 2022-11-25 11:16:12
  */
+@Component
 public class RSAEncryptAlgorithm implements EncryptAlgorithm<String> {
 
     @Override
-    public <E> String encrypt(E data, String algorithmName, String cryptoKey, String cryptoIv, String publicKey, String privateKey) {
-        RSA rsa = SecureUtil.rsa(null, publicKey);
+    public <E> String encrypt(E data, CryptoContext context) {
+        RSA rsa = SecureUtil.rsa(null, context.getPublicKey());
         String dataStr;
         if (data instanceof String) {
             dataStr = (String) data;
@@ -31,8 +34,8 @@ public class RSAEncryptAlgorithm implements EncryptAlgorithm<String> {
     }
 
     @Override
-    public String decrypt(String data, String algorithmName, String cryptoKey, String cryptoIv, String publicKey, String privateKey) {
-        RSA rsa = SecureUtil.rsa(privateKey, null);
+    public String decrypt(String data, CryptoContext context) {
+        RSA rsa = SecureUtil.rsa(context.getPrivateKey(), null);
         byte[] dataBytes = java.util.Base64.getDecoder().decode(data);
         // 使用私钥解密
         byte[] decrypt = rsa.decrypt(dataBytes, KeyType.PrivateKey);
@@ -42,5 +45,15 @@ public class RSAEncryptAlgorithm implements EncryptAlgorithm<String> {
     @Override
     public String unionId() {
         return EncryptTypeEnum.RSA.getCode();
+    }
+
+    @Override
+    public void validateForEncrypt(CryptoContext context) {
+        ArgumentAssert.notEmpty(context.getPublicKey(), "RSA公钥不能为空");
+    }
+
+    @Override
+    public void validateForDecrypt(CryptoContext context) {
+        ArgumentAssert.notEmpty(context.getPrivateKey(), "RSA私钥不能为空");
     }
 }
