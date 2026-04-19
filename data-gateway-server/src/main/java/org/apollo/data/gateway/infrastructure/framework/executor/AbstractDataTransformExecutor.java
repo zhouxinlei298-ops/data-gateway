@@ -2,7 +2,10 @@ package org.apollo.data.gateway.infrastructure.framework.executor;
 
 import cn.hutool.core.net.url.UrlBuilder;
 import cn.hutool.core.util.URLUtil;
+import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
 import com.google.common.collect.Lists;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -49,6 +52,8 @@ import java.util.function.BiConsumer;
  */
 @Slf4j
 public abstract class AbstractDataTransformExecutor implements DataTransformExecutor {
+
+    private static final ObjectMapper OBJECT_MAPPER = new JacksonImpl().objectMapper;
 
     @Autowired
     protected ApplicationRepository applicationRepository;
@@ -128,26 +133,33 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     }
 
     /**
-     * 设置请求体的不同格式
+     * 设置请求体的不同格式（透传模式，original/decrypt/body/encrypt 使用相同数据）
      *
      * @param taskRequestData 任务请求数据
      * @param exchange        exchange
      */
     protected void setupRequestBodyFormats(TaskRequest taskRequestData,
                                            ServerApiDataExchange exchange) {
+        RequestBodyData sourceBody = getSourceRequestBody(exchange);
+        SchemaFieldTypeEnum bodyType = sourceBody.getBodyType();
+        String encryptedParam = exchange.getRequestDataParam().getParam();
+        Object decryptedBody = sourceBody.getBody();
+
+        setRequestBody(taskRequestData, TaskRequest::setOriginalBody, encryptedParam, bodyType);
+        setRequestBody(taskRequestData, TaskRequest::setOriginalDecryptBody, decryptedBody, bodyType);
+        setRequestBody(taskRequestData, TaskRequest::setBody, decryptedBody, bodyType);
+        setRequestBody(taskRequestData, TaskRequest::setEncryptBody, encryptedParam, bodyType);
+    }
+
+    /**
+     * 从 exchange 获取源请求体数据
+     */
+    protected RequestBodyData getSourceRequestBody(ServerApiDataExchange exchange) {
         Request request = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
         ArgumentAssert.notNull(request, "API请求数据不能为空");
         RequestBodyData requestBody = request.getBody();
-
-        SchemaFieldTypeEnum bodyType = requestBody.getBodyType();
-        String encryptedParam = exchange.getRequestDataParam().getParam();
-        Object decryptedBody = requestBody.getBody();
-
-        // 修复：通过this引用非静态方法
-        this.setRequestBody(taskRequestData, TaskRequest::setOriginalBody, encryptedParam, bodyType);
-        this.setRequestBody(taskRequestData, TaskRequest::setOriginalDecryptBody, decryptedBody, bodyType);
-        this.setRequestBody(taskRequestData, TaskRequest::setBody, decryptedBody, bodyType);
-        this.setRequestBody(taskRequestData, TaskRequest::setEncryptBody, encryptedParam, bodyType);
+        ArgumentAssert.notNull(requestBody, "请求体不能为空");
+        return requestBody;
     }
 
     /**
@@ -234,19 +246,15 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @return String
      */
     protected String convertToJsonString(Object body) {
-        String jsonBody;
-        if (body instanceof String) {
-            jsonBody = (String) body;
-            // 处理可能的双重转义
-            if (jsonBody.startsWith("\"") && jsonBody.endsWith("\"")) {
-                jsonBody = jsonBody.substring(1, jsonBody.length() - 1);
-                // 替换转义的引号
-                jsonBody = jsonBody.replace("\\\"", "\"");
+        if (body instanceof String str) {
+            try {
+                OBJECT_MAPPER.readTree(str);
+                return str;
+            } catch (JsonProcessingException e) {
+                return JsonUtils.getJson().toJson(body);
             }
-        } else {
-            jsonBody = JsonUtils.getJson().toJson(body);
         }
-        return jsonBody;
+        return JsonUtils.getJson().toJson(body);
     }
 
     /**
@@ -272,15 +280,15 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     protected List<DataFieldMapping> getDataFieldMappingList(List<FieldMapping> fieldMappingList) {
         List<DataFieldMapping> dataFieldMappingList = Lists.newArrayList();
         for (FieldMapping fieldMapping : fieldMappingList) {
-            DataFieldMapping dataFieldMapping = new DataFieldMapping();
             ApiRequestField targetField = fieldMapping.getTargetField();
             ApiRequestField sourceField = fieldMapping.getSourceField();
-            dataFieldMapping.setParamCode(targetField.getFieldCode());
-            dataFieldMapping.setParamType(targetField.getFieldType());
-            dataFieldMapping.setRequired(targetField.getRequired());
-            dataFieldMapping.setParamPath(sourceField.getFieldPath());
-            dataFieldMapping.setDefaultValue(targetField.getDefaultValue());
-            dataFieldMappingList.add(dataFieldMapping);
+            dataFieldMappingList.add(DataFieldMapping.builder()
+                    .paramCode(targetField.getFieldCode())
+                    .paramType(targetField.getFieldType())
+                    .required(targetField.getRequired())
+                    .paramPath(sourceField.getFieldPath())
+                    .defaultValue(targetField.getDefaultValue())
+                    .build());
         }
         return dataFieldMappingList;
     }
@@ -294,13 +302,13 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     protected List<DataFieldMapping> responseFieldToDataFieldMappingList(List<ResponseFieldData> responseFieldList) {
         List<DataFieldMapping> dataFieldMappingList = Lists.newArrayList();
         for (ResponseFieldData responseField : responseFieldList) {
-            DataFieldMapping dataFieldMapping = new DataFieldMapping();
-            dataFieldMapping.setParamCode(responseField.getFieldCode());
-            dataFieldMapping.setParamType(responseField.getFieldType());
-            dataFieldMapping.setParamPath(responseField.getFieldPath());
-            dataFieldMapping.setRequired(responseField.getRequired());
-            dataFieldMapping.setDefaultValue(responseField.getDefaultValue());
-            dataFieldMappingList.add(dataFieldMapping);
+            dataFieldMappingList.add(DataFieldMapping.builder()
+                    .paramCode(responseField.getFieldCode())
+                    .paramType(responseField.getFieldType())
+                    .paramPath(responseField.getFieldPath())
+                    .required(responseField.getRequired())
+                    .defaultValue(responseField.getDefaultValue())
+                    .build());
         }
         return dataFieldMappingList;
     }

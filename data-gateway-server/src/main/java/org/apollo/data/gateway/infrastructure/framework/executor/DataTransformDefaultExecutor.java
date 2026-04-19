@@ -30,7 +30,7 @@ public class DataTransformDefaultExecutor extends AbstractDataTransformExecutor 
 
     @Override
     public Object transformResponse(ServerApiDataExchange exchange, TaskResponseData taskResponseData, List<ResponseFieldData> responseSchemaFields) {
-        if (ObjectUtils.isEmpty(taskResponseData)) {
+        if (ObjectUtils.isEmpty(taskResponseData) || ObjectUtils.isEmpty(taskResponseData.getData())) {
             return null;
         }
         return taskResponseData.getData();

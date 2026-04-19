@@ -74,10 +74,7 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
         ArgumentAssert.notEmpty(fieldMappingList, "字段映射关系为空，请联系管理员");
 
         // 步骤3: 获取源API的请求数据
-        Request request = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
-        ArgumentAssert.notNull(request, "API请求数据不能为空");
-        RequestBodyData requestBodyData = request.getBody();
-        ArgumentAssert.notNull(requestBodyData, "请求体不能为空");
+        RequestBodyData requestBodyData = getSourceRequestBody(exchange);
 
         // 步骤4: 根据字段映射进行数据转换
         SchemaFieldTypeEnum bodyType = requestBodyData.getBodyType();

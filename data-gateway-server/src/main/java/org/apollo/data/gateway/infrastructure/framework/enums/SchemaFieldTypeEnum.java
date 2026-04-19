@@ -62,4 +62,19 @@ public enum SchemaFieldTypeEnum {
         return this == OBJECT;
     }
 
+    /**
+     * 根据 code 获取对应的枚举值
+     *
+     * @param code 类型编码
+     * @return 对应的枚举值，不存在则返回 null
+     */
+    public static SchemaFieldTypeEnum fromCode(String code) {
+        for (SchemaFieldTypeEnum value : values()) {
+            if (value.code.equals(code)) {
+                return value;
+            }
+        }
+        return null;
+    }
+
 }
