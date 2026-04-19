@@ -3,11 +3,13 @@ package org.apollo.data.gateway.domain.service.oauth;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import com.github.sparkzxl.core.constant.BaseContextConstants;
+import com.github.sparkzxl.core.context.RequestContextHelper;
 import com.github.sparkzxl.core.util.HttpRequestUtils;
 import com.github.sparkzxl.core.util.SecretUtil;
 import com.github.sparkzxl.jwt.entity.JwtUserInfo;
 import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apollo.data.gateway.application.service.oauth.TokenService;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.apollo.data.gateway.infrastructure.entity.common.AccessTokenData;
@@ -91,7 +93,7 @@ public class TokenServiceImpl implements TokenService {
 
     @Override
     public LoginUserInfo userinfo(String accessToken) {
-        String token = StringUtils.removeStartIgnoreCase(accessToken, BaseContextConstants.BEARER_TOKEN);
+        String token = Strings.CS.removeStart(accessToken, BaseContextConstants.BEARER_TOKEN);
         String generateKey = StrUtil.format(CacheKeyDefinition.AUTH_USER_TOKEN, token);
         LoginUserInfo loginUserInfo = cacheService.get(generateKey);
         ArgumentAssert.notNull(loginUserInfo, LoginExpireException::new);
@@ -100,9 +102,9 @@ public class TokenServiceImpl implements TokenService {
 
     @Override
     public boolean logout() {
-        HttpServletRequest httpServletRequest = HttpRequestUtils.currentHttpServletRequest();
+        HttpServletRequest httpServletRequest = RequestContextHelper.currentHttpServletRequest();
         String token = HttpRequestUtils.getHeader(httpServletRequest, "token");
-        String accessToken = StringUtils.removeStartIgnoreCase(token, BaseContextConstants.BEARER_TOKEN);
+        String accessToken = Strings.CS.removeStart(token, BaseContextConstants.BEARER_TOKEN);
         String generateKey = StrUtil.format(CacheKeyDefinition.AUTH_USER_TOKEN, accessToken);
         cacheService.del(generateKey);
         return true;
