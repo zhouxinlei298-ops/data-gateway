@@ -2,4 +2,34 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="org.apollo.data.gateway.infrastructure.mapper.TransformTaskDailyStatsMapper">
 
+    <insert id="upsertDailyStats">
+        INSERT INTO sys_transform_task_daily_stats (
+            tenant_id, task_id, task_name, source_app_id, target_app_id,
+            target_model_code, target_model_name, stat_date,
+            total_count, success_count, failed_count,
+            total_duration, avg_duration, max_duration, min_duration,
+            created_at, updated_at
+        ) VALUES (
+            #{tenantId}, #{taskId}, #{taskName}, #{sourceAppId}, #{targetAppId},
+            #{targetModelCode}, #{targetModelName}, #{statDate},
+            #{totalCount}, #{successCount}, #{failedCount},
+            #{totalDuration}, #{totalDuration}, #{totalDuration}, #{totalDuration},
+            NOW(), NOW()
+        )
+        ON DUPLICATE KEY UPDATE
+            total_count    = total_count + #{totalCount},
+            success_count  = success_count + #{successCount},
+            failed_count   = failed_count + #{failedCount},
+            total_duration = total_duration + #{totalDuration},
+            avg_duration   = (total_duration + #{totalDuration}) / (total_count + #{totalCount}),
+            max_duration   = GREATEST(max_duration, #{totalDuration}),
+            min_duration   = LEAST(min_duration, #{totalDuration}),
+            task_name      = VALUES(task_name),
+            source_app_id  = VALUES(source_app_id),
+            target_app_id  = VALUES(target_app_id),
+            target_model_code = VALUES(target_model_code),
+            target_model_name = VALUES(target_model_name),
+            updated_at     = NOW()
+    </insert>
+
 </mapper>

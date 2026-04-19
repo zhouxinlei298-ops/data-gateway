@@ -37,9 +37,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 @Schema(description = "数据转换任务每日统计")
 public class TransformTaskDailyStats implements Serializable {
 
-
-    private static final long serialVersionUID = 1L;
-
+    private static final long serialVersionUID = -2378259744934874248L;
     @Schema(description = "主键ID", example = "1")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
@@ -67,6 +65,10 @@ public class TransformTaskDailyStats implements Serializable {
     @Schema(description = "目标API模型编码")
     @TableField("target_model_code")
     private String targetModelCode;
+
+    @Schema(description = "目标API模型名称")
+    @TableField("target_model_name")
+    private String targetModelName;
 
     @Schema(description = "统计日期")
     @TableField("stat_date")

@@ -1,12 +1,15 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.apollo.data.gateway.infrastructure.framework.service.BatchTaskExecutionService;
+import org.apollo.data.gateway.infrastructure.framework.service.TransformTaskDailyStatsAsyncService;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.core.util.NetworkUtil;
@@ -30,6 +33,8 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
 
     @Autowired
     private BatchTaskExecutionService batchTaskExecutionService;
+    @Autowired
+    private TransformTaskDailyStatsAsyncService dailyStatsAsyncService;
 
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
@@ -44,6 +49,13 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
 
         exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR, batchResult);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TASK_LOG_LIST, taskLogs);
+
+        // 异步写入每日统计
+        String tenantId = RequestLocalContextHolder.getTenantId();
+        List<TaskRequest> taskRequests = exchange.getAttribute(
+                GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
+        dailyStatsAsyncService.recordStatsAsync(tenantId, taskRequests, batchResult);
+
         return chain.filter(exchange);
     }
 

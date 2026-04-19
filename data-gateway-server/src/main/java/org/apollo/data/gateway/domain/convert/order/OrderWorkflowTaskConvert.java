@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.domain.convert;
+package org.apollo.data.gateway.domain.convert.order;
 
 import org.apollo.data.gateway.infrastructure.entity.order.OrderWorkflowTask;
 import org.apollo.data.gateway.domain.model.vo.order.OrderWorkflowTaskVO;

@@ -2,13 +2,9 @@ package org.apollo.data.gateway.application.service.task;
 
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsVO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsUpdateDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsDTO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import java.util.List;
-import org.springframework.web.multipart.MultipartFile;
-import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * <p>
@@ -45,42 +41,4 @@ public interface TransformTaskDailyStatsService {
      */
     TransformTaskDailyStatsVO getById(Long id);
 
-    /**
-     * 新增数据转换任务每日统计
-     * @param transformTaskDailyStatsSaveDto 数据转换任务每日统计新增DTO
-     * @return boolean
-     */
-     boolean save(TransformTaskDailyStatsSaveDTO transformTaskDailyStatsSaveDto);
-
-
-    /**
-     * 修改数据转换任务每日统计
-     * @param transformTaskDailyStatsUpdateDto 数据转换任务每日统计修改DTO
-     * @return boolean
-     */
-     boolean updateById(TransformTaskDailyStatsUpdateDTO transformTaskDailyStatsUpdateDto);
-
-
-    /**
-     * 根据id删除数据转换任务每日统计
-     * @param id id
-     * @return boolean
-     */
-     boolean deleteById(Long id);
-
-
-    /**
-     * Excel导入
-     * @param multipartFile 文件
-     * @return Integer
-     */
-     Integer importExcel(MultipartFile multipartFile);
-
-
-     /**
-      * Excel导出
-      * @param transformTaskDailyStatsDto 数据转换任务每日统计导出DTO
-      * @param response http response
-      */
-     void exportData(TransformTaskDailyStatsDTO transformTaskDailyStatsDto, HttpServletResponse response);
 }

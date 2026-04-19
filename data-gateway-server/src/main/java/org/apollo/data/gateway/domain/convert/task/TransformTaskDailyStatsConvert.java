@@ -1,9 +1,7 @@
-package org.apollo.data.gateway.domain.convert;
+package org.apollo.data.gateway.domain.convert.task;
 
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsVO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsUpdateDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsDTO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.mapstruct.Mapper;
@@ -30,22 +28,6 @@ public interface TransformTaskDailyStatsConvert {
      * @return TransformTaskDailyStats
      */
     TransformTaskDailyStats convertTransformTaskDailyStats(TransformTaskDailyStatsDTO transformTaskDailyStatsDto);
-
-    /**
-     * transformTaskDailyStatsSaveDto转换为TransformTaskDailyStats
-     *
-     * @param transformTaskDailyStatsSaveDto 数据转换任务每日统计保存对象
-     * @return TransformTaskDailyStats
-     */
-    TransformTaskDailyStats convertTransformTaskDailyStats(TransformTaskDailyStatsSaveDTO transformTaskDailyStatsSaveDto);
-
-    /**
-     * transformTaskDailyStatsUpdateDto转换为TransformTaskDailyStats
-     *
-     * @param transformTaskDailyStatsUpdateDto 数据转换任务每日统计更新对象
-     * @return TransformTaskDailyStats
-     */
-    TransformTaskDailyStats convertTransformTaskDailyStats(TransformTaskDailyStatsUpdateDTO transformTaskDailyStatsUpdateDto);
 
     /**
      * TransformTaskDailyStats转换为TransformTaskDailyStatsVO

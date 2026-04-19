@@ -10,16 +10,11 @@ import java.util.List;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 import com.github.sparkzxl.web.annotation.ResponseResult;
-import org.springframework.validation.annotation.Validated;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsVO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsUpdateDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsDTO;
 
 import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsService;
-import org.springframework.web.multipart.MultipartFile;
-import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * <p>
@@ -63,40 +58,6 @@ public class TransformTaskDailyStatsController {
     @GetMapping("/getById")
     public TransformTaskDailyStatsVO getTransformTaskDailyStatsById(@RequestParam(value="id") Long id) {
         return transformTaskDailyStatsService.getById(id);
-    }
-
-    @Operation(summary = "数据转换任务每日统计新增", method="POST")
-    @HttpRequestLog(value = "数据转换任务每日统计新增")
-    @PostMapping("/save")
-    public boolean saveTransformTaskDailyStats(@Validated @RequestBody TransformTaskDailyStatsSaveDTO transformTaskDailyStatsSaveDTO) {
-        return transformTaskDailyStatsService.save(transformTaskDailyStatsSaveDTO);
-    }
-
-
-    @Operation(summary = "数据转换任务每日统计修改", method="POST")
-    @HttpRequestLog(value = "数据转换任务每日统计修改")
-    @PostMapping("/update")
-    public boolean updateTransformTaskDailyStats(@Validated @RequestBody TransformTaskDailyStatsUpdateDTO transformTaskDailyStatsUpdateDTO) {
-        return transformTaskDailyStatsService.updateById(transformTaskDailyStatsUpdateDTO);
-    }
-
-    @Operation(summary = "数据转换任务每日统计删除", method="DELETE")
-    @HttpRequestLog(value = "数据转换任务每日统计删除")
-    @DeleteMapping("/delete")
-    public boolean deleteById(@RequestParam(value="id") Long id) {
-        return transformTaskDailyStatsService.deleteById(id);
-    }
-
-    @Operation(summary = "数据转换任务每日统计Excel导入", method="POST")
-    @PostMapping("/import")
-    public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
-        return transformTaskDailyStatsService.importExcel(multipartFile);
-    }
-
-    @Operation(summary = "数据转换任务每日统计Excel导出", method="POST")
-    @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
-    public void exportData(@RequestBody TransformTaskDailyStatsDTO transformTaskDailyStatsDto, HttpServletResponse response) {
-        transformTaskDailyStatsService.exportData(transformTaskDailyStatsDto,response);
     }
 
 }

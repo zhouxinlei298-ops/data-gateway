@@ -3,7 +3,7 @@ package org.apollo.data.gateway.domain.service.order;
 import org.apollo.data.gateway.infrastructure.entity.order.OrderWorkflowTask;
 import org.apollo.data.gateway.domain.repository.order.OrderWorkflowTaskRepository;
 import org.apollo.data.gateway.application.service.order.OrderWorkflowTaskService;
-import org.apollo.data.gateway.domain.convert.OrderWorkflowTaskConvert;
+import org.apollo.data.gateway.domain.convert.order.OrderWorkflowTaskConvert;
 import org.apollo.data.gateway.domain.model.vo.order.OrderWorkflowTaskVO;
 import org.apollo.data.gateway.domain.model.dto.order.OrderWorkflowTaskSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.order.OrderWorkflowTaskUpdateDTO;

@@ -6,7 +6,7 @@ import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.apollo.data.gateway.infrastructure.entity.order.OrderWorkflow;
 import org.apollo.data.gateway.domain.repository.order.OrderWorkflowRepository;
 import org.apollo.data.gateway.application.service.order.OrderWorkflowService;
-import org.apollo.data.gateway.domain.convert.OrderWorkflowConvert;
+import org.apollo.data.gateway.domain.convert.order.OrderWorkflowConvert;
 import org.apollo.data.gateway.domain.model.vo.order.OrderWorkflowVO;
 import org.apollo.data.gateway.domain.model.dto.order.OrderWorkflowSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.order.OrderWorkflowUpdateDTO;

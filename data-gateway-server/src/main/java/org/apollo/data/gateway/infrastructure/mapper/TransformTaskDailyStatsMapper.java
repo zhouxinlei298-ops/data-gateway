@@ -15,4 +15,5 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStat
 @Mapper
 public interface TransformTaskDailyStatsMapper extends BaseMapper<TransformTaskDailyStats> {
 
+    void upsertDailyStats(TransformTaskDailyStats stats);
 }

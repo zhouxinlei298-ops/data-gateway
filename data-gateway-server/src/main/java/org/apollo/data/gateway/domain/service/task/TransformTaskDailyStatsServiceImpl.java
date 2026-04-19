@@ -3,25 +3,15 @@ package org.apollo.data.gateway.domain.service.task;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsRepository;
 import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsService;
-import org.apollo.data.gateway.domain.convert.TransformTaskDailyStatsConvert;
+import org.apollo.data.gateway.domain.convert.task.TransformTaskDailyStatsConvert;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsVO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsUpdateDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsDTO;
-import org.apache.commons.lang3.ObjectUtils;
-import com.github.sparkzxl.core.util.ArgumentAssert;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.springframework.stereotype.Service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.web.multipart.MultipartFile;
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**
@@ -232,131 +222,5 @@ public class TransformTaskDailyStatsServiceImpl implements TransformTaskDailySta
         return transformTaskDailyStatsVO;
     }
 
-    /**
-     * 新增数据转换任务每日统计
-     * @author zhouxinlei
-     * @since 2026-04-19 10:53:57
-     * @param transformTaskDailyStatsSaveDto 数据转换任务每日统计新增对象
-     * @return boolean
-     */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public boolean save(TransformTaskDailyStatsSaveDTO transformTaskDailyStatsSaveDto) {
-        saveCheck(transformTaskDailyStatsSaveDto);
-        TransformTaskDailyStats transformTaskDailyStats = convertTransformTaskDailyStatsSaveModel(transformTaskDailyStatsSaveDto);
-        return transformTaskDailyStatsRepository.save(transformTaskDailyStats);
-    }
-
-    /**
-     * 保存检查
-     * @author zhouxinlei
-     * @since 2026-04-19 10:53:57
-     * @param transformTaskDailyStatsSaveDto: 数据转换任务每日统计保存Dto
-     */
-    private void saveCheck(TransformTaskDailyStatsSaveDTO transformTaskDailyStatsSaveDto) {
-
-    }
-
-    /**
-     * 新增模型转换
-     *
-     * @author zhouxinlei
-     * @since 2026-04-19 10:53:57
-     * @param transformTaskDailyStatsSaveDto: 数据转换任务每日统计保存Dto
-     * @return TransformTaskDailyStats
-     */
-     private TransformTaskDailyStats convertTransformTaskDailyStatsSaveModel(TransformTaskDailyStatsSaveDTO transformTaskDailyStatsSaveDto){
-        return TransformTaskDailyStatsConvert.INSTANCE.convertTransformTaskDailyStats(transformTaskDailyStatsSaveDto);
-    }
-
-    /**
-     * 修改数据转换任务每日统计
-     * @author zhouxinlei
-     * @since 2026-04-19 10:53:57
-     * @param transformTaskDailyStatsUpdateDto 数据转换任务每日统计修改Dto
-     * @return boolean
-     */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public boolean updateById(TransformTaskDailyStatsUpdateDTO transformTaskDailyStatsUpdateDto) {
-        updateCheck(transformTaskDailyStatsUpdateDto);
-        TransformTaskDailyStats transformTaskDailyStats = convertUpdateTransformTaskDailyStatsModel(transformTaskDailyStatsUpdateDto);
-        LambdaUpdateWrapper<TransformTaskDailyStats> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        buildUpdateWrapper(transformTaskDailyStats,lambdaUpdateWrapper);
-        return transformTaskDailyStatsRepository.update(transformTaskDailyStats,lambdaUpdateWrapper);
-    }
-
-    /**
-     * 更新检查
-     * @author zhouxinlei
-     * @since 2026-04-19 10:53:57
-     * @param transformTaskDailyStatsUpdateDto: 数据转换任务每日统计更新对象
-     */
-     private void updateCheck(TransformTaskDailyStatsUpdateDTO transformTaskDailyStatsUpdateDto) {
-
-    }
-
-    /**
-     * 构建修改条件
-     *
-     * @author zhouxinlei
-     * @since 2026-04-19 10:53:57
-     * @param transformTaskDailyStats: 数据转换任务每日统计
-     * @param updateWrapper: 更新Wrapper
-     */
-    private void buildUpdateWrapper(TransformTaskDailyStats transformTaskDailyStats, LambdaUpdateWrapper<TransformTaskDailyStats> updateWrapper) {
-        // 更新条件以及设值
-        updateWrapper.eq(TransformTaskDailyStats::getId,transformTaskDailyStats.getId());
-    }
-
-    /**
-     * 修改模型转换
-     *
-     * @author zhouxinlei
-     * @since 2026-04-19 10:53:57
-     * @param transformTaskDailyStatsUpdateDto: 数据转换任务每日统计更新对象
-     * @return TransformTaskDailyStats
-     */
-    public TransformTaskDailyStats convertUpdateTransformTaskDailyStatsModel(TransformTaskDailyStatsUpdateDTO transformTaskDailyStatsUpdateDto){
-        ArgumentAssert.notNull(transformTaskDailyStatsUpdateDto.getId(),"id不能为空");
-        return TransformTaskDailyStatsConvert.INSTANCE.convertTransformTaskDailyStats(transformTaskDailyStatsUpdateDto);
-    }
-
-    /**
-     * 删除
-     * @author zhouxinlei
-     * @since 2026-04-19 10:53:57
-     * @param id: id
-     * @return boolean
-     */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public boolean deleteById(Long id) {
-        return transformTaskDailyStatsRepository.removeById(id);
-    }
-
-    /**
-     * Excel导入
-     * @author zhouxinlei
-     * @since 2026-04-19 10:53:57
-     * @param multipartFile: 文件
-     * @return Integer
-     */
-    @Override
-    public Integer importExcel(MultipartFile multipartFile){
-        return 0;
-    }
-
-    /**
-     * Excel导出
-     * @author zhouxinlei
-     * @since 2026-04-19 10:53:57
-     * @param transformTaskDailyStatsDto 数据转换任务每日统计导出DTO
-     * @param response http response
-     */
-     @Override
-     public void exportData(TransformTaskDailyStatsDTO transformTaskDailyStatsDto, HttpServletResponse response){
-
-    }
 }
 

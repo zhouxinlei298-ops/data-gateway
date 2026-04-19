@@ -3,6 +3,7 @@ package org.apollo.data.gateway.domain.model.vo.task;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
@@ -36,8 +37,7 @@ import lombok.experimental.Accessors;
 @Schema(description = "数据转换任务每日统计VO对象")
 public class TransformTaskDailyStatsVO implements Serializable {
 
-
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = -9134525413274697205L;
     @Schema(description = "主键ID", example = "1")
     private Long id;
 
@@ -58,6 +58,9 @@ public class TransformTaskDailyStatsVO implements Serializable {
 
     @Schema(description = "目标API模型编码")
     private String targetModelCode;
+
+    @Schema(description = "目标API模型名称")
+    private String targetModelName;
 
     @Schema(description = "统计日期")
     @JsonDeserialize(using = LocalDateDeserializer.class)
