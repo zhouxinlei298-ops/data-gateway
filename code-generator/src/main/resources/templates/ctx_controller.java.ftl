@@ -22,7 +22,7 @@ import ${superControllerClassPackage};
 </#if>
 import ${customizeConfig.insideServiceConfig.packageName}.${entity}Service;
 import org.springframework.web.multipart.MultipartFile;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * <p>

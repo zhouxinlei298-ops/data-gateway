@@ -27,7 +27,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -117,11 +116,6 @@ public class MybatisPlusGenerator {
             }
         };
 
-        Consumer<TemplateConfig.Builder> templateConfigConsumer = (builder) -> builder
-                .controller("/templates/ctx_controller.java")
-                .service("/templates/ctx_service.java")
-                .serviceImpl("/templates/ctx_serviceImpl.java");
-
         // 代码生成器
         FastAutoGenerator.create(dataSourceBuilder)
                 .globalConfig(globalConfigBiConsumer)
@@ -129,7 +123,6 @@ public class MybatisPlusGenerator {
                 .strategyConfig(MybatisPlusGenerator::getStrategyConfig)
                 .injectionConfig((scanner, builder) -> getInjectionConfig(parentPackage, apiModule, serverModule, moduleName.get(), builder))
                 .templateEngine(getTemplateEngine())
-                .templateConfig(templateConfigConsumer)
                 .execute();
     }
 
@@ -257,6 +250,7 @@ public class MybatisPlusGenerator {
         builder.addInclude(getTables(scanner.apply("请输入表名，多个英文逗号分隔？所有输入 all")))
                 .addTablePrefix("sys_")
                 .entityBuilder()
+                .javaTemplate("/templates/ctx_entity.java")
                 .enableFileOverride()
                 .idType(IdType.ASSIGN_ID)
                 .enableLombok()
@@ -271,11 +265,14 @@ public class MybatisPlusGenerator {
                 .mapperAnnotation(Mapper.class)
                 .enableFileOverride()
                 .serviceBuilder()
+                .serviceTemplate("/templates/ctx_service.java")
+                .serviceImplTemplate("/templates/ctx_serviceImpl.java")
                 .enableFileOverride()
                 .formatServiceFileName("%sRepository")
                 .formatServiceImplFileName("%sRepositoryImpl")
                 .build()
                 .controllerBuilder()
+                .template("/templates/ctx_controller.java")
                 .enableRestStyle()
                 .enableHyphenStyle()
                 .enableFileOverride()
