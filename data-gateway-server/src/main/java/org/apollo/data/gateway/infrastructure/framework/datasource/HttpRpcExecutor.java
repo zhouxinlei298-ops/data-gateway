@@ -118,12 +118,6 @@ public class HttpRpcExecutor implements RpcExecutor {
         }
     }
 
-    // 判断是否应该根据状态码重试
-    private boolean shouldRetryOnStatus(HttpStatus status) {
-        // 可配置的重试状态码列表
-        return status != HttpStatus.OK;
-    }
-
     private String appendQueryParams(String baseUri, Map<String, Object> params) {
         if (params == null || params.isEmpty()) {
             return baseUri;

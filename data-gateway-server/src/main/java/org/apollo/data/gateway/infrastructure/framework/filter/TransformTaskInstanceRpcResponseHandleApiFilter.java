@@ -114,7 +114,7 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
             return null;
         }
 
-        DataTransformExecutor executor = dataTransformExecutorFactory.getExecutor(task.getResponseTransform());
+        DataTransformExecutor executor = dataTransformExecutorFactory.getResponseExecutor(task);
 
         // 根据是否需要字段映射转换，选择不同的处理路径
         if (task.getResponseTransform()) {
@@ -142,16 +142,17 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
                                               DataTransformExecutor executor) {
         ApiData targetApiData = request.getTargetApiData();
 
-        // 步骤1: 如果响应是加密的，先解密
+        // 步骤1: 如果响应是加密的，先解密（使用副本，不修改原始对象）
+        TaskResponseData responseData = response;
         if (targetApiData.getResponseIsEncrypted()) {
-            decryptResponseData(request, response);
+            responseData = decryptResponseData(request, response);
         }
 
         // 步骤2: 执行字段映射转换
         List<ResponseFieldData> responseFields = targetApiData.getResponseFields();
         ArgumentAssert.notNull(responseFields, "响应体结构字段集合配置为空");
 
-        Object transformed = executor.transformResponse(exchange, response, responseFields);
+        Object transformed = executor.transformResponse(exchange, responseData, responseFields);
         if (ObjectUtils.isEmpty(transformed)) {
             return null;
         }
@@ -168,15 +169,13 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
     }
 
     /**
-     * 解密响应数据
-     * <p>
-     * 只支持字符串类型的解密，其他类型会抛出异常
+     * 解密响应数据，返回解密后的副本，不修改原始对象
      *
      * @param request  任务请求数据
-     * @param response 任务响应数据（会修改其data字段）
-     * @throws IllegalArgumentException 当响应数据不是字符串类型时抛出
+     * @param response 任务响应数据
+     * @return 解密后的 TaskResponseData 副本
      */
-    private void decryptResponseData(TaskRequest request, TaskResponseData response) {
+    private TaskResponseData decryptResponseData(TaskRequest request, TaskResponseData response) {
         Object data = response.getData();
         if (data instanceof String) {
             String decrypted = apiDataDecryptExecutor.decryptData(
@@ -184,7 +183,10 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
                     request.getTargetApplicationData(),
                     Convert.toStr(data)
             );
-            response.setData(decrypted);
+            TaskResponseData decryptedResponse = new TaskResponseData();
+            decryptedResponse.setTaskId(response.getTaskId());
+            decryptedResponse.setData(decrypted);
+            return decryptedResponse;
         } else {
             throw new IllegalArgumentException("暂不支持非字符串类型的响应数据解密，数据类型: " + data.getClass().getName());
         }

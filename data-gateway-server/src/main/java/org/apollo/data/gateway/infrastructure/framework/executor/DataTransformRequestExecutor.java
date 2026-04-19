@@ -96,8 +96,7 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
 
         // 步骤6: 根据配置决定是否加密
         if (transformTask.getRequestShouldReEncrypt()) {
-            // 从ThreadLocal中获取ApplicationData，避免重复查询
-            ApplicationData targetApplicationData = getCurrentApplicationData();
+            ApplicationData targetApplicationData = taskRequestData.getTargetApplicationData();
             String encryptedData = encryptBody(bodyData, targetApplicationData);
             setRequestBody(taskRequestData, TaskRequest::setEncryptBody, encryptedData, bodyType);
         }

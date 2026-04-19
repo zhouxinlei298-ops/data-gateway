@@ -6,6 +6,7 @@ import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apollo.gateway.common.constant.AppConstant;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
@@ -15,7 +16,6 @@ import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
-import org.apollo.data.gateway.infrastructure.framework.context.ResourceCleaner;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.CryptoContext;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithm;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithmFactory;
@@ -48,12 +48,7 @@ import java.util.function.BiConsumer;
  * @since 2025-06-21 16:56:07
  */
 @Slf4j
-public abstract class AbstractDataTransformExecutor implements DataTransformExecutor, ResourceCleaner {
-
-    /**
-     * 声明ThreadLocal变量，用于存储当前线程的ApplicationData
-     */
-    private static final ThreadLocal<ApplicationData> CURRENT_APPLICATION_DATA = new ThreadLocal<>();
+public abstract class AbstractDataTransformExecutor implements DataTransformExecutor {
 
     @Autowired
     protected ApplicationRepository applicationRepository;
@@ -89,8 +84,6 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
 
         ArgumentAssert.notNull(targetApplicationData, "目标应用信息不存在，appId: {}", targetAppId);
         ArgumentAssert.notNull(targetApiData, "目标API信息不存在，appId: {}, modelCode: {}", targetAppId, targetModelCode);
-        // 将applicationData存储到ThreadLocal中
-        CURRENT_APPLICATION_DATA.set(targetApplicationData);
 
         // 设置API请求信息
         taskRequestData.setTargetApiData(targetApiData);
@@ -112,7 +105,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @return String
      */
     protected String buildApiUrl(String endpoint, String apiPath) {
-        if (StringUtils.startsWithAny(apiPath, StrPool.HTTP, StrPool.HTTPS)) {
+        if (Strings.CS.startsWithAny(apiPath, StrPool.HTTP, StrPool.HTTPS)) {
             return apiPath;
         }
         return UrlBuilder.of(endpoint)
@@ -312,15 +305,4 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         return dataFieldMappingList;
     }
 
-    /**
-     * 获取当前线程的ApplicationData
-     */
-    protected ApplicationData getCurrentApplicationData() {
-        return CURRENT_APPLICATION_DATA.get();
-    }
-
-    @Override
-    public void cleanup() {
-        CURRENT_APPLICATION_DATA.remove();
-    }
 }

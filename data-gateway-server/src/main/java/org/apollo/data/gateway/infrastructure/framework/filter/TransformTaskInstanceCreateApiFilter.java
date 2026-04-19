@@ -66,7 +66,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
 
         List<TaskRequest> targetRequestDataList = transformTaskList.stream()
                 .map(transformTask -> {
-                    DataTransformExecutor executor = dataTransformExecutorFactory.getExecutor(transformTask.getRequestTransform());
+                    DataTransformExecutor executor = dataTransformExecutorFactory.getRequestExecutor(transformTask);
                     return executor.transformRequest(exchange, applicationApiData, transformTask);
                 })
                 .collect(Collectors.toList());
