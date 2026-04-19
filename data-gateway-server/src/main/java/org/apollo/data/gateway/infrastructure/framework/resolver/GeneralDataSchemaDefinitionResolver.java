@@ -1,6 +1,10 @@
 package org.apollo.data.gateway.infrastructure.framework.resolver;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.github.sparkzxl.core.base.result.R;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.domain.repository.application.EnvironmentVariableRepository;
@@ -13,13 +17,9 @@ import org.apollo.data.gateway.infrastructure.framework.enums.ResponseSchemaRole
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.processor.FieldGetValueProcessor;
 import org.apollo.data.gateway.infrastructure.framework.resolver.processor.FieldProcessor;
-import com.github.sparkzxl.core.base.result.R;
-import com.github.sparkzxl.core.json.JsonUtils;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import jakarta.annotation.PostConstruct;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -73,6 +73,17 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      * 字段值获取到处理器的映射
      */
     private final Map<String, FieldGetValueProcessor> fieldGetValueProcessorMap = new LinkedHashMap<>();
+
+    /**
+     * 请求Schema定义本地缓存
+     */
+    private final Map<String, RequestSchemaDefinition> requestSchemaCache = new ConcurrentHashMap<>();
+
+    /**
+     * 响应Schema定义本地缓存
+     */
+    private final Map<String, ResponseSchemaDefinition> responseSchemaCache = new ConcurrentHashMap<>();
+
     @Autowired
     private EnvironmentVariableRepository environmentVariableRepository;
 
@@ -103,6 +114,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
         if (StringUtils.isBlank(requestDataDefinition)) {
             bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
             bodyData.setBody(data);
+            return bodyData;
         }
         // 解析请求数据定义
         RequestSchemaDefinition schema = parseRequestSchema(requestDataDefinition);
@@ -349,22 +361,24 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     }
 
     /**
-     * 解析请求数据定义为RequestSchemaDefinition对象
+     * 解析请求数据定义为RequestSchemaDefinition对象（带本地缓存）
      *
      * @param schemaDefinition Schema定义JSON字符串
      * @return RequestSchemaDefinition对象
      */
     private RequestSchemaDefinition parseRequestSchema(String schemaDefinition) {
-        return JsonUtils.getJson().toJavaObject(schemaDefinition, RequestSchemaDefinition.class);
+        return requestSchemaCache.computeIfAbsent(schemaDefinition,
+                key -> JsonUtils.getJson().toJavaObject(key, RequestSchemaDefinition.class));
     }
 
     /**
-     * 解析响应数据定义为ResponseSchemaDefinition对象
+     * 解析响应数据定义为ResponseSchemaDefinition对象（带本地缓存）
      *
      * @param schemaDefinition Schema定义JSON字符串
      * @return ResponseSchemaDefinition对象
      */
     private ResponseSchemaDefinition parseResponseSchema(String schemaDefinition) {
-        return JsonUtils.getJson().toJavaObject(schemaDefinition, ResponseSchemaDefinition.class);
+        return responseSchemaCache.computeIfAbsent(schemaDefinition,
+                key -> JsonUtils.getJson().toJavaObject(key, ResponseSchemaDefinition.class));
     }
 }
