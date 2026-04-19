@@ -18,11 +18,11 @@ public interface DataSchemaDefinitionResolver {
     /**
      * 解析请求参数至请求Body数据
      *
-     * @param requestDataDefinition Schema定义
+     * @param requestDataSchemaDefinition 请求数据Schema定义
      * @param data                        请求数据
      * @return RequestBodyData
      */
-    RequestBodyData resolver2RequestData(String requestDataDefinition, Map<String, Object> data);
+    RequestBodyData resolver2RequestData(String requestDataSchemaDefinition, Map<String, Object> data);
 
     /**
      * 解析请求Body数据至请求结构
