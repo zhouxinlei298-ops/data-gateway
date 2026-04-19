@@ -264,9 +264,9 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     }
 
     @Override
-    public Map<String, Object> processJsonData(String schemaDefinition, Object data) {
+    public Map<String, Object> processJsonData(String requestDataSchemaDefinition, Object data) {
         // 处理JSON数据，将数据映射到指定的Schema结构
-        RequestSchemaDefinition schema = parseRequestSchema(schemaDefinition);
+        RequestSchemaDefinition schema = parseRequestSchema(requestDataSchemaDefinition);
         Map<String, Object> result = new HashMap<>();
 
         for (Map.Entry<String, RequestSchemaDefinition> entry : schema.getProperties().entrySet()) {

@@ -186,17 +186,17 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @param body             body 数据
      * @param bodyType         body类型枚举类
      * @param fieldMappingList 字段映射关系集合
-     * @param schemaDefinition Schema定义
+     * @param requestDataSchemaDefinition 请求数据Schema定义
      * @return Map<String, Object>
      */
     protected Object processRequestBody(Object body,
                                         SchemaFieldTypeEnum bodyType,
                                         List<FieldMapping> fieldMappingList,
-                                        String schemaDefinition) {
+                                        String requestDataSchemaDefinition) {
         if (bodyType == null) {
             return Collections.emptyMap();
         }
-        return processJsonBody(body, bodyType, fieldMappingList, schemaDefinition);
+        return processJsonBody(body, bodyType, fieldMappingList, requestDataSchemaDefinition);
     }
 
     /**
@@ -204,10 +204,10 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      *
      * @param body             body 数据
      * @param fieldMappingList 字段映射关系集合
-     * @param schemaDefinition Schema定义
+     * @param requestDataSchemaDefinition 请求数据Schema定义
      * @return Object
      */
-    private Object processJsonBody(Object body, SchemaFieldTypeEnum bodyType, List<FieldMapping> fieldMappingList, String schemaDefinition) {
+    private Object processJsonBody(Object body, SchemaFieldTypeEnum bodyType, List<FieldMapping> fieldMappingList, String requestDataSchemaDefinition) {
         String jsonBody = convertToJsonString(body);
         // 转换字段映射配置
         List<DataFieldMapping> dataFieldMappingList = getDataFieldMappingList(fieldMappingList);
@@ -231,8 +231,8 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         }
 
         // 应用Schema定义
-        if (StringUtils.isNotEmpty(schemaDefinition)) {
-            return dataSchemaDefinitionResolver.processJsonData(schemaDefinition, resultData);
+        if (StringUtils.isNotEmpty(requestDataSchemaDefinition)) {
+            return dataSchemaDefinitionResolver.processJsonData(requestDataSchemaDefinition, resultData);
         } else {
             return resultData;
         }
