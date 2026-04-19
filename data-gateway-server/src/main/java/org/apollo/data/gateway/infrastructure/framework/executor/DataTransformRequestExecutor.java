@@ -10,6 +10,7 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
@@ -87,15 +88,15 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
         String encryptedParam = exchange.getRequestDataParam().getParam();
         Map<String, Object> decryptBodyMap = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY);
 
-        setRequestBody(taskRequestData, TaskRequest::setOriginalBody, encryptedParam, bodyType);
-        setRequestBody(taskRequestData, TaskRequest::setOriginalDecryptBody, decryptBodyMap, bodyType);
-        setRequestBody(taskRequestData, TaskRequest::setBody, bodyData, bodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL, encryptedParam, bodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL_DECRYPT, decryptBodyMap, bodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.BODY, bodyData, bodyType);
 
         // 步骤6: 根据配置决定是否加密
         if (transformTask.getRequestShouldReEncrypt()) {
             ApplicationData targetApplicationData = taskRequestData.getTargetApplicationData();
             String encryptedData = encryptBody(bodyData, targetApplicationData);
-            setRequestBody(taskRequestData, TaskRequest::setEncryptBody, encryptedData, bodyType);
+            setRequestBody(taskRequestData, TaskBodyRoleEnum.RE_ENCRYPT, encryptedData, bodyType);
         }
         return taskRequestData;
     }

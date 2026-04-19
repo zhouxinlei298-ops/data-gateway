@@ -5,6 +5,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
+import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.utils.RequestBodyDataUtils;
 import com.github.sparkzxl.core.json.JsonUtils;
 
@@ -43,8 +44,8 @@ public interface FieldGetValueProcessor<T> {
      * 转换任务字段获取处理器
      */
     FieldGetValueProcessor<TaskRequest> TRANSFORM_TASK_VALUE_PROCESSOR = (fieldName, data) -> {
-        RequestBodyData finalBody = ObjectUtils.isNotEmpty(data.getEncryptBody())
-                ? data.getEncryptBody()
+        RequestBodyData finalBody = ObjectUtils.isNotEmpty(data.getBody(TaskBodyRoleEnum.RE_ENCRYPT))
+                ? data.getBody(TaskBodyRoleEnum.RE_ENCRYPT)
                 : data.getBody();
 
         Object body = finalBody.getBody();

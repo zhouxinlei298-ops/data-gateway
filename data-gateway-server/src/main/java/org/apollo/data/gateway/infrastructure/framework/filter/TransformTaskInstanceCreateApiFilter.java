@@ -14,6 +14,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
+import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.utils.RequestBodyDataUtils;
@@ -192,7 +193,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
         instance.setSourceData(JSON.toJson(requestDataParam));
 
         // 设置源解密数据（原始请求体解密后的数据）
-        instance.setSourceDecryptData(convertBodyToString(request.getOriginalDecryptBody()));
+        instance.setSourceDecryptData(convertBodyToString(request.getBody(TaskBodyRoleEnum.ORIGINAL_DECRYPT)));
 
         // 设置目标解密数据（转换后请求体的数据）
         instance.setTargetDecryptData(convertBodyToString(request.getBody()));

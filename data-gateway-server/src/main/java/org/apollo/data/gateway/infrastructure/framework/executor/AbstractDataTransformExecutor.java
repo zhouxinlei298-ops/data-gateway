@@ -27,6 +27,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.Request;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
@@ -42,7 +43,6 @@ import org.springframework.http.HttpMethod;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.function.BiConsumer;
 
 /**
  * description: 抽象数据转换执行器
@@ -145,10 +145,10 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         String encryptedParam = exchange.getRequestDataParam().getParam();
         Object decryptedBody = sourceBody.getBody();
 
-        setRequestBody(taskRequestData, TaskRequest::setOriginalBody, encryptedParam, bodyType);
-        setRequestBody(taskRequestData, TaskRequest::setOriginalDecryptBody, decryptedBody, bodyType);
-        setRequestBody(taskRequestData, TaskRequest::setBody, decryptedBody, bodyType);
-        setRequestBody(taskRequestData, TaskRequest::setEncryptBody, encryptedParam, bodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL, encryptedParam, bodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL_DECRYPT, decryptedBody, bodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.BODY, decryptedBody, bodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.RE_ENCRYPT, encryptedParam, bodyType);
     }
 
     /**
@@ -166,18 +166,18 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * 设置请求body
      *
      * @param taskRequestData 任务请求数据
-     * @param setter          setter
+     * @param role            请求体角色
      * @param body            body数据
      * @param bodyType        body类型枚举类
      */
     protected void setRequestBody(TaskRequest taskRequestData,
-                                  BiConsumer<TaskRequest, RequestBodyData> setter,
+                                  TaskBodyRoleEnum role,
                                   Object body,
                                   SchemaFieldTypeEnum bodyType) {
         RequestBodyData requestBodyData = new RequestBodyData();
         requestBodyData.setBody(body);
         requestBodyData.setBodyType(bodyType);
-        setter.accept(taskRequestData, requestBodyData);
+        taskRequestData.setBody(role, requestBodyData);
     }
 
     /**

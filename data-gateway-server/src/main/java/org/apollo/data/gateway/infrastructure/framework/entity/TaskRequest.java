@@ -5,8 +5,11 @@ import lombok.EqualsAndHashCode;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 
 import java.io.Serializable;
+import java.util.EnumMap;
+import java.util.Map;
 
 /**
  * description: 任务请求数据
@@ -19,16 +22,31 @@ import java.io.Serializable;
 public class TaskRequest extends Request implements Serializable {
 
     private static final long serialVersionUID = 7475921707841348529L;
+
+    private final Map<TaskBodyRoleEnum, RequestBodyData> bodies = new EnumMap<>(TaskBodyRoleEnum.class);
+
     private TransformTask transformTask;
 
     private ApplicationData targetApplicationData;
 
     private ApiData targetApiData;
 
-    private RequestBodyData originalDecryptBody;
+    public RequestBodyData getBody(TaskBodyRoleEnum role) {
+        return bodies.get(role);
+    }
 
-    private RequestBodyData originalBody;
+    public void setBody(TaskBodyRoleEnum role, RequestBodyData bodyData) {
+        bodies.put(role, bodyData);
+    }
 
-    private RequestBodyData encryptBody;
+    @Override
+    public RequestBodyData getBody() {
+        return bodies.get(TaskBodyRoleEnum.BODY);
+    }
+
+    @Override
+    public void setBody(RequestBodyData body) {
+        bodies.put(TaskBodyRoleEnum.BODY, body);
+    }
 
 }
