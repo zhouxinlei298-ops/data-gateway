@@ -1,19 +1,20 @@
 package org.apollo.data.gateway.interfaces.controller.openapi;
 
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+
+import com.github.sparkzxl.core.base.result.R;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.openapi.SmsApiService;
 import org.apollo.data.gateway.domain.model.dto.system.SmsSendBatchDTO;
+import org.apollo.data.gateway.domain.model.dto.system.SmsSendDTO;
 import org.apollo.data.gateway.infrastructure.entity.system.SmsRecord;
 import org.apollo.gateway.common.enums.SmsTemplateEnum;
-import org.apollo.data.gateway.domain.model.dto.system.SmsSendDTO;
-import org.phoenix.core.base.result.R;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import javax.annotation.Resource;
-import javax.validation.Valid;
 import java.util.List;
 
 /**
@@ -23,30 +24,30 @@ import java.util.List;
  * @since 2022-11-09 14:18:04
  */
 @Slf4j
-//@ResponseResult
+//@ResponseResultResult
 @RestController
 @RequestMapping("/sms")
 @Valid
-@Api(tags = {"短信API管理"})
+@Tag(name = "短信API管理")
 public class SmsController {
 
     @Resource
     private SmsApiService smsApiService;
 
-    @ApiOperation(value = "发送验证码")
+    @Operation(summary = "发送验证码")
     @GetMapping("/sendVerificationCode")
     public R<String> sendVerificationCode(@RequestParam String mobile,
                                           @RequestParam SmsTemplateEnum smsType) {
         return R.success(smsApiService.sendVerificationCode(mobile, smsType));
     }
 
-    @ApiOperation(value = "发送短信", response = SmsRecord.class)
+    @Operation(summary = "发送短信")
     @PostMapping("/sendMessage")
     public R<SmsRecord> sendMessage(@RequestBody SmsSendDTO smsTemplateDTO) {
         return R.success(smsApiService.sendMessage(smsTemplateDTO));
     }
 
-    @ApiOperation(value = "批量发送短信", response = SmsRecord.class)
+    @Operation(summary = "批量发送短信")
     @PostMapping("/sendBatchMessage")
     public R<List<SmsRecord>> sendBatchMessage(@Validated @RequestBody SmsSendBatchDTO smsSendBatchDto) {
         return R.success(smsApiService.sendBatchMessage(smsSendBatchDto));

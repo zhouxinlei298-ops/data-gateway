@@ -5,8 +5,9 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
-import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
-import org.phoenix.core.json.JsonUtils;
+import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.utils.RequestBodyDataUtils;
+import com.github.sparkzxl.core.json.JsonUtils;
 
 import java.util.Map;
 
@@ -43,14 +44,14 @@ public interface FieldGetValueProcessor<T> {
      * 转换任务字段获取处理器
      */
     FieldGetValueProcessor<TaskRequest> TRANSFORM_TASK_VALUE_PROCESSOR = (fieldName, data) -> {
-        RequestBodyData finalBody = ObjectUtils.isNotEmpty(data.getEncryptBody())
-                ? data.getEncryptBody()
+        RequestBodyData finalBody = ObjectUtils.isNotEmpty(data.getBody(TaskBodyRoleEnum.RE_ENCRYPT))
+                ? data.getBody(TaskBodyRoleEnum.RE_ENCRYPT)
                 : data.getBody();
 
         Object body = finalBody.getBody();
 
         // 优化类型判断和转换逻辑
-        if (body instanceof String || SchemaFieldTypeEnum.STRING.equals(finalBody.getBodyType())) {
+        if (RequestBodyDataUtils.isStringBody(finalBody)) {
             return Convert.toStr(body);
         }
 

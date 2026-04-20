@@ -1,7 +1,9 @@
 package org.apollo.data.gateway.infrastructure.framework.entity;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -21,14 +23,14 @@ import java.io.Serializable;
 @Getter
 @Setter
 @Accessors(chain = true)
-@ApiModel(value = "ApplicationAPIData对象", description = "应用API数据信息")
+@Schema(description = "应用API数据信息")
 public class ApplicationAPIData implements Serializable {
 
     private static final long serialVersionUID = 5948347480330571887L;
-    @ApiModelProperty(value = "应用数据信息")
+    @Schema(description = "应用数据信息")
     private ApplicationData applicationData;
 
-    @ApiModelProperty(value = "API接口定义")
+    @Schema(description = "API接口定义")
     private Api api;
 
 }

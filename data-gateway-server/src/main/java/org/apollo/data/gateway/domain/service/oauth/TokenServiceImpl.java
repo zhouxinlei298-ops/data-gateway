@@ -2,8 +2,14 @@ package org.apollo.data.gateway.domain.service.oauth;
 
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
+import com.github.sparkzxl.core.constant.BaseContextConstants;
+import com.github.sparkzxl.core.context.RequestContextHelper;
+import com.github.sparkzxl.core.util.HttpRequestUtils;
+import com.github.sparkzxl.core.util.SecretUtil;
+import com.github.sparkzxl.jwt.entity.JwtUserInfo;
 import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apollo.data.gateway.application.service.oauth.TokenService;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.apollo.data.gateway.infrastructure.entity.common.AccessTokenData;
@@ -11,20 +17,18 @@ import org.apollo.data.gateway.infrastructure.entity.common.AuthRequest;
 import org.apollo.data.gateway.infrastructure.entity.common.LoginUserInfo;
 import org.apollo.data.gateway.domain.repository.system.UserRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.User;
-import org.phoenix.cache.service.GeneralCacheService;
-import org.phoenix.constant.BaseContextConstants;
-import org.phoenix.core.support.ArgumentAssert;
-import org.phoenix.core.support.LoginExpireException;
-import org.phoenix.core.util.HuSecretUtil;
-import org.phoenix.core.util.RequestContextHolderUtils;
-import org.phoenix.core.util.TimeUtil;
-import org.phoenix.entity.core.JwtUserInfo;
-import org.phoenix.jwt.properties.JwtProperties;
-import org.phoenix.jwt.service.JwtTokenService;
+import com.github.sparkzxl.cache.service.CacheService;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.core.support.LoginExpireException;
+import com.github.sparkzxl.core.util.TimeUtil;
+import com.github.sparkzxl.jwt.properties.JwtProperties;
+import com.github.sparkzxl.jwt.service.JwtTokenService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+
 import java.time.Duration;
 import java.util.Date;
 
@@ -44,14 +48,14 @@ public class TokenServiceImpl implements TokenService {
     @Autowired
     private JwtTokenService jwtTokenService;
     @Autowired
-    private GeneralCacheService cacheService;
+    private CacheService cacheService;
 
     @Override
     public AccessTokenData login(AuthRequest authRequest) {
         String username = authRequest.getUsername();
         User user = userRepository.getByUsername(username);
         ArgumentAssert.notNull(user, "账户不存在");
-        String decryptPassword = HuSecretUtil.decryptAesStr(user.getPassword());
+        String decryptPassword = SecretUtil.decryptAesStr(user.getPassword());
         ArgumentAssert.isTrue(decryptPassword.equals(authRequest.getPassword()), "密码不正确");
         long seconds = TimeUtil.toSeconds(jwtProperties.getExpire(), jwtProperties.getUnit());
         LoginUserInfo authUserInfo = new LoginUserInfo();
@@ -89,7 +93,7 @@ public class TokenServiceImpl implements TokenService {
 
     @Override
     public LoginUserInfo userinfo(String accessToken) {
-        String token = StringUtils.removeStartIgnoreCase(accessToken, BaseContextConstants.BEARER_TOKEN);
+        String token = Strings.CS.removeStart(accessToken, BaseContextConstants.BEARER_TOKEN);
         String generateKey = StrUtil.format(CacheKeyDefinition.AUTH_USER_TOKEN, token);
         LoginUserInfo loginUserInfo = cacheService.get(generateKey);
         ArgumentAssert.notNull(loginUserInfo, LoginExpireException::new);
@@ -98,9 +102,9 @@ public class TokenServiceImpl implements TokenService {
 
     @Override
     public boolean logout() {
-        HttpServletRequest httpServletRequest = RequestContextHolderUtils.getRequest();
-        String token = RequestContextHolderUtils.getHeader(httpServletRequest, "token");
-        String accessToken = StringUtils.removeStartIgnoreCase(token, BaseContextConstants.BEARER_TOKEN);
+        HttpServletRequest httpServletRequest = RequestContextHelper.currentHttpServletRequest();
+        String token = HttpRequestUtils.getHeader(httpServletRequest, "token");
+        String accessToken = Strings.CS.removeStart(token, BaseContextConstants.BEARER_TOKEN);
         String generateKey = StrUtil.format(CacheKeyDefinition.AUTH_USER_TOKEN, accessToken);
         cacheService.del(generateKey);
         return true;

@@ -8,7 +8,7 @@ import org.apollo.data.gateway.domain.model.vo.api.ApiResponseFieldVO;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**

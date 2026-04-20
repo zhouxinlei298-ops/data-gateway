@@ -17,14 +17,14 @@ import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.stream.Collectors;
 

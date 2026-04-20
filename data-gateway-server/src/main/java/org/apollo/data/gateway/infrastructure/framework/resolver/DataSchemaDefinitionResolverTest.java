@@ -6,7 +6,7 @@ import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnu
 import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestSchemaDefinition;
-import org.phoenix.core.json.JsonUtils;
+import com.github.sparkzxl.core.json.JsonUtils;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -20,25 +20,36 @@ import java.util.Map;
 public class DataSchemaDefinitionResolverTest {
 
     public static void main(String[] args) {
-        RequestSchemaDefinition requestSchemaDefinition = new RequestSchemaDefinition();
-        requestSchemaDefinition.setType(SchemaFieldTypeEnum.OBJECT);
-        requestSchemaDefinition.setDescription("请求参数");
-        Map<String, RequestSchemaDefinition> properties = new HashMap<>();
-        RequestSchemaDefinition paramDefinition = new RequestSchemaDefinition();
-        paramDefinition.setType(SchemaFieldTypeEnum.STRING);
-        paramDefinition.setRequired(true);
-        paramDefinition.setDescription("param");
-        paramDefinition.setXRole(RequestSchemaRoleEnum.REQUEST_DATA.getCode());
-        properties.put("param", paramDefinition);
-        requestSchemaDefinition.setProperties(properties);
-        System.out.println(JsonUtils.getJson().toJson(requestSchemaDefinition));
-        System.out.println(IdUtil.getSnowflakeNextId());
+        // ---- Builder 模式构建 ----
+        RequestSchemaDefinition builderSchema = RequestSchemaDefinition.builder()
+                .type(SchemaFieldTypeEnum.OBJECT)
+                .description("请求参数")
+                .property("dataInfo", RequestSchemaDefinition.builder()
+                        .type(SchemaFieldTypeEnum.JSON)
+                        .description("dataInfo")
+                        .required(true)
+                        .xRole(RequestSchemaRoleEnum.REQUEST_DATA.getCode())
+                        .build())
+                .build();
+
+        String builderJson = JsonUtils.getJson().toJson(builderSchema);
+        System.out.println("Builder 模式输出: " + builderJson);
+
+        // ---- 兼容性验证：使用旧 schema 字符串解析 ----
         String schema = "{\"type\":\"OBJECT\",\"properties\":{\"dataInfo\":{\"type\":\"JSON\",\"description\":\"dataInfo\",\"required\":true,\"properties\":null,\"x-role\":\"request_data\"}},\"required\":false,\"description\":\"请求参数\",\"x-role\":null}";
-        System.out.println(schema);
+        System.out.println("原始 schema 字符串: " + schema);
+
         Map<String, Object> body = Maps.newHashMap();
         body.put("dataInfo", "111111");
+        System.out.println("原始数据: " + JsonUtils.getJson().toJson(body));
         DataSchemaDefinitionResolver resolverExecutor = new GeneralDataSchemaDefinitionResolver();
         RequestBodyData requestData = resolverExecutor.resolver2RequestData(schema, body);
-        System.out.println(JsonUtils.getJson().toJson(requestData));
+        System.out.println("解析结果: " + JsonUtils.getJson().toJson(requestData));
+
+        // 验证 Builder 生成的 schema 也能被正确解析
+        RequestBodyData builderRequestData = resolverExecutor.resolver2RequestData(builderJson, body);
+        System.out.println("Builder schema 解析结果: " + JsonUtils.getJson().toJson(builderRequestData));
+
+        System.out.println(IdUtil.getSnowflakeNextId());
     }
 }

@@ -1,19 +1,17 @@
 package org.apollo.data.gateway.interfaces.controller.order;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.swagger.annotations.ApiImplicitParam;
-import io.swagger.annotations.ApiImplicitParams;
-import io.swagger.annotations.ApiOperation;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.*;
+import com.github.sparkzxl.web.annotation.ResponseResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameters;
 import lombok.RequiredArgsConstructor;
-import org.phoenix.annotation.response.Response;
-
-import io.swagger.annotations.Api;
-import org.apollo.data.gateway.domain.model.vo.order.OrderInstanceTaskDataVO;
-import org.apollo.data.gateway.domain.model.dto.order.OrderInstanceTaskDataDTO;
-
+import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.order.OrderInstanceTaskDataService;
+import org.apollo.data.gateway.domain.model.dto.order.OrderInstanceTaskDataDTO;
+import org.apollo.data.gateway.domain.model.vo.order.OrderInstanceTaskDataVO;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * <p>
@@ -24,10 +22,10 @@ import org.apollo.data.gateway.application.service.order.OrderInstanceTaskDataSe
  * @since 2026-01-29 10:25:06
  */
 @Slf4j
-@Response
+@ResponseResult
 @RestController
 @RequestMapping("/admin/order-instance-task-data")
-@Api(tags = {"订单实例任务数据管理"})
+@Tag(name = "订单实例任务数据管理")
 @RequiredArgsConstructor
 public class OrderInstanceTaskDataController {
 
@@ -41,10 +39,10 @@ public class OrderInstanceTaskDataController {
      * @param orderInstanceTaskDataDto: 订单实例任务数据DTO分页查询对象
      * @return Page<OrderInstanceTaskData>
      */
-    @ApiOperation(value = "订单实例任务数据分页查询", httpMethod = "POST", response = Page.class)
-    @ApiImplicitParams({
-        @ApiImplicitParam(name = "current", value = "当前页", dataType = "int", example = "1"),
-        @ApiImplicitParam(name = "size", value = "分页显示数量", dataType = "int", example = "10"),
+    @Operation(summary = "订单实例任务数据分页查询", method="POST")
+    @Parameters({
+        @Parameter(name = "current", description = "当前页", example = "1"),
+        @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
     @PostMapping("/page")
     public Page<OrderInstanceTaskDataVO> orderInstanceTaskDataPage(@RequestParam(value="current") Integer current,@RequestParam(value="size") Integer size,

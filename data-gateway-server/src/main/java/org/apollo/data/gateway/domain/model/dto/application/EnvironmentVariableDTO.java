@@ -1,12 +1,14 @@
 package org.apollo.data.gateway.domain.model.dto.application;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+
+
 import lombok.*;
 import lombok.experimental.Accessors;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -28,63 +30,63 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "EnvironmentVariableDTO", description = "应用环境变量DTO对象")
+@Schema(description = "应用环境变量DTO对象")
 public class EnvironmentVariableDTO implements Serializable {
 
     private static final long serialVersionUID = -7680556777420889730L;
-    @ApiModelProperty(value = "主键ID", example = "1")
+    @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @ApiModelProperty(value = "所属应用ID")
+    @Schema(description = "所属应用ID")
     private String appId;
 
-    @ApiModelProperty(value = "所属应用类型")
+    @Schema(description = "所属应用类型")
     private String appType;
 
-    @ApiModelProperty(value = "所属应用名称")
+    @Schema(description = "所属应用名称")
     private String appName;
 
-    @ApiModelProperty(value = "变量键名")
+    @Schema(description = "变量键名")
     private String variableKey;
 
-    @ApiModelProperty(value = "变量名称")
+    @Schema(description = "变量名称")
     private String variableName;
 
-    @ApiModelProperty(value = "变量固定值（可选）")
+    @Schema(description = "变量固定值（可选）")
     private String variableValue;
 
-    @ApiModelProperty(value = "值类型：1-固定值，2-动态生成，3-用户传入")
+    @Schema(description = "值类型：1-固定值，2-动态生成，3-用户传入")
     private Integer valueType;
 
-    @ApiModelProperty(value = "动态生成表达式")
+    @Schema(description = "动态生成表达式")
     private String generatorExpr;
 
-    @ApiModelProperty(value = "是否必填")
+    @Schema(description = "是否必填")
     private Boolean required;
 
-    @ApiModelProperty(value = "描述")
+    @Schema(description = "描述")
     private String description;
 
-    @ApiModelProperty(value = "版本号")
+    @Schema(description = "版本号")
     private String version;
 
-    @ApiModelProperty(value = "状态：0-禁用，1-启用")
+    @Schema(description = "状态：0-禁用，1-启用")
     private Boolean status;
 
-    @ApiModelProperty(value = "创建人")
+    @Schema(description = "创建人")
     private String createdBy;
 
-    @ApiModelProperty(value = "创建时间")
+    @Schema(description = "创建时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)
     @JsonSerialize(using = LocalDateTimeSerializer.class)
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime createdAt;
 
-    @ApiModelProperty(value = "更新人")
+    @Schema(description = "更新人")
     private String updatedBy;
 
-    @ApiModelProperty(value = "更新时间")
+    @Schema(description = "更新时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)
     @JsonSerialize(using = LocalDateTimeSerializer.class)
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")

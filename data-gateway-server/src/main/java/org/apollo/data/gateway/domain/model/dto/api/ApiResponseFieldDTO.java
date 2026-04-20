@@ -1,7 +1,9 @@
 package org.apollo.data.gateway.domain.model.dto.api;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -21,47 +23,47 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "ApiResponseFieldDTO", description = "API响应字段定义DTO对象")
+@Schema(description = "API响应字段定义DTO对象")
 public class ApiResponseFieldDTO implements Serializable {
 
     private static final long serialVersionUID = 1876278858387590556L;
-    @ApiModelProperty(value = "主键ID", example = "1")
+    @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @ApiModelProperty("关联API ID")
+    @Schema(description = "关联API ID")
     private Long apiId;
 
-    @ApiModelProperty("关联API模型数据ID")
+    @Schema(description = "关联API模型数据ID")
     private Long modelDataId;
 
-    @ApiModelProperty("字段编码")
+    @Schema(description = "字段编码")
     private String fieldCode;
 
-    @ApiModelProperty("字段名称")
+    @Schema(description = "字段名称")
     private String fieldName;
 
-    @ApiModelProperty("字段类型：STRING、NUMBER、BOOLEAN、BIG_DECIMAL、LOCAL_DATE、LOCAL_DATE_TIME等")
+    @Schema(description = "字段类型：STRING、NUMBER、BOOLEAN、BIG_DECIMAL、LOCAL_DATE、LOCAL_DATE_TIME等")
     private String fieldType;
 
-    @ApiModelProperty("字段路径（JSONPath格式）")
+    @Schema(description = "字段路径（JSONPath格式）")
     private String fieldPath;
 
-    @ApiModelProperty("数据格式：date、date-time、email等")
+    @Schema(description = "数据格式：date、date-time、email等")
     private String dataFormat;
 
-    @ApiModelProperty(value = "字段描述")
+    @Schema(description = "字段描述")
     private String description;
 
-    @ApiModelProperty(value = "是否必填")
+    @Schema(description = "是否必填")
     private Boolean required;
 
-    @ApiModelProperty(value = "默认值")
+    @Schema(description = "默认值")
     private String defaultValue;
 
-    @ApiModelProperty("版本号")
+    @Schema(description = "版本号")
     private String version;
 
-    @ApiModelProperty("状态：0-禁用，1-启用")
+    @Schema(description = "状态：0-禁用，1-启用")
     private Boolean status;
 
 }

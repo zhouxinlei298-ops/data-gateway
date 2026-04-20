@@ -2,7 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.config;
 
 import org.apollo.data.gateway.infrastructure.framework.filter.ApiFilter;
 import org.apollo.data.gateway.infrastructure.framework.handler.FilteringApiDataHandler;
-import org.phoenix.log.event.HttpRequestLogListener;
+import com.github.sparkzxl.log.event.HttpRequestLogListener;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

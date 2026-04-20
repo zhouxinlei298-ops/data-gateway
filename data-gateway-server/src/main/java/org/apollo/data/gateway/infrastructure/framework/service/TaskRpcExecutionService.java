@@ -1,0 +1,205 @@
+package org.apollo.data.gateway.infrastructure.framework.service;
+
+import cn.hutool.core.util.IdUtil;
+import cn.hutool.http.HttpStatus;
+import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
+import org.apollo.data.gateway.infrastructure.framework.datasource.DataSourceFactory;
+import org.apollo.data.gateway.infrastructure.framework.datasource.RpcExecutor;
+import org.apollo.data.gateway.infrastructure.framework.datasource.mapping.HttpStatement;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
+import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
+import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
+import org.apollo.gateway.common.enums.TaskStatusEnum;
+import com.github.sparkzxl.core.support.code.ExceptionErrorCode;
+import com.github.sparkzxl.core.base.result.R;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * description: 单任务 RPC 执行服务
+ * 负责执行单个任务实例的 RPC 调用、日志构建和状态更新
+ *
+ * @author zhouxinlei
+ * @since 2025-06-10 16:46:18
+ */
+@Slf4j
+@Service
+public class TaskRpcExecutionService {
+
+    @Autowired
+    private DataSourceFactory dataSourceFactory;
+    @Autowired
+    private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
+
+    /**
+     * 执行单个任务实例
+     *
+     * @param instance  任务实例
+     * @param taskLogs  日志集合（线程安全），执行日志会被添加到此处
+     * @param clientIp  客户端 IP
+     * @return 执行结果
+     */
+    public TaskExecutionResult execute(TransformTaskInstanceDocument instance,
+                                       List<TransformTaskLogDocument> taskLogs,
+                                       String clientIp) {
+        LocalDateTime startTime = LocalDateTime.now();
+        TransformTaskLogDocument taskLog = buildTaskLog(instance, clientIp, startTime);
+        String requestUrl = instance.getRequestUrl();
+
+        try {
+            // 构建 RPC 请求
+            RpcTypeEnum rpcType = RpcTypeEnum.get(instance.getRpcType());
+            ArgumentAssert.notNull(rpcType, "未知RPC类型");
+
+            RpcExecutor executor = dataSourceFactory.getExecutor(rpcType);
+            HttpCommandType commandType = HttpCommandType.get(instance.getRequestMethod());
+            HttpStatement statement = new HttpStatement(requestUrl, commandType, false);
+
+            String requestHeaders = instance.getRequestHeaders();
+            String requestBody = instance.getTargetData();
+            taskLog.setRequestHeaders(requestHeaders);
+            taskLog.setRequestBody(requestBody);
+
+            Map<String, String> headerMap = JsonUtils.getJson().toMap(requestHeaders, String.class);
+            Map<String, Object> paramMap = JsonUtils.getJson().toMap(requestBody, Object.class);
+
+            log.debug("开始执行HTTP请求: {} {}", commandType, requestUrl);
+
+            // 执行 RPC 调用
+            String responseBody = executor.exec(instance.getTargetAppName(), statement, headerMap, paramMap);
+            taskLog.setResponseBody(responseBody);
+
+            // 解析响应
+            Map<String, Object> responseMap = JsonUtils.getJson().toMap(responseBody, Object.class);
+            R responseResult = dataSchemaDefinitionResolver.responseToResult(
+                    instance.getTargetResponseStructureDefinition(), responseMap);
+
+            LocalDateTime endTime = LocalDateTime.now();
+            long duration = ChronoUnit.MILLIS.between(startTime, endTime);
+
+            // 处理成功/失败
+            handleResponseResult(instance, taskLog, responseResult, commandType, requestUrl, duration);
+
+            taskLog.setResponseTime(endTime);
+            taskLog.setDuration(duration);
+            taskLogs.add(taskLog);
+
+            return new TaskExecutionResult(
+                    instance.getTaskId(),
+                    instance.getTargetModelCode(),
+                    instance.getTargetModelName(),
+                    responseResult.isSuccess(),
+                    responseResult.getErrorCode(),
+                    responseResult.getErrorMessage(),
+                    responseResult.getResult(),
+                    duration,
+                    startTime,
+                    endTime
+            );
+        } catch (Exception e) {
+            return handleExecutionException(instance, taskLog, taskLogs, requestUrl, startTime, e);
+        }
+    }
+
+    /**
+     * 创建失败结果（用于 CompletableFuture 异常回退）
+     */
+    public TaskExecutionResult createFailedResult(TransformTaskInstanceDocument instance,
+                                                   String errorCode,
+                                                   String errorMessage) {
+        LocalDateTime now = LocalDateTime.now();
+        return new TaskExecutionResult(
+                instance.getTaskId(),
+                instance.getTargetModelCode(),
+                instance.getTargetModelName(),
+                false,
+                errorCode,
+                errorMessage,
+                null,
+                0,
+                now,
+                now
+        );
+    }
+
+    private TransformTaskLogDocument buildTaskLog(TransformTaskInstanceDocument instance,
+                                                   String clientIp,
+                                                   LocalDateTime startTime) {
+        TransformTaskLogDocument taskLog = new TransformTaskLogDocument();
+        taskLog.setTenantId(instance.getTenantId());
+        taskLog.setIpAddress(clientIp);
+        taskLog.setRequestId(IdUtil.getSnowflakeNextId());
+        taskLog.setTaskId(instance.getTaskId());
+        taskLog.setInstanceId(instance.getId());
+        taskLog.setModelCode(instance.getTargetModelCode());
+        taskLog.setModelName(instance.getTargetModelName());
+        taskLog.setRequestUrl(instance.getRequestUrl());
+        taskLog.setRequestMethod(instance.getRequestMethod());
+        taskLog.setRequestTime(startTime);
+        return taskLog;
+    }
+
+    private void handleResponseResult(TransformTaskInstanceDocument instance,
+                                       TransformTaskLogDocument taskLog,
+                                       R responseResult,
+                                       HttpCommandType commandType,
+                                       String requestUrl,
+                                       long duration) {
+        if (responseResult.isSuccess()) {
+            log.debug("HTTP请求成功: {} {}, 耗时 {}ms", commandType, requestUrl, duration);
+            taskLog.setResponseStatus(HttpStatus.HTTP_OK);
+            instance.setStatus(TaskStatusEnum.SUCCESS.getCode());
+        } else {
+            log.warn("HTTP请求失败: {} {}, 错误码: {}, 错误信息: {}",
+                    commandType, requestUrl, responseResult.getErrorCode(), responseResult.getErrorMessage());
+            taskLog.setResponseStatus(HttpStatus.HTTP_INTERNAL_ERROR);
+            taskLog.setErrorCode(responseResult.getErrorCode());
+            taskLog.setErrorMessage(responseResult.getErrorMessage());
+            instance.setStatus(TaskStatusEnum.FAILED.getCode());
+        }
+    }
+
+    private TaskExecutionResult handleExecutionException(TransformTaskInstanceDocument instance,
+                                                          TransformTaskLogDocument taskLog,
+                                                          List<TransformTaskLogDocument> taskLogs,
+                                                          String requestUrl,
+                                                          LocalDateTime startTime,
+                                                          Exception e) {
+        log.error("执行HTTP请求时发生异常: {} {} {}", instance.getRequestMethod(), requestUrl, e.getMessage());
+        long duration = ChronoUnit.MILLIS.between(startTime, LocalDateTime.now());
+
+        TaskExecutionResult result = new TaskExecutionResult(
+                instance.getTaskId(),
+                instance.getTargetModelCode(),
+                instance.getTargetModelName(),
+                false,
+                ExceptionErrorCode.INTERNAL_SERVER_ERROR.getErrorCode(),
+                e.getMessage(),
+                null,
+                duration,
+                startTime,
+                LocalDateTime.now()
+        );
+
+        taskLog.setErrorCode(ExceptionErrorCode.INTERNAL_SERVER_ERROR.getErrorCode());
+        taskLog.setErrorMessage(e.getMessage());
+        taskLog.setResponseStatus(HttpStatus.HTTP_INTERNAL_ERROR);
+        taskLog.setResponseTime(LocalDateTime.now());
+        taskLog.setDuration(duration);
+
+        taskLogs.add(taskLog);
+        instance.setStatus(TaskStatusEnum.FAILED.getCode());
+        return result;
+    }
+
+}

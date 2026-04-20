@@ -1,5 +1,7 @@
 package org.apollo.data.gateway.domain.model.vo.order;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -11,8 +13,8 @@ import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.springframework.format.annotation.DateTimeFormat;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+
+
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -34,62 +36,62 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "OrderInstanceTaskVO", description = "订单实例任务VO对象")
+@Schema(description = "订单实例任务VO对象")
 public class OrderInstanceTaskVO implements Serializable {
 
     private static final long serialVersionUID = 7938457878580582554L;
-    @ApiModelProperty(value = "主键ID", example = "1")
+    @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @ApiModelProperty(value = "租户ID")
+    @Schema(description = "租户ID")
     private String tenantId;
 
-    @ApiModelProperty(value = "订单实例ID", example = "1")
+    @Schema(description = "订单实例ID", example = "1")
     private Long orderInstanceId;
 
-    @ApiModelProperty("任务类型：1-开始任务，2-普通任务，3-结束任务")
+    @Schema(description = "任务类型：1-开始任务，2-普通任务，3-结束任务")
     private Integer taskType;
 
-    @ApiModelProperty(value = "任务编码")
+    @Schema(description = "任务编码")
     private String taskCode;
 
-    @ApiModelProperty(value = "任务名称")
+    @Schema(description = "任务名称")
     private String taskName;
 
-    @ApiModelProperty("排序")
+    @Schema(description = "排序")
     private Integer sort;
 
-    @ApiModelProperty(value = "任务评论", example = "1")
+    @Schema(description = "任务评论", example = "1")
     private String taskComment;
 
-    @ApiModelProperty(value = "完成时间")
+    @Schema(description = "完成时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)
     @JsonSerialize(using = LocalDateTimeSerializer.class)
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime finishTime;
 
-    @ApiModelProperty(value = "任务状态：1-待处理，2-处理中，3-成功，4-失败")
+    @Schema(description = "任务状态：1-待处理，2-处理中，3-成功，4-失败")
     private Integer taskStatus;
 
-    @ApiModelProperty(value = "任务状态名称")
+    @Schema(description = "任务状态名称")
     private String taskStatusName;
 
-    @ApiModelProperty(value = "创建时间")
+    @Schema(description = "创建时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)
     @JsonSerialize(using = LocalDateTimeSerializer.class)
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime createdAt;
 
-    @ApiModelProperty(value = "更新时间")
+    @Schema(description = "更新时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)
     @JsonSerialize(using = LocalDateTimeSerializer.class)
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedAt;
 
-    @ApiModelProperty(value = "任务实例数据集合")
+    @Schema(description = "任务实例数据集合")
     private List<OrderInstanceTaskDataVO> taskInstanceDataList;
 
     public String getTaskStatusName() {

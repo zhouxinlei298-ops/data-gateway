@@ -1,7 +1,9 @@
 package org.apollo.data.gateway.domain.model.dto.openapi;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -19,16 +21,16 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @EqualsAndHashCode(callSuper = false)
 @ToString(callSuper = true)
-@ApiModel(value = "OpenApiDataRequest", description = "对外统一接口DTO对象")
+@Schema(description = "对外统一接口DTO对象")
 public class OpenApiDataSignRequest extends OpenApiDataRequest implements Serializable {
 
     private static final long serialVersionUID = -4269922582516063095L;
-    @ApiModelProperty(value = "时间戳")
+    @Schema(description = "时间戳")
     private String timestamp;
 
-    @ApiModelProperty(value = "随机数")
+    @Schema(description = "随机数")
     private String nonce;
 
-    @ApiModelProperty(value = "签名")
+    @Schema(description = "签名")
     private String sign;
 }

@@ -1,7 +1,9 @@
 package org.apollo.data.gateway.domain.model.dto.api;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -21,29 +23,29 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "ApiModelDTO", description = "API模型DTO对象")
+@Schema(description = "API模型DTO对象")
 public class ApiModelInfoDTO implements Serializable {
 
     private static final long serialVersionUID = -5002917543265207565L;
-    @ApiModelProperty(value = "主键ID", example = "1")
+    @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @ApiModelProperty(value = "模型类型")
+    @Schema(description = "模型类型")
     private String type;
 
-    @ApiModelProperty(value = "API模型编码")
+    @Schema(description = "API模型编码")
     private String code;
 
-    @ApiModelProperty(value = "模型名称")
+    @Schema(description = "模型名称")
     private String name;
 
-    @ApiModelProperty(value = "模型描述")
+    @Schema(description = "模型描述")
     private String description;
 
-    @ApiModelProperty(value = "版本号")
+    @Schema(description = "版本号")
     private String version;
 
-    @ApiModelProperty(value = "状态：1-启用，2-停用，3-已删除")
+    @Schema(description = "状态：1-启用，2-停用，3-已删除")
     private Boolean status;
 
 }

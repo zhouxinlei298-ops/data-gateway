@@ -4,8 +4,8 @@ import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.springframework.lang.Nullable;
 import org.springframework.util.Assert;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Map;
 
 /**
@@ -60,6 +60,29 @@ public interface ServerApiDataExchange {
     @Nullable
     default <T> T getAttribute(String name) {
         return (T) getAttributes().get(name);
+    }
+
+    /**
+     * Return the request attribute value with type validation.
+     *
+     * @param name the attribute name
+     * @param type the expected type
+     * @param <T>  the attribute type
+     * @return the attribute value, or null if not present
+     * @throws IllegalArgumentException if the attribute exists but is not of the expected type
+     */
+    @Nullable
+    default <T> T getAttribute(String name, Class<T> type) {
+        Object value = getAttributes().get(name);
+        if (value == null) {
+            return null;
+        }
+        if (!type.isInstance(value)) {
+            throw new IllegalArgumentException(
+                    "Attribute '" + name + "' expected type " + type.getName()
+                            + " but was " + value.getClass().getName());
+        }
+        return type.cast(value);
     }
 
     /**

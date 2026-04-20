@@ -2,10 +2,14 @@ package org.apollo.data.gateway.infrastructure.framework.executor;
 
 import cn.hutool.core.net.url.UrlBuilder;
 import cn.hutool.core.util.URLUtil;
+import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
 import com.google.common.collect.Lists;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apollo.gateway.common.constant.AppConstant;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
@@ -15,32 +19,30 @@ import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
-import org.apollo.data.gateway.infrastructure.framework.context.ResourceCleaner;
+import org.apollo.data.gateway.infrastructure.framework.encrypt.CryptoContext;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithm;
-import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptTypeEnum;
-import org.apollo.data.gateway.infrastructure.framework.encrypt.RSAEncryptAlgorithm;
-import org.apollo.data.gateway.infrastructure.framework.encrypt.Sm4EncryptAlgorithm;
+import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithmFactory;
 import org.apollo.data.gateway.infrastructure.framework.entity.DataFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.Request;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.HeaderData;
 import org.apollo.gateway.common.entity.ResponseFieldData;
-import org.phoenix.core.json.JsonUtils;
-import org.phoenix.core.support.ArgumentAssert;
-import org.phoenix.core.support.ExceptionAssert;
-import org.phoenix.core.util.StrPool;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.core.support.ExceptionAssert;
+import com.github.sparkzxl.core.util.StrPool;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.function.BiConsumer;
 
 /**
  * description: 抽象数据转换执行器
@@ -49,18 +51,9 @@ import java.util.function.BiConsumer;
  * @since 2025-06-21 16:56:07
  */
 @Slf4j
-public abstract class AbstractDataTransformExecutor implements DataTransformExecutor, ResourceCleaner {
+public abstract class AbstractDataTransformExecutor implements DataTransformExecutor {
 
-    /**
-     * 声明ThreadLocal变量，用于存储当前线程的ApplicationData
-     */
-    private static final ThreadLocal<ApplicationData> CURRENT_APPLICATION_DATA = new ThreadLocal<>();
-
-    /**
-     * 加密算法单例：避免每次加密都创建新实例
-     */
-    private static final Sm4EncryptAlgorithm SM4_ENCRYPT_ALGORITHM = new Sm4EncryptAlgorithm();
-    private static final RSAEncryptAlgorithm RSA_ENCRYPT_ALGORITHM = new RSAEncryptAlgorithm();
+    private static final ObjectMapper OBJECT_MAPPER = new JacksonImpl().objectMapper;
 
     @Autowired
     protected ApplicationRepository applicationRepository;
@@ -68,6 +61,8 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     protected ApiRepository apiRepository;
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
+    @Autowired
+    private EncryptAlgorithmFactory encryptAlgorithmFactory;
 
     /**
      * 构建基础请求数据，包含通用逻辑
@@ -94,14 +89,12 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
 
         ArgumentAssert.notNull(targetApplicationData, "目标应用信息不存在，appId: {}", targetAppId);
         ArgumentAssert.notNull(targetApiData, "目标API信息不存在，appId: {}, modelCode: {}", targetAppId, targetModelCode);
-        // 将applicationData存储到ThreadLocal中
-        CURRENT_APPLICATION_DATA.set(targetApplicationData);
 
         // 设置API请求信息
         taskRequestData.setTargetApiData(targetApiData);
         taskRequestData.setTargetApplicationData(targetApplicationData);
         taskRequestData.setUrl(buildApiUrl(targetApplicationData.getEndpoint(), targetApiData.getApiPath()));
-        taskRequestData.setMethod(HttpMethod.resolve(targetApiData.getRequestMethod()));
+        taskRequestData.setMethod(HttpMethod.valueOf(targetApiData.getRequestMethod()));
 
         // 设置请求头
         taskRequestData.addHeader(AppConstant.APP_ID, targetAppId);
@@ -117,7 +110,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @return String
      */
     protected String buildApiUrl(String endpoint, String apiPath) {
-        if (StringUtils.startsWithAny(apiPath, StrPool.HTTP, StrPool.HTTPS)) {
+        if (Strings.CS.startsWithAny(apiPath, StrPool.HTTP, StrPool.HTTPS)) {
             return apiPath;
         }
         return UrlBuilder.of(endpoint)
@@ -140,44 +133,51 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     }
 
     /**
-     * 设置请求体的不同格式
+     * 设置请求体的不同格式（透传模式，original/decrypt/body/encrypt 使用相同数据）
      *
      * @param taskRequestData 任务请求数据
      * @param exchange        exchange
      */
     protected void setupRequestBodyFormats(TaskRequest taskRequestData,
                                            ServerApiDataExchange exchange) {
+        RequestBodyData sourceBody = getSourceRequestBody(exchange);
+        SchemaFieldTypeEnum bodyType = sourceBody.getBodyType();
+        String encryptedParam = exchange.getRequestDataParam().getParam();
+        Object decryptedBody = sourceBody.getBody();
+
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL, encryptedParam, bodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL_DECRYPT, decryptedBody, bodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.BODY, decryptedBody, bodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.RE_ENCRYPT, encryptedParam, bodyType);
+    }
+
+    /**
+     * 从 exchange 获取源请求体数据
+     */
+    protected RequestBodyData getSourceRequestBody(ServerApiDataExchange exchange) {
         Request request = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
         ArgumentAssert.notNull(request, "API请求数据不能为空");
         RequestBodyData requestBody = request.getBody();
-
-        SchemaFieldTypeEnum bodyType = requestBody.getBodyType();
-        String encryptedParam = exchange.getRequestDataParam().getParam();
-        Object decryptedBody = requestBody.getBody();
-
-        // 修复：通过this引用非静态方法
-        this.setRequestBody(taskRequestData, TaskRequest::setOriginalBody, encryptedParam, bodyType);
-        this.setRequestBody(taskRequestData, TaskRequest::setOriginalDecryptBody, decryptedBody, bodyType);
-        this.setRequestBody(taskRequestData, TaskRequest::setBody, decryptedBody, bodyType);
-        this.setRequestBody(taskRequestData, TaskRequest::setEncryptBody, encryptedParam, bodyType);
+        ArgumentAssert.notNull(requestBody, "请求体不能为空");
+        return requestBody;
     }
 
     /**
      * 设置请求body
      *
      * @param taskRequestData 任务请求数据
-     * @param setter          setter
+     * @param role            请求体角色
      * @param body            body数据
      * @param bodyType        body类型枚举类
      */
     protected void setRequestBody(TaskRequest taskRequestData,
-                                  BiConsumer<TaskRequest, RequestBodyData> setter,
+                                  TaskBodyRoleEnum role,
                                   Object body,
                                   SchemaFieldTypeEnum bodyType) {
         RequestBodyData requestBodyData = new RequestBodyData();
         requestBodyData.setBody(body);
         requestBodyData.setBodyType(bodyType);
-        setter.accept(taskRequestData, requestBodyData);
+        taskRequestData.setBody(role, requestBodyData);
     }
 
     /**
@@ -186,17 +186,17 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @param body             body 数据
      * @param bodyType         body类型枚举类
      * @param fieldMappingList 字段映射关系集合
-     * @param schemaDefinition Schema定义
+     * @param requestDataSchemaDefinition 请求数据Schema定义
      * @return Map<String, Object>
      */
     protected Object processRequestBody(Object body,
                                         SchemaFieldTypeEnum bodyType,
                                         List<FieldMapping> fieldMappingList,
-                                        String schemaDefinition) {
+                                        String requestDataSchemaDefinition) {
         if (bodyType == null) {
             return Collections.emptyMap();
         }
-        return processJsonBody(body, bodyType, fieldMappingList, schemaDefinition);
+        return processJsonBody(body, bodyType, fieldMappingList, requestDataSchemaDefinition);
     }
 
     /**
@@ -204,22 +204,22 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      *
      * @param body             body 数据
      * @param fieldMappingList 字段映射关系集合
-     * @param schemaDefinition Schema定义
+     * @param requestDataSchemaDefinition 请求数据Schema定义
      * @return Object
      */
-    private Object processJsonBody(Object body, SchemaFieldTypeEnum bodyType, List<FieldMapping> fieldMappingList, String schemaDefinition) {
+    private Object processJsonBody(Object body, SchemaFieldTypeEnum bodyType, List<FieldMapping> fieldMappingList, String requestDataSchemaDefinition) {
         String jsonBody = convertToJsonString(body);
         // 转换字段映射配置
         List<DataFieldMapping> dataFieldMappingList = getDataFieldMappingList(fieldMappingList);
 
         Object resultData;
-        if (bodyType.equals(SchemaFieldTypeEnum.JSON) || bodyType.equals(SchemaFieldTypeEnum.OBJECT)) {
+        if (bodyType.isJsonObject()) {
             // 应用字段映射
             resultData = Collections.emptyMap();
             if (CollectionUtils.isNotEmpty(dataFieldMappingList)) {
                 resultData = DataMappingRequestResolver.parseJsonToMap(jsonBody, dataFieldMappingList);
             }
-        } else if (bodyType.equals(SchemaFieldTypeEnum.JSON_ARRAY)) {
+        } else if (bodyType.isJsonArray()) {
             resultData = new ArrayList<>();
             if (CollectionUtils.isNotEmpty(dataFieldMappingList)) {
                 resultData = DataMappingRequestResolver.parseJsonToList(jsonBody, dataFieldMappingList);
@@ -231,8 +231,8 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         }
 
         // 应用Schema定义
-        if (StringUtils.isNotEmpty(schemaDefinition)) {
-            return dataSchemaDefinitionResolver.processJsonData(schemaDefinition, resultData);
+        if (StringUtils.isNotEmpty(requestDataSchemaDefinition)) {
+            return dataSchemaDefinitionResolver.processJsonData(requestDataSchemaDefinition, resultData);
         } else {
             return resultData;
         }
@@ -246,58 +246,29 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @return String
      */
     protected String convertToJsonString(Object body) {
-        String jsonBody;
-        if (body instanceof String) {
-            jsonBody = (String) body;
-            // 处理可能的双重转义
-            if (jsonBody.startsWith("\"") && jsonBody.endsWith("\"")) {
-                jsonBody = jsonBody.substring(1, jsonBody.length() - 1);
-                // 替换转义的引号
-                jsonBody = jsonBody.replace("\\\"", "\"");
+        if (body instanceof String str) {
+            try {
+                OBJECT_MAPPER.readTree(str);
+                return str;
+            } catch (JsonProcessingException e) {
+                return JsonUtils.getJson().toJson(body);
             }
-        } else {
-            jsonBody = JsonUtils.getJson().toJson(body);
         }
-        return jsonBody;
+        return JsonUtils.getJson().toJson(body);
     }
 
     /**
      * 对请求体进行加密处理
-     * <p>
-     * 使用单例加密算法，避免重复创建实例
      *
      * @param bodyData              body数据
      * @param targetApplicationData 目标应用数据信息
      * @return 加密后的字符串
      */
     protected String encryptBody(Object bodyData, ApplicationData targetApplicationData) {
-        String cryptoType = targetApplicationData.getCryptoType();
-        EncryptTypeEnum encryptTypeEnum = EncryptTypeEnum.getEnumByCode(cryptoType);
-        ArgumentAssert.notNull(encryptTypeEnum, "未知加密算法");
-
-        // 根据加密类型选择对应的单例算法实例
-        switch (encryptTypeEnum) {
-            case SM4:
-                ArgumentAssert.notEmpty(targetApplicationData.getCryptoAlgorithmName(), "加密算法名称不能为空");
-                ArgumentAssert.notEmpty(targetApplicationData.getCryptoKey(), "加密key不能为空");
-                ArgumentAssert.notEmpty(targetApplicationData.getCryptoIv(), "加密向量不能为空");
-                return SM4_ENCRYPT_ALGORITHM.encrypt(bodyData,
-                        targetApplicationData.getCryptoAlgorithmName(),
-                        targetApplicationData.getCryptoKey(),
-                        targetApplicationData.getCryptoIv(),
-                        targetApplicationData.getPublicKey(),
-                        targetApplicationData.getPrivateKey());
-            case RSA:
-                ArgumentAssert.notEmpty(targetApplicationData.getPublicKey(), "RSA公钥不能为空");
-                return RSA_ENCRYPT_ALGORITHM.encrypt(bodyData,
-                        targetApplicationData.getCryptoAlgorithmName(),
-                        targetApplicationData.getCryptoKey(),
-                        targetApplicationData.getCryptoIv(),
-                        targetApplicationData.getPublicKey(),
-                        targetApplicationData.getPrivateKey());
-            default:
-                throw new IllegalArgumentException("不支持的加密类型: " + encryptTypeEnum);
-        }
+        CryptoContext context = CryptoContext.from(targetApplicationData);
+        EncryptAlgorithm<String> algorithm = encryptAlgorithmFactory.getAlgorithm(targetApplicationData.getCryptoType());
+        algorithm.validateForEncrypt(context);
+        return algorithm.encrypt(bodyData, context);
     }
 
     /**
@@ -309,15 +280,15 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     protected List<DataFieldMapping> getDataFieldMappingList(List<FieldMapping> fieldMappingList) {
         List<DataFieldMapping> dataFieldMappingList = Lists.newArrayList();
         for (FieldMapping fieldMapping : fieldMappingList) {
-            DataFieldMapping dataFieldMapping = new DataFieldMapping();
             ApiRequestField targetField = fieldMapping.getTargetField();
             ApiRequestField sourceField = fieldMapping.getSourceField();
-            dataFieldMapping.setParamCode(targetField.getFieldCode());
-            dataFieldMapping.setParamType(targetField.getFieldType());
-            dataFieldMapping.setRequired(targetField.getRequired());
-            dataFieldMapping.setParamPath(sourceField.getFieldPath());
-            dataFieldMapping.setDefaultValue(targetField.getDefaultValue());
-            dataFieldMappingList.add(dataFieldMapping);
+            dataFieldMappingList.add(DataFieldMapping.builder()
+                    .paramCode(targetField.getFieldCode())
+                    .paramType(targetField.getFieldType())
+                    .required(targetField.getRequired())
+                    .paramPath(sourceField.getFieldPath())
+                    .defaultValue(targetField.getDefaultValue())
+                    .build());
         }
         return dataFieldMappingList;
     }
@@ -331,26 +302,15 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     protected List<DataFieldMapping> responseFieldToDataFieldMappingList(List<ResponseFieldData> responseFieldList) {
         List<DataFieldMapping> dataFieldMappingList = Lists.newArrayList();
         for (ResponseFieldData responseField : responseFieldList) {
-            DataFieldMapping dataFieldMapping = new DataFieldMapping();
-            dataFieldMapping.setParamCode(responseField.getFieldCode());
-            dataFieldMapping.setParamType(responseField.getFieldType());
-            dataFieldMapping.setParamPath(responseField.getFieldPath());
-            dataFieldMapping.setRequired(responseField.getRequired());
-            dataFieldMapping.setDefaultValue(responseField.getDefaultValue());
-            dataFieldMappingList.add(dataFieldMapping);
+            dataFieldMappingList.add(DataFieldMapping.builder()
+                    .paramCode(responseField.getFieldCode())
+                    .paramType(responseField.getFieldType())
+                    .paramPath(responseField.getFieldPath())
+                    .required(responseField.getRequired())
+                    .defaultValue(responseField.getDefaultValue())
+                    .build());
         }
         return dataFieldMappingList;
     }
 
-    /**
-     * 获取当前线程的ApplicationData
-     */
-    protected ApplicationData getCurrentApplicationData() {
-        return CURRENT_APPLICATION_DATA.get();
-    }
-
-    @Override
-    public void cleanup() {
-        CURRENT_APPLICATION_DATA.remove();
-    }
 }

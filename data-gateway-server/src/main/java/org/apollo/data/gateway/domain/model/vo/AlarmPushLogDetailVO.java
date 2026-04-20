@@ -1,7 +1,9 @@
 package org.apollo.data.gateway.domain.model.vo;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -14,29 +16,29 @@ import lombok.EqualsAndHashCode;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@ApiModel(description = "告警推送日志详情VO")
+@Schema(description = "告警推送日志详情VO")
 public class AlarmPushLogDetailVO extends AlarmPushLogVO {
 
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty("原始推送内容JSON（完整）")
+    @Schema(description = "原始推送内容JSON（完整）")
     private String content;
 
-    @ApiModelProperty("可搜索的纯文本")
+    @Schema(description = "可搜索的纯文本")
     private String plainText;
 
-    @ApiModelProperty("消息类型：text, markdown, link, actionCard 等")
+    @Schema(description = "消息类型：text, markdown, link, actionCard 等")
     private String msgType;
 
-    @ApiModelProperty("请求URL")
+    @Schema(description = "请求URL")
     private String requestUrl;
 
-    @ApiModelProperty("错误码")
+    @Schema(description = "错误码")
     private String errorCode;
 
-    @ApiModelProperty("错误信息")
+    @Schema(description = "错误信息")
     private String errorMessage;
 
-    @ApiModelProperty("响应内容")
+    @Schema(description = "响应内容")
     private String responseBody;
 }

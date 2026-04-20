@@ -1,8 +1,13 @@
 package org.apollo.data.gateway.infrastructure.framework.entity;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
@@ -18,24 +23,27 @@ import java.io.Serializable;
  */
 @Getter
 @Setter
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 @Accessors(chain = true)
-@ApiModel(value = "DataFieldMapping对象", description = "API字段映射")
+@Schema(description = "API字段映射")
 public class DataFieldMapping implements Serializable {
 
     private static final long serialVersionUID = 4118640620830402005L;
-    @ApiModelProperty("参数编码")
+    @Schema(description = "参数编码")
     private String paramCode;
 
-    @ApiModelProperty("参数路径（JSONPath格式）")
+    @Schema(description = "参数路径（JSONPath格式）")
     private String paramPath;
 
-    @ApiModelProperty("参数类型：STRING、NUMBER、BOOLEAN、BIG_DECIMAL、LOCAL_DATE、LOCAL_DATE_TIME等")
+    @Schema(description = "参数类型：STRING、NUMBER、BOOLEAN、BIG_DECIMAL、LOCAL_DATE、LOCAL_DATE_TIME等")
     private String paramType;
 
-    @ApiModelProperty("是否必填")
+    @Schema(description = "是否必填")
     private Boolean required;
 
-    @ApiModelProperty("默认值")
+    @Schema(description = "默认值")
     private String defaultValue;
 
 }

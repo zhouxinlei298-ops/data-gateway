@@ -9,9 +9,9 @@ import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskReposito
 import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceTaskDataDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceTaskDocument;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
-import org.phoenix.cache.service.GeneralCacheService;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.cache.service.CacheService;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -35,19 +35,19 @@ import java.util.stream.Collectors;
 public class OrderInstanceTaskRepositoryImpl implements OrderInstanceTaskRepository {
 
     private final MongoTemplate mongoTemplate;
-    private final GeneralCacheService generalCacheService;
+    private final CacheService cacheService;
     private final OrderInstanceTaskDataRepository orderInstanceTaskDataRepository;
 
     @Override
     public OrderInstanceTaskDocument getByTaskCode(Long orderInstanceId, String taskCode) {
         String cacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TASK_TENANT,
-                RequestLocalContextHolder.getTenant(), orderInstanceId, taskCode);
+                RequestLocalContextHolder.getTenantId(), orderInstanceId, taskCode);
         Function<String, OrderInstanceTaskDocument> loader = k -> {
             Query query = new Query(Criteria.where("orderInstanceId").is(orderInstanceId)
                     .and("taskCode").is(taskCode));
             return mongoTemplate.findOne(query, OrderInstanceTaskDocument.class);
         };
-        return generalCacheService.get(cacheId, loader);
+        return cacheService.get(cacheId, loader);
     }
 
     @Override
@@ -58,8 +58,8 @@ public class OrderInstanceTaskRepositoryImpl implements OrderInstanceTaskReposit
         ArgumentAssert.notEmpty(taskCode, "订单实例任务编码不能为空");
 
         String cacheId = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TASK_TENANT,
-                RequestLocalContextHolder.getTenant(), orderInstanceId, taskCode);
-        generalCacheService.del(cacheId);
+                RequestLocalContextHolder.getTenantId(), orderInstanceId, taskCode);
+        cacheService.del(cacheId);
 
         mongoTemplate.save(orderInstanceTask);
     }
@@ -74,10 +74,10 @@ public class OrderInstanceTaskRepositoryImpl implements OrderInstanceTaskReposit
 
         // 清除缓存
         String cachePattern = StrUtil.format(CacheKeyDefinition.ORDER_INSTANCE_TASK_TENANT_MATCH,
-                RequestLocalContextHolder.getTenant(), orderInstanceId);
-        Set<String> keys = generalCacheService.keys(cachePattern);
+                RequestLocalContextHolder.getTenantId(), orderInstanceId);
+        Set<String> keys = cacheService.keys(cachePattern);
         if (CollectionUtils.isNotEmpty(keys)) {
-            keys.forEach(key -> generalCacheService.del(key));
+            keys.forEach(key -> cacheService.del(key));
         }
 
         // 级联删除任务数据

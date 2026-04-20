@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.api.ApiHeaderService;
@@ -15,15 +16,13 @@ import org.apollo.data.gateway.domain.model.vo.api.ApiHeaderVO;
 import org.apollo.data.gateway.domain.repository.api.ApiHeaderRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
-import org.phoenix.cache.service.GeneralCacheService;
-import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**
@@ -41,7 +40,6 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
 
     private final ApiHeaderRepository apiHeaderRepository;
     private final ApiRepository apiRepository;
-    private final GeneralCacheService generalCacheService;
 
     /**
      * 分页条件查询

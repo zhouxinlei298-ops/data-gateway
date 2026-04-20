@@ -1,5 +1,7 @@
 package org.apollo.data.gateway.domain.model.dto.system;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
@@ -10,8 +12,8 @@ import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import org.springframework.format.annotation.DateTimeFormat;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+
+
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -33,35 +35,35 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "SmsRecordDTO", description = "短信消息记录DTO对象")
+@Schema(description = "短信消息记录DTO对象")
 public class SmsRecordDTO implements Serializable {
 
 
     private static final long serialVersionUID = 1L;
     private Long id;
 
-    @ApiModelProperty(value = "消息标题")
+    @Schema(description = "消息标题")
     private String title;
 
-    @ApiModelProperty(value = "短信模板ID")
+    @Schema(description = "短信模板ID")
     private String type;
 
-    @ApiModelProperty(value = "短信模板名称")
+    @Schema(description = "短信模板名称")
     private String typeName;
 
-    @ApiModelProperty(value = "短信发送状态(0：待发送,1:已发送,-1:发送失败)")
+    @Schema(description = "短信发送状态(0：待发送,1:已发送,-1:发送失败)")
     private Integer status;
 
-    @ApiModelProperty(value = "消息体")
+    @Schema(description = "消息体")
     private String context;
 
-    @ApiModelProperty(value = "模板参数")
+    @Schema(description = "模板参数")
     private String templateParam;
 
-    @ApiModelProperty(value = "接收人")
+    @Schema(description = "接收人")
     private String receiver;
 
-    @ApiModelProperty(value = "短信发送结果")
+    @Schema(description = "短信发送结果")
     private String smsResult;
 
 

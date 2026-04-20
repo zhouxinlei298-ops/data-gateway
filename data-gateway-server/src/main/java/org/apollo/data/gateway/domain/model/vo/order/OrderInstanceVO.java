@@ -1,5 +1,7 @@
 package org.apollo.data.gateway.domain.model.vo.order;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
@@ -11,8 +13,8 @@ import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import org.springframework.format.annotation.DateTimeFormat;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+
+
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -34,45 +36,45 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "OrderInstanceVO", description = "订单实例VO对象")
+@Schema(description = "订单实例VO对象")
 public class OrderInstanceVO implements Serializable {
 
     private static final long serialVersionUID = -5632450076764258061L;
-    @ApiModelProperty(value = "主键ID", example = "1")
+    @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @ApiModelProperty(value = "租户ID")
+    @Schema(description = "租户ID")
     private String tenantId;
 
-    @ApiModelProperty(value = "订单号")
+    @Schema(description = "订单号")
     private String orderNo;
 
-    @ApiModelProperty(value = "订单名称")
+    @Schema(description = "订单名称")
     private String orderName;
 
-    @ApiModelProperty(value = "工作流定义key")
+    @Schema(description = "工作流定义key")
     private String workflowDefinitionKey;
 
-    @ApiModelProperty(value = "工作流名称")
+    @Schema(description = "工作流名称")
     private String workflowName;
 
-    @ApiModelProperty(value = "订单状态：0-未完成，1-已完成")
+    @Schema(description = "订单状态：0-未完成，1-已完成")
     private Boolean orderStatus;
 
-    @ApiModelProperty(value = "订单状态名称")
+    @Schema(description = "订单状态名称")
     private String orderStatusName;
 
-    @ApiModelProperty(value = "状态：1-启用，0-禁用")
+    @Schema(description = "状态：1-启用，0-禁用")
     private Boolean status;
 
-    @ApiModelProperty(value = "创建时间")
+    @Schema(description = "创建时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)
     @JsonSerialize(using = LocalDateTimeSerializer.class)
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime createdAt;
 
-    @ApiModelProperty(value = "更新时间")
+    @Schema(description = "更新时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)
     @JsonSerialize(using = LocalDateTimeSerializer.class)
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")

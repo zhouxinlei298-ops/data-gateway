@@ -1,11 +1,13 @@
 package org.apollo.data.gateway.domain.model.dto.application;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
 import lombok.*;
 import lombok.experimental.Accessors;
 
-import javax.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotEmpty;
 import java.io.Serializable;
 
 /**
@@ -22,37 +24,37 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "ApplicationSignatureSaveDTO", description = "应用签名配置保存对象")
+@Schema(description = "应用签名配置保存对象")
 public class ApplicationSignatureSaveDTO implements Serializable {
 
     private static final long serialVersionUID = 1306052894276654838L;
-    @ApiModelProperty(value = "应用ID")
+    @Schema(description = "应用ID")
     @NotEmpty(message = "应用ID不能为空")
     private String appId;
 
-    @ApiModelProperty(value = "签名模式:STANDARD_SIGNATURE,PARAMETER_ENCRYPTION,CUSTOM_ENCRYPTION")
+    @Schema(description = "签名模式:STANDARD_SIGNATURE,PARAMETER_ENCRYPTION,CUSTOM_ENCRYPTION")
     @NotEmpty(message = "签名模式不能为空")
     private String signType;
 
-    @ApiModelProperty(value = "签名算法")
+    @Schema(description = "签名算法")
     @NotEmpty(message = "签名算法不能为空")
     private String signAlgorithm;
 
-    @ApiModelProperty(value = "访问密钥（AK）")
+    @Schema(description = "访问密钥（AK）")
     @NotEmpty(message = "访问密钥不能为空")
     private String appKey;
 
-    @ApiModelProperty(value = "秘密密钥（SK）")
+    @Schema(description = "秘密密钥（SK）")
     @NotEmpty(message = "秘密密钥不能为空")
     private String appSecret;
 
-    @ApiModelProperty(value = "入参是否需要验签：1-需要验签；0-不需要验签")
+    @Schema(description = "入参是否需要验签：1-需要验签；0-不需要验签")
     private Boolean verifySign;
 
-    @ApiModelProperty(value = "出参是否需要加签：1-需要加签；0-不需要加签")
+    @Schema(description = "出参是否需要加签：1-需要加签；0-不需要加签")
     private Boolean addSign;
 
-    @ApiModelProperty(value = "算法名称")
+    @Schema(description = "算法名称")
     private String algorithmName;
 
 }

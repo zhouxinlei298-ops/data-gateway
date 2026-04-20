@@ -16,14 +16,14 @@ import org.apollo.gateway.common.enums.SmsTemplateEnum;
 import org.apollo.data.gateway.domain.model.dto.system.SmsSendDTO;
 import org.apollo.data.gateway.domain.repository.system.SmsRecordRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.SmsRecord;
-import org.phoenix.cache.service.GeneralCacheService;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.json.JsonUtils;
-import org.phoenix.core.support.ArgumentAssert;
-import org.phoenix.sms.autoconfigure.SmsProperties;
-import org.phoenix.sms.entity.SmsResult;
-import org.phoenix.sms.request.SendSmsReq;
-import org.phoenix.sms.service.ISmsService;
+import com.github.sparkzxl.cache.service.CacheService;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.sms.autoconfigure.SmsProperties;
+import com.github.sparkzxl.sms.entity.SmsResult;
+import com.github.sparkzxl.sms.request.SendSmsReq;
+import com.github.sparkzxl.sms.service.ISmsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -42,7 +42,7 @@ import java.util.stream.Collectors;
 public class SmsApiServiceImpl implements SmsApiService {
 
     @Autowired
-    private GeneralCacheService cacheService;
+    private CacheService cacheService;
     @Autowired(required = false)
     private ISmsService smsService;
     @Autowired
@@ -55,7 +55,7 @@ public class SmsApiServiceImpl implements SmsApiService {
         ArgumentAssert.notNull(smsType, "验证码类型不为空");
         SendSmsReq sendSmsReq = new SendSmsReq();
         sendSmsReq.setPhones(Sets.newHashSet(mobile));
-        String tenantId = RequestLocalContextHolder.getTenant();
+        String tenantId = RequestLocalContextHolder.getTenantId();
         String cacheKey = StrFormatter.format("{}:{}:{}:{}", tenantId, MessageCacheConstants.SMS_CACHE_PREFIX_KEY, mobile, smsType.name());
         Object verificationCode = cacheService.get(cacheKey);
         ArgumentAssert.isNull(verificationCode, "短信发送超频,请稍后重试");

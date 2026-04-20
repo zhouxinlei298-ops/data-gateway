@@ -4,7 +4,7 @@ import org.apollo.data.gateway.domain.model.dto.DingTalkPushDTO;
 import org.apollo.data.gateway.domain.model.dto.WechatPushDTO;
 import org.apollo.data.gateway.domain.model.vo.AlarmPushResultVO;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * 告警推送服务接口

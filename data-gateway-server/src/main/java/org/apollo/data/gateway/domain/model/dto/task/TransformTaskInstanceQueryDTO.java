@@ -1,7 +1,9 @@
 package org.apollo.data.gateway.domain.model.dto.task;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -22,26 +24,26 @@ import java.time.LocalDate;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "TransformTaskInstanceQueryDTO", description = "数据转换任务实例查询DTO对象")
+@Schema(description = "数据转换任务实例查询DTO对象")
 public class TransformTaskInstanceQueryDTO implements Serializable {
 
     private static final long serialVersionUID = -8321388370475329543L;
-    @ApiModelProperty(value = "主键ID", example = "1")
+    @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @ApiModelProperty(value = "任务唯一标识")
+    @Schema(description = "任务唯一标识")
     private String taskId;
 
-    @ApiModelProperty(value = "请求URL")
+    @Schema(description = "请求URL")
     private String requestUrl;
 
-    @ApiModelProperty(value = "源解密数据")
+    @Schema(description = "源解密数据")
     private String sourceDecryptData;
 
-    @ApiModelProperty(value = "状态：1-待处理，2-处理中，3-成功，4-失败")
+    @Schema(description = "状态：1-待处理，2-处理中，3-成功，4-失败")
     private Integer status;
 
-    @ApiModelProperty("年月范围查询")
+    @Schema(description = "年月范围查询")
     private LocalDate[] monthRange;
 
 

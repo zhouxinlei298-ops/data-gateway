@@ -28,7 +28,7 @@ import org.apollo.data.gateway.domain.repository.system.TenantInfoRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantAPI;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantInfo;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;

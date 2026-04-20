@@ -12,8 +12,8 @@ import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepos
 import org.apollo.data.gateway.domain.repository.task.TransformTaskLogRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -43,7 +43,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
 
     @Override
     public Page<TransformTaskInstanceVO> page(Page<?> page, TransformTaskInstanceQueryDTO instanceQueryDto) {
-        String tenantId = RequestLocalContextHolder.getTenant();
+        String tenantId = RequestLocalContextHolder.getTenantId();
         Criteria criteria = Criteria.where("tenantId").is(tenantId);
 
         // 时间范围
@@ -104,7 +104,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
     @Override
     public boolean save(TransformTaskInstanceSaveDTO transformTaskInstanceSaveDto) {
         TransformTaskInstanceDocument doc = new TransformTaskInstanceDocument();
-        doc.setTenantId(RequestLocalContextHolder.getTenant());
+        doc.setTenantId(RequestLocalContextHolder.getTenantId());
         doc.setTaskId(transformTaskInstanceSaveDto.getTaskId());
         doc.setTaskName(transformTaskInstanceSaveDto.getTaskName());
         doc.setRpcType(transformTaskInstanceSaveDto.getRpcType());

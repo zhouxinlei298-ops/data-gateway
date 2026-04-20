@@ -1,19 +1,18 @@
 package org.apollo.data.gateway.interfaces.controller.openapi;
 
 import com.alibaba.fastjson.JSONObject;
-import io.swagger.annotations.Api;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.web.annotation.ResponseResult;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.application.service.openapi.AlarmNotificationService;
 import org.apollo.data.gateway.domain.model.dto.DingTalkPushDTO;
 import org.apollo.data.gateway.domain.model.dto.WechatPushDTO;
 import org.apollo.data.gateway.domain.model.vo.AlarmPushResultVO;
-import org.apollo.data.gateway.application.service.openapi.AlarmNotificationService;
-import org.phoenix.annotation.response.Response;
-import org.phoenix.core.context.RequestLocalContextHolder;
 import org.springframework.web.bind.annotation.*;
-
-import javax.servlet.http.HttpServletRequest;
-import javax.validation.Valid;
 
 /**
  * description: 告警通知管理
@@ -22,11 +21,11 @@ import javax.validation.Valid;
  * @since 2022-11-09 14:18:04
  */
 @Slf4j
-@Response
+@ResponseResult
 @RestController
 @RequestMapping("/openapi/alarm")
 @Valid
-@Api(tags = {"告警通知管理"})
+@Tag(name = "告警通知管理")
 @RequiredArgsConstructor
 public class AlarmController {
 
@@ -78,3 +77,4 @@ public class AlarmController {
         return result.getSuccess();
     }
 }
+

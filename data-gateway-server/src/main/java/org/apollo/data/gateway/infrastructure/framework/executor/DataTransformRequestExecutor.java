@@ -10,12 +10,13 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ResponseFieldData;
-import org.phoenix.core.json.JsonUtils;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -74,32 +75,28 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
         ArgumentAssert.notEmpty(fieldMappingList, "字段映射关系为空，请联系管理员");
 
         // 步骤3: 获取源API的请求数据
-        Request request = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
-        ArgumentAssert.notNull(request, "API请求数据不能为空");
-        RequestBodyData requestBodyData = request.getBody();
-        ArgumentAssert.notNull(requestBodyData, "请求体不能为空");
+        RequestBodyData requestBodyData = getSourceRequestBody(exchange);
 
         // 步骤4: 根据字段映射进行数据转换
         SchemaFieldTypeEnum bodyType = requestBodyData.getBodyType();
         Object body = requestBodyData.getBody();
         ApiData targetApiData = taskRequestData.getTargetApiData();
-        String schemaDefinition = Opt.ofNullable(targetApiData).map(ApiData::getRequestDataDefinition).orElse("");
-        Object bodyData = processRequestBody(body, bodyType, fieldMappingList, schemaDefinition);
+        String requestDataSchemaDefinition = Opt.ofNullable(targetApiData).map(ApiData::getRequestDataDefinition).orElse("");
+        Object bodyData = processRequestBody(body, bodyType, fieldMappingList, requestDataSchemaDefinition);
 
         // 步骤5: 设置各种格式的请求体
         String encryptedParam = exchange.getRequestDataParam().getParam();
         Map<String, Object> decryptBodyMap = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY);
 
-        setRequestBody(taskRequestData, TaskRequest::setOriginalBody, encryptedParam, bodyType);
-        setRequestBody(taskRequestData, TaskRequest::setOriginalDecryptBody, decryptBodyMap, bodyType);
-        setRequestBody(taskRequestData, TaskRequest::setBody, bodyData, bodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL, encryptedParam, bodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL_DECRYPT, decryptBodyMap, bodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.BODY, bodyData, bodyType);
 
         // 步骤6: 根据配置决定是否加密
         if (transformTask.getRequestShouldReEncrypt()) {
-            // 从ThreadLocal中获取ApplicationData，避免重复查询
-            ApplicationData targetApplicationData = getCurrentApplicationData();
+            ApplicationData targetApplicationData = taskRequestData.getTargetApplicationData();
             String encryptedData = encryptBody(bodyData, targetApplicationData);
-            setRequestBody(taskRequestData, TaskRequest::setEncryptBody, encryptedData, bodyType);
+            setRequestBody(taskRequestData, TaskBodyRoleEnum.RE_ENCRYPT, encryptedData, bodyType);
         }
         return taskRequestData;
     }

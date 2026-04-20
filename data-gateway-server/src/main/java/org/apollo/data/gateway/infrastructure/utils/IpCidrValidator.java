@@ -5,10 +5,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
-import org.phoenix.core.support.ArgumentAssert;
-import org.phoenix.core.util.NetworkUtil;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.core.util.NetworkUtil;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.List;

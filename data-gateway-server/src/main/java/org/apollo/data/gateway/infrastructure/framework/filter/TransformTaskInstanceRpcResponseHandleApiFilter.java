@@ -14,7 +14,7 @@ import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformEx
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ResponseFieldData;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
@@ -40,6 +40,8 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
 
     @Autowired
     private DataTransformExecutorFactory dataTransformExecutorFactory;
+    @Autowired
+    private ApiDataDecryptExecutor apiDataDecryptExecutor;
 
     @Override
     public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
@@ -112,7 +114,7 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
             return null;
         }
 
-        DataTransformExecutor executor = dataTransformExecutorFactory.getExecutor(task.getResponseTransform());
+        DataTransformExecutor executor = dataTransformExecutorFactory.getResponseExecutor(task);
 
         // 根据是否需要字段映射转换，选择不同的处理路径
         if (task.getResponseTransform()) {
@@ -140,23 +142,24 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
                                               DataTransformExecutor executor) {
         ApiData targetApiData = request.getTargetApiData();
 
-        // 步骤1: 如果响应是加密的，先解密
+        // 步骤1: 如果响应是加密的，先解密（使用副本，不修改原始对象）
+        TaskResponseData responseData = response;
         if (targetApiData.getResponseIsEncrypted()) {
-            decryptResponseData(request, response);
+            responseData = decryptResponseData(request, response);
         }
 
         // 步骤2: 执行字段映射转换
         List<ResponseFieldData> responseFields = targetApiData.getResponseFields();
         ArgumentAssert.notNull(responseFields, "响应体结构字段集合配置为空");
 
-        Object transformed = executor.transformResponse(exchange, response, responseFields);
+        Object transformed = executor.transformResponse(exchange, responseData, responseFields);
         if (ObjectUtils.isEmpty(transformed)) {
             return null;
         }
 
         // 步骤3: 根据配置决定是否重新加密
         if (request.getTransformTask().getResponseShouldReEncrypt()) {
-            return ApiDataDecryptExecutor.encryptData(
+            return apiDataDecryptExecutor.encryptData(
                     request.getTargetApplicationData(),
                     transformed);
         } else {
@@ -166,23 +169,24 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
     }
 
     /**
-     * 解密响应数据
-     * <p>
-     * 只支持字符串类型的解密，其他类型会抛出异常
+     * 解密响应数据，返回解密后的副本，不修改原始对象
      *
      * @param request  任务请求数据
-     * @param response 任务响应数据（会修改其data字段）
-     * @throws IllegalArgumentException 当响应数据不是字符串类型时抛出
+     * @param response 任务响应数据
+     * @return 解密后的 TaskResponseData 副本
      */
-    private void decryptResponseData(TaskRequest request, TaskResponseData response) {
+    private TaskResponseData decryptResponseData(TaskRequest request, TaskResponseData response) {
         Object data = response.getData();
         if (data instanceof String) {
-            String decrypted = ApiDataDecryptExecutor.decryptData(
+            String decrypted = apiDataDecryptExecutor.decryptData(
                     true,
                     request.getTargetApplicationData(),
                     Convert.toStr(data)
             );
-            response.setData(decrypted);
+            TaskResponseData decryptedResponse = new TaskResponseData();
+            decryptedResponse.setTaskId(response.getTaskId());
+            decryptedResponse.setData(decrypted);
+            return decryptedResponse;
         } else {
             throw new IllegalArgumentException("暂不支持非字符串类型的响应数据解密，数据类型: " + data.getClass().getName());
         }
@@ -215,7 +219,7 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
         // 场景2: 原始响应未加密的情况
         if (task.getResponseShouldReEncrypt()) {
             // 需要重新加密
-            return ApiDataDecryptExecutor.encryptData(request.getTargetApplicationData(), transformedResponse);
+            return apiDataDecryptExecutor.encryptData(request.getTargetApplicationData(), transformedResponse);
         }
         // 不需要加密，直接返回明文
         return transformedResponse;

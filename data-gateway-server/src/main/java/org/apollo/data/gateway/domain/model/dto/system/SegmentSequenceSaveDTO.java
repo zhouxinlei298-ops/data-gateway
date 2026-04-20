@@ -1,7 +1,9 @@
 package org.apollo.data.gateway.domain.model.dto.system;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -21,20 +23,20 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value = "SegmentSequenceSaveDTO", description = "自增序列保存对象")
+@Schema(description = "自增序列保存对象")
 public class SegmentSequenceSaveDTO implements Serializable {
 
     private static final long serialVersionUID = 7343564033040796707L;
-    @ApiModelProperty(value = "类型")
+    @Schema(description = "类型")
     private String type;
 
-    @ApiModelProperty(value = "当前id值", example = "1")
+    @Schema(description = "当前id值", example = "1")
     private Long maxId;
 
-    @ApiModelProperty(value = "步长", example = "1")
+    @Schema(description = "步长", example = "1")
     private Integer step;
 
-    @ApiModelProperty(value = "描述")
+    @Schema(description = "描述")
     private String description;
 
 }

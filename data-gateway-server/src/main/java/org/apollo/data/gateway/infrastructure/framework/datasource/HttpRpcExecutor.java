@@ -10,11 +10,12 @@ import org.apollo.data.gateway.infrastructure.framework.datasource.mapping.HttpS
 import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
 import org.apollo.data.gateway.infrastructure.support.DataResponseException;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.cloud.client.circuitbreaker.ReactiveCircuitBreaker;
 import org.springframework.cloud.client.circuitbreaker.ReactiveCircuitBreakerFactory;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.reactive.function.client.ClientResponse;
@@ -74,7 +75,7 @@ public class HttpRpcExecutor implements RpcExecutor {
 
     private HttpMethod getHttpMethod(HttpStatement httpStatement) {
         HttpCommandType commandType = httpStatement.getHttpCommandType();
-        HttpMethod method = HttpMethod.resolve(commandType.name());
+        HttpMethod method = HttpMethod.valueOf(commandType.name());
         ArgumentAssert.notNull(method, "HTTP Method 不能为空");
         return method;
     }
@@ -94,7 +95,7 @@ public class HttpRpcExecutor implements RpcExecutor {
     }
 
     private Mono<String> handleResponse(ClientResponse response) {
-        HttpStatus status = response.statusCode();
+        HttpStatusCode status = response.statusCode();
         log.info("HTTP请求响应 - 状态码: {}", status);
         if (status.is2xxSuccessful()) {
             return response.bodyToMono(String.class);
@@ -115,12 +116,6 @@ public class HttpRpcExecutor implements RpcExecutor {
                 return Mono.error(new DataResponseException(String.format("HTTP请求失败，状态码: %d，详情: %s", status.value(), body)));
             });
         }
-    }
-
-    // 判断是否应该根据状态码重试
-    private boolean shouldRetryOnStatus(HttpStatus status) {
-        // 可配置的重试状态码列表
-        return status != HttpStatus.OK;
     }
 
     private String appendQueryParams(String baseUri, Map<String, Object> params) {

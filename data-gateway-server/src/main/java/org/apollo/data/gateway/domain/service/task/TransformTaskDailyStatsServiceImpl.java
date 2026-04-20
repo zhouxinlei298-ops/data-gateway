@@ -1,0 +1,226 @@
+package org.apollo.data.gateway.domain.service.task;
+
+import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
+import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsRepository;
+import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsService;
+import org.apollo.data.gateway.domain.convert.task.TransformTaskDailyStatsConvert;
+import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsVO;
+import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsDTO;
+import org.springframework.stereotype.Service;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
+
+import java.util.List;
+
+/**
+ * <p>
+ * 数据转换任务每日统计 服务实现类
+ * </p>
+ *
+ * @author zhouxinlei
+ * @since 2026-04-19 10:53:57
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class TransformTaskDailyStatsServiceImpl implements TransformTaskDailyStatsService {
+
+    private final TransformTaskDailyStatsRepository transformTaskDailyStatsRepository;
+
+    /**
+    * 分页条件查询
+    * @author zhouxinlei
+    * @since 2026-04-19 10:53:57
+    * @param transformTaskDailyStatsDto: 数据转换任务每日统计DTO对象
+    * @param page: 分页入参
+    * @return Page<TransformTaskDailyStatsVO>
+    */
+    @Override
+    public Page<TransformTaskDailyStatsVO> page(Page<TransformTaskDailyStats> page, TransformTaskDailyStatsDTO transformTaskDailyStatsDto) {
+        queryPageCheck(transformTaskDailyStatsDto);
+        TransformTaskDailyStats transformTaskDailyStats = convertPageQueryTransformTaskDailyStats(transformTaskDailyStatsDto);
+        QueryWrapper<TransformTaskDailyStats> queryWrapper = new QueryWrapper<>(transformTaskDailyStats);
+        buildPageQueryWrapper(transformTaskDailyStats, queryWrapper);
+        Page<TransformTaskDailyStats> transformTaskDailyStatsPage = transformTaskDailyStatsRepository.page(page, queryWrapper);
+        return assignment(convertTransformTaskDailyStatsVoPage(transformTaskDailyStatsPage));
+    }
+
+    /**
+     * 分页条件检查
+     * @author zhouxinlei
+     * @since 2026-04-19 10:53:57
+     * @param transformTaskDailyStatsDto: 数据转换任务每日统计DTO对象
+     */
+    private void queryPageCheck(TransformTaskDailyStatsDTO transformTaskDailyStatsDto) {
+
+    }
+
+    /**
+     * 分页查询模型转换
+     * @author zhouxinlei
+     * @since 2026-04-19 10:53:57
+     * @param transformTaskDailyStatsDto: 数据转换任务每日统计DTO对象
+     * @return TransformTaskDailyStats
+     */
+     private TransformTaskDailyStats convertPageQueryTransformTaskDailyStats(TransformTaskDailyStatsDTO transformTaskDailyStatsDto){
+        return TransformTaskDailyStatsConvert.INSTANCE.convertTransformTaskDailyStats(transformTaskDailyStatsDto);
+    }
+
+    /**
+     * 构建分页查询条件
+     *
+     * @author zhouxinlei
+     * @since 2026-04-19 10:53:57
+     * @param transformTaskDailyStats: 数据转换任务每日统计
+     * @param queryWrapper: 查询Wrapper
+     */
+    private void buildPageQueryWrapper(TransformTaskDailyStats transformTaskDailyStats, QueryWrapper<TransformTaskDailyStats> queryWrapper) {
+
+    }
+
+    /**
+     * 分页,增强返回参数追加
+     *
+     * @author zhouxinlei
+     * @since 2026-04-19 10:53:57
+     * @param transformTaskDailyStatsVOPage: 分页显示VO
+     * @return Page<TransformTaskDailyStats>
+     */
+    private Page<TransformTaskDailyStatsVO> assignment(Page<TransformTaskDailyStatsVO> transformTaskDailyStatsVOPage) {
+        transformTaskDailyStatsVOPage.getRecords().forEach(transformTaskDailyStatsVO -> {
+        });
+        return transformTaskDailyStatsVOPage;
+    }
+
+    /**
+     * 分页显示模型转换
+     *
+     * @author zhouxinlei
+     * @since 2026-04-19 10:53:57
+     * @param page: 分页显示VO
+     * @return Page<TransformTaskDailyStats>
+     */
+     private Page<TransformTaskDailyStatsVO> convertTransformTaskDailyStatsVoPage(Page<TransformTaskDailyStats> page){
+        return TransformTaskDailyStatsConvert.INSTANCE.convertTransformTaskDailyStatsVoPage(page);
+    }
+
+    /**
+     * 集合条件查询
+     * @author zhouxinlei
+     * @since 2026-04-19 10:53:57
+     * @param transformTaskDailyStatsDto: 数据转换任务每日统计DTO对象
+     * @return List<TransformTaskDailyStatsVO>
+     */
+    @Override
+    public List<TransformTaskDailyStatsVO> list(TransformTaskDailyStatsDTO transformTaskDailyStatsDto) {
+        queryListCheck(transformTaskDailyStatsDto);
+        TransformTaskDailyStats transformTaskDailyStats = convertTransformTaskDailyStatsListQuery(transformTaskDailyStatsDto);
+        QueryWrapper<TransformTaskDailyStats> queryWrapper = new QueryWrapper<>(transformTaskDailyStats);
+        buildListQueryWrapper(transformTaskDailyStats, queryWrapper);
+        List<TransformTaskDailyStats> transformTaskDailyStatsList = transformTaskDailyStatsRepository.list(queryWrapper);
+        List<TransformTaskDailyStatsVO> transformTaskDailyStatsVoList = convertTransformTaskDailyStatsVoList(transformTaskDailyStatsList);
+        return assignment(transformTaskDailyStatsVoList);
+    }
+
+    /**
+     * 集合条件检查
+     * @author zhouxinlei
+     * @since 2026-04-19 10:53:57
+     * @param transformTaskDailyStatsDto: 数据转换任务每日统计DTO对象
+     */
+     private void queryListCheck(TransformTaskDailyStatsDTO transformTaskDailyStatsDto) {
+
+    }
+
+    /**
+    * 列表查询模型转换
+    *
+    * @author zhouxinlei
+    * @since 2026-04-19 10:53:57
+    * @param transformTaskDailyStatsDto: 数据转换任务每日统计DTO对象
+    * @return Page<TransformTaskDailyStats>
+    */
+    private TransformTaskDailyStats convertTransformTaskDailyStatsListQuery(TransformTaskDailyStatsDTO transformTaskDailyStatsDto){
+        return TransformTaskDailyStatsConvert.INSTANCE.convertTransformTaskDailyStats(transformTaskDailyStatsDto);
+    }
+
+    /**
+    * 构建列表查询条件
+    *
+    * @author zhouxinlei
+    * @since 2026-04-19 10:53:57
+    * @param transformTaskDailyStats: 数据转换任务每日统计
+    * @param queryWrapper: 查询Wrapper
+    */
+    private void buildListQueryWrapper(TransformTaskDailyStats transformTaskDailyStats, QueryWrapper<TransformTaskDailyStats> queryWrapper) {
+
+    }
+
+    /**
+     * 列表显示模型转换
+     *
+     * @author zhouxinlei
+     * @since 2026-04-19 10:53:57
+     * @param transformTaskDailyStatsList: 数据转换任务每日统计列表
+     * @return List<TransformTaskDailyStatsVO>
+     */
+     public List<TransformTaskDailyStatsVO> convertTransformTaskDailyStatsVoList(List<TransformTaskDailyStats> transformTaskDailyStatsList){
+         return TransformTaskDailyStatsConvert.INSTANCE.convertTransformTaskDailyStatsVoList(transformTaskDailyStatsList);
+     }
+
+     /**
+      * 集合,增强返回参数追加
+      *
+      * @author zhouxinlei
+      * @since 2026-04-19 10:53:57
+      * @param transformTaskDailyStatsVoList: 数据转换任务每日统计VO列表
+      * @return List<TransformTaskDailyStats>
+      */
+     private List<TransformTaskDailyStatsVO> assignment(List<TransformTaskDailyStatsVO> transformTaskDailyStatsVoList) {
+        transformTaskDailyStatsVoList.forEach(transformTaskDailyStatsVO -> {
+        });
+        return  transformTaskDailyStatsVoList;
+     }
+
+    /**
+     * 单条条件查询
+     * @author zhouxinlei
+     * @since 2026-04-19 10:53:57
+     * @param id: id
+     * @return TransformTaskDailyStatsVO
+     */
+    @Override
+    public TransformTaskDailyStatsVO getById(Long id) {
+        TransformTaskDailyStats transformTaskDailyStats = transformTaskDailyStatsRepository.getById(id);
+        TransformTaskDailyStatsVO transformTaskDailyStatsVo = convertTransformTaskDailyStatsVo(transformTaskDailyStats);
+        return assignment(transformTaskDailyStatsVo);
+    }
+
+    /**
+     * 详情显示模型转换
+     *
+     * @author zhouxinlei
+     * @since 2026-04-19 10:53:57
+     * @param transformTaskDailyStats: 数据转换任务每日统计
+     * @return TransformTaskDailyStatsVO
+     */
+     private TransformTaskDailyStatsVO convertTransformTaskDailyStatsVo(TransformTaskDailyStats transformTaskDailyStats){
+        return TransformTaskDailyStatsConvert.INSTANCE.convertTransformTaskDailyStatsVo(transformTaskDailyStats);
+    }
+
+    /**
+     * 单条，增强返回参数追加
+     *
+     * @author zhouxinlei
+     * @since 2026-04-19 10:53:57
+     * @param transformTaskDailyStatsVO: 数据转换任务每日统计VO
+     * @return TransformTaskDailyStats
+     */
+    private TransformTaskDailyStatsVO assignment(TransformTaskDailyStatsVO transformTaskDailyStatsVO) {
+        return transformTaskDailyStatsVO;
+    }
+
+}
+

@@ -9,7 +9,7 @@
 
     <modules>
         <module>code-generator</module>
-        <module>data-gateway-sdk</module>
+        <!--<module>data-gateway-sdk</module>-->
         <module>data-gateway-server</module>
         <module>data-gateway-common</module>
     </modules>
@@ -18,19 +18,26 @@
         <application.name>data-gateway-server</application.name>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <java.version>1.8</java.version>
+        <!-- Java 21 -->
+        <java.version>21</java.version>
         <!-- maven -->
         <maven.compiler.source>${java.version}</maven.compiler.source>
         <maven.compiler.target>${java.version}</maven.compiler.target>
-        <maven-compiler-plugin.version>3.8.0</maven-compiler-plugin.version>
-        <maven-resources-plugin.version>3.1.0</maven-resources-plugin.version>
-        <maven-deploy-plugin.version>3.0.0-M1</maven-deploy-plugin.version>
+        <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
+        <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
+        <maven-deploy-plugin.version>3.1.3</maven-deploy-plugin.version>
+        <maven-source-plugin.version>3.3.1</maven-source-plugin.version>
 
-        <spring-boot-maven.version>2.7.15</spring-boot-maven.version>
-        <mapstruct.version>1.4.2.Final</mapstruct.version>
-        <phoenix-dependencies.version>1.0.6-SNAPSHOT</phoenix-dependencies.version>
-        <lombok.version>1.18.8</lombok.version>
-        <zxing.version>3.4.1</zxing.version>
+        <!-- Spring Boot 3.5.13 -->
+        <spring-boot-maven.version>3.5.13</spring-boot-maven.version>
+
+        <!-- 工具库升级 -->
+        <mapstruct.version>1.6.3</mapstruct.version>
+        <lombok.version>1.18.38</lombok.version>
+        <zxing.version>3.5.4</zxing.version>
+
+        <!-- 依赖管理：从 phoenix-dependencies 迁移到 sparkzxl-dependencies -->
+        <sparkzxl-dependencies.version>3.0.1-SNAPSHOT</sparkzxl-dependencies.version>
     </properties>
     <repositories>
         <!--私服仓库-->
@@ -61,10 +68,11 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- 移除 phoenix-dependencies，改用 sparkzxl-dependencies -->
             <dependency>
-                <groupId>org.phoenix</groupId>
-                <artifactId>phoenix-dependencies</artifactId>
-                <version>${phoenix-dependencies.version}</version>
+                <groupId>com.github.sparkzxl</groupId>
+                <artifactId>sparkzxl-dependencies</artifactId>
+                <version>${sparkzxl-dependencies.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -111,18 +119,21 @@
                         <target>${java.version}</target>
                         <annotationProcessorPaths>
                             <path>
-                                <groupId>org.mapstruct</groupId>
-                                <artifactId>mapstruct-processor</artifactId>
-                                <version>${mapstruct.version}</version>
-                            </path>
-                            <path>
                                 <groupId>org.projectlombok</groupId>
                                 <artifactId>lombok</artifactId>
                                 <version>${lombok.version}</version>
                             </path>
+                            <path>
+                                <groupId>org.mapstruct</groupId>
+                                <artifactId>mapstruct-processor</artifactId>
+                                <version>${mapstruct.version}</version>
+                            </path>
                         </annotationProcessorPaths>
                         <compilerArgs>
-                            <arg>-Amapstruct.verbose=true</arg>
+                            <arg>
+                                -Amapstruct.verbose=true
+                            </arg>
+                            <arg>-parameters</arg>
                         </compilerArgs>
                     </configuration>
                 </plugin>

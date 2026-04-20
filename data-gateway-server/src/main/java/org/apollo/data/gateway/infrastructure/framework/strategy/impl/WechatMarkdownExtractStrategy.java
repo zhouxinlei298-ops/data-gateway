@@ -2,11 +2,11 @@ package org.apollo.data.gateway.infrastructure.framework.strategy.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONObject;
+import com.github.sparkzxl.alarm.enums.AlarmChannel;
+import com.github.sparkzxl.alarm.wetalk.entity.WeMarkdown;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExtractStrategy;
-import org.phoenix.alarm.entity.MsgType;
-import org.phoenix.alarm.entity.wechat.WeMarkdown;
-import org.phoenix.alarm.enums.AlarmType;
+import com.github.sparkzxl.alarm.entity.MsgType;
 import org.springframework.stereotype.Component;
 
 /**
@@ -30,8 +30,7 @@ public class WechatMarkdownExtractStrategy implements AlarmContentExtractStrateg
             }
         }
         // 兼容从 MsgType 提取
-        if (msgType instanceof WeMarkdown) {
-            WeMarkdown mdMsg = (WeMarkdown) msgType;
+        if (msgType instanceof WeMarkdown mdMsg) {
             WeMarkdown.Markdown markdown = mdMsg.getMarkdown();
             if (markdown != null) {
                 return removeMarkdownSyntax(markdown.getContent());
@@ -51,8 +50,7 @@ public class WechatMarkdownExtractStrategy implements AlarmContentExtractStrateg
             }
         }
         // 兼容从 MsgType 提取
-        if (msgType instanceof WeMarkdown) {
-            WeMarkdown mdMsg = (WeMarkdown) msgType;
+        if (msgType instanceof WeMarkdown mdMsg) {
             WeMarkdown.Markdown markdown = mdMsg.getMarkdown();
             if (markdown != null && StrUtil.isNotBlank(markdown.getContent())) {
                 return extractTitleFromContent(markdown.getContent());
@@ -62,8 +60,8 @@ public class WechatMarkdownExtractStrategy implements AlarmContentExtractStrateg
     }
 
     @Override
-    public boolean support(AlarmType alarmType, String msgType) {
-        return AlarmType.WETALK.equals(alarmType) && "markdown".equals(msgType);
+    public boolean support(AlarmChannel channel, String msgType) {
+        return AlarmChannel.WETALK.equals(channel) && "markdown".equals(msgType);
     }
 
     /**

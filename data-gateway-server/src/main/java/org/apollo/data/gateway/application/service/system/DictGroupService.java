@@ -8,7 +8,7 @@ import org.apollo.data.gateway.domain.model.vo.system.DictGroupVO;
 import org.apollo.data.gateway.infrastructure.entity.system.DictGroup;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**

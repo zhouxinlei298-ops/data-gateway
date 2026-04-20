@@ -5,7 +5,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
-import org.phoenix.core.support.ArgumentAssert;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -20,46 +20,51 @@ import java.util.Map;
 @Component
 public class DataTransformExecutorFactory {
 
-    private final Map<String, DataTransformExecutor> workflowActionHandlerMap = Maps.newHashMap();
+    private final Map<String, DataTransformExecutor> executorMap = Maps.newHashMap();
 
-    public DataTransformExecutorFactory(final List<DataTransformExecutor> workflowActionHandlers) {
-        if (CollectionUtils.isNotEmpty(workflowActionHandlers)) {
-            workflowActionHandlers.forEach(workflowActionHandler -> {
-                workflowActionHandlerMap.put(workflowActionHandler.named(), workflowActionHandler);
-            });
+    public DataTransformExecutorFactory(final List<DataTransformExecutor> executors) {
+        if (CollectionUtils.isNotEmpty(executors)) {
+            executors.forEach(executor -> executorMap.put(executor.named(), executor));
         }
     }
 
     public DataTransformExecutor getExecutor(String type) {
-        DataTransformExecutor workflowActionHandler = workflowActionHandlerMap.get(type);
-        ArgumentAssert.notNull(workflowActionHandler, "未知数据转换执行器");
-        return workflowActionHandler;
+        DataTransformExecutor executor = executorMap.get(type);
+        ArgumentAssert.notNull(executor, "未知数据转换执行器: " + type);
+        return executor;
     }
 
     /**
-     * 根据转换任务获取对应的执行器
+     * 根据转换任务获取请求方向的执行器
      *
      * @param transformTask 转换任务
      * @return 数据转换执行器
      */
-    public DataTransformExecutor getExecutor(TransformTask transformTask) {
-        String executorCode = transformTask.getRequestTransform()
-                ? DataTransformEnum.REQUEST_TRANSFORM.getCode()
-                : DataTransformEnum.DEFAULT_NO_TRANSFORM.getCode();
-        return getExecutor(executorCode);
+    public DataTransformExecutor getRequestExecutor(TransformTask transformTask) {
+        return getExecutor(resolveType(transformTask.getRequestTransform()));
     }
 
     /**
-     * 根据转换任务获取对应的执行器
+     * 根据转换任务获取响应方向的执行器
      *
-     * @param transform 转换判断
+     * @param transformTask 转换任务
      * @return 数据转换执行器
      */
-    public DataTransformExecutor getExecutor(Boolean transform) {
-        String executorCode = ObjectUtils.isNotEmpty(transform) && transform
+    public DataTransformExecutor getResponseExecutor(TransformTask transformTask) {
+        return getExecutor(resolveType(transformTask.getResponseTransform()));
+    }
+
+    /**
+     * 根据布尔标志解析执行器类型
+     * 新增策略类型时，只需修改此方法和添加对应的 Executor 实现
+     *
+     * @param transform 是否需要转换
+     * @return 执行器类型标识
+     */
+    private String resolveType(Boolean transform) {
+        return Boolean.TRUE.equals(transform)
                 ? DataTransformEnum.REQUEST_TRANSFORM.getCode()
                 : DataTransformEnum.DEFAULT_NO_TRANSFORM.getCode();
-        return getExecutor(executorCode);
     }
 
 }

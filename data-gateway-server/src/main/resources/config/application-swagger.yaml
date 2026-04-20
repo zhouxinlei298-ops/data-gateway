@@ -1,0 +1,40 @@
+swagger:
+  enabled: true
+  description: data-gateway应用接口在线文档
+  group: data-gateway
+  title: data-gateway应用接口文档
+  terms-of-service-url: https://www.cngongbao.com/
+  version: 1.0
+  license: Powered By cngb
+  license-url: https://gbgit.cngongbao.com/phoenix/data-gateway
+  setting:
+    language: zh_cn
+    swagger-model-name: 实体类列表
+    enable-footer-custom: true
+    footer-custom-content: Apache License 2.0 | Copyright 2026-[工保科技（浙江)）](https://gbgit.cngongbao.com/phoenix/quota/data-gateway)
+  contact:
+    name: zhouxinlei
+    email: zhouxinlei@cngongbao.com
+    url: https://gbgit.cngongbao.com/phoenix/data-gateway.git
+  global-operation-parameters:
+    - name: Authorization
+      description: 认证信息
+      modelRef: String
+      parameterType: header
+      required: true
+      defaultValue: "enVpaG91X3VpOnp1aWhvdV91aV9zZWNyZXQ="
+    - name: tenantId
+      description: 租户Id
+      modelRef: String
+      parameterType: header
+      required: true
+      defaultValue: "330300"
+  scan-packages:
+    - org.apollo.data.gateway.interfaces.controller
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+    resolve-extensions-properties: true
+    resolve-schema-properties: true
+    version: OPENAPI_3_1

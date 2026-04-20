@@ -1,14 +1,15 @@
 package org.apollo.data.gateway.interfaces.controller.oauth;
 
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+
+import com.github.sparkzxl.web.annotation.ResponseResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.oauth.TokenService;
 import org.apollo.data.gateway.infrastructure.entity.common.AccessTokenData;
 import org.apollo.data.gateway.infrastructure.entity.common.AuthRequest;
 import org.apollo.data.gateway.infrastructure.entity.common.LoginUserInfo;
-import org.phoenix.annotation.response.Response;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -20,28 +21,28 @@ import org.springframework.web.bind.annotation.*;
  * @since 2022-11-11
  */
 @Slf4j
-@Response
+@ResponseResult
 @RestController
 @RequestMapping("/oauth")
-@Api(tags = {"token管理"})
+@Tag(name = "token管理")
 @RequiredArgsConstructor
 public class TokenController {
 
     private final TokenService tokenService;
 
-    @ApiOperation(value = "用户登录", httpMethod = "POST", response = AccessTokenData.class)
+    @Operation(summary = "用户登录", method="POST")
     @PostMapping("/login")
     public AccessTokenData login(@RequestBody AuthRequest authRequest) {
         return tokenService.login(authRequest);
     }
 
-    @ApiOperation(value = "获取登录用户信息", httpMethod = "GET", response = LoginUserInfo.class)
+    @Operation(summary = "获取登录用户信息", method="GET")
     @GetMapping("/userinfo")
     public LoginUserInfo userinfo(@RequestParam(value = "access_token") String accessToken) {
         return tokenService.userinfo(accessToken);
     }
 
-    @ApiOperation(value = "退出登录", httpMethod = "GET", response = boolean.class)
+    @Operation(summary = "退出登录", method="GET")
     @GetMapping("/logout")
     public boolean logout() {
         return tokenService.logout();

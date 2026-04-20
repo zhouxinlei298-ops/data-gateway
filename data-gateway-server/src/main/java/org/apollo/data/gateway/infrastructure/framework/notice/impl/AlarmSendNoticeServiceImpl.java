@@ -2,12 +2,12 @@ package org.apollo.data.gateway.infrastructure.framework.notice.impl;
 
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.http.HttpStatus;
+import com.github.sparkzxl.alarm.send.AlarmClient;
 import com.google.common.collect.Maps;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.framework.notice.AlarmSendNoticeService;
-import org.phoenix.alarm.entity.AlarmRequest;
-import org.phoenix.alarm.enums.MessageSubType;
-import org.phoenix.alarm.send.AlarmSender;
+import com.github.sparkzxl.alarm.entity.AlarmRequest;
+import com.github.sparkzxl.alarm.enums.MessageSubType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -30,7 +30,7 @@ public class AlarmSendNoticeServiceImpl implements AlarmSendNoticeService {
     private String environment;
 
     @Autowired(required = false)
-    private AlarmSender alarmSender;
+    private AlarmClient alarmClient;
 
     @Override
     public void sendNotice(TransformTaskLogDocument transformTaskLog) {
@@ -60,7 +60,7 @@ public class AlarmSendNoticeServiceImpl implements AlarmSendNoticeService {
             variables.put("executeStatus", "失败");
             request.setVariables(variables);
             request.setContent(messageTemplate);
-            alarmSender.designatedRobotSend("business", MessageSubType.MARKDOWN, request);
+            alarmClient.designatedRobotSend("business", MessageSubType.MARKDOWN, request);
         }
     }
 }

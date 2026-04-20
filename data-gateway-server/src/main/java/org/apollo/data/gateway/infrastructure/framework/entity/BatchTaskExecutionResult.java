@@ -1,6 +1,8 @@
 package org.apollo.data.gateway.infrastructure.framework.entity;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
 import lombok.Getter;
 
 import java.time.LocalDateTime;
@@ -16,19 +18,19 @@ import java.util.Map;
 public class BatchTaskExecutionResult {
 
     // Getters
-    @ApiModelProperty(value = "批处理ID")
+    @Schema(description = "批处理ID")
     private final String batchId;
 
-    @ApiModelProperty(value = "批处理执行时间")
+    @Schema(description = "批处理执行时间")
     private final LocalDateTime executionTime;
 
-    @ApiModelProperty(value = "执行结果")
+    @Schema(description = "执行结果")
     private final Map<String, TaskExecutionResult> results;
 
-    @ApiModelProperty(value = "成功数量")
+    @Schema(description = "成功数量")
     private final long successCount;
 
-    @ApiModelProperty(value = "失败数量")
+    @Schema(description = "失败数量")
     private final long failedCount;
 
     public BatchTaskExecutionResult(

@@ -5,6 +5,7 @@ import cn.hutool.http.ContentType;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import com.alibaba.fastjson.JSONObject;
+import com.github.sparkzxl.alarm.enums.AlarmChannel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.domain.model.dto.DingTalkPushDTO;
@@ -15,15 +16,14 @@ import org.apollo.data.gateway.application.service.openapi.AlarmPushLogService;
 import org.apollo.data.gateway.infrastructure.entity.AlarmPushLogEntity;
 import org.apollo.data.gateway.infrastructure.framework.util.AlarmContentExtractor;
 import org.apollo.gateway.common.constant.AppConstant;
-import org.apollo.gateway.common.enums.AlarmChannel;
 import org.apollo.gateway.common.enums.AlarmPushStatus;
-import org.phoenix.core.context.RequestLocalContextHolder;
-import org.phoenix.core.util.NetworkUtil;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.util.NetworkUtil;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * 告警推送服务实现
@@ -62,7 +62,7 @@ public class AlarmNotificationServiceImpl implements AlarmNotificationService {
         UrlBuilder urlBuilder = UrlBuilder.of(WECHAT_URL);
         urlBuilder.addQuery("key", dto.getAccessToken());
 
-        return doSend(AlarmChannel.WECHAT, dto.getContent(), urlBuilder.toString(), startTime, request);
+        return doSend(AlarmChannel.WETALK, dto.getContent(), urlBuilder.toString(), startTime, request);
     }
 
     /**
@@ -92,13 +92,13 @@ public class AlarmNotificationServiceImpl implements AlarmNotificationService {
 
             if (log.isDebugEnabled()) {
                 log.debug("{} send message call 【{}】, param:{}, resp:{}",
-                    channel.getName(), requestUrl, content.toJSONString(), body);
+                    channel.getType(), requestUrl, content.toJSONString(), body);
             }
 
         } catch (Exception e) {
             logEntity.setStatus(AlarmPushStatus.FAILED.getCode());
             logEntity.setErrorMessage(e.getMessage());
-            log.error("{} send error", channel.getName(), e);
+            log.error("{} send error", channel.getType(), e);
         } finally {
             // 异步保存日志到MongoDB
             alarmPushLogService.asyncSave(logEntity);
@@ -120,17 +120,17 @@ public class AlarmNotificationServiceImpl implements AlarmNotificationService {
                                               String requestUrl,
                                               HttpServletRequest request) {
         AlarmPushLogEntity entity = new AlarmPushLogEntity();
-        entity.setTenantId(RequestLocalContextHolder.getTenant());
-        entity.setChannel(channel.getCode());
-        entity.setChannelName(channel.getName());
+        entity.setTenantId(RequestLocalContextHolder.getTenantId());
+        entity.setChannel(channel.getType());
+        entity.setChannelName(channel.getType());
         // 保存完整 JSON
         entity.setContent(content.toJSONString());
 
         // 使用 AlarmContentExtractor 提取内容
-        String plainText = alarmContentExtractor.extractPlainText(channel.getCode(), content);
+        String plainText = alarmContentExtractor.extractPlainText(channel, content);
         entity.setPlainText(plainText);
 
-        String title = alarmContentExtractor.extractTitle(channel.getCode(), content);
+        String title = alarmContentExtractor.extractTitle(channel, content);
         entity.setTitle(title);
 
         String msgType = alarmContentExtractor.getMsgType(content);

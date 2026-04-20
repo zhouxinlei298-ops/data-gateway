@@ -1,10 +1,12 @@
 package org.apollo.data.gateway.interfaces.controller.application;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiImplicitParam;
-import io.swagger.annotations.ApiImplicitParams;
-import io.swagger.annotations.ApiOperation;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
+import com.github.sparkzxl.web.annotation.ResponseResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameters;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.application.ApplicationCryptoService;
@@ -12,14 +14,9 @@ import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoDTO
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationCryptoVO;
-import org.apollo.data.gateway.domain.model.vo.application.ApplicationVO;
-import org.phoenix.annotation.response.Response;
-import org.phoenix.log.annotation.HttpRequestLog;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**
@@ -31,10 +28,10 @@ import java.util.List;
  * @since 2025-06-09
  */
 @Slf4j
-@Response
+@ResponseResult
 @RestController
 @RequestMapping("/admin/application-crypto")
-@Api(tags = {"应用加密配置管理"})
+@Tag(name = "应用加密配置管理")
 @RequiredArgsConstructor
 public class ApplicationCryptoController {
 
@@ -48,10 +45,10 @@ public class ApplicationCryptoController {
      * @param applicationCryptoDto: 应用加密配置DTO分页查询对象
      * @return Page<ApplicationCrypto>
      */
-    @ApiOperation(value = "应用加密配置分页查询", httpMethod = "POST", response = Page.class)
-    @ApiImplicitParams({
-            @ApiImplicitParam(name = "current", value = "当前页", dataType = "int", example = "1"),
-            @ApiImplicitParam(name = "size", value = "分页显示数量", dataType = "int", example = "10"),
+    @Operation(summary = "应用加密配置分页查询", method="POST")
+    @Parameters({
+            @Parameter(name = "current", description = "当前页", example = "1"),
+            @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
     @PostMapping("/page")
     public Page<ApplicationCryptoVO> applicationCryptoPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
@@ -66,7 +63,7 @@ public class ApplicationCryptoController {
      * @param applicationCryptoDto: 应用加密配置DTO列表查询对象
      * @return List<ApplicationCryptoVO>
      */
-    @ApiOperation(value = "应用加密配置列表查询", httpMethod = "POST", response = ApplicationCryptoVO.class)
+    @Operation(summary = "应用加密配置列表查询", method="POST")
     @PostMapping("/list")
     public List<ApplicationCryptoVO> applicationCryptoList(@RequestBody ApplicationCryptoDTO applicationCryptoDto) {
         return applicationCryptoService.list(applicationCryptoDto);
@@ -78,13 +75,13 @@ public class ApplicationCryptoController {
      * @param id id
      * @return ApplicationCryptoVO
      */
-    @ApiOperation(value = "应用加密配置详情查询", httpMethod = "GET", response = ApplicationCryptoVO.class)
+    @Operation(summary = "应用加密配置详情查询", method="GET")
     @GetMapping("/getById")
     public ApplicationCryptoVO getApplicationCryptoById(@RequestParam(value = "id") Long id) {
         return applicationCryptoService.getById(id);
     }
 
-    @ApiOperation(value = "应用ID查询应用加密配置", httpMethod = "GET", response = ApplicationCryptoVO.class)
+    @Operation(summary = "应用ID查询应用加密配置", method="GET")
     @HttpRequestLog(value = "应用ID查询应用加密配置")
     @GetMapping("/getByAppId")
     public ApplicationCryptoVO getApplicationByAppId(@RequestParam(value = "appId") String appId) {
@@ -97,7 +94,7 @@ public class ApplicationCryptoController {
      * @param applicationCryptoSaveDTO: 应用加密配置新增DTO
      * @return boolean
      */
-    @ApiOperation(value = "应用加密配置新增", httpMethod = "POST", response = Boolean.class)
+    @Operation(summary = "应用加密配置新增", method="POST")
     @PostMapping("/save")
     public boolean saveApplicationCrypto(@Validated @RequestBody ApplicationCryptoSaveDTO applicationCryptoSaveDTO) {
         return applicationCryptoService.save(applicationCryptoSaveDTO);
@@ -110,7 +107,7 @@ public class ApplicationCryptoController {
      * @param applicationCryptoUpdateDTO: 应用加密配置修改DTO
      * @return boolean
      */
-    @ApiOperation(value = "应用加密配置修改", httpMethod = "POST", response = boolean.class)
+    @Operation(summary = "应用加密配置修改", method="POST")
     @PostMapping("/update")
     public boolean updateApplicationCrypto(@Validated @RequestBody ApplicationCryptoUpdateDTO applicationCryptoUpdateDTO) {
         return applicationCryptoService.updateById(applicationCryptoUpdateDTO);
@@ -123,7 +120,7 @@ public class ApplicationCryptoController {
      * @param id id
      * @return Boolean
      */
-    @ApiOperation(value = "应用加密配置删除", httpMethod = "DELETE", response = boolean.class)
+    @Operation(summary = "应用加密配置删除", method="DELETE")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return applicationCryptoService.deleteById(id);

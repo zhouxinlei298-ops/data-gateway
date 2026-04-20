@@ -1,0 +1,21 @@
+server:
+  port: 8090
+  shutdown: graceful
+
+spring:
+  application:
+    name: data-gateway-server
+  profiles:
+    active: dev
+  main:
+    allow-bean-definition-overriding: true
+    allow-circular-references: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always

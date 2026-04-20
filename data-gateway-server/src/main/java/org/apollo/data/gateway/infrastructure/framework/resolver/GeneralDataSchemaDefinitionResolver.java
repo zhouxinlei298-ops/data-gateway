@@ -1,6 +1,10 @@
 package org.apollo.data.gateway.infrastructure.framework.resolver;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.github.sparkzxl.core.base.result.R;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.domain.repository.application.EnvironmentVariableRepository;
@@ -13,48 +17,47 @@ import org.apollo.data.gateway.infrastructure.framework.enums.ResponseSchemaRole
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.processor.FieldGetValueProcessor;
 import org.apollo.data.gateway.infrastructure.framework.resolver.processor.FieldProcessor;
-import org.phoenix.core.base.result.R;
-import org.phoenix.core.json.JsonUtils;
-import org.phoenix.core.support.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.PostConstruct;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * description: 标准数据Schema定义解析处理器
+ * 标准数据Schema定义解析处理器
  * <p>
- * 责任：将API请求和响应数据根据Schema定义映射到标准数据结构中
+ * 将API请求和响应数据根据Schema定义映射到标准数据结构中，支持嵌套对象递归处理。
  * <p>
- * 主要功能：
+ * 核心能力：
  * <ul>
- *   <li>请求解析：根据Schema定义解析请求数据，提取REQUEST_DATA角色的字段</li>
- *   <li>请求结构构建：根据Schema定义构建目标API的请求结构，支持环境变量、转换任务、请求参数等数据源</li>
- *   <li>JSON数据处理：将JSON数据映射到指定的Schema结构</li>
- *   <li>响应解析：将响应数据转换为统一的R结果对象</li>
+ *   <li>请求解析：根据Schema定义解析请求数据，提取REQUEST_DATA角色字段</li>
+ *   <li>请求结构构建：根据Schema定义构建目标API请求结构，支持多数据源字段填充</li>
+ *   <li>JSON数据处理：将数据映射到指定的Schema结构</li>
+ *   <li>响应解析：将响应数据按角色（状态码/消息/错误码/结果数据）转换为统一的R对象</li>
  * </ul>
  * <p>
- * 支持的数据源类型：
+ * 请求结构构建支持的数据源：
  * <ul>
- *   <li>ENVIRONMENT_VARIABLE: 环境变量</li>
- *   <li>TRANSFORM_TASK: 转换任务</li>
- *   <li>REQUEST_PARAM: 请求参数</li>
+ *   <li>ENVIRONMENT_VARIABLE - 从目标应用环境变量获取</li>
+ *   <li>TRANSFORM_TASK - 从转换任务上下文获取</li>
+ *   <li>REQUEST_PARAM - 从请求参数获取</li>
  * </ul>
  * <p>
- * 支持的响应字段角色：
+ * 响应字段角色：
  * <ul>
- *   <li>STATUS_CODE: 状态码</li>
- *   <li>STATUS_MESSAGE: 状态消息</li>
- *   <li>ERROR_CODE: 错误码</li>
- *   <li>ERROR_MESSAGE: 错误信息</li>
- *   <li>RESULT_DATA: 结果数据</li>
+ *   <li>STATUS_CODE - 状态码</li>
+ *   <li>STATUS_MESSAGE - 状态消息</li>
+ *   <li>ERROR_CODE - 错误码</li>
+ *   <li>ERROR_MESSAGE - 错误信息</li>
+ *   <li>RESULT_DATA - 结果数据</li>
  * </ul>
+ * <p>
+ * 缓存策略：使用ConcurrentHashMap本地缓存，以hashCode#length为key避免重复反序列化。
  *
  * @author zhouxinlei
  * @since 2025-06-22 14:56:59
@@ -72,6 +75,17 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      * 字段值获取到处理器的映射
      */
     private final Map<String, FieldGetValueProcessor> fieldGetValueProcessorMap = new LinkedHashMap<>();
+
+    /**
+     * 请求Schema定义本地缓存（key为schema字符串的hashCode#length）
+     */
+    private final Map<String, RequestSchemaDefinition> requestSchemaCache = new ConcurrentHashMap<>();
+
+    /**
+     * 响应Schema定义本地缓存（key为schema字符串的hashCode#length）
+     */
+    private final Map<String, ResponseSchemaDefinition> responseSchemaCache = new ConcurrentHashMap<>();
+
     @Autowired
     private EnvironmentVariableRepository environmentVariableRepository;
 
@@ -94,38 +108,6 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
         fieldGetValueProcessorMap.put(RequestSchemaDatasourceEnum.ENVIRONMENT_VARIABLE.getCode(), FieldGetValueProcessor.ENVIRONMENT_VARIABLE_PROCESSOR);
         fieldGetValueProcessorMap.put(RequestSchemaDatasourceEnum.TRANSFORM_TASK.getCode(), FieldGetValueProcessor.TRANSFORM_TASK_VALUE_PROCESSOR);
         fieldGetValueProcessorMap.put(RequestSchemaDatasourceEnum.REQUEST_PARAM.getCode(), FieldGetValueProcessor.REQUEST_PARAM_VALUE_PROCESSOR);
-    }
-
-    @Override
-    public RequestBodyData resolver2RequestData(String requestDataDefinition, Map<String, Object> data) {
-        RequestBodyData bodyData = new RequestBodyData();
-        if (StringUtils.isBlank(requestDataDefinition)) {
-            bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
-            bodyData.setBody(data);
-        }
-        // 解析请求数据定义
-        RequestSchemaDefinition schema = parseRequestSchema(requestDataDefinition);
-
-        // 查找并处理REQUEST_DATA角色的字段（实际请求体数据）
-        for (Map.Entry<String, RequestSchemaDefinition> entry : schema.getProperties().entrySet()) {
-            String fieldName = entry.getKey();
-            RequestSchemaDefinition fieldDef = entry.getValue();
-
-            if (RequestSchemaRoleEnum.REQUEST_DATA.getCode().equals(fieldDef.getXRole())) {
-                bodyData.setBodyType(fieldDef.getType());
-                Object fieldValue = data.get(fieldName);
-
-                // 校验必填字段
-                if (fieldDef.isRequired()) {
-                    ArgumentAssert.notNull(fieldValue, "请求数据字段【{}】不能为空", fieldName);
-                }
-
-                bodyData.setBody(fieldValue);
-                break;
-            }
-        }
-
-        return bodyData;
     }
 
     @Override
@@ -156,6 +138,39 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
         return result;
     }
 
+    @Override
+    public RequestBodyData resolver2RequestData(String requestDataDefinition, Map<String, Object> data) {
+        RequestBodyData bodyData = new RequestBodyData();
+        if (StringUtils.isBlank(requestDataDefinition)) {
+            bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
+            bodyData.setBody(data);
+            return bodyData;
+        }
+        // 解析请求数据定义
+        RequestSchemaDefinition schema = parseRequestSchema(requestDataDefinition);
+
+        // 查找并处理REQUEST_DATA角色的字段（实际请求体数据）
+        for (Map.Entry<String, RequestSchemaDefinition> entry : schema.getProperties().entrySet()) {
+            String fieldName = entry.getKey();
+            RequestSchemaDefinition fieldDef = entry.getValue();
+
+            if (RequestSchemaRoleEnum.REQUEST_DATA.getCode().equals(fieldDef.getXRole())) {
+                bodyData.setBodyType(fieldDef.getType());
+                Object fieldValue = data.get(fieldName);
+
+                // 校验必填字段
+                if (fieldDef.isRequired()) {
+                    ArgumentAssert.notNull(fieldValue, "请求数据字段【{}】不能为空", fieldName);
+                }
+
+                bodyData.setBody(fieldValue);
+                break;
+            }
+        }
+
+        return bodyData;
+    }
+
     /**
      * 处理单个字段，支持递归处理嵌套对象
      * <p>
@@ -177,7 +192,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     @SuppressWarnings("unchecked")
     private Object processField(String fieldName, RequestSchemaDefinition fieldDef, Map<String, Object> requestDataParamMap, Map<String, EnvironmentVariable> environmentVariableMap, TaskRequest targetRequestData) {
         // 处理嵌套对象：递归处理
-        if (SchemaFieldTypeEnum.OBJECT.equals(fieldDef.getType())) {
+        if (fieldDef.getType().isObject()) {
             return processNestedObject(fieldDef, requestDataParamMap, environmentVariableMap, targetRequestData);
         }
 
@@ -264,9 +279,9 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     }
 
     @Override
-    public Map<String, Object> processJsonData(String schemaDefinition, Object data) {
+    public Map<String, Object> processJsonData(String requestDataSchemaDefinition, Object data) {
         // 处理JSON数据，将数据映射到指定的Schema结构
-        RequestSchemaDefinition schema = parseRequestSchema(schemaDefinition);
+        RequestSchemaDefinition schema = parseRequestSchema(requestDataSchemaDefinition);
         Map<String, Object> result = new HashMap<>();
 
         for (Map.Entry<String, RequestSchemaDefinition> entry : schema.getProperties().entrySet()) {
@@ -348,22 +363,33 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     }
 
     /**
-     * 解析请求数据定义为RequestSchemaDefinition对象
+     * 解析请求数据定义为RequestSchemaDefinition对象（带本地缓存）
      *
      * @param schemaDefinition Schema定义JSON字符串
      * @return RequestSchemaDefinition对象
      */
     private RequestSchemaDefinition parseRequestSchema(String schemaDefinition) {
-        return JsonUtils.getJson().toJavaObject(schemaDefinition, RequestSchemaDefinition.class);
+        String cacheKey = cacheKey(schemaDefinition);
+        return requestSchemaCache.computeIfAbsent(cacheKey,
+                key -> JsonUtils.getJson().toJavaObject(schemaDefinition, RequestSchemaDefinition.class));
     }
 
     /**
-     * 解析响应数据定义为ResponseSchemaDefinition对象
+     * 解析响应数据定义为ResponseSchemaDefinition对象（带本地缓存）
      *
      * @param schemaDefinition Schema定义JSON字符串
      * @return ResponseSchemaDefinition对象
      */
     private ResponseSchemaDefinition parseResponseSchema(String schemaDefinition) {
-        return JsonUtils.getJson().toJavaObject(schemaDefinition, ResponseSchemaDefinition.class);
+        String cacheKey = cacheKey(schemaDefinition);
+        return responseSchemaCache.computeIfAbsent(cacheKey,
+                key -> JsonUtils.getJson().toJavaObject(schemaDefinition, ResponseSchemaDefinition.class));
+    }
+
+    /**
+     * 生成缓存key：hashCode#length，兼顾短长度与低碰撞率
+     */
+    private String cacheKey(String schemaDefinition) {
+        return schemaDefinition.hashCode() + "#" + schemaDefinition.length();
     }
 }
