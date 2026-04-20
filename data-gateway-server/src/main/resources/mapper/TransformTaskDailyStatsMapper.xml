@@ -4,13 +4,13 @@
 
     <insert id="upsertDailyStats">
         INSERT INTO sys_transform_task_daily_stats (
-            tenant_id, task_id, task_name, source_app_id, target_app_id,
+            id,tenant_id, task_id, task_name, source_app_id, target_app_id,
             target_model_code, target_model_name, stat_date,
             total_count, success_count, failed_count,
             total_duration, avg_duration, max_duration, min_duration,
             created_at, updated_at
         ) VALUES (
-            #{tenantId}, #{taskId}, #{taskName}, #{sourceAppId}, #{targetAppId},
+            #{id}, #{tenantId}, #{taskId}, #{taskName}, #{sourceAppId}, #{targetAppId},
             #{targetModelCode}, #{targetModelName}, #{statDate},
             #{totalCount}, #{successCount}, #{failedCount},
             #{totalDuration}, #{totalDuration}, #{totalDuration}, #{totalDuration},
