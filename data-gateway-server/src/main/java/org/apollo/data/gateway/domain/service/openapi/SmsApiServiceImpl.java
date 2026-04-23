@@ -57,8 +57,8 @@ public class SmsApiServiceImpl implements SmsApiService {
         sendSmsReq.setPhones(Sets.newHashSet(mobile));
         String tenantId = RequestLocalContextHolder.getTenantId();
         String cacheKey = StrFormatter.format("{}:{}:{}:{}", tenantId, MessageCacheConstants.SMS_CACHE_PREFIX_KEY, mobile, smsType.name());
-        Object verificationCode = cacheService.get(cacheKey);
-        ArgumentAssert.isNull(verificationCode, "短信发送超频,请稍后重试");
+        boolean isExists = cacheService.exists(cacheKey);
+        ArgumentAssert.isFalse(isExists, "验证码已发送，有效期1分钟，请耐心等待，勿重复点击。");
         String smsCode = RandomUtil.randomNumbers(6);
         TreeMap<String, Object> templateParams = Maps.newTreeMap();
         templateParams.put(SmsParamConstant.CODE, smsCode);
@@ -77,7 +77,7 @@ public class SmsApiServiceImpl implements SmsApiService {
         smsRecord.setContext(format);
         smsRecord.setReceiver(mobile);
         if (smsResult.getIsSuccess()) {
-            cacheService.set(cacheKey, smsCode, Duration.ofMillis(1L));
+            cacheService.set(cacheKey, smsCode, Duration.ofMinutes(1L));
             log.info("手机号为【{}】的{}短信验证码为：{}", mobile, smsType.name(), smsCode);
             smsRecord.setStatus(1);
         } else {
