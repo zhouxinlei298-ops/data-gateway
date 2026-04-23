@@ -55,7 +55,7 @@
         </dependency>
         <dependency>
             <groupId>com.github.sparkzxl</groupId>
-            <artifactId>sparkzxl-distributed-lock-redisson-starter</artifactId>
+            <artifactId>sparkzxl-distributed-lock-redis-starter</artifactId>
         </dependency>
         <dependency>
             <groupId>com.github.sparkzxl</groupId>
