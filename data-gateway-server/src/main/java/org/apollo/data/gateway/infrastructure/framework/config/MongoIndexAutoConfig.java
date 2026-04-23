@@ -198,7 +198,7 @@ public class MongoIndexAutoConfig {
                         // 计算期望的过期时间（秒）
                         long expectedSeconds = timeUnit.toSeconds(expireTime);
                         // 获取实际的过期时间（秒）
-                        long actualSeconds = index.getLong("expireAfterSeconds");
+                        long actualSeconds = ((Number) index.get("expireAfterSeconds")).longValue();
 
                         // 比较过期时间
                         if (actualSeconds == expectedSeconds) {
