@@ -70,8 +70,27 @@ public class MongoIndexAutoConfig {
             createIndex(TransformTaskLogDocument.class, "transform_task_log_expireAt_ttl_idx", "expireAt", 45, TimeUnit.DAYS);
 
             log.info("MongoDB TTL索引创建成功");
+
+            // 分页查询复合索引：tenantId + createdAt DESC
+            // 解决分页查询慢的问题：避免内存排序，索引自带排序顺序
+            createCompoundIndex(
+                    TransformTaskInstanceDocument.class,
+                    "transform_task_instance_tenant_createdAt_idx",
+                    new String[]{"tenantId", "createdAt"},
+                    new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.DESC}
+            );
+
+            // ========== TransformTaskLog 索引 ==========
+            createCompoundIndex(
+                    TransformTaskLogDocument.class,
+                    "transform_task_log_tenant_instance_idx",
+                    new String[]{"tenantId", "instanceId"},
+                    new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.ASC}
+            );
+            createSimpleIndex(TransformTaskLogDocument.class,
+                    "transform_task_log_taskId_idx", "taskId");
         } catch (Exception e) {
-            log.error("创建MongoDB TTL索引失败", e);
+            log.error("创建MongoDB索引失败", e);
         }
     }
 
@@ -110,6 +129,47 @@ public class MongoIndexAutoConfig {
         } catch (Exception e) {
             // 记录创建失败的索引
             log.warn("创建索引 {} 失败", indexName, e);
+        }
+    }
+
+    /**
+     * 创建单字段索引（如果不存在）
+     */
+    private void createSimpleIndex(Class<?> entityClass, String indexName, String fieldName) {
+        createCompoundIndex(entityClass, indexName, new String[]{fieldName}, new Sort.Direction[]{Sort.Direction.ASC});
+    }
+
+    /**
+     * 创建复合索引（如果不存在）
+     *
+     * @param entityClass 实体类，用于确定集合
+     * @param indexName   索引名称
+     * @param fieldNames  索引字段名称数组
+     * @param directions  排序方向数组
+     */
+    private void createCompoundIndex(Class<?> entityClass, String indexName, String[] fieldNames, Sort.Direction[] directions) {
+        try {
+            String collectionName = mongoTemplate.getCollectionName(entityClass);
+            boolean exists = false;
+            var collection = mongoTemplate.getCollection(collectionName);
+            for (Document index : collection.listIndexes()) {
+                if (indexName.equals(index.getString("name"))) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists) {
+                Index index = new Index().named(indexName);
+                for (int i = 0; i < fieldNames.length; i++) {
+                    index = index.on(fieldNames[i], directions[i]);
+                }
+                mongoTemplate.indexOps(entityClass).createIndex(index);
+                log.info("创建复合索引 {} 成功", indexName);
+            } else {
+                log.info("复合索引 {} 已存在，跳过创建", indexName);
+            }
+        } catch (Exception e) {
+            log.warn("创建复合索引 {} 失败", indexName, e);
         }
     }
 
