@@ -1,9 +1,14 @@
 package org.apollo.data.gateway.interfaces.controller.migration;
 
+import com.github.sparkzxl.alarm.entity.AlarmRequest;
+import com.github.sparkzxl.alarm.enums.MessageSubType;
+import com.github.sparkzxl.alarm.send.AlarmClient;
 import com.github.sparkzxl.core.base.result.R;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.google.common.collect.Maps;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -16,6 +21,7 @@ import java.sql.ResultSetMetaData;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -40,6 +46,9 @@ public class DataMigrationController {
 
     private static final int BATCH_SIZE = 500;
 
+    @Autowired(required = false)
+    private final AlarmClient alarmClient;
+
     /**
      * MySQL 中存在但 MongoDB Entity 中没有的字段，迁移时跳过
      */
@@ -57,25 +66,59 @@ public class DataMigrationController {
      */
     @PostMapping("/run")
     public R<String> runMigration() {
-        log.info("===== 开始数据迁移 =====");
+        int orderCount = 0;
+        int orderTaskCount = 0;
+        int orderTaskDataCount = 0;
+        int instanceCount = 0;
+        int logCount = 0;
+        String result = null;
+        AlarmRequest request = new AlarmRequest();
+        request.setTitle("数据迁移通知");
+        String messageTemplate =
+                "> · 订单实例： #{[orderCount]}\n" +
+                        "> · 订单任务数量：  #{[orderTaskCount]}\n" +
+                        "> · 订单任务数据数量：  #{[orderTaskDataCount]}\n" +
+                        "> · 任务实例数量：  #{[instanceCount]}\n" +
+                        "> · 任务实例日志数量：  #{[logCount]}\n" +
+                        "> · 耗时：  <font color=\"#ff4837\">#{[cost]}ms</font>\n"+
+                        "> · 迁移状态：  <font color=\"#ff4837\">#{[migrationStatus]}</font>";
+
+        request.setContent(messageTemplate);
+        request.setAtAll(true);
+        Map<String, Object> variables = Maps.newHashMap();
         long start = System.currentTimeMillis();
+        long cost = 0;
+        try {
+            log.info("===== 开始数据迁移 =====");
+            // 1. 迁移 Order 单表
+            orderCount = migrateTable("sys_order_instance", "order_instance");
+            orderTaskCount = migrateTable("sys_order_instance_task", "order_instance_task");
+            orderTaskDataCount = migrateTable("sys_order_instance_task_data", "order_instance_task_data");
 
-        // 1. 迁移 Order 单表
-        int orderCount = migrateTable("sys_order_instance", "order_instance");
-        int orderTaskCount = migrateTable("sys_order_instance_task", "order_instance_task");
-        int orderTaskDataCount = migrateTable("sys_order_instance_task_data", "order_instance_task_data");
+            // 2. 迁移分片表
+            instanceCount = migrateShardedTable("sys_transform_task_instance", "transform_task_instance");
+            logCount = migrateShardedTable("sys_transform_task_log", "transform_task_log");
 
-        // 2. 迁移分片表
-        int instanceCount = migrateShardedTable("sys_transform_task_instance", "transform_task_instance");
-        int logCount = migrateShardedTable("sys_transform_task_log", "transform_task_log");
-
-        long cost = System.currentTimeMillis() - start;
-        String result = String.format(
-                "迁移完成 | 耗时: %dms | order_instance: %d, order_instance_task: %d, " +
-                        "order_instance_task_data: %d, transform_task_instance: %d, transform_task_log: %d",
-                cost, orderCount, orderTaskCount, orderTaskDataCount, instanceCount, logCount
-        );
-        log.info("===== {} =====", result);
+            cost = System.currentTimeMillis() - start;
+            result = String.format(
+                    "迁移完成 | 耗时: %dms | order_instance: %d, order_instance_task: %d, " +
+                            "order_instance_task_data: %d, transform_task_instance: %d, transform_task_log: %d",
+                    cost, orderCount, orderTaskCount, orderTaskDataCount, instanceCount, logCount
+            );
+            log.info("===== {} =====", result);
+            variables.put("migrationStatus", "成功");
+        } catch (Exception e) {
+            log.error("迁移失败：{}",e.getMessage());
+            variables.put("migrationStatus", "失败");
+        }
+        variables.put("orderCount", orderCount);
+        variables.put("orderTaskCount", orderTaskCount);
+        variables.put("orderTaskDataCount", orderTaskDataCount);
+        variables.put("instanceCount", instanceCount);
+        variables.put("cost", cost);
+        variables.put("logCount", logCount);
+        request.setVariables(variables);
+        alarmClient.designatedRobotSend("business", MessageSubType.MARKDOWN, request);
         return R.success(result);
     }
 
