@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mongodb.client.model.ReplaceOneModel;
+import com.mongodb.client.model.ReplaceOptions;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.time.LocalDateTime;
@@ -127,7 +129,7 @@ public class DataMigrationController {
      * POST /admin/migration/verify
      */
     @PostMapping("/verify")
-    public R<String> verify() {
+    public R verify() {
         StringBuilder sb = new StringBuilder("数据验证结果:\n");
 
         verifyTable("sys_order_instance", "order_instance", sb);
@@ -140,19 +142,22 @@ public class DataMigrationController {
     }
 
     /**
-     * 迁移单张 MySQL 表 → MongoDB 集合
+     * 迁移单张 MySQL 表 → MongoDB 集合（幂等，支持重复执行）
      */
     private int migrateTable(String mysqlTable, String mongoCollection) {
         log.info("开始迁移: {} → {}", mysqlTable, mongoCollection);
         AtomicInteger total = new AtomicInteger(0);
-        List<org.bson.Document> batch = new ArrayList<>(BATCH_SIZE);
+        List<ReplaceOneModel<org.bson.Document>> batch = new ArrayList<>(BATCH_SIZE);
+        ReplaceOptions replaceOptions = new ReplaceOptions().upsert(true);
 
         jdbcTemplate.query("SELECT * FROM " + mysqlTable, (rs) -> {
             org.bson.Document doc = buildDocumentFromResultSet(rs, mongoCollection);
-            batch.add(doc);
+            Object id = doc.get("_id");
+            batch.add(new ReplaceOneModel<>(
+                    new org.bson.Document("_id", id), doc, replaceOptions));
 
             if (batch.size() >= BATCH_SIZE) {
-                mongoTemplate.getCollection(mongoCollection).insertMany(batch);
+                mongoTemplate.getCollection(mongoCollection).bulkWrite(batch);
                 total.addAndGet(batch.size());
                 batch.clear();
             }
@@ -160,7 +165,7 @@ public class DataMigrationController {
 
         // 写入最后一批
         if (!batch.isEmpty()) {
-            mongoTemplate.getCollection(mongoCollection).insertMany(batch);
+            mongoTemplate.getCollection(mongoCollection).bulkWrite(batch);
             total.addAndGet(batch.size());
         }
 
