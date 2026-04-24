@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
@@ -41,7 +42,8 @@ public class HttpRequestLogHandler {
                     requestInfoLog.getRequestUrl(),
                     requestInfoLog.getConsumingTime(),
                     requestInfoLog.getRequestParams());
-            if (requestInfoLog.getConsumingTime() != null && requestInfoLog.getConsumingTime() > 5000) {
+            long maxThreshold = TimeUnit.SECONDS.toMillis(5);
+            if (requestInfoLog.getConsumingTime() != null && requestInfoLog.getConsumingTime() > maxThreshold) {
                 AlarmRequest request = new AlarmRequest();
                 request.setTitle("接口耗时通知");
                 String messageTemplate =
