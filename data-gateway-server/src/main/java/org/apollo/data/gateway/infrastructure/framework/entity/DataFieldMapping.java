@@ -12,6 +12,7 @@ import lombok.Setter;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
+import java.util.Map;
 
 /**
  * <p>
@@ -45,5 +46,8 @@ public class DataFieldMapping implements Serializable {
 
     @Schema(description = "默认值")
     private String defaultValue;
+
+    @Schema(description = "值映射规则（sourceValue → targetValue）")
+    private Map<String, String> valueMapping;
 
 }

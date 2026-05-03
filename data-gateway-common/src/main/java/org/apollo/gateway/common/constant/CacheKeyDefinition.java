@@ -136,4 +136,10 @@ public interface CacheKeyDefinition {
      * 完整key: data-gateway:api:{tenantId}:*
      */
     String API_TENANT = UNIFORM_PREFIX + "api:{}:*";
+
+    /**
+     * 值映射规则 前缀
+     * 完整key: data-gateway:value_mapping:{tenantId}:{valueMappingId} -> Map<String, String>
+     */
+    String VALUE_MAPPING = UNIFORM_PREFIX + "value_mapping:{}:{}";
 }

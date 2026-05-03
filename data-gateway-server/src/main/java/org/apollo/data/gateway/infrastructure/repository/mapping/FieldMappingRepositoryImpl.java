@@ -8,6 +8,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
+import org.apollo.data.gateway.domain.repository.mapping.ValueMappingRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.mapper.ApiRequestFieldMapper;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Repository;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -40,6 +42,8 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
     private ApiRequestFieldMapper apiRequestFieldMapper;
     @Autowired
     private CacheService cacheService;
+    @Autowired
+    private ValueMappingRepository valueMappingRepository;
 
     @Override
     public List<FieldMapping> listByMappingId(Long mappingId) {
@@ -66,6 +70,8 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
                 fieldMapping.setSourceField(requestFieldMap.get(fieldMapping.getSourceFieldId()));
                 fieldMapping.setTargetField(requestFieldMap.get(fieldMapping.getTargetFieldId()));
             });
+            // 加载字段上的值映射规则
+            loadFieldValueMappings(requestFieldList);
             return fieldMappingList;
         };
         return cacheService.get(fieldMappingCacheId, loader, Duration.ofDays(2));
@@ -87,5 +93,33 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
             keys.forEach(k -> cacheService.del(k));
         }
         baseMapper.deleteByTenantId(tenantId);
+    }
+
+    /**
+     * 加载 ApiRequestField 上的值映射规则到 transient valueMapping 字段
+     */
+    private void loadFieldValueMappings(List<ApiRequestField> requestFieldList) {
+        List<Long> valueMappingIds = requestFieldList.stream()
+                .map(ApiRequestField::getValueMappingId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+
+        if (CollectionUtils.isEmpty(valueMappingIds)) {
+            return;
+        }
+
+        Map<Long, Map<String, String>> valueMappingCache = valueMappingIds.stream()
+                .collect(Collectors.toMap(
+                        Function.identity(),
+                        valueMappingRepository::getValueMappingMap,
+                        (k1, k2) -> k1
+                ));
+
+        requestFieldList.forEach(field -> {
+            if (field.getValueMappingId() != null) {
+                field.setValueMapping(valueMappingCache.get(field.getValueMappingId()));
+            }
+        });
     }
 }

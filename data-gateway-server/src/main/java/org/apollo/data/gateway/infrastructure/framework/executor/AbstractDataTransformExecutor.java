@@ -288,6 +288,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
                     .required(targetField.getRequired())
                     .paramPath(sourceField.getFieldPath())
                     .defaultValue(targetField.getDefaultValue())
+                    .valueMapping(targetField.getValueMapping())
                     .build());
         }
         return dataFieldMappingList;

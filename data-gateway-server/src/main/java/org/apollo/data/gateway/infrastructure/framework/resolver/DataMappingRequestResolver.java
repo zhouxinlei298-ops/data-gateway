@@ -270,15 +270,15 @@ public class DataMappingRequestResolver {
         // 处理空字符串情况
         if (valueNode.isTextual() && valueNode.asText().isEmpty() && hasDefaultValue(fieldMapping)) {
             Map<String, Object> itemMap = collectionItems.get(index);
-            itemMap.put(shortName, parseDefaultValue(fieldMapping.getDefaultValue(), fieldMapping.getParamType()));
+            itemMap.put(shortName, applyValueMapping(parseDefaultValue(fieldMapping.getDefaultValue(), fieldMapping.getParamType()), fieldMapping));
         } else {
             Map<String, Object> itemMap = collectionItems.get(index);
-            // 使用短名称作为键（移除前缀）
-            itemMap.put(shortName, convertJsonNodeToValue(valueNode));
+            // 使用短名称作为键（移除前缀），并应用值映射
+            itemMap.put(shortName, applyValueMapping(convertJsonNodeToValue(valueNode), fieldMapping));
             // 特殊处理：如果是id字段，清空其他字段
             if ("id".equals(shortName)) {
                 itemMap.clear();
-                itemMap.put(shortName, convertJsonNodeToValue(valueNode));
+                itemMap.put(shortName, applyValueMapping(convertJsonNodeToValue(valueNode), fieldMapping));
             }
         }
     }
@@ -298,23 +298,40 @@ public class DataMappingRequestResolver {
             JsonNode valueNode = rootNode.get(fieldName);
             // 处理空字符串情况
             if (valueNode.isTextual() && valueNode.asText().isEmpty() && hasDefaultValue(fieldMapping)) {
-                result.put(fieldMapping.getParamCode(), parseDefaultValue(fieldMapping.getDefaultValue(), fieldMapping.getParamType()));
+                result.put(fieldMapping.getParamCode(), applyValueMapping(parseDefaultValue(fieldMapping.getDefaultValue(), fieldMapping.getParamType()), fieldMapping));
             } else if (!valueNode.isNull()) {
-                result.put(fieldMapping.getParamCode(), convertJsonNodeToValue(valueNode));
+                result.put(fieldMapping.getParamCode(), applyValueMapping(convertJsonNodeToValue(valueNode), fieldMapping));
             } else if (Boolean.TRUE.equals(fieldMapping.getRequired())) {
                 // 字段存在但值为null，且是必填字段
                 missingRequiredFields.add(fieldMapping.getParamCode());
             } else if (hasDefaultValue(fieldMapping)) {
                 // 应用默认值
-                result.put(fieldMapping.getParamCode(), parseDefaultValue(fieldMapping.getDefaultValue(), fieldMapping.getParamType()));
+                result.put(fieldMapping.getParamCode(), applyValueMapping(parseDefaultValue(fieldMapping.getDefaultValue(), fieldMapping.getParamType()), fieldMapping));
             }
         } else if (Boolean.TRUE.equals(fieldMapping.getRequired())) {
             // 字段不存在且是必填字段
             missingRequiredFields.add(fieldMapping.getParamCode());
         } else if (hasDefaultValue(fieldMapping)) {
             // 应用默认值
-            result.put(fieldMapping.getParamCode(), parseDefaultValue(fieldMapping.getDefaultValue(), fieldMapping.getParamType()));
+            result.put(fieldMapping.getParamCode(), applyValueMapping(parseDefaultValue(fieldMapping.getDefaultValue(), fieldMapping.getParamType()), fieldMapping));
         }
+    }
+
+    /**
+     * 应用值映射规则，将源值转换为目标值
+     * 如果值不在映射规则中，保留原值
+     *
+     * @param value         原始值
+     * @param fieldMapping  字段映射配置
+     * @return 映射后的值或原值
+     */
+    private static Object applyValueMapping(Object value, DataFieldMapping fieldMapping) {
+        if (value == null || fieldMapping.getValueMapping() == null || fieldMapping.getValueMapping().isEmpty()) {
+            return value;
+        }
+        String key = String.valueOf(value);
+        String mappedValue = fieldMapping.getValueMapping().get(key);
+        return mappedValue != null ? mappedValue : value;
     }
 
     /**
