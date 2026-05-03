@@ -1,0 +1,64 @@
+package org.apollo.data.gateway.interfaces.controller.mapping;
+
+import com.github.sparkzxl.web.annotation.ResponseResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameters;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.application.service.mapping.ValueMappingItemService;
+import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.mapping.ValueMappingItemVO;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/**
+ * 值映射项 前端控制器
+ *
+ * @author zhouxinlei
+ * @since 2026-05-03
+ */
+@Slf4j
+@ResponseResult
+@RestController
+@RequestMapping("/admin/value-mapping-item")
+@Tag(name = "值映射项管理")
+@RequiredArgsConstructor
+public class ValueMappingItemController {
+
+    private final ValueMappingItemService valueMappingItemService;
+
+    @Operation(summary = "根据规则ID查询映射项列表", method = "GET")
+    @GetMapping("/listByValueMappingId")
+    public List<ValueMappingItemVO> listByValueMappingId(@RequestParam(value = "valueMappingId") Long valueMappingId) {
+        return valueMappingItemService.listByValueMappingId(valueMappingId);
+    }
+
+    @Operation(summary = "值映射项详情查询", method = "GET")
+    @GetMapping("/getById")
+    public ValueMappingItemVO getById(@RequestParam(value = "id") Long id) {
+        return valueMappingItemService.getById(id);
+    }
+
+    @Operation(summary = "值映射项新增", method = "POST")
+    @PostMapping("/save")
+    public boolean save(@Validated @RequestBody ValueMappingItemSaveDTO dto) {
+        return valueMappingItemService.save(dto);
+    }
+
+    @Operation(summary = "值映射项修改", method = "POST")
+    @PostMapping("/update")
+    public boolean update(@Validated @RequestBody ValueMappingItemUpdateDTO dto) {
+        return valueMappingItemService.updateById(dto);
+    }
+
+    @Operation(summary = "值映射项删除", method = "DELETE")
+    @DeleteMapping("/delete")
+    public boolean deleteById(@RequestParam(value = "id") Long id) {
+        return valueMappingItemService.deleteById(id);
+    }
+}

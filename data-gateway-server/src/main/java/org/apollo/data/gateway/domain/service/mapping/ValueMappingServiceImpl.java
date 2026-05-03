@@ -8,7 +8,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.mapping.ValueMappingService;
 import org.apollo.data.gateway.domain.convert.mapping.ValueMappingConvert;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingDTO;
-import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.ValueMappingVO;
@@ -87,8 +86,6 @@ public class ValueMappingServiceImpl implements ValueMappingService {
 
         ValueMapping entity = ValueMappingConvert.INSTANCE.convertValueMapping(dto);
         valueMappingRepository.save(entity);
-
-        saveItems(entity.getId(), dto.getItems());
         return true;
     }
 
@@ -104,11 +101,6 @@ public class ValueMappingServiceImpl implements ValueMappingService {
         updateWrapper.eq(ValueMapping::getId, dto.getId());
         valueMappingRepository.update(entity, updateWrapper);
 
-        // 先删后插
-        deleteItems(dto.getId());
-        saveItems(dto.getId(), dto.getItems());
-
-        // 清除缓存
         valueMappingRepository.clearValueMappingCache(dto.getId());
         return true;
     }
@@ -119,21 +111,6 @@ public class ValueMappingServiceImpl implements ValueMappingService {
         deleteItems(id);
         valueMappingRepository.clearValueMappingCache(id);
         return valueMappingRepository.removeById(id);
-    }
-
-    private void saveItems(Long valueMappingId, List<ValueMappingItemDTO> items) {
-        if (items == null || items.isEmpty()) {
-            return;
-        }
-        for (int i = 0; i < items.size(); i++) {
-            ValueMappingItemDTO itemDto = items.get(i);
-            ValueMappingItem item = new ValueMappingItem();
-            item.setValueMappingId(valueMappingId);
-            item.setSourceValue(itemDto.getSourceValue());
-            item.setTargetValue(itemDto.getTargetValue());
-            item.setSort(itemDto.getSort() != null ? itemDto.getSort() : i);
-            valueMappingItemMapper.insert(item);
-        }
     }
 
     private void deleteItems(Long valueMappingId) {

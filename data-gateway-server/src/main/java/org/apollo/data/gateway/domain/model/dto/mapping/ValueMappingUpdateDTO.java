@@ -5,7 +5,6 @@ import lombok.*;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
-import java.util.List;
 
 /**
  * 值映射规则组更新对象
@@ -36,7 +35,4 @@ public class ValueMappingUpdateDTO implements Serializable {
 
     @Schema(description = "状态（true启用，false禁用）")
     private Boolean status;
-
-    @Schema(description = "值映射项列表")
-    private List<ValueMappingItemDTO> items;
 }
