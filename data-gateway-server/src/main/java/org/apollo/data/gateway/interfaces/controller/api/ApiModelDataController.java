@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.api;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -51,6 +52,7 @@ public class ApiModelDataController {
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "API模型数据分页查询")
     @PostMapping("/page")
     public Page<ApiModelDataVO> apiModelDataPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
                                                  @RequestBody ApiModelDataDTO apiModelDataDto) {
@@ -65,6 +67,7 @@ public class ApiModelDataController {
      * @return List<ApiModelDataVO>
      */
     @Operation(summary = "API模型数据列表查询", method="POST")
+    @HttpRequestLog(value = "API模型数据列表查询")
     @PostMapping("/list")
     public List<ApiModelDataVO> apiModelDataList(@RequestBody ApiModelDataDTO apiModelDataDto) {
         return apiModelDataService.list(apiModelDataDto);
@@ -72,6 +75,7 @@ public class ApiModelDataController {
 
 
     @Operation(summary = "API模型数据列表过滤查询", method="POST")
+    @HttpRequestLog(value = "API模型数据列表过滤查询")
     @PostMapping("/filterList")
     public List<ApiModelDataVO> apiModelDataFilterList(@RequestBody ApiModelDataDTO apiModelDataDto) {
         return apiModelDataService.apiModelDataFilterList(apiModelDataDto);
@@ -84,6 +88,7 @@ public class ApiModelDataController {
      * @return ApiModelDataVO
      */
     @Operation(summary = "API模型数据详情查询", method="GET")
+    @HttpRequestLog(value = "API模型数据详情查询")
     @GetMapping("/getById")
     public ApiModelDataVO getApiModelDataById(@RequestParam(value = "id") Long id) {
         return apiModelDataService.getById(id);
@@ -96,6 +101,7 @@ public class ApiModelDataController {
      * @return boolean
      */
     @Operation(summary = "API模型数据新增", method="POST")
+    @HttpRequestLog(value = "API模型数据新增")
     @PostMapping("/save")
     public boolean saveApiModelData(@Validated @RequestBody ApiModelDataSaveDTO apiModelDataSaveDTO) {
         return apiModelDataService.save(apiModelDataSaveDTO);
@@ -109,6 +115,7 @@ public class ApiModelDataController {
      * @return boolean
      */
     @Operation(summary = "API模型数据修改", method="POST")
+    @HttpRequestLog(value = "API模型数据修改")
     @PostMapping("/update")
     public boolean updateApiModelData(@Validated @RequestBody ApiModelDataUpdateDTO apiModelDataUpdateDTO) {
         return apiModelDataService.updateById(apiModelDataUpdateDTO);
@@ -122,6 +129,7 @@ public class ApiModelDataController {
      * @return Boolean
      */
     @Operation(summary = "API模型数据删除", method="DELETE")
+    @HttpRequestLog(value = "API模型数据删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return apiModelDataService.deleteById(id);
@@ -134,6 +142,7 @@ public class ApiModelDataController {
      * @return Integer
      */
     @Operation(summary = "Excel导入", method="POST")
+    @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
         return apiModelDataService.importExcel(multipartFile);
@@ -145,6 +154,7 @@ public class ApiModelDataController {
      * @param apiModelDataDto API模型数据导出DTO
      */
     @Operation(summary = "Excel导出", method="POST")
+    @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody ApiModelDataDTO apiModelDataDto, HttpServletResponse response) {
         apiModelDataService.exportData(apiModelDataDto, response);

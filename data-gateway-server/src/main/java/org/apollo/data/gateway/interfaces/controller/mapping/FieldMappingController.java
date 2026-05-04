@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.mapping;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -51,6 +52,7 @@ public class FieldMappingController {
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "字段映射关系表分页查询")
     @PostMapping("/page")
     public Page<FieldMappingVO> fieldMappingPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
                                                  @RequestBody FieldMappingDTO fieldMappingDto) {
@@ -65,6 +67,7 @@ public class FieldMappingController {
      * @return List<FieldMappingVO>
      */
     @Operation(summary = "字段映射关系表列表查询", method="POST")
+    @HttpRequestLog(value = "字段映射关系表列表查询")
     @PostMapping("/list")
     public List<FieldMappingVO> fieldMappingList(@RequestBody FieldMappingDTO fieldMappingDto) {
         return fieldMappingService.list(fieldMappingDto);
@@ -77,6 +80,7 @@ public class FieldMappingController {
      * @return FieldMappingVO
      */
     @Operation(summary = "字段映射关系表详情查询", method="GET")
+    @HttpRequestLog(value = "字段映射关系表详情查询")
     @GetMapping("/getById")
     public FieldMappingVO getFieldMappingById(@RequestParam(value = "id") Long id) {
         return fieldMappingService.getById(id);
@@ -89,6 +93,7 @@ public class FieldMappingController {
      * @return boolean
      */
     @Operation(summary = "字段映射关系表新增", method="POST")
+    @HttpRequestLog(value = "字段映射关系表新增")
     @PostMapping("/save")
     public boolean saveFieldMapping(@Validated @RequestBody FieldMappingSaveDTO fieldMappingSaveDTO) {
         return fieldMappingService.save(fieldMappingSaveDTO);
@@ -102,6 +107,7 @@ public class FieldMappingController {
      * @return boolean
      */
     @Operation(summary = "字段映射关系表修改", method="POST")
+    @HttpRequestLog(value = "字段映射关系表修改")
     @PostMapping("/update")
     public boolean updateFieldMapping(@Validated @RequestBody FieldMappingUpdateDTO fieldMappingUpdateDTO) {
         return fieldMappingService.updateById(fieldMappingUpdateDTO);
@@ -115,6 +121,7 @@ public class FieldMappingController {
      * @return Boolean
      */
     @Operation(summary = "字段映射关系表删除", method="DELETE")
+    @HttpRequestLog(value = "字段映射关系表删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return fieldMappingService.deleteById(id);
@@ -127,6 +134,7 @@ public class FieldMappingController {
      * @return Integer
      */
     @Operation(summary = "Excel导入", method="POST")
+    @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
         return fieldMappingService.importExcel(multipartFile);
@@ -138,6 +146,7 @@ public class FieldMappingController {
      * @param fieldMappingDto 字段映射关系表导出DTO
      */
     @Operation(summary = "Excel导出", method="POST")
+    @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody FieldMappingDTO fieldMappingDto, HttpServletResponse response) {
         fieldMappingService.exportData(fieldMappingDto, response);

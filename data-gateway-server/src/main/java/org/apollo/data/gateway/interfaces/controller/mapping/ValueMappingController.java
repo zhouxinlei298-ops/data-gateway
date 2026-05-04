@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.mapping;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -40,6 +41,7 @@ public class ValueMappingController {
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "值映射规则组分页查询")
     @PostMapping("/page")
     public Page<ValueMappingVO> page(@RequestParam(value = "current") Integer current,
                                      @RequestParam(value = "size") Integer size,
@@ -48,30 +50,35 @@ public class ValueMappingController {
     }
 
     @Operation(summary = "值映射规则组列表查询", method = "POST")
+    @HttpRequestLog(value = "值映射规则组列表查询")
     @PostMapping("/list")
     public List<ValueMappingVO> list(@RequestBody ValueMappingDTO dto) {
         return valueMappingService.list(dto);
     }
 
     @Operation(summary = "值映射规则组详情查询", method = "GET")
+    @HttpRequestLog(value = "值映射规则组详情查询")
     @GetMapping("/getById")
     public ValueMappingVO getById(@RequestParam(value = "id") Long id) {
         return valueMappingService.getById(id);
     }
 
     @Operation(summary = "值映射规则组新增", method = "POST")
+    @HttpRequestLog(value = "值映射规则组新增")
     @PostMapping("/save")
     public boolean save(@Validated @RequestBody ValueMappingSaveDTO dto) {
         return valueMappingService.save(dto);
     }
 
     @Operation(summary = "值映射规则组修改", method = "POST")
+    @HttpRequestLog(value = "值映射规则组修改")
     @PostMapping("/update")
     public boolean update(@Validated @RequestBody ValueMappingUpdateDTO dto) {
         return valueMappingService.updateById(dto);
     }
 
     @Operation(summary = "值映射规则组删除", method = "DELETE")
+    @HttpRequestLog(value = "值映射规则组删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return valueMappingService.deleteById(id);

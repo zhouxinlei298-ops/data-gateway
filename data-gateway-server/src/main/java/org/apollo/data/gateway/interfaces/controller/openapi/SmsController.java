@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.openapi;
 
 
 import com.github.sparkzxl.core.base.result.R;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
@@ -35,6 +36,7 @@ public class SmsController {
     private SmsApiService smsApiService;
 
     @Operation(summary = "发送验证码")
+    @HttpRequestLog(value = "发送验证码")
     @GetMapping("/sendVerificationCode")
     public R<String> sendVerificationCode(@RequestParam String mobile,
                                           @RequestParam SmsTemplateEnum smsType) {
@@ -42,12 +44,14 @@ public class SmsController {
     }
 
     @Operation(summary = "发送短信")
+    @HttpRequestLog(value = "发送短信")
     @PostMapping("/sendMessage")
     public R<SmsRecord> sendMessage(@RequestBody SmsSendDTO smsTemplateDTO) {
         return R.success(smsApiService.sendMessage(smsTemplateDTO));
     }
 
     @Operation(summary = "批量发送短信")
+    @HttpRequestLog(value = "批量发送短信")
     @PostMapping("/sendBatchMessage")
     public R<List<SmsRecord>> sendBatchMessage(@Validated @RequestBody SmsSendBatchDTO smsSendBatchDto) {
         return R.success(smsApiService.sendBatchMessage(smsSendBatchDto));

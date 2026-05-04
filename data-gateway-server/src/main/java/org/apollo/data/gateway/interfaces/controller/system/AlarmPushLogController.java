@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.system;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ public class AlarmPushLogController {
     private final AlarmPushLogService alarmPushLogService;
 
     @Operation(summary = "分页查询（支持关键字搜索）", method="POST")
+    @HttpRequestLog(value = "分页查询（支持关键字搜索）")
     @PostMapping("/page")
     public IPage<AlarmPushLogVO> page(@RequestParam(defaultValue = "1") Integer current,
                                       @RequestParam(defaultValue = "10") Integer size,
@@ -38,12 +40,14 @@ public class AlarmPushLogController {
     }
 
     @Operation(summary = "详情查询", method="GET")
+    @HttpRequestLog(value = "详情查询")
     @GetMapping("/getById")
     public AlarmPushLogDetailVO getById(@RequestParam(value = "id")  String id) {
         return alarmPushLogService.getDetailById(id);
     }
 
     @Operation(summary = "统计汇总", method="POST")
+    @HttpRequestLog(value = "统计汇总")
     @PostMapping("/statistics")
     public AlarmPushStatisticsVO getStatistics(@RequestBody AlarmPushLogDTO dto) {
         return alarmPushLogService.getStatistics(dto);

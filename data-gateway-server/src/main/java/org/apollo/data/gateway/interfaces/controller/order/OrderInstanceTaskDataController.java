@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.order;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -44,6 +45,7 @@ public class OrderInstanceTaskDataController {
         @Parameter(name = "current", description = "当前页", example = "1"),
         @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "订单实例任务数据分页查询")
     @PostMapping("/page")
     public Page<OrderInstanceTaskDataVO> orderInstanceTaskDataPage(@RequestParam(value="current") Integer current,@RequestParam(value="size") Integer size,
                                                     @RequestBody OrderInstanceTaskDataDTO orderInstanceTaskDataDto) {

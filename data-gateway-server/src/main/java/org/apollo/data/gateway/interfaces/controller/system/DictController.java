@@ -44,6 +44,7 @@ public class DictController {
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "数据词典分页查询")
     @PostMapping("/page")
     public Page<DictVO> dictPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
                                  @RequestBody DictDTO dictDto) {
@@ -51,6 +52,7 @@ public class DictController {
     }
 
     @Operation(summary = "数据词典列表查询", method="POST")
+    @HttpRequestLog(value = "数据词典列表查询")
     @PostMapping("/list")
     public List<DictVO> dictList(@RequestBody DictDTO dictDto) {
         return dictService.list(dictDto);
@@ -64,6 +66,7 @@ public class DictController {
     }
 
     @Operation(summary = "数据词典详情查询", method="GET")
+    @HttpRequestLog(value = "数据词典详情查询")
     @GetMapping("/getById")
     public DictVO getDictById(@RequestParam(value = "id") Long id) {
         return dictService.getById(id);
@@ -71,6 +74,7 @@ public class DictController {
 
 
     @Operation(summary = "数据词典新增", method="POST")
+    @HttpRequestLog(value = "数据词典新增")
     @PostMapping("/save")
     public boolean saveDict(@Validated @RequestBody DictSaveDTO dictSaveDTO) {
         return dictService.save(dictSaveDTO);
@@ -78,24 +82,28 @@ public class DictController {
 
 
     @Operation(summary = "数据词典修改", method="POST")
+    @HttpRequestLog(value = "数据词典修改")
     @PostMapping("/update")
     public boolean updateDict(@Validated @RequestBody DictUpdateDTO dictUpdateDTO) {
         return dictService.updateById(dictUpdateDTO);
     }
 
     @Operation(summary = "数据词典删除", method="DELETE")
+    @HttpRequestLog(value = "数据词典删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return dictService.deleteById(id);
     }
 
     @Operation(summary = "Excel导入", method="POST")
+    @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
         return dictService.importExcel(multipartFile);
     }
 
     @Operation(summary = "Excel导出", method="POST")
+    @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody DictDTO dictDto, HttpServletResponse response) {
         dictService.exportData(dictDto, response);

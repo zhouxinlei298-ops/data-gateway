@@ -50,6 +50,7 @@ public class TenantInfoController {
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "租户信息分页查询")
     @PostMapping("/page")
     public Page<TenantInfoVO> tenantInfoPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
                                              @RequestBody TenantInfoDTO tenantInfoDto) {
@@ -64,6 +65,7 @@ public class TenantInfoController {
      * @return List<TenantInfoVO>
      */
     @Operation(summary = "租户信息列表查询", method="POST")
+    @HttpRequestLog(value = "租户信息列表查询")
     @PostMapping("/list")
     public List<TenantInfoVO> tenantInfoList(@RequestBody TenantInfoDTO tenantInfoDto) {
         return tenantInfoService.list(tenantInfoDto);
@@ -76,6 +78,7 @@ public class TenantInfoController {
      * @return TenantInfoVO
      */
     @Operation(summary = "租户信息详情查询", method="GET")
+    @HttpRequestLog(value = "租户信息详情查询")
     @GetMapping("/getById")
     public TenantInfoVO getTenantInfoById(@RequestParam(value = "id") Long id) {
         return tenantInfoService.getById(id);
@@ -95,6 +98,7 @@ public class TenantInfoController {
      * @return boolean
      */
     @Operation(summary = "租户信息新增", method="POST")
+    @HttpRequestLog(value = "租户信息新增")
     @PostMapping("/save")
     public boolean saveTenantInfo(@Validated @RequestBody TenantInfoSaveDTO tenantInfoSaveDTO) {
         return tenantInfoService.save(tenantInfoSaveDTO);
@@ -108,6 +112,7 @@ public class TenantInfoController {
      * @return boolean
      */
     @Operation(summary = "租户信息修改", method="POST")
+    @HttpRequestLog(value = "租户信息修改")
     @PostMapping("/update")
     public boolean updateTenantInfo(@Validated @RequestBody TenantInfoUpdateDTO tenantInfoUpdateDTO) {
         return tenantInfoService.updateById(tenantInfoUpdateDTO);
@@ -121,6 +126,7 @@ public class TenantInfoController {
      * @return Boolean
      */
     @Operation(summary = "租户信息删除", method="DELETE")
+    @HttpRequestLog(value = "租户信息删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return tenantInfoService.deleteById(id);

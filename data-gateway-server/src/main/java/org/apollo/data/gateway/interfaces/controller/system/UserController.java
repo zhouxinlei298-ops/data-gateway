@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.system;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -51,6 +52,7 @@ public class UserController {
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "系统用户分页查询")
     @PostMapping("/page")
     public Page<UsersVO> usersPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
                                    @RequestBody UserDTO userDto) {
@@ -65,6 +67,7 @@ public class UserController {
      * @return List<UsersVO>
      */
     @Operation(summary = "系统用户列表查询", method="POST")
+    @HttpRequestLog(value = "系统用户列表查询")
     @PostMapping("/list")
     public List<UsersVO> usersList(@RequestBody UserDTO userDto) {
         return userService.list(userDto);
@@ -77,6 +80,7 @@ public class UserController {
      * @return UsersVO
      */
     @Operation(summary = "系统用户详情查询", method="GET")
+    @HttpRequestLog(value = "系统用户详情查询")
     @GetMapping("/getById")
     public UsersVO getUsersById(@RequestParam(value = "id") Long id) {
         return userService.getById(id);
@@ -89,6 +93,7 @@ public class UserController {
      * @return boolean
      */
     @Operation(summary = "系统用户新增", method="POST")
+    @HttpRequestLog(value = "系统用户新增")
     @PostMapping("/save")
     public boolean saveUsers(@Validated @RequestBody UserSaveDTO userSaveDto) {
         return userService.save(userSaveDto);
@@ -102,6 +107,7 @@ public class UserController {
      * @return boolean
      */
     @Operation(summary = "系统用户修改", method="POST")
+    @HttpRequestLog(value = "系统用户修改")
     @PostMapping("/update")
     public boolean updateUsers(@Validated @RequestBody UsersUpdateDTO usersUpdateDTO) {
         return userService.updateById(usersUpdateDTO);
@@ -115,6 +121,7 @@ public class UserController {
      * @return Boolean
      */
     @Operation(summary = "系统用户删除", method="DELETE")
+    @HttpRequestLog(value = "系统用户删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return userService.deleteById(id);
@@ -127,6 +134,7 @@ public class UserController {
      * @return Integer
      */
     @Operation(summary = "Excel导入", method="POST")
+    @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
         return userService.importExcel(multipartFile);
@@ -138,6 +146,7 @@ public class UserController {
      * @param userDto 系统用户导出DTO
      */
     @Operation(summary = "Excel导出", method="POST")
+    @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody UserDTO userDto, HttpServletResponse response) {
         userService.exportData(userDto, response);

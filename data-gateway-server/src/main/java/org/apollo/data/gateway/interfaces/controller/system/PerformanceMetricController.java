@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.system;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -51,6 +52,7 @@ public class PerformanceMetricController {
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "API性能指标表分页查询")
     @PostMapping("/page")
     public Page<PerformanceMetricVO> performanceMetricPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
                                                            @RequestBody PerformanceMetricDTO performanceMetricDto) {
@@ -65,6 +67,7 @@ public class PerformanceMetricController {
      * @return List<PerformanceMetricVO>
      */
     @Operation(summary = "API性能指标表列表查询", method="POST")
+    @HttpRequestLog(value = "API性能指标表列表查询")
     @PostMapping("/list")
     public List<PerformanceMetricVO> performanceMetricList(@RequestBody PerformanceMetricDTO performanceMetricDto) {
         return performanceMetricService.list(performanceMetricDto);
@@ -77,6 +80,7 @@ public class PerformanceMetricController {
      * @return PerformanceMetricVO
      */
     @Operation(summary = "API性能指标表详情查询", method="GET")
+    @HttpRequestLog(value = "API性能指标表详情查询")
     @GetMapping("/getById")
     public PerformanceMetricVO getPerformanceMetricById(@RequestParam(value = "id") Long id) {
         return performanceMetricService.getById(id);
@@ -89,6 +93,7 @@ public class PerformanceMetricController {
      * @return boolean
      */
     @Operation(summary = "API性能指标表新增", method="POST")
+    @HttpRequestLog(value = "API性能指标表新增")
     @PostMapping("/save")
     public boolean savePerformanceMetric(@Validated @RequestBody PerformanceMetricSaveDTO performanceMetricSaveDTO) {
         return performanceMetricService.save(performanceMetricSaveDTO);
@@ -102,6 +107,7 @@ public class PerformanceMetricController {
      * @return boolean
      */
     @Operation(summary = "API性能指标表修改", method="POST")
+    @HttpRequestLog(value = "API性能指标表修改")
     @PostMapping("/update")
     public boolean updatePerformanceMetric(@Validated @RequestBody PerformanceMetricUpdateDTO performanceMetricUpdateDTO) {
         return performanceMetricService.updateById(performanceMetricUpdateDTO);
@@ -115,6 +121,7 @@ public class PerformanceMetricController {
      * @return Boolean
      */
     @Operation(summary = "API性能指标表删除", method="DELETE")
+    @HttpRequestLog(value = "API性能指标表删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return performanceMetricService.deleteById(id);
@@ -127,6 +134,7 @@ public class PerformanceMetricController {
      * @return Integer
      */
     @Operation(summary = "Excel导入", method="POST")
+    @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
         return performanceMetricService.importExcel(multipartFile);
@@ -138,6 +146,7 @@ public class PerformanceMetricController {
      * @param performanceMetricDto API性能指标表导出DTO
      */
     @Operation(summary = "Excel导出", method="POST")
+    @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody PerformanceMetricDTO performanceMetricDto, HttpServletResponse response) {
         performanceMetricService.exportData(performanceMetricDto, response);

@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.system;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -51,6 +52,7 @@ public class DictGroupController {
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "字典类型分组分页查询")
     @PostMapping("/page")
     public Page<DictGroupVO> dictGroupPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
                                            @RequestBody DictGroupDTO dictGroupDto) {
@@ -65,6 +67,7 @@ public class DictGroupController {
      * @return List<DictGroupVO>
      */
     @Operation(summary = "字典类型分组列表查询", method="POST")
+    @HttpRequestLog(value = "字典类型分组列表查询")
     @PostMapping("/list")
     public List<DictGroupVO> dictGroupList(@RequestBody DictGroupDTO dictGroupDto) {
         return dictGroupService.list(dictGroupDto);
@@ -77,6 +80,7 @@ public class DictGroupController {
      * @return DictGroupVO
      */
     @Operation(summary = "字典类型分组详情查询", method="GET")
+    @HttpRequestLog(value = "字典类型分组详情查询")
     @GetMapping("/getById")
     public DictGroupVO getDictGroupById(@RequestParam(value = "id") Long id) {
         return dictGroupService.getById(id);
@@ -89,6 +93,7 @@ public class DictGroupController {
      * @return boolean
      */
     @Operation(summary = "字典类型分组新增", method="POST")
+    @HttpRequestLog(value = "字典类型分组新增")
     @PostMapping("/save")
     public boolean saveDictGroup(@Validated @RequestBody DictGroupSaveDTO dictGroupSaveDTO) {
         return dictGroupService.save(dictGroupSaveDTO);
@@ -102,6 +107,7 @@ public class DictGroupController {
      * @return boolean
      */
     @Operation(summary = "字典类型分组修改", method="POST")
+    @HttpRequestLog(value = "字典类型分组修改")
     @PostMapping("/update")
     public boolean updateDictGroup(@Validated @RequestBody DictGroupUpdateDTO dictGroupUpdateDTO) {
         return dictGroupService.updateById(dictGroupUpdateDTO);
@@ -115,6 +121,7 @@ public class DictGroupController {
      * @return Boolean
      */
     @Operation(summary = "字典类型分组删除", method="DELETE")
+    @HttpRequestLog(value = "字典类型分组删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return dictGroupService.deleteById(id);
@@ -127,6 +134,7 @@ public class DictGroupController {
      * @return Integer
      */
     @Operation(summary = "Excel导入", method="POST")
+    @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
         return dictGroupService.importExcel(multipartFile);
@@ -138,6 +146,7 @@ public class DictGroupController {
      * @param dictGroupDto 字典类型分组导出DTO
      */
     @Operation(summary = "Excel导出", method="POST")
+    @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody DictGroupDTO dictGroupDto, HttpServletResponse response) {
         dictGroupService.exportData(dictGroupDto, response);

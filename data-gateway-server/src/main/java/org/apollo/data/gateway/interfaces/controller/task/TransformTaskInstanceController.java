@@ -3,6 +3,7 @@ package org.apollo.data.gateway.interfaces.controller.task;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.base.result.R;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
@@ -51,6 +52,7 @@ public class TransformTaskInstanceController {
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "数据转换任务实例分页查询")
     @PostMapping("/page")
     public Page<TransformTaskInstanceVO> transformTaskInstancePage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
                                                                    @RequestBody TransformTaskInstanceQueryDTO instanceQueryDto) {
@@ -64,6 +66,7 @@ public class TransformTaskInstanceController {
      * @return TransformTaskInstanceVO
      */
     @Operation(summary = "数据转换任务实例详情查询", method="GET")
+    @HttpRequestLog(value = "数据转换任务实例详情查询")
     @GetMapping("/getById")
     public TransformTaskInstanceVO getTransformTaskInstanceById(@RequestParam(value = "id") Long id) {
         return transformTaskInstanceService.getById(id);
@@ -76,6 +79,7 @@ public class TransformTaskInstanceController {
      * @return boolean
      */
     @Operation(summary = "数据转换任务实例新增", method="POST")
+    @HttpRequestLog(value = "数据转换任务实例新增")
     @PostMapping("/save")
     public boolean saveTransformTaskInstance(@Validated @RequestBody TransformTaskInstanceSaveDTO transformTaskInstanceSaveDTO) {
         return transformTaskInstanceService.save(transformTaskInstanceSaveDTO);
@@ -89,6 +93,7 @@ public class TransformTaskInstanceController {
      * @return boolean
      */
     @Operation(summary = "数据转换任务实例修改", method="POST")
+    @HttpRequestLog(value = "数据转换任务实例修改")
     @PostMapping("/update")
     public boolean updateTransformTaskInstance(@Validated @RequestBody TransformTaskInstanceUpdateDTO transformTaskInstanceUpdateDTO) {
         return transformTaskInstanceService.updateById(transformTaskInstanceUpdateDTO);
@@ -102,12 +107,14 @@ public class TransformTaskInstanceController {
      * @return Boolean
      */
     @Operation(summary = "数据转换任务实例删除", method="DELETE")
+    @HttpRequestLog(value = "数据转换任务实例删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return transformTaskInstanceService.deleteById(id);
     }
 
     @Operation(summary = "执行任务实例", method="POST")
+    @HttpRequestLog(value = "执行任务实例")
     @PostMapping("/executeData")
         public R<Boolean> executeData(@Validated @RequestBody TaskInstanceExecuteDTO executeDataDto) {
         return taskInstanceExecuteService.executeData(executeDataDto);

@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.order;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -51,6 +52,7 @@ public class OrderWorkflowTaskController {
         @Parameter(name = "current", description = "当前页", example = "1"),
         @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "订单工作流任务分页查询")
     @PostMapping("/page")
     public Page<OrderWorkflowTaskVO> orderWorkflowTaskPage(@RequestParam(value="current") Integer current,@RequestParam(value="size") Integer size,
                                                     @RequestBody OrderWorkflowTaskDTO orderWorkflowTaskDto) {
@@ -65,6 +67,7 @@ public class OrderWorkflowTaskController {
      * @return List<OrderWorkflowTaskVO>
      */
     @Operation(summary = "订单工作流任务列表查询", method="POST")
+    @HttpRequestLog(value = "订单工作流任务列表查询")
     @PostMapping("/list")
     public List<OrderWorkflowTaskVO> orderWorkflowTaskList(@RequestBody OrderWorkflowTaskDTO orderWorkflowTaskDto) {
         return orderWorkflowTaskService.list(orderWorkflowTaskDto);
@@ -77,6 +80,7 @@ public class OrderWorkflowTaskController {
      * @return OrderWorkflowTaskVO
      */
     @Operation(summary = "订单工作流任务详情查询", method="GET")
+    @HttpRequestLog(value = "订单工作流任务详情查询")
     @GetMapping("/getById")
     public OrderWorkflowTaskVO getOrderWorkflowTaskById(@RequestParam(value="id") Long id) {
         return orderWorkflowTaskService.getById(id);
@@ -89,6 +93,7 @@ public class OrderWorkflowTaskController {
      * @return boolean
      */
     @Operation(summary = "订单工作流任务新增", method="POST")
+    @HttpRequestLog(value = "订单工作流任务新增")
     @PostMapping("/save")
     public boolean saveOrderWorkflowTask(@Validated @RequestBody OrderWorkflowTaskSaveDTO orderWorkflowTaskSaveDTO) {
         return orderWorkflowTaskService.save(orderWorkflowTaskSaveDTO);
@@ -102,6 +107,7 @@ public class OrderWorkflowTaskController {
      * @return boolean
      */
     @Operation(summary = "订单工作流任务修改", method="POST")
+    @HttpRequestLog(value = "订单工作流任务修改")
     @PostMapping("/update")
     public boolean updateOrderWorkflowTask(@Validated @RequestBody OrderWorkflowTaskUpdateDTO orderWorkflowTaskUpdateDTO) {
         return orderWorkflowTaskService.updateById(orderWorkflowTaskUpdateDTO);
@@ -115,6 +121,7 @@ public class OrderWorkflowTaskController {
      * @return Boolean
      */
     @Operation(summary = "订单工作流任务删除", method="DELETE")
+    @HttpRequestLog(value = "订单工作流任务删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value="id") Long id) {
         return orderWorkflowTaskService.deleteById(id);
@@ -126,6 +133,7 @@ public class OrderWorkflowTaskController {
      * @return Integer
      */
     @Operation(summary = "Excel导入", method="POST")
+    @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
         return orderWorkflowTaskService.importExcel(multipartFile);
@@ -136,6 +144,7 @@ public class OrderWorkflowTaskController {
      * @param orderWorkflowTaskDto 订单工作流任务导出DTO
      */
     @Operation(summary = "Excel导出", method="POST")
+    @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody OrderWorkflowTaskDTO orderWorkflowTaskDto, HttpServletResponse response) {
         orderWorkflowTaskService.exportData(orderWorkflowTaskDto,response);

@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.order;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -45,6 +46,7 @@ public class OrderInstanceController {
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "订单实例分页查询")
     @PostMapping("/page")
     public Page<OrderInstanceVO> orderInstancePage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
                                                    @RequestBody OrderInstanceDTO orderInstanceDto) {
@@ -58,6 +60,7 @@ public class OrderInstanceController {
      * @return OrderInstanceVO
      */
     @Operation(summary = "订单实例详情查询", method="GET")
+    @HttpRequestLog(value = "订单实例详情查询")
     @GetMapping("/getById")
     public OrderInstanceVO getOrderInstanceById(@RequestParam(value = "id") Long id) {
         return orderInstanceService.getById(id);
@@ -70,6 +73,7 @@ public class OrderInstanceController {
      * @return Boolean
      */
     @Operation(summary = "订单实例删除", method="DELETE")
+    @HttpRequestLog(value = "订单实例删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return orderInstanceService.deleteById(id);
@@ -81,6 +85,7 @@ public class OrderInstanceController {
      * @param orderInstanceDto 订单实例导出DTO
      */
     @Operation(summary = "Excel导出", method="POST")
+    @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody OrderInstanceDTO orderInstanceDto, HttpServletResponse response) {
         orderInstanceService.exportData(orderInstanceDto, response);

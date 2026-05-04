@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.order;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -51,6 +52,7 @@ public class OrderModelMatchController {
         @Parameter(name = "current", description = "当前页", example = "1"),
         @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "订单模型匹配分页查询")
     @PostMapping("/page")
     public Page<OrderModelMatchVO> orderModelMatchPage(@RequestParam(value="current") Integer current,@RequestParam(value="size") Integer size,
                                                     @RequestBody OrderModelMatchDTO orderModelMatchDto) {
@@ -65,6 +67,7 @@ public class OrderModelMatchController {
      * @return List<OrderModelMatchVO>
      */
     @Operation(summary = "订单模型匹配列表查询", method="POST")
+    @HttpRequestLog(value = "订单模型匹配列表查询")
     @PostMapping("/list")
     public List<OrderModelMatchVO> orderModelMatchList(@RequestBody OrderModelMatchDTO orderModelMatchDto) {
         return orderModelMatchService.list(orderModelMatchDto);
@@ -77,6 +80,7 @@ public class OrderModelMatchController {
      * @return OrderModelMatchVO
      */
     @Operation(summary = "订单模型匹配详情查询", method="GET")
+    @HttpRequestLog(value = "订单模型匹配详情查询")
     @GetMapping("/getById")
     public OrderModelMatchVO getOrderModelMatchById(@RequestParam(value="id") Long id) {
         return orderModelMatchService.getById(id);
@@ -89,6 +93,7 @@ public class OrderModelMatchController {
      * @return boolean
      */
     @Operation(summary = "订单模型匹配新增", method="POST")
+    @HttpRequestLog(value = "订单模型匹配新增")
     @PostMapping("/save")
     public boolean saveOrderModelMatch(@Validated @RequestBody OrderModelMatchSaveDTO orderModelMatchSaveDTO) {
         return orderModelMatchService.save(orderModelMatchSaveDTO);
@@ -102,6 +107,7 @@ public class OrderModelMatchController {
      * @return boolean
      */
     @Operation(summary = "订单模型匹配修改", method="POST")
+    @HttpRequestLog(value = "订单模型匹配修改")
     @PostMapping("/update")
     public boolean updateOrderModelMatch(@Validated @RequestBody OrderModelMatchUpdateDTO orderModelMatchUpdateDTO) {
         return orderModelMatchService.updateById(orderModelMatchUpdateDTO);
@@ -115,6 +121,7 @@ public class OrderModelMatchController {
      * @return Boolean
      */
     @Operation(summary = "订单模型匹配删除", method="DELETE")
+    @HttpRequestLog(value = "订单模型匹配删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value="id") Long id) {
         return orderModelMatchService.deleteById(id);
@@ -126,6 +133,7 @@ public class OrderModelMatchController {
      * @return Integer
      */
     @Operation(summary = "Excel导入", method="POST")
+    @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
         return orderModelMatchService.importExcel(multipartFile);
@@ -136,6 +144,7 @@ public class OrderModelMatchController {
      * @param orderModelMatchDto 订单模型匹配导出DTO
      */
     @Operation(summary = "Excel导出", method="POST")
+    @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody OrderModelMatchDTO orderModelMatchDto, HttpServletResponse response) {
         orderModelMatchService.exportData(orderModelMatchDto,response);

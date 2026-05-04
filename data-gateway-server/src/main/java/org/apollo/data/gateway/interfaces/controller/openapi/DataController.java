@@ -34,7 +34,7 @@ public class DataController {
 
     @PostMapping("/pushData")
     @Operation(summary = "第三方推送数据到数据网关")
-    @HttpRequestLog(value = "保第三方推送数据到数据网关")
+    @HttpRequestLog(value = "第三方推送数据到数据网关")
     public R pushData(@RequestHeader(value = AppConstant.APP_ID) String appId,
                       @Valid @RequestBody OpenApiDataSignRequest dataRequest,
                       HttpServletRequest request,

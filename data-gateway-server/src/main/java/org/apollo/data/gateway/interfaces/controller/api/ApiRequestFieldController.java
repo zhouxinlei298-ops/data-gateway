@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.api;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -51,6 +52,7 @@ public class ApiRequestFieldController {
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "API请求字段定义分页查询")
     @PostMapping("/page")
     public Page<ApiRequestFieldVO> apiRequestFieldPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
                                                        @RequestBody ApiRequestFieldDTO apiRequestFieldDto) {
@@ -65,6 +67,7 @@ public class ApiRequestFieldController {
      * @return List<ApiRequestFieldVO>
      */
     @Operation(summary = "API请求字段定义列表查询", method="POST")
+    @HttpRequestLog(value = "API请求字段定义列表查询")
     @PostMapping("/list")
     public List<ApiRequestFieldVO> apiRequestFieldList(@RequestBody ApiRequestFieldDTO apiRequestFieldDto) {
         return apiRequestFieldService.list(apiRequestFieldDto);
@@ -77,6 +80,7 @@ public class ApiRequestFieldController {
      * @return ApiRequestFieldVO
      */
     @Operation(summary = "API请求字段定义详情查询", method="GET")
+    @HttpRequestLog(value = "API请求字段定义详情查询")
     @GetMapping("/getById")
     public ApiRequestFieldVO getApiRequestFieldById(@RequestParam(value = "id") Long id) {
         return apiRequestFieldService.getById(id);
@@ -89,6 +93,7 @@ public class ApiRequestFieldController {
      * @return boolean
      */
     @Operation(summary = "API请求字段定义新增", method="POST")
+    @HttpRequestLog(value = "API请求字段定义新增")
     @PostMapping("/save")
     public boolean saveApiRequestField(@Validated @RequestBody ApiRequestFieldSaveDTO apiRequestFieldSaveDTO) {
         return apiRequestFieldService.save(apiRequestFieldSaveDTO);
@@ -102,6 +107,7 @@ public class ApiRequestFieldController {
      * @return boolean
      */
     @Operation(summary = "API请求字段定义修改", method="POST")
+    @HttpRequestLog(value = "API请求字段定义修改")
     @PostMapping("/update")
     public boolean updateApiRequestField(@Validated @RequestBody ApiRequestFieldUpdateDTO apiRequestFieldUpdateDTO) {
         return apiRequestFieldService.updateById(apiRequestFieldUpdateDTO);
@@ -115,6 +121,7 @@ public class ApiRequestFieldController {
      * @return Boolean
      */
     @Operation(summary = "API请求字段定义删除", method="DELETE")
+    @HttpRequestLog(value = "API请求字段定义删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return apiRequestFieldService.deleteById(id);
@@ -127,6 +134,7 @@ public class ApiRequestFieldController {
      * @return Integer
      */
     @Operation(summary = "Excel导入", method="POST")
+    @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
         return apiRequestFieldService.importExcel(multipartFile);
@@ -138,6 +146,7 @@ public class ApiRequestFieldController {
      * @param apiRequestFieldDto API请求字段定义导出DTO
      */
     @Operation(summary = "Excel导出", method="POST")
+    @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody ApiRequestFieldDTO apiRequestFieldDto, HttpServletResponse response) {
         apiRequestFieldService.exportData(apiRequestFieldDto, response);

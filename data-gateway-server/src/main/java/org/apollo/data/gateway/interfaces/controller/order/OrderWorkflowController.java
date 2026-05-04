@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.order;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -49,6 +50,7 @@ public class OrderWorkflowController {
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "订单工作流分页查询")
     @PostMapping("/page")
     public Page<OrderWorkflowVO> orderWorkflowPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
                                                    @RequestBody OrderWorkflowDTO orderWorkflowDto) {
@@ -63,6 +65,7 @@ public class OrderWorkflowController {
      * @return List<OrderWorkflowVO>
      */
     @Operation(summary = "订单工作流列表查询", method="POST")
+    @HttpRequestLog(value = "订单工作流列表查询")
     @PostMapping("/list")
     public List<OrderWorkflowVO> orderWorkflowList(@RequestBody OrderWorkflowDTO orderWorkflowDto) {
         return orderWorkflowService.list(orderWorkflowDto);
@@ -75,6 +78,7 @@ public class OrderWorkflowController {
      * @return OrderWorkflowVO
      */
     @Operation(summary = "订单工作流详情查询", method="GET")
+    @HttpRequestLog(value = "订单工作流详情查询")
     @GetMapping("/getById")
     public OrderWorkflowVO getOrderWorkflowById(@RequestParam(value = "id") Long id) {
         return orderWorkflowService.getById(id);
@@ -87,6 +91,7 @@ public class OrderWorkflowController {
      * @return boolean
      */
     @Operation(summary = "订单工作流新增", method="POST")
+    @HttpRequestLog(value = "订单工作流新增")
     @PostMapping("/save")
     public boolean saveOrderWorkflow(@Validated @RequestBody OrderWorkflowSaveDTO orderWorkflowSaveDTO) {
         return orderWorkflowService.save(orderWorkflowSaveDTO);
@@ -100,6 +105,7 @@ public class OrderWorkflowController {
      * @return boolean
      */
     @Operation(summary = "订单工作流修改", method="POST")
+    @HttpRequestLog(value = "订单工作流修改")
     @PostMapping("/update")
     public boolean updateOrderWorkflow(@Validated @RequestBody OrderWorkflowUpdateDTO orderWorkflowUpdateDTO) {
         return orderWorkflowService.updateById(orderWorkflowUpdateDTO);
@@ -113,6 +119,7 @@ public class OrderWorkflowController {
      * @return Boolean
      */
     @Operation(summary = "订单工作流删除", method="DELETE")
+    @HttpRequestLog(value = "订单工作流删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return orderWorkflowService.deleteById(id);

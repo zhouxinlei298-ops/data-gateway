@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.mapping;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -51,6 +52,7 @@ public class DataMappingController {
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "数据映射规则分页查询")
     @PostMapping("/page")
     public Page<DataMappingVO> dataMappingPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
                                                @RequestBody DataMappingDTO dataMappingDto) {
@@ -65,6 +67,7 @@ public class DataMappingController {
      * @return List<DataMappingVO>
      */
     @Operation(summary = "数据映射规则列表查询", method="POST")
+    @HttpRequestLog(value = "数据映射规则列表查询")
     @PostMapping("/list")
     public List<DataMappingVO> dataMappingList(@RequestBody DataMappingDTO dataMappingDto) {
         return dataMappingService.list(dataMappingDto);
@@ -77,6 +80,7 @@ public class DataMappingController {
      * @return DataMappingVO
      */
     @Operation(summary = "数据映射规则详情查询", method="GET")
+    @HttpRequestLog(value = "数据映射规则详情查询")
     @GetMapping("/getById")
     public DataMappingVO getDataMappingById(@RequestParam(value = "id") Long id) {
         return dataMappingService.getById(id);
@@ -89,6 +93,7 @@ public class DataMappingController {
      * @return boolean
      */
     @Operation(summary = "数据映射规则新增", method="POST")
+    @HttpRequestLog(value = "数据映射规则新增")
     @PostMapping("/save")
     public boolean saveDataMapping(@Validated @RequestBody DataMappingSaveDTO dataMappingSaveDTO) {
         return dataMappingService.save(dataMappingSaveDTO);
@@ -102,6 +107,7 @@ public class DataMappingController {
      * @return boolean
      */
     @Operation(summary = "数据映射规则修改", method="POST")
+    @HttpRequestLog(value = "数据映射规则修改")
     @PostMapping("/update")
     public boolean updateDataMapping(@Validated @RequestBody DataMappingUpdateDTO dataMappingUpdateDTO) {
         return dataMappingService.updateById(dataMappingUpdateDTO);
@@ -115,6 +121,7 @@ public class DataMappingController {
      * @return Boolean
      */
     @Operation(summary = "数据映射规则删除", method="DELETE")
+    @HttpRequestLog(value = "数据映射规则删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return dataMappingService.deleteById(id);
@@ -127,6 +134,7 @@ public class DataMappingController {
      * @return Integer
      */
     @Operation(summary = "Excel导入", method="POST")
+    @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
         return dataMappingService.importExcel(multipartFile);
@@ -138,6 +146,7 @@ public class DataMappingController {
      * @param dataMappingDto 数据映射规则导出DTO
      */
     @Operation(summary = "Excel导出", method="POST")
+    @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody DataMappingDTO dataMappingDto, HttpServletResponse response) {
         dataMappingService.exportData(dataMappingDto, response);

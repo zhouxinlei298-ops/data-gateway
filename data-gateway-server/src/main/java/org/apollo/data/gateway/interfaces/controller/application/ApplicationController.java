@@ -53,6 +53,7 @@ public class ApplicationController {
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "应用信息分页查询")
     @PostMapping("/page")
     public Page<ApplicationVO> applicationPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
                                                @RequestBody ApplicationDTO applicationDto) {
@@ -67,6 +68,7 @@ public class ApplicationController {
      * @return List<ApplicationVO>
      */
     @Operation(summary = "应用信息列表查询", method="POST")
+    @HttpRequestLog(value = "应用信息列表查询")
     @PostMapping("/list")
     public List<ApplicationVO> applicationList(@RequestBody ApplicationDTO applicationDto) {
         return applicationService.list(applicationDto);
@@ -79,6 +81,7 @@ public class ApplicationController {
      * @return ApplicationVO
      */
     @Operation(summary = "应用信息详情查询", method="GET")
+    @HttpRequestLog(value = "应用信息详情查询")
     @GetMapping("/getById")
     public ApplicationVO getApplicationById(@RequestParam(value = "id") Long id) {
         return applicationService.getById(id);
@@ -98,6 +101,7 @@ public class ApplicationController {
      * @return boolean
      */
     @Operation(summary = "应用信息新增", method="POST")
+    @HttpRequestLog(value = "应用信息新增")
     @PostMapping("/save")
     public boolean saveApplication(@Validated @RequestBody ApplicationSaveDTO applicationSaveDTO) {
         return applicationService.save(applicationSaveDTO);
@@ -111,6 +115,7 @@ public class ApplicationController {
      * @return boolean
      */
     @Operation(summary = "应用信息修改", method="POST")
+    @HttpRequestLog(value = "应用信息修改")
     @PostMapping("/update")
     public boolean updateApplication(@Validated @RequestBody ApplicationUpdateDTO applicationUpdateDto) {
         return applicationService.updateById(applicationUpdateDto);
@@ -124,6 +129,7 @@ public class ApplicationController {
      * @return Boolean
      */
     @Operation(summary = "应用信息删除", method="DELETE")
+    @HttpRequestLog(value = "应用信息删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return applicationService.deleteById(id);
@@ -136,6 +142,7 @@ public class ApplicationController {
      * @return Integer
      */
     @Operation(summary = "Excel导入", method="POST")
+    @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile,
                               @RequestParam(value = "generateAppId", required = false) Boolean generateAppId) throws IOException {
@@ -148,6 +155,7 @@ public class ApplicationController {
      * @param applicationDto 应用信息导出DTO
      */
     @Operation(summary = "Excel导出", method="POST")
+    @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody ApplicationDTO applicationDto, HttpServletResponse response) {
         applicationService.exportData(applicationDto, response);

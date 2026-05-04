@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.oauth;
 
 
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -31,18 +32,21 @@ public class TokenController {
     private final TokenService tokenService;
 
     @Operation(summary = "用户登录", method="POST")
+    @HttpRequestLog(value = "用户登录")
     @PostMapping("/login")
     public AccessTokenData login(@RequestBody AuthRequest authRequest) {
         return tokenService.login(authRequest);
     }
 
     @Operation(summary = "获取登录用户信息", method="GET")
+    @HttpRequestLog(value = "获取登录用户信息")
     @GetMapping("/userinfo")
     public LoginUserInfo userinfo(@RequestParam(value = "access_token") String accessToken) {
         return tokenService.userinfo(accessToken);
     }
 
     @Operation(summary = "退出登录", method="GET")
+    @HttpRequestLog(value = "退出登录")
     @GetMapping("/logout")
     public boolean logout() {
         return tokenService.logout();

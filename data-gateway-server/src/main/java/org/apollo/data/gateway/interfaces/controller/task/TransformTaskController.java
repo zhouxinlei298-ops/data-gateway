@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.task;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
@@ -52,6 +53,7 @@ public class TransformTaskController {
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
     })
+    @HttpRequestLog(value = "数据转换任务表分页查询")
     @PostMapping("/page")
     public Page<TransformTaskVO> transformTaskPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
                                                    @RequestBody TransformTaskDTO transformTaskDto) {
@@ -66,6 +68,7 @@ public class TransformTaskController {
      * @return List<TransformTaskVO>
      */
     @Operation(summary = "数据转换任务表列表查询", method="POST")
+    @HttpRequestLog(value = "数据转换任务表列表查询")
     @PostMapping("/list")
     public List<TransformTaskVO> transformTaskList(@RequestBody TransformTaskDTO transformTaskDto) {
         return transformTaskService.list(transformTaskDto);
@@ -78,6 +81,7 @@ public class TransformTaskController {
      * @return TransformTaskVO
      */
     @Operation(summary = "数据转换任务表详情查询", method="GET")
+    @HttpRequestLog(value = "数据转换任务表详情查询")
     @GetMapping("/getById")
     public TransformTaskVO getTransformTaskById(@RequestParam(value = "id") Long id) {
         return transformTaskService.getById(id);
@@ -90,6 +94,7 @@ public class TransformTaskController {
      * @return boolean
      */
     @Operation(summary = "数据转换任务表新增", method="POST")
+    @HttpRequestLog(value = "数据转换任务表新增")
     @PostMapping("/save")
     public boolean saveTransformTask(@Validated @RequestBody TransformTaskSaveDTO transformTaskSaveDTO) {
         return transformTaskService.save(transformTaskSaveDTO);
@@ -103,6 +108,7 @@ public class TransformTaskController {
      * @return boolean
      */
     @Operation(summary = "数据转换任务表修改", method="POST")
+    @HttpRequestLog(value = "数据转换任务表修改")
     @PostMapping("/update")
     public boolean updateTransformTask(@Validated @RequestBody TransformTaskUpdateDTO transformTaskUpdateDTO) {
         return transformTaskService.updateById(transformTaskUpdateDTO);
@@ -116,6 +122,7 @@ public class TransformTaskController {
      * @return Boolean
      */
     @Operation(summary = "数据转换任务表删除", method="DELETE")
+    @HttpRequestLog(value = "数据转换任务表删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return transformTaskService.deleteById(id);
@@ -128,6 +135,7 @@ public class TransformTaskController {
      * @return Integer
      */
     @Operation(summary = "Excel导入", method="POST")
+    @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Boolean importData(@RequestParam("file") MultipartFile multipartFile) throws IOException {
         return transformTaskService.importExcel(multipartFile);
@@ -139,6 +147,7 @@ public class TransformTaskController {
      * @param transformTaskDto 数据转换任务表导出DTO
      */
     @Operation(summary = "Excel导出", method="POST")
+    @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody TransformTaskDTO transformTaskDto, HttpServletResponse response) {
         transformTaskService.exportData(transformTaskDto, response);

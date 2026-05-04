@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.order;
 
 
 import com.github.sparkzxl.web.annotation.ResponseResult;
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,7 @@ public class OrderInstanceTaskController {
      * @return List<OrderInstanceTaskVO>
      */
     @Operation(summary = "订单实例任务列表查询", method= "POST")
+    @HttpRequestLog(value = "订单实例任务列表查询")
     @PostMapping("/list")
     public List<OrderInstanceTaskVO> orderInstanceTaskList(@RequestBody OrderInstanceTaskDTO orderInstanceTaskDto) {
         return orderInstanceTaskService.list(orderInstanceTaskDto);
