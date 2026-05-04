@@ -34,7 +34,7 @@ import java.time.LocalDateTime;
 @Schema(description = "API请求字段定义VO对象")
 public class ApiRequestFieldVO implements Serializable {
 
-    private static final long serialVersionUID = 9121945059551225885L;
+    private static final long serialVersionUID = 8671817625489130831L;
     @Schema(description = "主键ID", example = "1")
     private Long id;
 
@@ -100,6 +100,9 @@ public class ApiRequestFieldVO implements Serializable {
 
     @Schema(description = "参数描述")
     private String description;
+
+    @Schema(description = "值映射规则ID")
+    private Long valueMappingId;
 
     @Schema(description = "版本号")
     private String version;

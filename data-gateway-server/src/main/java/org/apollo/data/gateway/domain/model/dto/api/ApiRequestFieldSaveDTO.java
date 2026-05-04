@@ -29,7 +29,7 @@ import java.math.BigDecimal;
 @Schema(description = "API请求字段定义保存对象")
 public class ApiRequestFieldSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = 4891338072319411034L;
+    private static final long serialVersionUID = 7227277717636979621L;
     @Schema(description = "关联API ID")
     @NotNull(message = "API不能为空")
     private Long apiId;
@@ -85,6 +85,9 @@ public class ApiRequestFieldSaveDTO implements Serializable {
 
     @Schema(description = "参数描述")
     private String description;
+
+    @Schema(description = "值映射规则ID")
+    private Long valueMappingId;
 
     @Schema(description = "版本号")
     @NotEmpty(message = "版本号不能为空")
