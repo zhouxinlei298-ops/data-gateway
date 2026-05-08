@@ -82,7 +82,7 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
         Object body = requestBodyData.getBody();
         ApiData targetApiData = taskRequestData.getTargetApiData();
         String requestDataSchemaDefinition = Opt.ofNullable(targetApiData).map(ApiData::getRequestDataDefinition).orElse("");
-        Object bodyData = processRequestBody(body, bodyType, fieldMappingList, requestDataSchemaDefinition);
+        Object bodyData = transformRequestBody(body, bodyType, fieldMappingList, requestDataSchemaDefinition);
 
         // 步骤5: 设置各种格式的请求体
         String encryptedParam = exchange.getRequestDataParam().getParam();
