@@ -1,10 +1,10 @@
 package org.apollo.data.gateway.infrastructure.framework.executor;
 
 import cn.hutool.core.net.url.UrlBuilder;
-import cn.hutool.core.util.URLUtil;
 import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
 import com.google.common.collect.Lists;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -43,6 +43,7 @@ import org.springframework.http.HttpMethod;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * description: 抽象数据转换执行器
@@ -181,60 +182,83 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     }
 
     /**
-     * 处理请求体数据，根据类型进行不同的处理
+     * 转换请求体数据，根据字段映射和Schema定义进行数据转换
      *
      * @param body             body 数据
      * @param bodyType         body类型枚举类
      * @param fieldMappingList 字段映射关系集合
      * @param requestDataSchemaDefinition 请求数据Schema定义
-     * @return Map<String, Object>
+     * @return Object
      */
-    protected Object processRequestBody(Object body,
+    protected Object transformRequestBody(Object body,
                                         SchemaFieldTypeEnum bodyType,
                                         List<FieldMapping> fieldMappingList,
                                         String requestDataSchemaDefinition) {
         if (bodyType == null) {
             return Collections.emptyMap();
         }
-        return processJsonBody(body, bodyType, fieldMappingList, requestDataSchemaDefinition);
+        return transformJsonBody(body, bodyType, fieldMappingList, requestDataSchemaDefinition);
     }
 
     /**
-     * 处理JSON类型的请求体
+     * 转换JSON类型的请求体数据
      *
      * @param body             body 数据
+     * @param bodyType         body类型枚举类
      * @param fieldMappingList 字段映射关系集合
      * @param requestDataSchemaDefinition 请求数据Schema定义
      * @return Object
      */
-    private Object processJsonBody(Object body, SchemaFieldTypeEnum bodyType, List<FieldMapping> fieldMappingList, String requestDataSchemaDefinition) {
-        String jsonBody = convertToJsonString(body);
-        // 转换字段映射配置
-        List<DataFieldMapping> dataFieldMappingList = getDataFieldMappingList(fieldMappingList);
-
-        Object resultData;
-        if (bodyType.isJsonObject()) {
-            // 应用字段映射
-            resultData = Collections.emptyMap();
-            if (CollectionUtils.isNotEmpty(dataFieldMappingList)) {
-                resultData = DataMappingRequestResolver.parseJsonToMap(jsonBody, dataFieldMappingList);
-            }
-        } else if (bodyType.isJsonArray()) {
-            resultData = new ArrayList<>();
-            if (CollectionUtils.isNotEmpty(dataFieldMappingList)) {
-                resultData = DataMappingRequestResolver.parseJsonToList(jsonBody, dataFieldMappingList);
-            }
-        } else {
-            log.info("不支持的请求体类型: {}", bodyType);
+    private Object transformJsonBody(Object body, SchemaFieldTypeEnum bodyType, List<FieldMapping> fieldMappingList, String requestDataSchemaDefinition) {
+        if (!bodyType.isJsonObject() && !bodyType.isJsonArray()) {
+            log.warn("不支持的请求体类型: {}", bodyType);
             ExceptionAssert.argumentError("暂时不支持的请求体类型: " + bodyType);
             return Collections.emptyMap();
         }
 
-        // 应用Schema定义
+        List<DataFieldMapping> dataFieldMappingList = getDataFieldMappingList(fieldMappingList);
+        Object resultData;
+
+        if (CollectionUtils.isEmpty(dataFieldMappingList)) {
+            resultData = bodyType.isJsonObject()
+                    ? convertToMap(body)
+                    : convertToList(body);
+        } else {
+            String jsonBody = convertToJsonString(body);
+            resultData = bodyType.isJsonObject()
+                    ? DataMappingRequestResolver.parseJsonToMap(jsonBody, dataFieldMappingList)
+                    : DataMappingRequestResolver.parseJsonToList(jsonBody, dataFieldMappingList);
+        }
+
         if (StringUtils.isNotEmpty(requestDataSchemaDefinition)) {
             return dataSchemaDefinitionResolver.processJsonData(requestDataSchemaDefinition, resultData);
-        } else {
-            return resultData;
+        }
+        return resultData;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> convertToMap(Object body) {
+        if (body instanceof Map) {
+            return (Map<String, Object>) body;
+        }
+        String json = convertToJsonString(body);
+        try {
+            return OBJECT_MAPPER.readValue(json, new TypeReference<Map<String, Object>>() {});
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("转换JSON对象失败", e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> convertToList(Object body) {
+        if (body instanceof List) {
+            return (List<Map<String, Object>>) body;
+        }
+        String json = convertToJsonString(body);
+        try {
+            return OBJECT_MAPPER.readValue(json, new TypeReference<List<Map<String, Object>>>() {});
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("转换JSON数组失败", e);
         }
     }
 
