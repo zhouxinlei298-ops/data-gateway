@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
+import org.apollo.data.gateway.infrastructure.framework.transfer.DataFieldMappingTransfer;
 import org.apollo.gateway.common.constant.AppConstant;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
@@ -216,7 +217,8 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
             return Collections.emptyMap();
         }
 
-        List<DataFieldMapping> dataFieldMappingList = getDataFieldMappingList(fieldMappingList);
+        // 字段映射关系转换API字段映射
+        List<DataFieldMapping> dataFieldMappingList = DataFieldMappingTransfer.INSTANCE.fieldMappingTransfer(fieldMappingList);
         Object resultData;
 
         if (CollectionUtils.isEmpty(dataFieldMappingList)) {
@@ -295,28 +297,6 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         return algorithm.encrypt(bodyData, context);
     }
 
-    /**
-     * 请求字段转换RequestFieldMapping
-     *
-     * @param fieldMappingList 字段映射关系集合
-     * @return List<RequestFieldMapping>
-     */
-    protected List<DataFieldMapping> getDataFieldMappingList(List<FieldMapping> fieldMappingList) {
-        List<DataFieldMapping> dataFieldMappingList = Lists.newArrayList();
-        for (FieldMapping fieldMapping : fieldMappingList) {
-            ApiRequestField targetField = fieldMapping.getTargetField();
-            ApiRequestField sourceField = fieldMapping.getSourceField();
-            dataFieldMappingList.add(DataFieldMapping.builder()
-                    .paramCode(targetField.getFieldCode())
-                    .paramType(targetField.getFieldType())
-                    .required(targetField.getRequired())
-                    .paramPath(sourceField.getFieldPath())
-                    .defaultValue(targetField.getDefaultValue())
-                    .valueMapping(targetField.getValueMapping())
-                    .build());
-        }
-        return dataFieldMappingList;
-    }
 
     /**
      * 响应字段转换RequestFieldMapping
