@@ -83,7 +83,7 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
 
         // 字段投影：排除大字段
         query.fields()
-                .exclude("sourceData", "targetData", "targetDecryptData", "sourceDecryptData", "requestHeaders");
+                .exclude("sourceData", "targetData", "targetDecryptData", "sourceDecryptData", "requestHeaders", "originalHeaders", "targetHeaders");
 
         List<TransformTaskInstanceDocument> list = mongoTemplate.find(query, TransformTaskInstanceDocument.class);
         long total = mongoTemplate.count(Query.of(query).limit(-1).skip(-1), TransformTaskInstanceDocument.class);
@@ -112,6 +112,8 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         doc.setRequestFormat(transformTaskInstanceSaveDto.getRequestFormat());
         doc.setRequestMethod(transformTaskInstanceSaveDto.getRequestMethod());
         doc.setRequestHeaders(transformTaskInstanceSaveDto.getRequestHeaders());
+        doc.setOriginalHeaders(transformTaskInstanceSaveDto.getOriginalHeaders());
+        doc.setTargetHeaders(transformTaskInstanceSaveDto.getTargetHeaders());
         doc.setSourceData(transformTaskInstanceSaveDto.getSourceData());
         doc.setSourceDecryptData(transformTaskInstanceSaveDto.getSourceDecryptData());
         doc.setTargetData(transformTaskInstanceSaveDto.getTargetData());
@@ -134,6 +136,8 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         if (transformTaskInstanceUpdateDto.getSourceData() != null) doc.setSourceData(transformTaskInstanceUpdateDto.getSourceData());
         if (transformTaskInstanceUpdateDto.getTargetData() != null) doc.setTargetData(transformTaskInstanceUpdateDto.getTargetData());
         if (transformTaskInstanceUpdateDto.getRetryCount() != null) doc.setRetryCount(transformTaskInstanceUpdateDto.getRetryCount());
+        if (transformTaskInstanceUpdateDto.getOriginalHeaders() != null) doc.setOriginalHeaders(transformTaskInstanceUpdateDto.getOriginalHeaders());
+        if (transformTaskInstanceUpdateDto.getTargetHeaders() != null) doc.setTargetHeaders(transformTaskInstanceUpdateDto.getTargetHeaders());
 
         transformTaskInstanceRepository.save(doc);
         return true;
@@ -160,6 +164,8 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         vo.setRequestFormat(doc.getRequestFormat());
         vo.setRequestMethod(doc.getRequestMethod());
         vo.setRequestHeaders(doc.getRequestHeaders());
+        vo.setOriginalHeaders(doc.getOriginalHeaders());
+        vo.setTargetHeaders(doc.getTargetHeaders());
         vo.setSourceData(doc.getSourceData());
         vo.setSourceDecryptData(doc.getSourceDecryptData());
         vo.setTargetData(doc.getTargetData());

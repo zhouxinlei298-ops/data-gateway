@@ -30,6 +30,7 @@ import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -107,7 +108,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
 
         // 分步设置实例属性
         setBasicInfo(transformTaskInstance, transformTask, targetApiData, targetRequestData);
-        setRequestHeaders(transformTaskInstance, targetRequestData);
+        setRequestHeaders(transformTaskInstance, targetRequestData, exchange);
         setResponseDefinition(transformTaskInstance, targetApiData);
         setSourceAndTargetData(transformTaskInstance, exchange, targetRequestData, targetApiData);
         setStatus(transformTaskInstance);
@@ -152,15 +153,40 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
 
     /**
      * 设置请求头
-     * 将请求头Map转换为JSON字符串存储
+     * 将原始请求头和目标请求头分别存储
      *
      * @param instance 任务实例
-     * @param request  任务请求数据
+     * @param request  任务请求数据（目标请求）
+     * @param exchange 请求上下文
      */
-    private void setRequestHeaders(TransformTaskInstanceDocument instance, TaskRequest request) {
+    private void setRequestHeaders(TransformTaskInstanceDocument instance, TaskRequest request, ServerApiDataExchange exchange) {
+        // 设置目标请求头（发送到目标API的请求头）
         if (MapUtils.isNotEmpty(request.getHeaders())) {
-            instance.setRequestHeaders(JSON.toJson(request.getHeaders()));
+            String targetHeadersJson = JSON.toJson(request.getHeaders());
+            instance.setRequestHeaders(targetHeadersJson);
+            instance.setTargetHeaders(targetHeadersJson);
         }
+
+        // 设置原始请求头（来自客户端的HTTP请求头）
+        Map<String, String> originalHeaders = extractOriginalHeaders(exchange);
+        if (MapUtils.isNotEmpty(originalHeaders)) {
+            instance.setOriginalHeaders(JSON.toJson(originalHeaders));
+        }
+    }
+
+    /**
+     * 从HTTP请求中提取原始请求头
+     *
+     * @param exchange 请求上下文
+     * @return 原始请求头Map
+     */
+    private Map<String, String> extractOriginalHeaders(ServerApiDataExchange exchange) {
+        jakarta.servlet.http.HttpServletRequest httpRequest = exchange.getRequest();
+        Map<String, String> headers = new java.util.LinkedHashMap<>();
+        java.util.Collections.list(httpRequest.getHeaderNames()).forEach(
+                name -> headers.put(name, httpRequest.getHeader(name))
+        );
+        return headers;
     }
 
     /**

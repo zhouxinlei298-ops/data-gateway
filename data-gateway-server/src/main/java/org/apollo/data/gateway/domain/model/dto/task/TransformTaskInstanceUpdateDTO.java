@@ -53,6 +53,12 @@ public class TransformTaskInstanceUpdateDTO implements Serializable {
     @Schema(description = "请求头")
     private String requestHeaders;
 
+    @Schema(description = "原始请求头")
+    private String originalHeaders;
+
+    @Schema(description = "目标请求头")
+    private String targetHeaders;
+
     @Schema(description = "源数据")
     private String sourceData;
 

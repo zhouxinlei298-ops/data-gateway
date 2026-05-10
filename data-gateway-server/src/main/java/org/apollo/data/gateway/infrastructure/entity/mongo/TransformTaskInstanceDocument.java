@@ -62,6 +62,14 @@ public class TransformTaskInstanceDocument extends Entity<Long> implements Seria
     @Field("requestHeaders")
     private String requestHeaders;
 
+    @Schema(description = "原始请求头")
+    @Field("originalHeaders")
+    private String originalHeaders;
+
+    @Schema(description = "目标请求头")
+    @Field("targetHeaders")
+    private String targetHeaders;
+
     @Schema(description = "源数据")
     @Field("sourceData")
     private String sourceData;
