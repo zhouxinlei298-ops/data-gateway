@@ -3,13 +3,10 @@ package org.apollo.data.gateway.domain.service.openapi;
 import cn.hutool.core.convert.Convert;
 import org.apollo.data.gateway.application.service.openapi.RequestAPIService;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
-import org.apollo.data.gateway.domain.repository.system.IpAccessRuleRepository;
-import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.handler.ApiDataHandler;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
-import org.apollo.data.gateway.infrastructure.utils.IpCidrValidator;
 import org.apollo.data.gateway.infrastructure.utils.ObjectUtils;
 import com.github.sparkzxl.core.base.result.R;
 import com.github.sparkzxl.core.json.JsonUtils;
@@ -32,8 +29,6 @@ public class RequestAPIServiceImpl implements RequestAPIService {
 
     @Autowired
     private ApiDataHandler apiDataHandler;
-    @Autowired
-    private IpAccessRuleRepository ipAccessRuleRepository;
 
     @Override
     public R transformRequest(String appId,
@@ -42,8 +37,6 @@ public class RequestAPIServiceImpl implements RequestAPIService {
                               HttpServletResponse response) {
         // 参数校验
         ArgumentAssert.notEmpty(appId, "应用ID不能为空");
-        List<IpAccessRule> ipAccessRules = ipAccessRuleRepository.listByAppId(appId);
-        IpCidrValidator.validateIpAccess(request, ipAccessRules);
         ArgumentAssert.notEmpty(signRequest.getCode(), "接口编码不能为空");
         ArgumentAssert.notEmpty(signRequest.getParam(), "请求数据不能为空");
 

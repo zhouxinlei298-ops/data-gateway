@@ -4,6 +4,7 @@ import cn.hutool.core.net.NetUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.core.util.NetworkUtil;
@@ -138,42 +139,35 @@ public class IpCidrValidator {
      *
      * @param request          当前请求对象
      * @param ipAccessRuleList IP访问规则列表
+     * @return true-校验通过，false-校验不通过
      */
-    public static void validateIpAccess(HttpServletRequest request, List<IpAccessRule> ipAccessRuleList) {
+    public static boolean validateIpAccess(HttpServletRequest request, List<IpAccessRule> ipAccessRuleList) {
         // 1. 获取客户端信息（IP、端口、协议）
         String clientIp = NetworkUtil.getIpAddress(request);
         log.info("clientIp:{}", clientIp);
         // 2. 查询所有启用状态的规则（仅处理status=1的有效规则）
         if (CollectionUtils.isEmpty(ipAccessRuleList)) {
-            return;
+            return true;
         }
         if (NetUtil.isInnerIP(clientIp)) {
-            return;
+            return true;
         }
         // 3. 遍历规则进行匹配
-        boolean matched = false;
         for (IpAccessRule rule : ipAccessRuleList) {
-            // 3.3 校验IP（cidrIp可能是精确IP或CIDR网段）
             String cidrIp = rule.getCidrIp();
             if (StringUtils.isBlank(cidrIp)) {
-                continue; // 规则IP为空，跳过（无效规则）
+                continue;
             }
-
-            // 3.4 判断cidrIp类型并匹配
             if (IpCidrValidator.isCidr(cidrIp)) {
-                // 是CIDR网段：检查客户端IP是否在网段内
                 if (NetUtil.isInRange(clientIp, cidrIp)) {
-                    matched = true;
-                    break; // 匹配成功，终止循环
+                    return true;
                 }
             } else if (IpCidrValidator.isExactIp(cidrIp)) {
-                // 是精确IP：直接比较是否相等
-                if (StringUtils.equals(clientIp, cidrIp)) {
-                    matched = true;
-                    break; // 匹配成功，终止循环
+                if (Strings.CS.equals(clientIp, cidrIp)) {
+                    return true;
                 }
             }
         }
-        ArgumentAssert.isTrue(matched, "抱歉，当前服务需要特定权限才能访问，请联系管理员");
+        return false;
     }
 }
