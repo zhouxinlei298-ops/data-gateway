@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.datasource;
 import cn.hutool.core.net.URLEncodeUtil;
 import cn.hutool.core.net.url.UrlBuilder;
 import cn.hutool.core.text.StrFormatter;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.MapUtils;
 import org.apollo.data.gateway.infrastructure.framework.client.WebClientNamedContextFactory;
@@ -10,9 +11,9 @@ import org.apollo.data.gateway.infrastructure.framework.datasource.mapping.HttpS
 import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
 import org.apollo.data.gateway.infrastructure.support.DataResponseException;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.cloud.client.circuitbreaker.ReactiveCircuitBreaker;
 import org.springframework.cloud.client.circuitbreaker.ReactiveCircuitBreakerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -23,6 +24,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * description: HTTP请求执行器
@@ -48,7 +50,7 @@ public class HttpRpcExecutor implements RpcExecutor {
         String baseUri = httpStatement.getUri();
         WebClient webClient = webClientNamedContextFactory.getWebClient(baseUri);
         HttpMethod method = getHttpMethod(httpStatement);
-        String uri = buildRequestUri(httpStatement, method, paramMap);
+        String uri = createRequestUri(httpStatement, method, paramMap);
 
         log.info("准备发送HTTP请求 - 方法: {}, URI: {}", method, uri);
         log.debug("请求头参数: {}", headerMap);
@@ -64,13 +66,23 @@ public class HttpRpcExecutor implements RpcExecutor {
             requestSpec = ((WebClient.RequestBodySpec) requestSpec).body(BodyInserters.fromValue(paramMap));
         }
         return circuitBreaker.run(requestSpec.exchangeToMono(this::handleResponse),
-                throwable -> {
-                    // 熔断器的fallback逻辑，当请求失败或熔断时执行
-                    log.error("请求处理异常，触发熔断保护", throwable);
-                    // 根据实际需求返回默认响应或错误信息
-                    String errorMsg = StrFormatter.format("抱歉，{}接口调用失败，请稍后重试，感谢您的理解与耐心。", appName);
-                    return Mono.error(new RuntimeException(errorMsg));
-                }).block();
+                handleFallback(appName)).block();
+    }
+
+    /**
+     * 降级处理
+     *
+     * @param appName 应用名称
+     * @return Function<Throwable, Mono<String>>
+     */
+    private static Function<Throwable, Mono<String>> handleFallback(String appName) {
+        return throwable -> {
+            // 熔断器的fallback逻辑，当请求失败或熔断时执行
+            log.error("请求处理异常，触发熔断保护", throwable);
+            // 根据实际需求返回默认响应或错误信息
+            String errorMsg = StrFormatter.format("抱歉，{}接口调用失败，请稍后重试，感谢您的理解与耐心。", appName);
+            return Mono.error(new DataResponseException(errorMsg));
+        };
     }
 
     private HttpMethod getHttpMethod(HttpStatement httpStatement) {
@@ -80,7 +92,7 @@ public class HttpRpcExecutor implements RpcExecutor {
         return method;
     }
 
-    private String buildRequestUri(HttpStatement httpStatement, HttpMethod method, Map<String, Object> paramMap) {
+    private String createRequestUri(HttpStatement httpStatement, HttpMethod method, Map<String, Object> paramMap) {
         String baseUri = httpStatement.getUri();
         if (!requiresBody(method) && MapUtils.isNotEmpty(paramMap)) {
             return appendQueryParams(baseUri, paramMap);
@@ -88,7 +100,7 @@ public class HttpRpcExecutor implements RpcExecutor {
         return baseUri;
     }
 
-    private void setHeaders(org.springframework.http.HttpHeaders headers, Map<String, String> headerMap) {
+    private void setHeaders(HttpHeaders headers, Map<String, String> headerMap) {
         if (MapUtils.isNotEmpty(headerMap)) {
             headerMap.forEach(headers::add);
         }
