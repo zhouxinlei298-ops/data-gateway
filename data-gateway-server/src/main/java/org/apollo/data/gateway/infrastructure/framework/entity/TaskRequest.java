@@ -7,6 +7,7 @@ import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.EnumMap;
 import java.util.Map;
@@ -21,6 +22,7 @@ import java.util.Map;
 @EqualsAndHashCode(callSuper = true)
 public class TaskRequest extends Request implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 7475921707841348529L;
 
     private final Map<TaskBodyRoleEnum, RequestBodyData> bodies = new EnumMap<>(TaskBodyRoleEnum.class);

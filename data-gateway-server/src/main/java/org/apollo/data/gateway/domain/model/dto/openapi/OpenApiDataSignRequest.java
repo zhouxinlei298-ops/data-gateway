@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.Accessors;
 
+import java.io.Serial;
 import java.io.Serializable;
 
 /**
@@ -24,6 +25,7 @@ import java.io.Serializable;
 @Schema(description = "对外统一接口DTO对象")
 public class OpenApiDataSignRequest extends OpenApiDataRequest implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = -4269922582516063095L;
     @Schema(description = "时间戳")
     private String timestamp;

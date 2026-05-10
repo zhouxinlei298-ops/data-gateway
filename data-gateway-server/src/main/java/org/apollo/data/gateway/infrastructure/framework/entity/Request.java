@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.entity;
 import lombok.Data;
 import org.springframework.http.HttpMethod;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -16,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Data
 public class Request implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 3224679805882321758L;
     private Map<String, String> headers = new ConcurrentHashMap<>();
 

@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.entity;
 import lombok.Data;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 
+import java.io.Serial;
 import java.io.Serializable;
 
 /**
@@ -14,6 +15,7 @@ import java.io.Serializable;
 @Data
 public class TaskResponseData implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 8667736025683757785L;
     private String taskId;
 
