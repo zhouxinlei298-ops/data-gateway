@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apollo.data.gateway.application.service.system.DictGroupService;
 import org.apollo.data.gateway.domain.convert.system.DictGroupConvert;
 import org.apollo.data.gateway.domain.model.dto.system.DictGroupDTO;
@@ -300,14 +301,14 @@ public class DictGroupServiceImpl implements DictGroupService {
         boolean updated = dictGroupRepository.updateById(dictCategory);
         if (updated) {
             // 判断数据类别编码是否一致，如果不一致，更新字典项
-            if (!StringUtils.equals(originalDictCategory.getCode(), dictCategory.getCode())) {
+            if (!Strings.CS.equals(originalDictCategory.getCode(), dictCategory.getCode())) {
                 // 查询是否有数据字典，如果存在，更新数据类别编码，使缓存失效
                 List<Dict> dictList = dictRepository.listByDataType(originalDictCategory.getCode());
                 if (CollectionUtils.isNotEmpty(dictList)) {
                     for (Dict dict : dictList) {
                         dict.setDataType(dictCategory.getCode());
                     }
-                    dictRepository.updateBatchById(dictList);
+                    dictRepository.updateBatchById(dictList,dictList.size());
                     CacheKey cacheKey = new DictDataTypeCacheKeyBuilder().key(dictCategory.getCode());
                     dictRepository.delCache(cacheKey);
                 }

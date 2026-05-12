@@ -1,5 +1,8 @@
 package org.apollo.data.gateway.domain.repository.system;
 
+import com.baomidou.mybatisplus.extension.repository.IRepository;
+import com.github.sparkzxl.mybatis.base.repository.SuperCacheRepository;
+import com.github.sparkzxl.mybatis.base.repository.SuperRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.Dict;
 import com.github.sparkzxl.mybatis.base.service.SuperCacheService;
 
@@ -13,7 +16,7 @@ import java.util.List;
  * @author zhouxinlei
  * @since 2025-06-09
  */
-public interface DictRepository extends SuperCacheService<Dict> {
+public interface DictRepository extends SuperCacheRepository<Dict> {
 
 
     /**

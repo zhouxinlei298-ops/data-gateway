@@ -4,6 +4,7 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.github.sparkzxl.mybatis.base.repository.impl.SuperCacheRepositoryImpl;
 import com.github.sparkzxl.mybatis.base.service.impl.SuperCacheServiceImpl;
 import com.github.sparkzxl.mybatis.echo.core.LoadService;
 import com.github.sparkzxl.mybatis.echo.properties.EchoProperties;
@@ -12,6 +13,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apollo.data.gateway.domain.repository.system.DictRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.Dict;
 import org.apollo.data.gateway.infrastructure.mapper.DictMapper;
@@ -38,7 +40,7 @@ import java.util.stream.Collectors;
  * @since 2025-06-09
  */
 @Repository
-public class DictRepositoryImpl extends SuperCacheServiceImpl<DictMapper, Dict> implements DictRepository, LoadService {
+public class DictRepositoryImpl extends SuperCacheRepositoryImpl<DictMapper, Dict> implements DictRepository, LoadService {
 
     @Autowired
     private EchoProperties echoProperties;
@@ -99,7 +101,7 @@ public class DictRepositoryImpl extends SuperCacheServiceImpl<DictMapper, Dict> 
     public boolean updateById(Dict dict) {
         Dict originalDict = getById(dict.getId());
         ArgumentAssert.notNull(originalDict, "字典项为空");
-        ArgumentAssert.isTrue(StringUtils.equals(originalDict.getDataType(), dict.getDataType()), "字典类别不能变更");
+        ArgumentAssert.isTrue(Strings.CS.equals(originalDict.getDataType(), dict.getDataType()), "字典类别不能变更");
         boolean updateBool = super.updateById(dict);
         CacheKey cacheKey = new DictDataTypeCacheKeyBuilder().key(originalDict.getDataType());
         delCache(cacheKey);
