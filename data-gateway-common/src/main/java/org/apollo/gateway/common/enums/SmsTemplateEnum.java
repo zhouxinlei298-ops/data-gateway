@@ -19,6 +19,8 @@ public enum SmsTemplateEnum {
     CHANGE_PHONE("SMS_217408224", "更换绑定的手机号验证码", "【{}】您的短信验证码是{}，如非本人操作，请忽略该短信。"),
     MFA_SMS("SMS_217408224", "双因子验证码", "【{}】您的短信验证码是{}，如非本人操作，请忽略该短信。"),
     WARNING_MESSAGE("SMS_504600005", "预警通知", "【{}】{systemName} 尊敬的用户您好，您有{number1}条黄色预警、{number2}条橙色预警、{number3}条红色预警监管记录需处理，请注意查收。"),
+    WARNING_TEMPLATE("SMS_506820039", "预警通知", "【{}】{systemName} 尊敬的用户您好，您有{number1}条黄色预警、{number2}条橙色预警、{number3}条红色预警需处理，请注意查收。"),
+
     ;
 
     private final String id;
