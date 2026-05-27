@@ -154,7 +154,7 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
         HttpStatement stmt = new HttpStatement(dto.getRequestUrl(), cmdType, false);
         RpcExecutor executor = dataSourceFactory.getExecutor(rpcType);
         ArgumentAssert.notNull(executor, "RPC执行器初始化失败: " + rpcType);
-        return executor.exec(targetAppName, stmt, headers, params);
+        return executor.exec(targetAppName, stmt, headers, params).block();
     }
 
     private R processRpcResponse(String rpcResult, String responseStructureDefinition,

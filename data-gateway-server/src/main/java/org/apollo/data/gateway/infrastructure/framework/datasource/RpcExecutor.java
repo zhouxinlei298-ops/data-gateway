@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.datasource;
 
 import org.apollo.data.gateway.infrastructure.framework.datasource.mapping.HttpStatement;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
+import reactor.core.publisher.Mono;
 
 import java.util.Map;
 
@@ -13,7 +14,7 @@ import java.util.Map;
  */
 public interface RpcExecutor {
 
-    String exec(String appName, HttpStatement httpStatement, Map<String, String> headerMap, Map<String, Object> paramMap);
+    Mono<String> exec(String appName, HttpStatement httpStatement, Map<String, String> headerMap, Map<String, Object> paramMap);
 
     RpcTypeEnum getType();
 }

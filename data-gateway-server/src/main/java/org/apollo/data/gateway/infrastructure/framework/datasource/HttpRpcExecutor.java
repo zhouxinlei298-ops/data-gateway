@@ -46,7 +46,7 @@ public class HttpRpcExecutor implements RpcExecutor {
     }
 
     @Override
-    public String exec(String appName, HttpStatement httpStatement, Map<String, String> headerMap, Map<String, Object> paramMap) {
+    public Mono<String> exec(String appName, HttpStatement httpStatement, Map<String, String> headerMap, Map<String, Object> paramMap) {
         String baseUri = httpStatement.getUri();
         WebClient webClient = webClientNamedContextFactory.getWebClient(baseUri);
         HttpMethod method = getHttpMethod(httpStatement);
@@ -66,7 +66,7 @@ public class HttpRpcExecutor implements RpcExecutor {
             requestSpec = ((WebClient.RequestBodySpec) requestSpec).body(BodyInserters.fromValue(paramMap));
         }
         return circuitBreaker.run(requestSpec.exchangeToMono(this::handleResponse),
-                handleFallback(appName)).block();
+                handleFallback(appName));
     }
 
     /**

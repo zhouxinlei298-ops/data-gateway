@@ -19,10 +19,10 @@ import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -42,77 +42,83 @@ public class TaskRpcExecutionService {
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
     /**
-     * 执行单个任务实例
+         * 单次执行的结果载体，包含执行结果和日志
+         */
+        public record TaskExecutionOutcome(TaskExecutionResult result, TransformTaskLogDocument taskLog) {
+    }
+
+    /**
+     * 响应式执行单个任务实例
      *
      * @param instance  任务实例
-     * @param taskLogs  日志集合（线程安全），执行日志会被添加到此处
      * @param clientIp  客户端 IP
-     * @return 执行结果
+     * @return Mono<TaskExecutionOutcome> 包含执行结果和日志
      */
-    public TaskExecutionResult execute(TransformTaskInstanceDocument instance,
-                                       List<TransformTaskLogDocument> taskLogs,
-                                       String clientIp) {
+    public Mono<TaskExecutionOutcome> execute(TransformTaskInstanceDocument instance,
+                                              String clientIp) {
         LocalDateTime startTime = LocalDateTime.now();
         TransformTaskLogDocument taskLog = buildTaskLog(instance, clientIp, startTime);
         String requestUrl = instance.getRequestUrl();
 
-        try {
-            // 构建 RPC 请求
-            RpcTypeEnum rpcType = RpcTypeEnum.get(instance.getRpcType());
-            ArgumentAssert.notNull(rpcType, "未知RPC类型");
+        // 构建 RPC 请求
+        RpcTypeEnum rpcType = RpcTypeEnum.get(instance.getRpcType());
+        ArgumentAssert.notNull(rpcType, "未知RPC类型");
 
-            RpcExecutor executor = dataSourceFactory.getExecutor(rpcType);
-            HttpCommandType commandType = HttpCommandType.get(instance.getRequestMethod());
-            HttpStatement statement = new HttpStatement(requestUrl, commandType, false);
+        RpcExecutor executor = dataSourceFactory.getExecutor(rpcType);
+        HttpCommandType commandType = HttpCommandType.get(instance.getRequestMethod());
+        HttpStatement statement = new HttpStatement(requestUrl, commandType, false);
 
-            String requestHeaders = instance.getRequestHeaders();
-            String requestBody = instance.getTargetData();
-            taskLog.setRequestHeaders(requestHeaders);
-            taskLog.setRequestBody(requestBody);
+        String requestHeaders = instance.getRequestHeaders();
+        String requestBody = instance.getTargetData();
+        taskLog.setRequestHeaders(requestHeaders);
+        taskLog.setRequestBody(requestBody);
 
-            Map<String, String> headerMap = JsonUtils.getJson().toMap(requestHeaders, String.class);
-            Map<String, Object> paramMap = JsonUtils.getJson().toMap(requestBody, Object.class);
+        Map<String, String> headerMap = JsonUtils.getJson().toMap(requestHeaders, String.class);
+        Map<String, Object> paramMap = JsonUtils.getJson().toMap(requestBody, Object.class);
 
-            log.debug("开始执行HTTP请求: {} {}", commandType, requestUrl);
+        log.debug("开始执行HTTP请求: {} {}", commandType, requestUrl);
 
-            // 执行 RPC 调用
-            String responseBody = executor.exec(instance.getTargetAppName(), statement, headerMap, paramMap);
-            taskLog.setResponseBody(responseBody);
+        // 响应式 RPC 调用链
+        return executor.exec(instance.getTargetAppName(), statement, headerMap, paramMap)
+                .map(responseBody -> {
+                    taskLog.setResponseBody(responseBody);
 
-            // 解析响应
-            Map<String, Object> responseMap = JsonUtils.getJson().toMap(responseBody, Object.class);
-            R responseResult = dataSchemaDefinitionResolver.responseToResult(
-                    instance.getTargetResponseStructureDefinition(), responseMap);
+                    Map<String, Object> responseMap = JsonUtils.getJson().toMap(responseBody, Object.class);
+                    R responseResult = dataSchemaDefinitionResolver.responseToResult(
+                            instance.getTargetResponseStructureDefinition(), responseMap);
 
-            LocalDateTime endTime = LocalDateTime.now();
-            long duration = ChronoUnit.MILLIS.between(startTime, endTime);
+                    LocalDateTime endTime = LocalDateTime.now();
+                    long duration = ChronoUnit.MILLIS.between(startTime, endTime);
 
-            // 处理成功/失败
-            handleResponseResult(instance, taskLog, responseResult, commandType, requestUrl, duration);
+                    handleResponseResult(instance, taskLog, responseResult, commandType, requestUrl, duration);
 
-            taskLog.setResponseTime(endTime);
-            taskLog.setDuration(duration);
-            taskLogs.add(taskLog);
+                    taskLog.setResponseTime(endTime);
+                    taskLog.setDuration(duration);
 
-            return new TaskExecutionResult(
-                    instance.getTaskId(),
-                    instance.getTargetModelCode(),
-                    instance.getTargetModelName(),
-                    responseResult.isSuccess(),
-                    responseResult.getErrorCode(),
-                    responseResult.getErrorMessage(),
-                    responseResult.getResult(),
-                    duration,
-                    startTime,
-                    endTime
-            );
-        } catch (Exception e) {
-            return handleExecutionException(instance, taskLog, taskLogs, requestUrl, startTime, e);
-        }
+                    TaskExecutionResult result = new TaskExecutionResult(
+                            instance.getTaskId(),
+                            instance.getTargetModelCode(),
+                            instance.getTargetModelName(),
+                            responseResult.isSuccess(),
+                            responseResult.getErrorCode(),
+                            responseResult.getErrorMessage(),
+                            responseResult.getResult(),
+                            duration,
+                            startTime,
+                            endTime
+                    );
+
+                    return new TaskExecutionOutcome(result, taskLog);
+                })
+                .onErrorResume(Exception.class, e -> {
+                    TaskExecutionResult result = handleExecutionException(
+                            instance, taskLog, requestUrl, startTime, e);
+                    return Mono.just(new TaskExecutionOutcome(result, taskLog));
+                });
     }
 
     /**
-     * 创建失败结果（用于 CompletableFuture 异常回退）
+     * 创建失败结果（用于 Flux flatMap fallback）
      */
     public TaskExecutionResult createFailedResult(TransformTaskInstanceDocument instance,
                                                    String errorCode,
@@ -171,7 +177,6 @@ public class TaskRpcExecutionService {
 
     private TaskExecutionResult handleExecutionException(TransformTaskInstanceDocument instance,
                                                           TransformTaskLogDocument taskLog,
-                                                          List<TransformTaskLogDocument> taskLogs,
                                                           String requestUrl,
                                                           LocalDateTime startTime,
                                                           Exception e) {
@@ -196,9 +201,8 @@ public class TaskRpcExecutionService {
         taskLog.setResponseStatus(HttpStatus.HTTP_INTERNAL_ERROR);
         taskLog.setResponseTime(LocalDateTime.now());
         taskLog.setDuration(duration);
-
-        taskLogs.add(taskLog);
         instance.setStatus(TaskStatusEnum.FAILED.getCode());
+
         return result;
     }
 

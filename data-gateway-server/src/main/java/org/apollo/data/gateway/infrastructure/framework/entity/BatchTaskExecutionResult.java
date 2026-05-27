@@ -1,11 +1,11 @@
 package org.apollo.data.gateway.infrastructure.framework.entity;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-
-
 import lombok.Getter;
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -33,17 +33,22 @@ public class BatchTaskExecutionResult {
     @Schema(description = "失败数量")
     private final long failedCount;
 
+    @Schema(description = "任务执行日志")
+    private final List<TransformTaskLogDocument> taskLogs;
+
     public BatchTaskExecutionResult(
             String batchId,
             LocalDateTime executionTime,
             Map<String, TaskExecutionResult> results,
             long successCount,
-            long failedCount) {
+            long failedCount,
+            List<TransformTaskLogDocument> taskLogs) {
         this.batchId = batchId;
         this.executionTime = executionTime;
         this.results = results;
         this.successCount = successCount;
         this.failedCount = failedCount;
+        this.taskLogs = taskLogs;
     }
 
     // 计算总体执行时间

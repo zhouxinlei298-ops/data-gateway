@@ -17,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -43,12 +42,14 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
                 GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST);
         ArgumentAssert.notEmpty(taskInstances, "任务实例不能为空");
 
-        List<TransformTaskLogDocument> taskLogs = new ArrayList<>();
-        BatchTaskExecutionResult batchResult = batchTaskExecutionService.executeBatch(
-                taskInstances, clientIp, taskLogs);
+        // 响应式执行 → 同步边界（Filter 链是同步的，此处 .block() 在 Servlet 线程上安全）
+        BatchTaskExecutionResult batchResult = batchTaskExecutionService
+                .executeBatch(taskInstances, clientIp)
+                .block();
 
         exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR, batchResult);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TASK_LOG_LIST, taskLogs);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TASK_LOG_LIST,
+                batchResult.getTaskLogs());
 
         // 异步写入每日统计
         String tenantId = RequestLocalContextHolder.getTenantId();
