@@ -29,12 +29,6 @@ public class Sm4Util {
      */
     public static final int DEFAULT_KEY_SIZE = 128;
 
-
-    static {
-        Security.addProvider(new BouncyCastleProvider());
-    }
-
-
     public static byte[] generateKey() throws NoSuchAlgorithmException, NoSuchProviderException {
         return generateKey(DEFAULT_KEY, DEFAULT_KEY_SIZE);
     }
@@ -59,13 +53,6 @@ public class Sm4Util {
 
     /**
      * 加密
-     *
-     * @param algorithmName 算法名称
-     * @param key           加密key
-     * @param iv            加密向量
-     * @param data          加密数据
-     * @return byte[]
-     * @throws Exception 异常
      */
     public static byte[] encrypt(String algorithmName, byte[] key, byte[] iv, byte[] data) throws Exception {
         return sm4core(algorithmName, Cipher.ENCRYPT_MODE, key, iv, data);
@@ -73,10 +60,6 @@ public class Sm4Util {
 
     /**
      * 默认ECB加密
-     *
-     * @param key
-     * @param data
-     * @return
      */
     public static String encrypt(String key, String data) throws Exception {
         return encryptToBase64String(DEFAULT_ALGORITHM, Base64.getDecoder().decode(key), null, data.getBytes());
@@ -84,13 +67,6 @@ public class Sm4Util {
 
     /**
      * 加密
-     *
-     * @param algorithmName 算法名称
-     * @param key           加密key
-     * @param iv            加密向量
-     * @param data          加密数据
-     * @return String Base64String
-     * @throws Exception 异常
      */
     public static String encryptToBase64String(String algorithmName, byte[] key, byte[] iv, byte[] data) throws Exception {
         byte[] bytes = sm4core(algorithmName, Cipher.ENCRYPT_MODE, key, iv, data);
@@ -99,13 +75,6 @@ public class Sm4Util {
 
     /**
      * 解密
-     *
-     * @param algorithmName 算法名称
-     * @param key           加密key
-     * @param iv            加密向量
-     * @param data          加密数据
-     * @return byte[]
-     * @throws Exception 异常
      */
     public static byte[] decrypt(String algorithmName, byte[] key, byte[] iv, byte[] data) throws Exception {
         return sm4core(algorithmName, Cipher.DECRYPT_MODE, key, iv, data);
@@ -113,10 +82,6 @@ public class Sm4Util {
 
     /**
      * ECB解密
-     *
-     * @param key
-     * @param data
-     * @return
      */
     public static String decrypt(String key, String data) throws Exception {
         return new String(decryptFromBase64String(DEFAULT_ALGORITHM, Base64.getDecoder().decode(key), null, data));
@@ -124,13 +89,6 @@ public class Sm4Util {
 
     /**
      * 解密
-     *
-     * @param algorithmName 算法名称
-     * @param key           加密key
-     * @param iv            加密向量
-     * @param base64String  加密数据base64
-     * @return String
-     * @throws Exception 异常
      */
     public static byte[] decryptFromBase64String(String algorithmName, byte[] key, byte[] iv, String base64String) throws Exception {
         byte[] decode = Base64.getDecoder().decode(base64String);

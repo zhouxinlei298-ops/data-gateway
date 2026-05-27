@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import cn.hutool.core.convert.Convert;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
@@ -54,8 +55,8 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
         // 构建响应数据Map（按taskId索引），便于快速查找
         Map<String, TaskResponseData> responseMap = mapResponseDataById(responses);
 
-        // 处理每个任务的响应转换
-        return requests.stream()
+        // 处理每个任务的响应转换（并行 — 包含加解密等 CPU 密集操作）
+        return requests.parallelStream()
                 .map(request -> processTask(exchange, request, responseMap))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
