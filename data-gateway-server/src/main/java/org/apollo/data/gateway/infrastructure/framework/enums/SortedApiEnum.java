@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.infrastructure.framework.filter;
+package org.apollo.data.gateway.infrastructure.framework.enums;
 
 import lombok.Getter;
 
