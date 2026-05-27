@@ -3,11 +3,11 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
-import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
+import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.service.BatchTaskExecutionService;
 import org.apollo.data.gateway.infrastructure.framework.service.TransformTaskDailyStatsAsyncService;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
@@ -18,6 +18,7 @@ import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * description: 数据转换任务实例RPC请求过滤器
@@ -46,7 +47,7 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
         BatchTaskExecutionResult batchResult = batchTaskExecutionService
                 .executeBatch(taskInstances, clientIp)
                 .block();
-
+        Objects.requireNonNull(batchResult,"批量任务执行服务结果为空");
         exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR, batchResult);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TASK_LOG_LIST,
                 batchResult.getTaskLogs());
