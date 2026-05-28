@@ -79,7 +79,7 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
             apiData.setResponseFields(responseFields);
             return apiData;
         };
-        return cacheService.get(apiDataCacheId, loader, Duration.ofDays(2));
+        return cacheService.get(apiDataCacheId, loader);
 
 
     }
@@ -123,7 +123,7 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
         String apiCacheId = StrUtil.format(CacheKeyDefinition.API, tenantId, appId, modelCode);
         Function<String, Api> loader = k -> baseMapper.selectOne(new LambdaQueryWrapper<Api>().eq(Api::getAppId, appId)
                 .eq(Api::getModelCode, modelCode).last("limit 1"));
-        return cacheService.get(apiCacheId, loader, Duration.ofDays(2));
+        return cacheService.get(apiCacheId, loader);
     }
 
     @Override

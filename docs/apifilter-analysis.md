@@ -1,5 +1,7 @@
 # ApiFilter 深度分析报告
 
+> 注意：这是订单功能下线前的历史分析快照，其中 `RequestDataOrderMatchingApiFilter`、`OrderData`、订单实例/工作流相关描述已经废弃。当前代码不再支持订单匹配，也不再保留订单 DB/Mongo 访问代码。
+
 ## Context
 
 本分析旨在深入理解 Data Gateway 项目中 **ApiFilter 过滤器链** 的完整架构设计、运行机制和每个过滤器的具体职责。该过滤器链是整个数据网关的核心请求处理管道，负责从请求验证到响应返回的全流程。

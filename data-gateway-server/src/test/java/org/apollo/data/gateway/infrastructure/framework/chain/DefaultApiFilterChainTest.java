@@ -69,7 +69,6 @@ class DefaultApiFilterChainTest {
                         org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum.REQUEST_APPLICATION_FILTER.getOrder())
                 .isLessThan(org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum.REQUEST_DATA_DECRYPT_FILTER.getOrder())
                 .isLessThan(org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum.REQUEST_DATA_MAPPING_FILTER.getOrder())
-                .isLessThan(org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum.REQUEST_DATA_ORDER_MATCHING_FILTER.getOrder())
                 .isLessThan(org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum.TRANSFORM_TASK_INSTANCE_CREATE_FILTER.getOrder())
                 .isLessThan(org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum.TRANSFORM_TASK_INSTANCE_RPC_FILTER.getOrder())
                 .isLessThan(org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum.TRANSFORM_TASK_INSTANCE_PERSIST_FILTER.getOrder())

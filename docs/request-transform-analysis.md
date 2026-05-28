@@ -1,5 +1,7 @@
 # RequestAPIServiceImpl.transformRequest 流程分析
 
+> 注意：这是订单功能下线前的历史分析快照，其中订单匹配、`OrderData`、订单实例/工作流相关描述已经废弃。当前代码不再支持订单相关功能，也不再保留订单 DB/Mongo 访问代码。
+
 > **文档版本**: v1.0
 > **创建日期**: 2026-03-17
 > **作者**: Claude Code

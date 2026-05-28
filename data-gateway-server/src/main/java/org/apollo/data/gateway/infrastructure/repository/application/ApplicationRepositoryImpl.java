@@ -37,14 +37,14 @@ public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Ap
     public ApplicationData getApplicationDataByAppId(String appId) {
         String applicationDataCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION_DATA, appId);
         Function<String, ApplicationData> loader = k -> baseMapper.selectApplicationDataByAppId(appId);
-        return cacheService.get(applicationDataCacheId, loader, Duration.ofDays(2));
+        return cacheService.get(applicationDataCacheId, loader);
     }
 
     @Override
     public Application getByAppId(String appId) {
         String applicationCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION, RequestLocalContextHolder.getTenantId(), appId);
         Function<String, Application> loader = k -> baseMapper.selectByAppId(appId);
-        return cacheService.get(applicationCacheId, loader, Duration.ofDays(2));
+        return cacheService.get(applicationCacheId, loader);
     }
 
     @Override

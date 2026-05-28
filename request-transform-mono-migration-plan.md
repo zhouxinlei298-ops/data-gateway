@@ -254,7 +254,7 @@ public Mono<R> pushData(@RequestHeader(AppConstant.APP_ID) String appId,
 ### 6.2 创建消息定义
 
 **新建**: `infrastructure/framework/message/TaskRuntimeDataMessage.java`
-- 序列化 `OrderData` + `List<TransformTaskInstanceDocument>` + `List<TransformTaskLogDocument>`
+- 序列化 `List<TransformTaskInstanceDocument>` + `List<TransformTaskLogDocument>`；订单功能已下线，不再携带 `OrderData`
 
 **新建**: `infrastructure/framework/message/TaskRuntimeDataProducer.java`
 - `convertAndSend()` 到 RabbitMQ Exchange

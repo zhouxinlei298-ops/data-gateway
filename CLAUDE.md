@@ -9,7 +9,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **核心领域概念：**
 - **Application（应用）**: 表示租户应用，使用 appId/appSecret 认证
 - **API（接口）**: RESTful API 定义，包含请求/响应字段映射
-- **Order（订单）**: 基于工作流的数据处理执行实例
 - **Transform Task（转换任务）**: 定时或触发的数据转换作业
 - **Data Mapping（数据映射）**: 不同数据格式间的字段级映射
 
@@ -84,7 +83,6 @@ org.apollo.data.gateway/
 - `api/`: API 定义与执行
 - `application/`: 应用管理
 - `mapping/`: 数据/字段映射
-- `order/`: 工作流/订单处理
 - `openapi/`: 外部 API 集成
 - `system/`: 系统配置（用户、租户、字典）
 - `task/`: 转换任务执行
@@ -112,6 +110,7 @@ org.apollo.data.gateway/
 - 外部 HTTP/RPC 调用使用 `WebClient + Mono`；同步 MyBatis/Mongo/CPU 密集转换必须通过 `ApiFilterExecutionSupport.callBlocking(...)` 或 `runBlocking(...)` 切到 `boundedElastic`。
 - 运行数据、任务实例、任务日志持久化优先通过 RabbitMQ 异步投递，避免主请求链路同步等待 Mongo 写入。
 - `ServerApiDataExchange` 内部以 `ServerHttpRequest` / `ServerHttpResponse` 为核心抽象；当前 MVC 入口通过 Servlet adapter 适配。
+- 订单匹配、订单工作流、订单实例功能已下线；不要恢复 `order` 分层包、订单 Mapper/XML、订单 Mongo Document/Repository，ApiFilter 链路也不再写入 `OrderData`。
 
 如果未来单独跑 WebFlux/Netty：
 
@@ -135,7 +134,7 @@ org.apollo.data.gateway/
 9. **Domain Service** → `domain/service/{module}/`
 10. **Controller** → `interfaces/controller/`
 
-**模块代码**: 0=应用, 1=接口, 2=映射, 3=任务, 4=系统, 5=订单
+**模块代码**: 0=应用, 1=接口, 2=映射, 3=任务, 4=系统
 
 ## 重要模式与约定
 

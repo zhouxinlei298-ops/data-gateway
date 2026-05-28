@@ -3,7 +3,6 @@ package org.apollo.data.gateway.infrastructure.framework.message;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderData;
 import org.apollo.data.gateway.infrastructure.framework.service.TaskRuntimeStoreService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -32,12 +31,11 @@ class TaskRuntimeDataProducerConsumerTest {
     void producerSendsRuntimeDataMessageWithLocalContext() {
         RabbitTemplate rabbitTemplate = mock(RabbitTemplate.class);
         TaskRuntimeDataProducer producer = new TaskRuntimeDataProducer(rabbitTemplate);
-        OrderData orderData = new OrderData();
         List<TransformTaskInstanceDocument> taskInstances = Collections.singletonList(new TransformTaskInstanceDocument());
         List<TransformTaskLogDocument> taskLogs = Collections.singletonList(new TransformTaskLogDocument());
         RequestLocalContextHolder.setTenantId("tenant-1");
 
-        producer.send(orderData, taskInstances, taskLogs);
+        producer.send(taskInstances, taskLogs);
 
         ArgumentCaptor<TaskRuntimeDataMessage> messageCaptor = ArgumentCaptor.forClass(TaskRuntimeDataMessage.class);
         verify(rabbitTemplate).convertAndSend(
@@ -45,7 +43,6 @@ class TaskRuntimeDataProducerConsumerTest {
                 eq(TaskRuntimeDataRabbitConfig.ROUTING_KEY),
                 messageCaptor.capture());
         TaskRuntimeDataMessage message = messageCaptor.getValue();
-        assertThat(message.getOrderData()).isSameAs(orderData);
         assertThat(message.getTaskInstances()).isSameAs(taskInstances);
         assertThat(message.getTaskLogs()).isSameAs(taskLogs);
         assertThat(message.getLocalContextMap()).containsEntry("tenantId", "tenant-1");
@@ -61,7 +58,7 @@ class TaskRuntimeDataProducerConsumerTest {
                 org.mockito.ArgumentMatchers.any(TaskRuntimeDataMessage.class));
         TaskRuntimeDataProducer producer = new TaskRuntimeDataProducer(rabbitTemplate);
 
-        assertThatThrownBy(() -> producer.send(null, null, null))
+        assertThatThrownBy(() -> producer.send(null, null))
                 .isSameAs(failure);
     }
 
@@ -69,18 +66,16 @@ class TaskRuntimeDataProducerConsumerTest {
     void consumerRestoresContextAndPersistsRuntimeData() {
         TaskRuntimeStoreService storeService = mock(TaskRuntimeStoreService.class);
         TaskRuntimeDataConsumer consumer = new TaskRuntimeDataConsumer(storeService);
-        OrderData orderData = new OrderData();
         List<TransformTaskInstanceDocument> taskInstances = Collections.singletonList(new TransformTaskInstanceDocument());
         List<TransformTaskLogDocument> taskLogs = Collections.singletonList(new TransformTaskLogDocument());
         TaskRuntimeDataMessage message = new TaskRuntimeDataMessage()
-                .setOrderData(orderData)
                 .setTaskInstances(taskInstances)
                 .setTaskLogs(taskLogs)
                 .setLocalContextMap(Map.of("tenant_id", "tenant-1"));
 
         consumer.consume(message);
 
-        verify(storeService).saveRuntimeData(orderData, taskInstances, taskLogs);
+        verify(storeService).saveRuntimeData(taskInstances, taskLogs);
         assertThat(RequestLocalContextHolder.getLocalMap()).isEmpty();
     }
 
@@ -88,7 +83,7 @@ class TaskRuntimeDataProducerConsumerTest {
     void consumerWrapsStoreFailureForRabbitRetry() {
         TaskRuntimeStoreService storeService = mock(TaskRuntimeStoreService.class);
         RuntimeException failure = new RuntimeException("mongo unavailable");
-        doThrow(failure).when(storeService).saveRuntimeData(null, null, null);
+        doThrow(failure).when(storeService).saveRuntimeData(null, null);
         TaskRuntimeDataConsumer consumer = new TaskRuntimeDataConsumer(storeService);
         TaskRuntimeDataMessage message = new TaskRuntimeDataMessage();
 

@@ -62,7 +62,7 @@ public class ValueMappingRepositoryImpl extends ServiceImpl<ValueMappingMapper, 
                     ));
         };
 
-        return cacheService.get(cacheKey, loader, Duration.ofDays(2));
+        return cacheService.get(cacheKey, loader);
     }
 
     @Override

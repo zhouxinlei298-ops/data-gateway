@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
-import org.apollo.data.gateway.infrastructure.entity.order.OrderData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
 
@@ -18,18 +17,15 @@ public class TaskRuntimeDataProducer {
 
     private final RabbitTemplate rabbitTemplate;
 
-    public void send(OrderData orderData,
-                     List<TransformTaskInstanceDocument> taskInstances,
+    public void send(List<TransformTaskInstanceDocument> taskInstances,
                      List<TransformTaskLogDocument> taskLogs) {
         TaskRuntimeDataMessage message = new TaskRuntimeDataMessage()
-                .setOrderData(orderData)
                 .setTaskInstances(taskInstances)
                 .setTaskLogs(taskLogs)
                 .setLocalContextMap(RequestLocalContextHolder.getLocalMap());
-        log.info("生产运行时数据持久化消息开始，exchange={}, routingKey={}, hasOrderData={}, taskInstanceCount={}, taskLogCount={}",
+        log.info("生产运行时数据持久化消息开始，exchange={}, routingKey={}, taskInstanceCount={}, taskLogCount={}",
                 TaskRuntimeDataRabbitConfig.EXCHANGE,
                 TaskRuntimeDataRabbitConfig.ROUTING_KEY,
-                orderData != null,
                 size(taskInstances),
                 size(taskLogs));
         try {

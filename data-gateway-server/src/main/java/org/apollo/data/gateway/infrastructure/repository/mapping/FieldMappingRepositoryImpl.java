@@ -74,7 +74,7 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
             loadFieldValueMappings(requestFieldList);
             return fieldMappingList;
         };
-        return cacheService.get(fieldMappingCacheId, loader, Duration.ofDays(2));
+        return cacheService.get(fieldMappingCacheId, loader);
     }
 
     @Override

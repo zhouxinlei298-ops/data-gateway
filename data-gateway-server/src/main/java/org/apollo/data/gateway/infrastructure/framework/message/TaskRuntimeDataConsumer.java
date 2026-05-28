@@ -18,15 +18,13 @@ public class TaskRuntimeDataConsumer {
 
     @RabbitListener(queues = TaskRuntimeDataRabbitConfig.QUEUE)
     public void consume(TaskRuntimeDataMessage message) {
-        log.info("消费运行时数据持久化消息开始，queue={}, hasOrderData={}, taskInstanceCount={}, taskLogCount={}",
+        log.info("消费运行时数据持久化消息开始，queue={}, taskInstanceCount={}, taskLogCount={}",
                 TaskRuntimeDataRabbitConfig.QUEUE,
-                message.getOrderData() != null,
                 size(message.getTaskInstances()),
                 size(message.getTaskLogs()));
         RequestLocalContextHolder.setLocalMap(message.getLocalContextMap());
         try {
             taskRuntimeStoreService.saveRuntimeData(
-                    message.getOrderData(),
                     message.getTaskInstances(),
                     message.getTaskLogs());
             log.info("消费运行时数据持久化消息成功，queue={}, taskInstanceCount={}, taskLogCount={}",

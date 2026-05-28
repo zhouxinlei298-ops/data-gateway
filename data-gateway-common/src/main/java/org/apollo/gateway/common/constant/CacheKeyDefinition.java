@@ -72,47 +72,6 @@ public interface CacheKeyDefinition {
      */
     String API_DATA_TENANT = UNIFORM_PREFIX + "api_data:{}:*";
 
-
-    /**
-     * 订单模型匹配数据 前缀
-     * 完整key: data-gateway:order_model_match:{modelCode}
-     */
-    String ORDER_MODEL_MATCH = UNIFORM_PREFIX + "order_model_match:{}:{}";
-
-
-    /**
-     * 订单工作流数据 前缀
-     * 完整key: data-gateway:order_workflow:{tenantId}:{taskCode}
-     */
-    String ORDER_WORKFLOW_TENANT = UNIFORM_PREFIX + "order_workflow:{}:{}";
-
-    /**
-     * 订单工作流任务数据 前缀
-     * 完整key: data-gateway:order_workflow_task:{tenantId}:{orderWorkflowId}
-     */
-    CharSequence ORDER_WORKFLOW_TASK_TENANT = UNIFORM_PREFIX + "order_workflow_task:{}:{}";
-
-
-    /**
-     * 订单实例数据 前缀
-     * 完整key: data-gateway:order_instance:{tenantId}:{orderNo}
-     */
-    String ORDER_INSTANCE_TENANT = UNIFORM_PREFIX + "order_instance:{}:{}";
-
-
-    /**
-     * 订单实例任务数据 前缀
-     * 完整key: data-gateway:order_instance_task:{tenantId}:{orderInstanceId}:{taskCode}
-     */
-    String ORDER_INSTANCE_TASK_TENANT = UNIFORM_PREFIX + "order_instance_task:{}:{}:{}";
-
-
-    /**
-     * 订单实例任务数据 匹配前缀
-     * 完整key: data-gateway:order_instance_task:{tenantId}:{orderInstanceId}*
-     */
-    String ORDER_INSTANCE_TASK_TENANT_MATCH = UNIFORM_PREFIX + "order_instance_task:{}:{}*";
-
     /**
      * 数据转换任务列表 前缀
      * 完整key: data-gateway:transform_task_list:{tenantId}:{appId}:{modelCode} -> list

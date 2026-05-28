@@ -8,15 +8,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.task.TaskInstanceExecuteService;
 import org.apollo.data.gateway.domain.model.dto.task.TaskInstanceExecuteDTO;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceRepository;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskDataRepository;
-import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskLogRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
-import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceDocument;
-import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceTaskDataDocument;
-import org.apollo.data.gateway.infrastructure.entity.mongo.OrderInstanceTaskDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
@@ -27,7 +21,6 @@ import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
-import org.apollo.gateway.common.enums.TaskTypeEnum;
 import com.github.sparkzxl.core.support.code.ExceptionErrorCode;
 import com.github.sparkzxl.core.base.result.R;
 import com.github.sparkzxl.core.json.JsonUtils;
@@ -62,12 +55,6 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
     private DataSourceFactory dataSourceFactory;
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
-    @Autowired
-    private OrderInstanceRepository orderInstanceRepository;
-    @Autowired
-    private OrderInstanceTaskRepository orderInstanceTaskRepository;
-    @Autowired
-    private OrderInstanceTaskDataRepository orderInstanceTaskDataRepository;
     @Autowired
     private MongoTemplate mongoTemplate;
 
@@ -190,10 +177,7 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
         int newRetryCount = Optional.ofNullable(instance.getRetryCount()).orElse(0) + 1;
 
         LocalDateTime expireAt = LocalDateTime.now();
-        // 1. 更新关联订单任务状态
-        updateOrderTaskStatus(instance.getId(), instance.getStatus());
-
-        // 2. 更新任务实例
+        // 1. 更新任务实例
         Query updateQuery = new Query(Criteria.where("id").is(instance.getId()));
         Update update = new Update()
                 .set("status", instance.getStatus())
@@ -201,34 +185,8 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
                 .set("retryCount", newRetryCount);
         mongoTemplate.updateFirst(updateQuery, update, TransformTaskInstanceDocument.class);
 
-        // 3. 保存执行日志
+        // 2. 保存执行日志
         taskLog.setExpireAt(expireAt);
         transformTaskLogRepository.save(taskLog);
-    }
-
-    private void updateOrderTaskStatus(Long instanceId, Integer taskStatus) {
-        OrderInstanceTaskDataDocument taskData = orderInstanceTaskDataRepository.getByTaskInstanceId(instanceId);
-        if (taskData == null) {
-            return;
-        }
-
-        OrderInstanceTaskDocument orderInstanceTask = orderInstanceTaskRepository.findById(taskData.getOrderInstanceTaskId()).orElse(null);
-        if (orderInstanceTask == null) {
-            return;
-        }
-
-        orderInstanceTask.setTaskStatus(taskStatus);
-        orderInstanceTask.setTaskComment(TaskStatusEnum.SUCCESS.getCode().equals(taskStatus) ? "推送成功" : "推送失败");
-
-        if (TaskStatusEnum.SUCCESS.getCode().equals(taskStatus)
-                && TaskTypeEnum.END_TASK.getCode().equals(orderInstanceTask.getTaskType())) {
-            OrderInstanceDocument orderUpdate = orderInstanceRepository.findById(orderInstanceTask.getOrderInstanceId()).orElse(null);
-            if (orderUpdate != null) {
-                orderUpdate.setOrderStatus(true);
-                orderInstanceRepository.save(orderUpdate);
-            }
-        }
-
-        orderInstanceTaskRepository.save(orderInstanceTask);
     }
 }

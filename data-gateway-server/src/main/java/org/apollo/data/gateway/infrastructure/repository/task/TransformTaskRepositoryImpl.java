@@ -45,7 +45,7 @@ public class TransformTaskRepositoryImpl extends ServiceImpl<TransformTaskMapper
                 .eq(TransformTask::getSourceAppId, appId)
                 .eq(TransformTask::getSourceModelCode, modelCode)
                 .eq(TransformTask::getStatus, Boolean.TRUE));
-        return cacheService.get(transformTaskListCacheId, loader, Duration.ofDays(2));
+        return cacheService.get(transformTaskListCacheId, loader);
     }
 
     @Override

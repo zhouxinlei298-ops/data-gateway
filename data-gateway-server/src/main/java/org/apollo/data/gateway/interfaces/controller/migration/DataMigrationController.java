@@ -68,19 +68,13 @@ public class DataMigrationController {
      */
     @PostMapping("/run")
     public R<String> runMigration() {
-        int orderCount = 0;
-        int orderTaskCount = 0;
-        int orderTaskDataCount = 0;
         int instanceCount = 0;
         int logCount = 0;
         String result = null;
         AlarmRequest request = new AlarmRequest();
         request.setTitle("数据迁移通知");
         String messageTemplate =
-                "> · 订单实例： #{[orderCount]}\n" +
-                        "> · 订单任务数量：  #{[orderTaskCount]}\n" +
-                        "> · 订单任务数据数量：  #{[orderTaskDataCount]}\n" +
-                        "> · 任务实例数量：  #{[instanceCount]}\n" +
+                "> · 任务实例数量：  #{[instanceCount]}\n" +
                         "> · 任务实例日志数量：  #{[logCount]}\n" +
                         "> · 耗时：  <font color=\"#ff4837\">#{[cost]}ms</font>\n"+
                         "> · 迁移状态：  <font color=\"#ff4837\">#{[migrationStatus]}</font>";
@@ -92,20 +86,14 @@ public class DataMigrationController {
         long cost = 0;
         try {
             log.info("===== 开始数据迁移 =====");
-            // 1. 迁移 Order 单表
-            orderCount = migrateTable("sys_order_instance", "order_instance");
-            orderTaskCount = migrateTable("sys_order_instance_task", "order_instance_task");
-            orderTaskDataCount = migrateTable("sys_order_instance_task_data", "order_instance_task_data");
-
-            // 2. 迁移分片表
+            // 迁移分片表
             instanceCount = migrateShardedTable("sys_transform_task_instance", "transform_task_instance");
             logCount = migrateShardedTable("sys_transform_task_log", "transform_task_log");
 
             cost = System.currentTimeMillis() - start;
             result = String.format(
-                    "迁移完成 | 耗时: %dms | order_instance: %d, order_instance_task: %d, " +
-                            "order_instance_task_data: %d, transform_task_instance: %d, transform_task_log: %d",
-                    cost, orderCount, orderTaskCount, orderTaskDataCount, instanceCount, logCount
+                    "迁移完成 | 耗时: %dms | transform_task_instance: %d, transform_task_log: %d",
+                    cost, instanceCount, logCount
             );
             log.info("===== {} =====", result);
             variables.put("migrationStatus", "成功");
@@ -113,9 +101,6 @@ public class DataMigrationController {
             log.error("迁移失败：{}",e.getMessage());
             variables.put("migrationStatus", "失败");
         }
-        variables.put("orderCount", orderCount);
-        variables.put("orderTaskCount", orderTaskCount);
-        variables.put("orderTaskDataCount", orderTaskDataCount);
         variables.put("instanceCount", instanceCount);
         variables.put("cost", cost);
         variables.put("logCount", logCount);
@@ -132,9 +117,6 @@ public class DataMigrationController {
     public R verify() {
         StringBuilder sb = new StringBuilder("数据验证结果:\n");
 
-        verifyTable("sys_order_instance", "order_instance", sb);
-        verifyTable("sys_order_instance_task", "order_instance_task", sb);
-        verifyTable("sys_order_instance_task_data", "order_instance_task_data", sb);
         verifyShardedTable("sys_transform_task_instance", "transform_task_instance", sb);
         verifyShardedTable("sys_transform_task_log", "transform_task_log", sb);
 
@@ -297,8 +279,7 @@ public class DataMigrationController {
         }
 
         // 需要转换的Boolean字段列表
-        boolean isBooleanField = "orderStatus".equals(fieldName)
-                || "status".equals(fieldName);
+        boolean isBooleanField = "status".equals(fieldName);
 
         if (isBooleanField && value instanceof Integer) {
             Integer intValue = (Integer) value;

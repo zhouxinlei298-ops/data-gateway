@@ -44,7 +44,6 @@ public class MybatisPlusGenerator {
         moduleMap.put("2", "mapping");
         moduleMap.put("3", "task");
         moduleMap.put("4", "system");
-        moduleMap.put("5", "order");
         return moduleMap;
     }
 
@@ -86,7 +85,7 @@ public class MybatisPlusGenerator {
         // 包配置
         BiConsumer<Function<String, String>, PackageConfig.Builder> packageConfigBiConsumer = (scanner, builder) -> {
             String apply = scanner.apply("请输入模块序号？" +
-                    "0.应用 1.接口 2.映射 3.任务 4.系统 5.订单");
+                    "0.应用 1.接口 2.映射 3.任务 4.系统");
             boolean number = NumberUtil.isNumber(apply);
             if (!number) {
                 throw new RuntimeException("输入内容不合法");
