@@ -15,7 +15,7 @@ import org.springframework.http.server.reactive.ServerHttpResponse;
  */
 public class DefaultServerApiDataExchange implements ServerApiDataExchange {
 
-    private RequestDataParam requestDataParam;
+    private final RequestDataParam requestDataParam;
 
     private final ServerHttpRequest request;
 
@@ -44,11 +44,6 @@ public class DefaultServerApiDataExchange implements ServerApiDataExchange {
     @Override
     public Map<String, Object> getAttributes() {
         return this.attributes;
-    }
-
-    @Override
-    public void setRequestDataParam(RequestDataParam requestDataParam) {
-        this.requestDataParam = requestDataParam;
     }
 
     @Override

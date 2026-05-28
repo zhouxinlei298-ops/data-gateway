@@ -59,6 +59,7 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
         // 获取并验证请求数据
         ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
         Request request = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
+        ArgumentAssert.notNull(applicationApiData, "API请求上下文数据不能为空");
         ArgumentAssert.notNull(request, "API请求体数据不能为空");
 
         // 获取请求体和Schema定义

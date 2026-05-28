@@ -52,6 +52,7 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
             List<TaskResponseData> responses = getResponseDataList(exchange);
             List<TaskRequest> requests = getRequestDataList(exchange);
 
+            ArgumentAssert.notEmpty(responses, "任务响应数据不能为空");
             ArgumentAssert.notEmpty(requests, "数据转换任务不能为空");
 
             // 构建响应数据Map（按taskId索引），便于快速查找

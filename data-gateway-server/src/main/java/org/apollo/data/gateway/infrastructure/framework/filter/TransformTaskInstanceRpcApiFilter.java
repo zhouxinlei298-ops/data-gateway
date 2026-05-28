@@ -56,6 +56,7 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
                     String tenantId = ReactorRequestContextHolder.getTenantId(contextView);
                     List<TaskRequest> taskRequests = exchange.getAttribute(
                             GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
+                    ArgumentAssert.notEmpty(taskRequests, "目标请求数据不能为空");
                     dailyStatsAsyncService.recordStatsAsync(tenantId, taskRequests, batchResult);
                     return chain.filter(exchange);
                 }));

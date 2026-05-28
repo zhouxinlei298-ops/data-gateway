@@ -38,11 +38,6 @@ public interface ServerApiDataExchange {
     Map<String, Object> getAttributes();
 
     /**
-     * 设置请求数据参数
-     */
-    void setRequestDataParam(RequestDataParam requestDataParam);
-
-    /**
      * 请求数据参数
      *
      * @return RequestDataParam
