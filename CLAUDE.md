@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目概述
 
-这是 **Data Gateway（数据网关）** - 基于 Spring Boot 2.7.15 构建的多租户 API 网关和数据集成平台。提供 API 管理、数据转换、工作流执行和外部系统集成能力。
+这是 **Data Gateway（数据网关）** - 基于 Spring Boot 3.5.13 构建的多租户 API 网关和数据集成平台。提供 API 管理、数据转换、工作流执行和外部系统集成能力。
 
 **核心领域概念：**
 - **Application（应用）**: 表示租户应用，使用 appId/appSecret 认证
@@ -15,8 +15,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 运行环境
 
-- **JDK**: Java 8（Zulu 8）
-- 编译和运行均基于 Java 8，不要使用 Java 17 编译
+- **JDK**: Java 21
+- 编译和运行均基于 Java 21，不要使用 Java 8/17 编译
+- Spring Boot 3.x 代码使用 `jakarta.*` 包，不要回退到 `javax.*`
 
 ## 构建与开发命令
 
@@ -52,6 +53,13 @@ data-gateway/
 └── data-gateway-server/   # 主 Spring Boot 应用
 ```
 
+当前第一阶段仍是单体 server 模块。若后续拆分开放接口高并发数据面，推荐新增：
+
+```
+data-gateway-openapi-core/       # ApiFilter 调用链、RPC、映射、运行数据持久化等核心能力
+data-gateway-openapi-reactive/   # 仅承载 /openapi/**，WebFlux + Netty 独立运行
+```
+
 ### DDD 分层架构（data-gateway-server 模块）
 
 ```
@@ -83,15 +91,34 @@ org.apollo.data.gateway/
 
 ### 技术栈
 
-- **框架**: Spring Boot 2.7.15, Spring Cloud
+- **框架**: Spring Boot 3.5.13, Spring Cloud
 - **服务发现**: Nacos（服务发现 + 配置中心）
 - **数据库**: MySQL + MyBatis Plus, ShardingSphere 5.5.2
 - **文档存储**: MongoDB（动态数据源）
 - **弹性**: Sentinel（限流熔断）, Resilience4j（熔断器）
-- **HTTP 客户端**: Retrofit（调用外部 API）
-- **认证**: JWT（nimbus-jose-jwt 9.12.1）
+- **HTTP 客户端**: WebClient（热点链路/目标应用 RPC），Retrofit（SDK/存量外部集成）
+- **认证**: JWT（nimbus-jose-jwt 9.39.3）
 - **监控**: Micrometer + Prometheus
-- **对象映射**: MapStruct 1.4.2
+- **对象映射**: MapStruct 1.6.3
+
+### Web Runtime 与 ApiFilter Mono 化
+
+当前架构决策：
+
+- **不要全量 WebFlux 化 `data-gateway-server`**：后台 CRUD、Excel 导入导出、管理页面继续使用 Spring MVC/Servlet/Undertow。
+- **热点数据调用链使用 Mono**：`DataController -> RequestAPIService -> ApiDataHandler -> ApiFilterChain -> ApiFilter -> RPC -> Persistence` 这条 `/openapi/**` 链路优先响应式化。
+- `ApiFilter` 的业务本质是请求转换、请求目标应用、处理目标响应并返回数据，不是普通 Web 过滤器。
+- `ApiFilter`、`ApiFilterChain`、`ApiDataHandler` 必须返回 `Mono<Object>`，禁止在热点链路中使用 `.block()`。
+- 外部 HTTP/RPC 调用使用 `WebClient + Mono`；同步 MyBatis/Mongo/CPU 密集转换必须通过 `ApiFilterExecutionSupport.callBlocking(...)` 或 `runBlocking(...)` 切到 `boundedElastic`。
+- 运行数据、任务实例、任务日志持久化优先通过 RabbitMQ 异步投递，避免主请求链路同步等待 Mongo 写入。
+- `ServerApiDataExchange` 内部以 `ServerHttpRequest` / `ServerHttpResponse` 为核心抽象；当前 MVC 入口通过 Servlet adapter 适配。
+
+如果未来单独跑 WebFlux/Netty：
+
+- 新建独立 `data-gateway-openapi-reactive` 服务，只承载 `/openapi/**`。
+- 该服务只引入 `spring-boot-starter-webflux`，不要引入 `spring-boot-starter-web`、Undertow 或强依赖 MVC 的 starter。
+- `DataController` 可直接使用 `ServerWebExchange`、`ServerHttpRequest`、`ServerHttpResponse`，并使用 `@ServerRequestLog`。
+- 后台 CRUD 服务继续保持 MVC，流量层将 `/openapi/**` 路由到 reactive 服务。
 
 ## 代码生成
 
@@ -128,6 +155,7 @@ org.apollo.data.gateway/
 - **环境配置**: `bootstrap-{profile}.yaml` 文件
 - **Nacos**: 共享配置 `redis.yaml`，按环境区分 namespace
 - **MongoDB**: 动态数据源，主数据源为 `master`
+- 全量测试若未设置 `nacos.url`，可能因 `http://${nacos.url}/redis-3.x.yaml...` 非法 URI 在 Spring 上下文启动阶段失败；这属于环境配置问题，不代表单元测试或 Mono 链路失败。
 
 ### 资源过滤
 - Maven 资源分隔符：`@`（非 `${}`）
@@ -138,6 +166,21 @@ org.apollo.data.gateway/
 - 测试类命名遵循 `{ClassName}Test.java`
 - 位于 `src/test/java/`
 - 使用 `@SpringBootTest` 进行集成测试
+- 针对 ApiFilter Mono 链路优先运行：
+
+```bash
+mvn test -pl data-gateway-server -am -Dtest=DefaultApiFilterChainTest,ApiFilterImplementationArchitectureTest,ReactiveResponseResultInterceptorTest,ServerRequestLogInterceptorTest,TaskRuntimeDataProducerConsumerTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+- `ApiFilterImplementationArchitectureTest` 用于防止 filter 实现直接调用旧的 Reactor context blocking helper。
+- `DefaultApiFilterChainTest` 用于验证 Mono 管道组合、属性跨 filter 可见性和 filter 顺序。
+
+## Reactive 兼容约定
+
+- `@HttpRequestLog` 仍用于 MVC/Servlet controller。
+- `@ServerRequestLog` 用于 WebFlux/Mono/Flux 入口，避免依赖 `HttpServletRequest`。
+- 保留 sparkzxl 的 `@ResponseResult` 注解；reactive 环境下通过 `ReactiveResponseResultInterceptor` 包装 `Mono`/`Flux` 返回值，MVC 环境仍由原 `ResponseBodyAdvice` 处理。
+- 不要批量替换后台 controller 的 `@HttpRequestLog`；只迁移热点开放接口或真正 reactive 的 controller。
 
 ## 通过 SDK 进行外部集成
 
