@@ -1,12 +1,15 @@
 package org.apollo.data.gateway.infrastructure.framework.utils;
 
 import cn.hutool.core.convert.Convert;
-import cn.hutool.core.lang.TypeReference;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 
-import java.lang.reflect.Type;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -22,12 +25,12 @@ import java.util.Map;
  */
 public class RequestBodyDataUtils {
 
+    private static final ObjectMapper OBJECT_MAPPER = new JacksonImpl().objectMapper;
     private static final TypeReference<Map<String, Object>> MAP_TYPE_REFERENCE =
             new TypeReference<>() {
-                @Override
-                public Type getType() {
-                    return super.getType();
-                }
+            };
+    private static final TypeReference<List<Map<String, Object>>> LIST_MAP_TYPE_REFERENCE =
+            new TypeReference<>() {
             };
 
     /**
@@ -69,10 +72,9 @@ public class RequestBodyDataUtils {
         SchemaFieldTypeEnum bodyType = bodyData.getBodyType();
 
         if (bodyType.isJsonObject()) {
-            return JsonUtils.getJson().toMap(body);
+            return convertToMap(body);
         } else if (bodyType.isJsonArray()) {
-            List<Map<String, Object>> mapList = JsonUtils.getJson().toJavaList(
-                    JsonUtils.getJson().toJson(body), MAP_TYPE_REFERENCE);
+            List<Map<String, Object>> mapList = convertToMapList(body);
             if (mapList != null && !mapList.isEmpty()) {
                 return mapList.getFirst();
             }
@@ -92,5 +94,41 @@ public class RequestBodyDataUtils {
         }
         Object body = bodyData.getBody();
         return body instanceof String || (bodyData.getBodyType() != null && bodyData.getBodyType().isString());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> convertToMap(Object body) {
+        if (body instanceof Map<?, ?> map) {
+            return (Map<String, Object>) map;
+        }
+        if (body instanceof String str) {
+            try {
+                return OBJECT_MAPPER.readValue(str, MAP_TYPE_REFERENCE);
+            } catch (JsonProcessingException e) {
+                throw new IllegalArgumentException("请求体JSON对象解析失败: " + e.getMessage(), e);
+            }
+        }
+        if (body instanceof JsonNode jsonNode) {
+            return OBJECT_MAPPER.convertValue(jsonNode, MAP_TYPE_REFERENCE);
+        }
+        return OBJECT_MAPPER.convertValue(body, MAP_TYPE_REFERENCE);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> convertToMapList(Object body) {
+        if (body instanceof List<?> list && list.stream().allMatch(Map.class::isInstance)) {
+            return (List<Map<String, Object>>) list;
+        }
+        if (body instanceof String str) {
+            try {
+                return OBJECT_MAPPER.readValue(str, LIST_MAP_TYPE_REFERENCE);
+            } catch (JsonProcessingException e) {
+                throw new IllegalArgumentException("请求体JSON数组解析失败: " + e.getMessage(), e);
+            }
+        }
+        if (body instanceof JsonNode jsonNode) {
+            return OBJECT_MAPPER.convertValue(jsonNode, LIST_MAP_TYPE_REFERENCE);
+        }
+        return OBJECT_MAPPER.convertValue(body, LIST_MAP_TYPE_REFERENCE);
     }
 }

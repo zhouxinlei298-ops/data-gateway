@@ -153,6 +153,26 @@ class ApiFilterImplementationArchitectureTest {
     }
 
     @Test
+    void transformMappingAvoidsJsonStringRoundTripWhenDataIsAlreadyStructured() throws IOException {
+        Path abstractExecutor = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/AbstractDataTransformExecutor.java");
+        Path requestExecutor = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/DataTransformRequestExecutor.java");
+        Path schemaResolver = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/resolver/GeneralDataSchemaDefinitionResolver.java");
+
+        org.assertj.core.api.Assertions.assertThat(Files.readString(abstractExecutor))
+                .contains("mapBodyWithFields")
+                .contains("listBodyWithFields")
+                .contains("DataMappingRequestResolver.parseJsonToMap((Map<String, Object>) map, dataFieldMappingList)")
+                .contains("DataMappingRequestResolver.parseJsonToList(jsonNode, dataFieldMappingList)");
+        org.assertj.core.api.Assertions.assertThat(Files.readString(requestExecutor))
+                .contains("transformResponseBody")
+                .contains("DataMappingRequestResolver.parseJsonToMap((Map<String, Object>) map, dataFieldMappingList)")
+                .doesNotContain("JsonUtils.getJson().toJson(data)");
+        org.assertj.core.api.Assertions.assertThat(Files.readString(schemaResolver))
+                .contains("DataMappingRequestResolver.OBJECT_MAPPER.convertValue")
+                .doesNotContain("JsonUtils.getJson().toMap(requestDataParam)");
+    }
+
+    @Test
     void apiFilterRuntimeDoesNotDependOnOrderMatching() throws IOException {
         Path filterDir = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/filter");
         Path sortedApiEnum = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/enums/SortedApiEnum.java");

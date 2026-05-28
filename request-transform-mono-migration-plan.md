@@ -1,5 +1,7 @@
 # 全量 Mono 改造计划 — DataController → FilterChain → RPC → Persistence
 
+> 后续阻塞点与性能优化规划见 [docs/api-filter-blocking-optimization-plan.md](docs/api-filter-blocking-optimization-plan.md)。
+
 ## Context
 
 当前架构基于 Spring MVC 线程模型（Undertow 160 worker threads），每个请求阻塞一个线程。RPC 层已完成 Mono 化（`HttpRpcExecutor` 返回 `Mono<String>`，`BatchTaskExecutionService` 使用 `Flux.flatMap()`），但 Filter Chain 和 Controller 层仍是同步阻塞调用（`Object filter()` + `.block()`），导致：

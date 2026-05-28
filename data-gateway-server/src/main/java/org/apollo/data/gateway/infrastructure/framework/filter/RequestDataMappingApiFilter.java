@@ -10,8 +10,8 @@ import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.Request;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
+import org.apollo.data.gateway.infrastructure.framework.utils.RequestBodyDataUtils;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
-import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.core.support.ArgumentException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -91,7 +91,7 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
      */
     private Map<String, Object> parseRequestBody(RequestBodyData requestBodyData) {
         try {
-            return JsonUtils.getJson().toMap(requestBodyData.getBody(), Object.class);
+            return RequestBodyDataUtils.convertBodyToMap(requestBodyData);
         } catch (Exception e) {
             throw new ArgumentException("请求体JSON解析失败: " + e.getMessage(), e);
         }

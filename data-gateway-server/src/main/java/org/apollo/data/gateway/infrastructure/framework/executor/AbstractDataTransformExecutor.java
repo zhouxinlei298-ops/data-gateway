@@ -5,6 +5,7 @@ import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
 import com.google.common.collect.Lists;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -247,16 +248,39 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
                     ? convertToMap(body)
                     : convertToList(body);
         } else {
-            String jsonBody = convertToJsonString(body);
             resultData = bodyType.isJsonObject()
-                    ? DataMappingRequestResolver.parseJsonToMap(jsonBody, dataFieldMappingList)
-                    : DataMappingRequestResolver.parseJsonToList(jsonBody, dataFieldMappingList);
+                    ? mapBodyWithFields(body, dataFieldMappingList)
+                    : listBodyWithFields(body, dataFieldMappingList);
         }
 
         if (StringUtils.isNotEmpty(requestDataSchemaDefinition)) {
             return dataSchemaDefinitionResolver.processJsonData(requestDataSchemaDefinition, resultData);
         }
         return resultData;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> mapBodyWithFields(Object body, List<DataFieldMapping> dataFieldMappingList) {
+        if (body instanceof Map<?, ?> map) {
+            return DataMappingRequestResolver.parseJsonToMap((Map<String, Object>) map, dataFieldMappingList);
+        }
+        if (body instanceof JsonNode jsonNode) {
+            return DataMappingRequestResolver.parseJsonToMap(jsonNode, dataFieldMappingList);
+        }
+        String jsonBody = convertToJsonString(body);
+        return DataMappingRequestResolver.parseJsonToMap(jsonBody, dataFieldMappingList);
+    }
+
+    private List<Map<String, Object>> listBodyWithFields(Object body, List<DataFieldMapping> dataFieldMappingList) {
+        if (body instanceof JsonNode jsonNode) {
+            return DataMappingRequestResolver.parseJsonToList(jsonNode, dataFieldMappingList);
+        }
+        if (body instanceof List<?>) {
+            JsonNode jsonNode = OBJECT_MAPPER.valueToTree(body);
+            return DataMappingRequestResolver.parseJsonToList(jsonNode, dataFieldMappingList);
+        }
+        String jsonBody = convertToJsonString(body);
+        return DataMappingRequestResolver.parseJsonToList(jsonBody, dataFieldMappingList);
     }
 
     @SuppressWarnings("unchecked")

@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.executor;
 
 import cn.hutool.core.lang.Opt;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.gateway.common.entity.ApiData;
@@ -15,7 +16,6 @@ import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnu
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ResponseFieldData;
-import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -121,8 +121,7 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
 
         // 将响应字段定义转换为数据字段映射
         List<DataFieldMapping> dataFieldMappingList = responseFieldToDataFieldMappingList(responseSchemaFields);
-        String jsonBody = JsonUtils.getJson().toJson(data);
-        return DataMappingRequestResolver.parseJsonToMap(jsonBody, dataFieldMappingList);
+        return transformResponseBody(data, dataFieldMappingList);
     }
 
     /**
@@ -141,5 +140,17 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
                 GatewayConstant.GATEWAY_FIELD_MAPPING_CACHE);
         String cacheKey = String.valueOf(mappingId);
         return cache.computeIfAbsent(cacheKey, key -> fieldMappingRepository.listByMappingId(mappingId));
+    }
+
+    @SuppressWarnings("unchecked")
+    private Object transformResponseBody(Object data, List<DataFieldMapping> dataFieldMappingList) {
+        if (data instanceof Map<?, ?> map) {
+            return DataMappingRequestResolver.parseJsonToMap((Map<String, Object>) map, dataFieldMappingList);
+        }
+        if (data instanceof JsonNode jsonNode) {
+            return DataMappingRequestResolver.parseJsonToMap(jsonNode, dataFieldMappingList);
+        }
+        JsonNode jsonNode = DataMappingRequestResolver.OBJECT_MAPPER.valueToTree(data);
+        return DataMappingRequestResolver.parseJsonToMap(jsonNode, dataFieldMappingList);
     }
 }

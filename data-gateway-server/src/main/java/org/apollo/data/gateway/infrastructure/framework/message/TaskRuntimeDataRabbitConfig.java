@@ -26,6 +26,12 @@ public class TaskRuntimeDataRabbitConfig {
     public static final String DEAD_LETTER_EXCHANGE = "data-gateway.task-runtime.dlx";
     public static final String DEAD_LETTER_QUEUE = "data-gateway.task-runtime.save.dlq";
     public static final String DEAD_LETTER_ROUTING_KEY = "task-runtime.save.dead";
+    public static final String DAILY_STATS_EXCHANGE = "data-gateway.task-daily-stats.exchange";
+    public static final String DAILY_STATS_QUEUE = "data-gateway.task-daily-stats.save.queue";
+    public static final String DAILY_STATS_ROUTING_KEY = "task-daily-stats.save";
+    public static final String DAILY_STATS_DEAD_LETTER_EXCHANGE = "data-gateway.task-daily-stats.dlx";
+    public static final String DAILY_STATS_DEAD_LETTER_QUEUE = "data-gateway.task-daily-stats.save.dlq";
+    public static final String DAILY_STATS_DEAD_LETTER_ROUTING_KEY = "task-daily-stats.save.dead";
 
     @Bean
     public DirectExchange taskRuntimeDataExchange() {
@@ -64,6 +70,45 @@ public class TaskRuntimeDataRabbitConfig {
         return BindingBuilder.bind(taskRuntimeDataDeadLetterQueue)
                 .to(taskRuntimeDataDeadLetterExchange)
                 .with(DEAD_LETTER_ROUTING_KEY);
+    }
+
+    @Bean
+    public DirectExchange transformTaskDailyStatsExchange() {
+        return new DirectExchange(DAILY_STATS_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public Queue transformTaskDailyStatsQueue() {
+        return QueueBuilder.durable(DAILY_STATS_QUEUE)
+                .deadLetterExchange(DAILY_STATS_DEAD_LETTER_EXCHANGE)
+                .deadLetterRoutingKey(DAILY_STATS_DEAD_LETTER_ROUTING_KEY)
+                .build();
+    }
+
+    @Bean
+    public Binding transformTaskDailyStatsBinding(Queue transformTaskDailyStatsQueue,
+                                                  DirectExchange transformTaskDailyStatsExchange) {
+        return BindingBuilder.bind(transformTaskDailyStatsQueue)
+                .to(transformTaskDailyStatsExchange)
+                .with(DAILY_STATS_ROUTING_KEY);
+    }
+
+    @Bean
+    public DirectExchange transformTaskDailyStatsDeadLetterExchange() {
+        return new DirectExchange(DAILY_STATS_DEAD_LETTER_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public Queue transformTaskDailyStatsDeadLetterQueue() {
+        return QueueBuilder.durable(DAILY_STATS_DEAD_LETTER_QUEUE).build();
+    }
+
+    @Bean
+    public Binding transformTaskDailyStatsDeadLetterBinding(Queue transformTaskDailyStatsDeadLetterQueue,
+                                                            DirectExchange transformTaskDailyStatsDeadLetterExchange) {
+        return BindingBuilder.bind(transformTaskDailyStatsDeadLetterQueue)
+                .to(transformTaskDailyStatsDeadLetterExchange)
+                .with(DAILY_STATS_DEAD_LETTER_ROUTING_KEY);
     }
 
     @Bean

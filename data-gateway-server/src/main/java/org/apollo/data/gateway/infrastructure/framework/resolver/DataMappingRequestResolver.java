@@ -33,7 +33,23 @@ public class DataMappingRequestResolver {
             return Collections.emptyList();
         }
 
-        JsonNode rootNode = parseJson(jsonData);
+        return parseJsonToList(parseJson(jsonData), requestFields);
+    }
+
+    public static List<Map<String, Object>> parseJsonToList(List<Map<String, Object>> dataList,
+                                                            List<DataFieldMapping> requestFields) {
+        if (dataList == null || requestFields == null || requestFields.isEmpty()) {
+            return Collections.emptyList();
+        }
+        JsonNode rootNode = OBJECT_MAPPER.valueToTree(dataList);
+        return parseJsonToList(rootNode, requestFields);
+    }
+
+    public static List<Map<String, Object>> parseJsonToList(JsonNode rootNode, List<DataFieldMapping> requestFields) {
+        if (rootNode == null || rootNode.isNull() || requestFields == null || requestFields.isEmpty()) {
+            return Collections.emptyList();
+        }
+
         List<Map<String, Object>> results = new ArrayList<>();
 
         // 预处理集合数据结构
@@ -61,7 +77,7 @@ public class DataMappingRequestResolver {
             }
         } else {
             // 兼容原有的对象处理方式
-            Map<String, Object> result = parseJsonToMap(jsonData, requestFields);
+            Map<String, Object> result = parseJsonToMap(rootNode, requestFields);
             results.add(result);
         }
         return results;
@@ -81,7 +97,22 @@ public class DataMappingRequestResolver {
             return Collections.emptyMap();
         }
 
-        JsonNode rootNode = parseJson(jsonData);
+        return parseJsonToMap(parseJson(jsonData), requestFields);
+    }
+
+    public static Map<String, Object> parseJsonToMap(Map<String, Object> data, List<DataFieldMapping> requestFields) {
+        if (data == null || requestFields == null || requestFields.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        JsonNode rootNode = OBJECT_MAPPER.valueToTree(data);
+        return parseJsonToMap(rootNode, requestFields);
+    }
+
+    public static Map<String, Object> parseJsonToMap(JsonNode rootNode, List<DataFieldMapping> requestFields) {
+        if (rootNode == null || rootNode.isNull() || requestFields == null || requestFields.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
         Map<String, Object> result = new HashMap<>();
         List<String> missingRequiredFields = new ArrayList<>();
 

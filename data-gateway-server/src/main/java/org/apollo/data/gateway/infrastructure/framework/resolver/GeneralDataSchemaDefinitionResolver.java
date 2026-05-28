@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.resolver;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.github.sparkzxl.core.base.result.R;
 import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -65,6 +66,9 @@ import java.util.stream.Collectors;
 @Component
 public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinitionResolver {
 
+    private static final TypeReference<Map<String, Object>> MAP_TYPE_REFERENCE = new TypeReference<>() {
+    };
+
     /**
      * 字段角色到处理器的映射
      */
@@ -121,7 +125,8 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
         List<EnvironmentVariable> environmentVariableList = environmentVariableRepository.listByAppId(targetAppId);
         Map<String, EnvironmentVariable> environmentVariableMap = environmentVariableList.stream().collect(Collectors.toMap(EnvironmentVariable::getVariableKey, Function.identity(), (k1, k2) -> k2));
 
-        Map<String, Object> requestDataParamMap = JsonUtils.getJson().toMap(requestDataParam);
+        Map<String, Object> requestDataParamMap = DataMappingRequestResolver.OBJECT_MAPPER.convertValue(
+                requestDataParam, MAP_TYPE_REFERENCE);
         // 处理顶层字段（支持嵌套对象）
         for (Map.Entry<String, RequestSchemaDefinition> entry : schema.getProperties().entrySet()) {
             String fieldName = entry.getKey();

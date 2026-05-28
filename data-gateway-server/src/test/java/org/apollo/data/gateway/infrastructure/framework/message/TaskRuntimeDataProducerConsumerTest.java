@@ -3,6 +3,8 @@ package org.apollo.data.gateway.infrastructure.framework.message;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
+import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
+import org.apollo.data.gateway.infrastructure.mapper.TransformTaskDailyStatsMapper;
 import org.apollo.data.gateway.infrastructure.framework.service.TaskRuntimeStoreService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -90,6 +92,57 @@ class TaskRuntimeDataProducerConsumerTest {
         assertThatThrownBy(() -> consumer.consume(message))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("运行时数据持久化失败")
+                .hasCause(failure);
+        assertThat(RequestLocalContextHolder.getLocalMap()).isEmpty();
+    }
+
+    @Test
+    void dailyStatsProducerSendsStatsMessageWithLocalContext() {
+        RabbitTemplate rabbitTemplate = mock(RabbitTemplate.class);
+        TransformTaskDailyStatsProducer producer = new TransformTaskDailyStatsProducer(rabbitTemplate);
+        List<TransformTaskDailyStats> statsList = Collections.singletonList(new TransformTaskDailyStats());
+
+        producer.send(statsList, Map.of("tenantId", "tenant-1"));
+
+        ArgumentCaptor<TransformTaskDailyStatsMessage> messageCaptor =
+                ArgumentCaptor.forClass(TransformTaskDailyStatsMessage.class);
+        verify(rabbitTemplate).convertAndSend(
+                eq(TaskRuntimeDataRabbitConfig.DAILY_STATS_EXCHANGE),
+                eq(TaskRuntimeDataRabbitConfig.DAILY_STATS_ROUTING_KEY),
+                messageCaptor.capture());
+        TransformTaskDailyStatsMessage message = messageCaptor.getValue();
+        assertThat(message.getStatsList()).isSameAs(statsList);
+        assertThat(message.getLocalContextMap()).containsEntry("tenantId", "tenant-1");
+    }
+
+    @Test
+    void dailyStatsConsumerRestoresContextAndUpsertsStats() {
+        TransformTaskDailyStatsMapper statsMapper = mock(TransformTaskDailyStatsMapper.class);
+        TransformTaskDailyStatsConsumer consumer = new TransformTaskDailyStatsConsumer(statsMapper);
+        TransformTaskDailyStats stats = new TransformTaskDailyStats();
+        TransformTaskDailyStatsMessage message = new TransformTaskDailyStatsMessage()
+                .setStatsList(Collections.singletonList(stats))
+                .setLocalContextMap(Map.of("tenantId", "tenant-1"));
+
+        consumer.consume(message);
+
+        verify(statsMapper).upsertDailyStats(stats);
+        assertThat(RequestLocalContextHolder.getLocalMap()).isEmpty();
+    }
+
+    @Test
+    void dailyStatsConsumerWrapsMapperFailureForRabbitRetry() {
+        TransformTaskDailyStatsMapper statsMapper = mock(TransformTaskDailyStatsMapper.class);
+        TransformTaskDailyStats stats = new TransformTaskDailyStats();
+        RuntimeException failure = new RuntimeException("mysql unavailable");
+        doThrow(failure).when(statsMapper).upsertDailyStats(stats);
+        TransformTaskDailyStatsConsumer consumer = new TransformTaskDailyStatsConsumer(statsMapper);
+        TransformTaskDailyStatsMessage message = new TransformTaskDailyStatsMessage()
+                .setStatsList(Collections.singletonList(stats));
+
+        assertThatThrownBy(() -> consumer.consume(message))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("任务每日统计写入失败")
                 .hasCause(failure);
         assertThat(RequestLocalContextHolder.getLocalMap()).isEmpty();
     }
