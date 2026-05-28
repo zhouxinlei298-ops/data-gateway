@@ -6,6 +6,7 @@ import cn.hutool.core.text.StrFormatter;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.MapUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.framework.client.WebClientNamedContextFactory;
 import org.apollo.data.gateway.infrastructure.framework.datasource.mapping.HttpStatement;
 import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
@@ -23,6 +24,8 @@ import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -48,15 +51,17 @@ public class HttpRpcExecutor implements RpcExecutor {
     @Override
     public Mono<String> exec(String appName, HttpStatement httpStatement, Map<String, String> headerMap, Map<String, Object> paramMap) {
         String baseUri = httpStatement.getUri();
-        WebClient webClient = webClientNamedContextFactory.getWebClient(baseUri);
+        String webClientName = resolveWebClientName(baseUri);
+        WebClient webClient = webClientNamedContextFactory.getWebClient(webClientName);
         HttpMethod method = getHttpMethod(httpStatement);
         String uri = createRequestUri(httpStatement, method, paramMap);
+        String circuitBreakerName = resolveCircuitBreakerName(appName, method, baseUri);
 
         log.info("准备发送HTTP请求 - 方法: {}, URI: {}", method, uri);
         log.debug("请求头参数: {}", headerMap);
         log.debug("请求体参数: {}", paramMap);
 
-        ReactiveCircuitBreaker circuitBreaker = reactiveCircuitBreakerFactory.create(uri);
+        ReactiveCircuitBreaker circuitBreaker = reactiveCircuitBreakerFactory.create(circuitBreakerName);
 
         WebClient.RequestHeadersSpec<?> requestSpec = webClient.method(method)
                 .uri(uri)
@@ -67,6 +72,27 @@ public class HttpRpcExecutor implements RpcExecutor {
         }
         return circuitBreaker.run(requestSpec.exchangeToMono(this::handleResponse),
                 handleFallback(appName));
+    }
+
+    private String resolveWebClientName(String baseUri) {
+        if (StringUtils.isBlank(baseUri)) {
+            return "default";
+        }
+        try {
+            URI uri = new URI(baseUri);
+            if (StringUtils.isNotBlank(uri.getScheme()) && StringUtils.isNotBlank(uri.getAuthority())) {
+                return uri.getScheme() + "://" + uri.getAuthority();
+            }
+        } catch (URISyntaxException e) {
+            log.debug("目标应用URI解析失败，使用原始URI作为WebClient名称: {}", baseUri, e);
+        }
+        int queryIndex = baseUri == null ? -1 : baseUri.indexOf('?');
+        return queryIndex > -1 ? baseUri.substring(0, queryIndex) : baseUri;
+    }
+
+    private String resolveCircuitBreakerName(String appName, HttpMethod method, String baseUri) {
+        String target = StringUtils.defaultIfBlank(appName, resolveWebClientName(baseUri));
+        return target + ":" + method.name();
     }
 
     /**

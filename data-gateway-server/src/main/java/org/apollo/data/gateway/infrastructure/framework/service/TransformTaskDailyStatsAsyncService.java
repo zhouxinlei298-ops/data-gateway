@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
@@ -37,7 +38,7 @@ public class TransformTaskDailyStatsAsyncService {
     private TransformTaskDailyStatsMapper statsMapper;
 
     private final ExecutorService executorService = ThreadPoolExecutorFactory.getThreadPoolExecutor(
-            2, 4, 5, 50, "daily-stats-pool", new ThreadPoolExecutor.CallerRunsPolicy());
+            2, 4, 5, 50, "daily-stats-pool", new ThreadPoolExecutor.AbortPolicy());
 
     /**
      * 异步记录每日统计
@@ -64,23 +65,28 @@ public class TransformTaskDailyStatsAsyncService {
 
         Map<String, TaskExecutionResult> results = batchResult.getResults();
 
-        CompletableFuture.runAsync(() -> {
-            try {
-                for (TaskExecutionResult result : results.values()) {
-                    TransformTask task = taskMap.get(result.getTaskId());
-                    if (task == null) {
-                        log.warn("统计写入跳过：未找到 taskId={} 对应的 TransformTask", result.getTaskId());
-                        continue;
+        try {
+            CompletableFuture.runAsync(() -> {
+                try {
+                    for (TaskExecutionResult result : results.values()) {
+                        TransformTask task = taskMap.get(result.getTaskId());
+                        if (task == null) {
+                            log.warn("统计写入跳过：未找到 taskId={} 对应的 TransformTask", result.getTaskId());
+                            continue;
+                        }
+                        doUpsertStats(tenantId, task, result);
                     }
-                    doUpsertStats(tenantId, task, result);
+                } catch (Exception e) {
+                    log.error("异步写入每日统计失败", e);
                 }
-            } catch (Exception e) {
-                log.error("异步写入每日统计失败", e);
-            }
-        }, executorService).exceptionally(ex -> {
-            log.error("每日统计异步任务异常", ex);
-            return null;
-        });
+            }, executorService).exceptionally(ex -> {
+                log.error("每日统计异步任务异常", ex);
+                return null;
+            });
+        } catch (RejectedExecutionException e) {
+            log.warn("每日统计异步任务提交被拒绝，跳过本次统计写入，tenantId={}, resultCount={}",
+                    tenantId, results.size(), e);
+        }
     }
 
     private void doUpsertStats(String tenantId, TransformTask task, TaskExecutionResult result) {

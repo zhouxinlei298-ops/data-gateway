@@ -48,6 +48,9 @@ public class TaskRpcExecutionService {
         public record TaskExecutionOutcome(TaskExecutionResult result, TransformTaskLogDocument taskLog) {
     }
 
+    private record PreparedRpcRequest(Map<String, String> headerMap, Map<String, Object> paramMap) {
+    }
+
     /**
      * 响应式执行单个任务实例
      *
@@ -74,13 +77,10 @@ public class TaskRpcExecutionService {
         taskLog.setRequestHeaders(requestHeaders);
         taskLog.setRequestBody(requestBody);
 
-        Map<String, String> headerMap = JsonUtils.getJson().toMap(requestHeaders, String.class);
-        Map<String, Object> paramMap = JsonUtils.getJson().toMap(requestBody, Object.class);
-
-        log.debug("开始执行HTTP请求: {} {}", commandType, requestUrl);
-
         // 响应式 RPC 调用链
-        return executor.exec(instance.getTargetAppName(), statement, headerMap, paramMap)
+        return prepareRpcRequest(requestHeaders, requestBody, commandType, requestUrl)
+                .flatMap(preparedRequest -> executor.exec(instance.getTargetAppName(), statement,
+                        preparedRequest.headerMap(), preparedRequest.paramMap()))
                 .publishOn(Schedulers.parallel())
                 .map(responseBody -> {
                     taskLog.setResponseBody(responseBody);
@@ -117,6 +117,19 @@ public class TaskRpcExecutionService {
                             instance, taskLog, requestUrl, startTime, e);
                     return Mono.just(new TaskExecutionOutcome(result, taskLog));
                 });
+    }
+
+    private Mono<PreparedRpcRequest> prepareRpcRequest(String requestHeaders,
+                                                       String requestBody,
+                                                       HttpCommandType commandType,
+                                                       String requestUrl) {
+        return Mono.fromCallable(() -> {
+                    Map<String, String> headerMap = JsonUtils.getJson().toMap(requestHeaders, String.class);
+                    Map<String, Object> paramMap = JsonUtils.getJson().toMap(requestBody, Object.class);
+                    log.debug("开始执行HTTP请求: {} {}", commandType, requestUrl);
+                    return new PreparedRpcRequest(headerMap, paramMap);
+                })
+                .subscribeOn(Schedulers.parallel());
     }
 
     /**

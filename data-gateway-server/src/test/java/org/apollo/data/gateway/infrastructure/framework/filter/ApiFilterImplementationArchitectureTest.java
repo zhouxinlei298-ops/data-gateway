@@ -100,6 +100,59 @@ class ApiFilterImplementationArchitectureTest {
     }
 
     @Test
+    void runtimePersistenceDoesNotWaitForRabbitMqSendOnMainApiFilterChain() throws IOException {
+        Path persistFilter = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/filter/TransformTaskInstancePersistFilter.java");
+        String source = Files.readString(persistFilter);
+
+        org.assertj.core.api.Assertions.assertThat(source)
+                .as("Runtime persistence should be a best-effort side effect and should not wait for RabbitMQ send before continuing the response chain")
+                .contains("taskRuntimeDataProducer.sendAsync")
+                .contains(".subscribe(")
+                .doesNotContain("ApiFilterExecutionSupport.runBlocking");
+    }
+
+    @Test
+    void dailyStatsAsyncExecutorDoesNotRunDatabaseWritesOnCallerThreadWhenSaturated() throws IOException {
+        Path statsService = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/service/TransformTaskDailyStatsAsyncService.java");
+        String source = Files.readString(statsService);
+
+        org.assertj.core.api.Assertions.assertThat(source)
+                .as("Stats writes should be published to RabbitMQ instead of using a local executor that can affect the ApiFilter/RPC caller thread")
+                .doesNotContain("CallerRunsPolicy")
+                .doesNotContain("CompletableFuture")
+                .doesNotContain("ExecutorService")
+                .contains("TransformTaskDailyStatsProducer")
+                .contains("dailyStatsProducer.sendAsync");
+    }
+
+    @Test
+    void httpRpcUsesStableResourceKeysInsteadOfFullDynamicUri() throws IOException {
+        Path httpRpcExecutor = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/datasource/HttpRpcExecutor.java");
+        String source = Files.readString(httpRpcExecutor);
+
+        org.assertj.core.api.Assertions.assertThat(source)
+                .contains("resolveWebClientName")
+                .contains("resolveCircuitBreakerName")
+                .contains("webClientNamedContextFactory.getWebClient(webClientName)")
+                .contains("reactiveCircuitBreakerFactory.create(circuitBreakerName)")
+                .doesNotContain("webClientNamedContextFactory.getWebClient(baseUri)")
+                .doesNotContain("reactiveCircuitBreakerFactory.create(uri)");
+    }
+
+    @Test
+    void taskRpcRequestPreparationRunsBehindExplicitSchedulerBoundary() throws IOException {
+        Path taskRpcExecutionService = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/service/TaskRpcExecutionService.java");
+        String source = Files.readString(taskRpcExecutionService);
+
+        org.assertj.core.api.Assertions.assertThat(source)
+                .as("Request header/body JSON parsing can be CPU heavy and should not run inline on the caller thread")
+                .contains("prepareRpcRequest")
+                .contains("Mono.fromCallable")
+                .contains("subscribeOn(Schedulers.parallel())")
+                .contains(".flatMap(preparedRequest -> executor.exec");
+    }
+
+    @Test
     void apiFilterRuntimeDoesNotDependOnOrderMatching() throws IOException {
         Path filterDir = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/filter");
         Path sortedApiEnum = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/enums/SortedApiEnum.java");
