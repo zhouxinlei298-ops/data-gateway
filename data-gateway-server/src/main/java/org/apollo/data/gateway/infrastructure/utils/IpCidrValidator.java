@@ -144,10 +144,24 @@ public class IpCidrValidator {
     public static boolean validateIpAccess(HttpServletRequest request, List<IpAccessRule> ipAccessRuleList) {
         // 1. 获取客户端信息（IP、端口、协议）
         String clientIp = NetworkUtil.getIpAddress(request);
+        return validateIpAccess(clientIp, ipAccessRuleList);
+    }
+
+    /**
+     * 校验当前请求IP是否符合访问规则
+     *
+     * @param clientIp         客户端IP
+     * @param ipAccessRuleList IP访问规则列表
+     * @return true-校验通过，false-校验不通过
+     */
+    public static boolean validateIpAccess(String clientIp, List<IpAccessRule> ipAccessRuleList) {
         log.info("clientIp:{}", clientIp);
         // 2. 查询所有启用状态的规则（仅处理status=1的有效规则）
         if (CollectionUtils.isEmpty(ipAccessRuleList)) {
             return true;
+        }
+        if (StringUtils.isBlank(clientIp)) {
+            return false;
         }
         if (NetUtil.isInnerIP(clientIp)) {
             return true;

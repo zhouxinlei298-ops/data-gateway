@@ -7,11 +7,12 @@ import org.apollo.data.gateway.infrastructure.entity.order.OrderData;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
-import org.apollo.data.gateway.infrastructure.framework.service.TaskRuntimeStoreService;
+import org.apollo.data.gateway.infrastructure.framework.message.TaskRuntimeDataProducer;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 
@@ -31,21 +32,22 @@ import java.util.List;
 public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
 
     @Autowired
-    private TaskRuntimeStoreService taskRuntimeStoreService;
+    private TaskRuntimeDataProducer taskRuntimeDataProducer;
 
     @Override
-    public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
-        OrderData orderData = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_ORDER_DATA);
-        List<TransformTaskInstanceDocument> taskInstances = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST);
-        List<TransformTaskLogDocument> taskLogs = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TASK_LOG_LIST);
+    public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
+        return ApiFilterExecutionSupport.runBlocking(() -> {
+            OrderData orderData = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_ORDER_DATA);
+            List<TransformTaskInstanceDocument> taskInstances = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST);
+            List<TransformTaskLogDocument> taskLogs = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TASK_LOG_LIST);
 
-        try {
-            taskRuntimeStoreService.saveRuntimeData(orderData, taskInstances, taskLogs);
-        } catch (Exception e) {
-            log.error("运行时数据持久化失败，不影响响应返回", e);
-        }
+            try {
+                taskRuntimeDataProducer.send(orderData, taskInstances, taskLogs);
+            } catch (Exception e) {
+                log.error("运行时数据消息发送失败，不影响响应返回", e);
+            }
 
-        return chain.filter(exchange);
+        }).then(Mono.defer(() -> chain.filter(exchange)));
     }
 
     @Override

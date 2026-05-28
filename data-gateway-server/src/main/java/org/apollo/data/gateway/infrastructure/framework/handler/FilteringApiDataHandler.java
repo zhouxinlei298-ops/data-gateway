@@ -11,6 +11,7 @@ import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchang
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.AnnotationAwareOrderComparator;
+import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -71,14 +72,9 @@ public class FilteringApiDataHandler implements ApiDataHandler {
     }
 
     @Override
-    public Object handle(ServerApiDataExchange exchange) {
-        try {
-            // 执行过滤器链
-            return new DefaultApiFilterChain(sortedApiFilters).filter(exchange);
-        } finally {
-            // 确保资源清理
-            cleanupResources(exchange);
-        }
+    public Mono<Object> handle(ServerApiDataExchange exchange) {
+        return Mono.defer(() -> new DefaultApiFilterChain(sortedApiFilters).filter(exchange))
+                .doFinally(signalType -> cleanupResources(exchange));
     }
 
     /**

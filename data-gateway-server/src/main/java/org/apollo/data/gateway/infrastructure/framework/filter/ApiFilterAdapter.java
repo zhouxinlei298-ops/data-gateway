@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import reactor.core.publisher.Mono;
 
 /**
  * description: Request Filter Adapter
@@ -18,7 +19,7 @@ public class ApiFilterAdapter implements ApiFilter {
     }
 
     @Override
-    public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
+    public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         return this.delegate.filter(exchange, chain);
     }
 }

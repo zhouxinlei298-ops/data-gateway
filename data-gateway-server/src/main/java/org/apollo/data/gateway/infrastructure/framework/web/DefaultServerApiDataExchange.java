@@ -2,10 +2,10 @@ package org.apollo.data.gateway.infrastructure.framework.web;
 
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.http.server.reactive.ServerHttpResponse;
 
 /**
  * description:
@@ -17,27 +17,27 @@ public class DefaultServerApiDataExchange implements ServerApiDataExchange {
 
     private RequestDataParam requestDataParam;
 
-    private final HttpServletRequest request;
+    private final ServerHttpRequest request;
 
-    private final HttpServletResponse response;
+    private final ServerHttpResponse response;
 
     private final Map<String, Object> attributes = new ConcurrentHashMap<>();
 
     public DefaultServerApiDataExchange(RequestDataParam requestDataParam,
-                                        HttpServletRequest request,
-                                        HttpServletResponse response) {
+                                        ServerHttpRequest request,
+                                        ServerHttpResponse response) {
         this.requestDataParam = requestDataParam;
         this.request = request;
         this.response = response;
     }
 
     @Override
-    public HttpServletRequest getRequest() {
+    public ServerHttpRequest getRequest() {
         return this.request;
     }
 
     @Override
-    public HttpServletResponse getResponse() {
+    public ServerHttpResponse getResponse() {
         return this.response;
     }
 

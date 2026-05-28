@@ -19,6 +19,7 @@ import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.utils.RequestBodyDataUtils;
+import org.apollo.data.gateway.infrastructure.framework.utils.ServerRequestUtils;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.ApplicationData;
@@ -29,6 +30,7 @@ import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Map;
@@ -57,36 +59,36 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
     @Override
-    public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
-        // ===== 1. 查询转换任务配置并执行请求转换 =====
-        ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
-        ArgumentAssert.notNull(applicationApiData, "API请求上下文数据不能为空");
-        RequestDataParam requestDataParam = exchange.getRequestDataParam();
-        String modelCode = requestDataParam.getCode();
-        ApplicationData applicationData = applicationApiData.getApplicationData();
-        List<TransformTask> transformTaskList = transformTaskRepository.listByAppIdAndModelCode(applicationData.getAppId(), modelCode);
-        ArgumentAssert.notNull(transformTaskList, "抱歉，该功能暂时还不能使用。请联系管理员了解详情，谢谢！");
+    public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
+        return ApiFilterExecutionSupport.runBlocking(() -> {
+            // ===== 1. 查询转换任务配置并执行请求转换 =====
+            ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
+            ArgumentAssert.notNull(applicationApiData, "API请求上下文数据不能为空");
+            RequestDataParam requestDataParam = exchange.getRequestDataParam();
+            String modelCode = requestDataParam.getCode();
+            ApplicationData applicationData = applicationApiData.getApplicationData();
+            List<TransformTask> transformTaskList = transformTaskRepository.listByAppIdAndModelCode(applicationData.getAppId(), modelCode);
+            ArgumentAssert.notNull(transformTaskList, "抱歉，该功能暂时还不能使用。请联系管理员了解详情，谢谢！");
 
-        List<TaskRequest> targetRequestDataList = transformTaskList.stream()
-                .map(transformTask -> {
-                    DataTransformExecutor executor = dataTransformExecutorFactory.getRequestExecutor(transformTask);
-                    return executor.transformRequest(exchange, applicationApiData, transformTask);
-                })
-                .collect(Collectors.toList());
+            List<TaskRequest> targetRequestDataList = transformTaskList.stream()
+                    .map(transformTask -> {
+                        DataTransformExecutor executor = dataTransformExecutorFactory.getRequestExecutor(transformTask);
+                        return executor.transformRequest(exchange, applicationApiData, transformTask);
+                    })
+                    .collect(Collectors.toList());
 
-        // ===== 2. 将 TaskRequest 转换为 TransformTaskInstanceDocument =====
-        log.info("开始构建任务实例列表，任务数量: {}", targetRequestDataList.size());
-        List<TransformTaskInstanceDocument> transformTaskInstanceList = targetRequestDataList.stream()
-                .map(targetRequestData -> buildTransformTaskInstance(exchange, targetRequestData))
-                .collect(Collectors.toList());
-        log.info("任务实例列表构建完成，实例数量: {}", transformTaskInstanceList.size());
+            // ===== 2. 将 TaskRequest 转换为 TransformTaskInstanceDocument =====
+            log.info("开始构建任务实例列表，任务数量: {}", targetRequestDataList.size());
+            List<TransformTaskInstanceDocument> transformTaskInstanceList = targetRequestDataList.stream()
+                    .map(targetRequestData -> buildTransformTaskInstance(exchange, targetRequestData))
+                    .collect(Collectors.toList());
+            log.info("任务实例列表构建完成，实例数量: {}", transformTaskInstanceList.size());
 
-        // 将任务实例列表存入上下文，供后续过滤器使用
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST, transformTaskInstanceList);
-        // 保留 TaskRequest 列表，供响应处理过滤器使用
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST, targetRequestDataList);
-
-        return chain.filter(exchange);
+            // 将任务实例列表存入上下文，供后续过滤器使用
+            exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST, transformTaskInstanceList);
+            // 保留 TaskRequest 列表，供响应处理过滤器使用
+            exchange.getAttributes().put(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST, targetRequestDataList);
+        }).then(Mono.defer(() -> chain.filter(exchange)));
     }
 
     /**
@@ -182,12 +184,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      * @return 原始请求头Map
      */
     private Map<String, String> extractOriginalHeaders(ServerApiDataExchange exchange) {
-        jakarta.servlet.http.HttpServletRequest httpRequest = exchange.getRequest();
-        Map<String, String> headers = new java.util.LinkedHashMap<>();
-        java.util.Collections.list(httpRequest.getHeaderNames()).forEach(
-                name -> headers.put(name, httpRequest.getHeader(name))
-        );
-        return headers;
+        return ServerRequestUtils.extractHeaders(exchange.getRequest());
     }
 
     /**

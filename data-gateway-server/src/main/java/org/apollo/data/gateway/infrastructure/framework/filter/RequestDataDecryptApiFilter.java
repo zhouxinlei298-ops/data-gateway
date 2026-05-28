@@ -14,6 +14,7 @@ import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchang
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Mono;
 
 /**
  * description: 请求数据解密过滤器
@@ -31,28 +32,29 @@ public class RequestDataDecryptApiFilter implements ApiFilter, Ordered {
     }
 
     @Override
-    public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
-        // 获取请求上下文数据
-        ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
-        RequestDataParam requestDataParam = exchange.getRequestDataParam();
-        String param = requestDataParam.getParam();
-        ArgumentAssert.notNull(applicationApiData, "API请求上下文数据不能为空");
-        Api api = applicationApiData.getApi();
+    public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
+        return ApiFilterExecutionSupport.runBlocking(() -> {
+            // 获取请求上下文数据
+            ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
+            RequestDataParam requestDataParam = exchange.getRequestDataParam();
+            String param = requestDataParam.getParam();
+            ArgumentAssert.notNull(applicationApiData, "API请求上下文数据不能为空");
+            Api api = applicationApiData.getApi();
 
-        // 构建请求数据对象
-        Request request = new Request();
-        RequestBodyData bodyData = new RequestBodyData();
+            // 构建请求数据对象
+            Request request = new Request();
+            RequestBodyData bodyData = new RequestBodyData();
 
-        // 根据配置进行数据解密
-        String decryptBody = apiDataDecryptExecutor.decryptData(api.getRequestIsEncrypted(), applicationApiData.getApplicationData(), param);
+            // 根据配置进行数据解密
+            String decryptBody = apiDataDecryptExecutor.decryptData(api.getRequestIsEncrypted(), applicationApiData.getApplicationData(), param);
 
-        // 设置解密后的请求体并继续过滤器链
-        bodyData.setBodyType(SchemaFieldTypeEnum.STRING);
-        bodyData.setBody(decryptBody);
-        request.setBody(bodyData);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, request);
+            // 设置解密后的请求体并继续过滤器链
+            bodyData.setBodyType(SchemaFieldTypeEnum.STRING);
+            bodyData.setBody(decryptBody);
+            request.setBody(bodyData);
+            exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, request);
 
-        return chain.filter(exchange);
+        }).then(Mono.defer(() -> chain.filter(exchange)));
     }
 
     @Override

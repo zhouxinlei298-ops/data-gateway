@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.chain;
 import lombok.Getter;
 import org.apollo.data.gateway.infrastructure.framework.filter.ApiFilter;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 
@@ -30,14 +31,16 @@ public class DefaultApiFilterChain implements ApiFilterChain {
     }
 
     @Override
-    public Object filter(ServerApiDataExchange exchange) {
-        if (this.index < filters.size()) {
-            ApiFilter filter = filters.get(this.index);
-            DefaultApiFilterChain chain = new DefaultApiFilterChain(this, this.index + 1);
-            return filter.filter(exchange, chain);
-        } else {
-            return null;
-        }
+    public Mono<Object> filter(ServerApiDataExchange exchange) {
+        return Mono.defer(() -> {
+            if (this.index < filters.size()) {
+                ApiFilter filter = filters.get(this.index);
+                DefaultApiFilterChain chain = new DefaultApiFilterChain(this, this.index + 1);
+                return filter.filter(exchange, chain);
+            } else {
+                return Mono.empty();
+            }
+        });
     }
 
 }

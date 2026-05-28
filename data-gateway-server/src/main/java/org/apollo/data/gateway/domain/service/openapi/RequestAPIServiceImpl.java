@@ -3,6 +3,7 @@ package org.apollo.data.gateway.domain.service.openapi;
 import cn.hutool.core.convert.Convert;
 import org.apollo.data.gateway.application.service.openapi.RequestAPIService;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
+import org.apollo.data.gateway.infrastructure.framework.context.ReactorRequestContextHolder;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.handler.ApiDataHandler;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
@@ -12,10 +13,11 @@ import com.github.sparkzxl.core.base.result.R;
 import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Mono;
 
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**
@@ -31,31 +33,35 @@ public class RequestAPIServiceImpl implements RequestAPIService {
     private ApiDataHandler apiDataHandler;
 
     @Override
-    public R transformRequest(String appId,
-                              OpenApiDataSignRequest signRequest,
-                              HttpServletRequest request,
-                              HttpServletResponse response) {
-        // 参数校验
-        ArgumentAssert.notEmpty(appId, "应用ID不能为空");
-        ArgumentAssert.notEmpty(signRequest.getCode(), "接口编码不能为空");
-        ArgumentAssert.notEmpty(signRequest.getParam(), "请求数据不能为空");
+    public Mono<R> transformRequest(String appId,
+                                    OpenApiDataSignRequest signRequest,
+                                    ServerHttpRequest request,
+                                    ServerHttpResponse response) {
+        return Mono.defer(() -> {
+            // 参数校验
+            ArgumentAssert.notEmpty(appId, "应用ID不能为空");
+            ArgumentAssert.notEmpty(signRequest.getCode(), "接口编码不能为空");
+            ArgumentAssert.notEmpty(signRequest.getParam(), "请求数据不能为空");
 
-        // 设置请求参数
-        RequestDataParam requestDataParam = new RequestDataParam()
-                .setTimestamp(signRequest.getTimestamp())
-                .setNonce(signRequest.getNonce())
-                .setSign(signRequest.getSign())
-                .setAppId(appId)
-                .setCode(signRequest.getCode())
-                .setParam(signRequest.getParam());
-        ServerApiDataExchange exchange = new DefaultServerApiDataExchange(requestDataParam, request, response);
-        Object handleResult = apiDataHandler.handle(exchange);
+            // 设置请求参数
+            RequestDataParam requestDataParam = new RequestDataParam()
+                    .setTimestamp(signRequest.getTimestamp())
+                    .setNonce(signRequest.getNonce())
+                    .setSign(signRequest.getSign())
+                    .setAppId(appId)
+                    .setCode(signRequest.getCode())
+                    .setParam(signRequest.getParam());
+            ServerApiDataExchange exchange = new DefaultServerApiDataExchange(
+                    requestDataParam,
+                    request,
+                    response);
 
-        // 处理结果转换
-        Object resultData = processResultData(handleResult);
-
-        // 返回适当的结果
-        return buildSuccessResponse(resultData);
+            return apiDataHandler.handle(exchange)
+                    .map(this::processResultData)
+                    .map(this::buildSuccessResponse)
+                    .defaultIfEmpty(buildSuccessResponse(null))
+                    .contextWrite(ReactorRequestContextHolder::withThreadLocal);
+        });
     }
 
     /**

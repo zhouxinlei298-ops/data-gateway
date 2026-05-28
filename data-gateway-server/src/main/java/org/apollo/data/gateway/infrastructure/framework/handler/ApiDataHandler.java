@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.handler;
 
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import reactor.core.publisher.Mono;
 
 /**
  * description: Api Data Handler
@@ -10,6 +11,6 @@ import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchang
  */
 public interface ApiDataHandler {
 
-    Object handle(ServerApiDataExchange exchange);
+    Mono<Object> handle(ServerApiDataExchange exchange);
 
 }

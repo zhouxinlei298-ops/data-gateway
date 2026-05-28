@@ -17,6 +17,7 @@ import com.github.sparkzxl.core.support.ArgumentException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Mono;
 
 import java.util.Map;
 
@@ -44,10 +45,9 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
     @Override
-    public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
-        // 应用Schema验证和转换请求数据
-        applySchemaValidationAndConversion(exchange);
-        return chain.filter(exchange);
+    public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
+        return ApiFilterExecutionSupport.runBlocking(() -> applySchemaValidationAndConversion(exchange))
+                .then(Mono.defer(() -> chain.filter(exchange)));
     }
 
     /**

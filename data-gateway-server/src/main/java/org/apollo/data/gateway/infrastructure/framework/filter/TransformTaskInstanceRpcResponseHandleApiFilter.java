@@ -19,6 +19,7 @@ import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Mono;
 
 import java.util.Collections;
 import java.util.List;
@@ -45,21 +46,23 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
     private ApiDataDecryptExecutor apiDataDecryptExecutor;
 
     @Override
-    public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
-        // 从上下文获取响应数据和请求数据
-        List<TaskResponseData> responses = getResponseDataList(exchange);
-        List<TaskRequest> requests = getRequestDataList(exchange);
+    public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
+        return ApiFilterExecutionSupport.callBlocking(() -> {
+            // 从上下文获取响应数据和请求数据
+            List<TaskResponseData> responses = getResponseDataList(exchange);
+            List<TaskRequest> requests = getRequestDataList(exchange);
 
-        ArgumentAssert.notEmpty(requests, "数据转换任务不能为空");
+            ArgumentAssert.notEmpty(requests, "数据转换任务不能为空");
 
-        // 构建响应数据Map（按taskId索引），便于快速查找
-        Map<String, TaskResponseData> responseMap = mapResponseDataById(responses);
+            // 构建响应数据Map（按taskId索引），便于快速查找
+            Map<String, TaskResponseData> responseMap = mapResponseDataById(responses);
 
-        // 处理每个任务的响应转换（并行 — 包含加解密等 CPU 密集操作）
-        return requests.parallelStream()
-                .map(request -> processTask(exchange, request, responseMap))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+            // 处理每个任务的响应转换（并行 — 包含加解密等 CPU 密集操作）
+            return requests.parallelStream()
+                    .map(request -> processTask(exchange, request, responseMap))
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toList());
+        });
     }
 
     /**

@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.chain;
 
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import reactor.core.publisher.Mono;
 
 /**
  * description:
@@ -10,6 +11,6 @@ import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchang
  */
 public interface ApiFilterChain {
 
-    Object filter(ServerApiDataExchange exchange);
+    Mono<Object> filter(ServerApiDataExchange exchange);
 
 }

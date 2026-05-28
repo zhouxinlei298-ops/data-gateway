@@ -19,6 +19,7 @@ import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchang
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Mono;
 
 import java.util.Map;
 import java.util.Objects;
@@ -39,14 +40,13 @@ public class RequestDataOrderMatchingApiFilter implements ApiFilter, Ordered {
     private OrderMatchingService orderMatchingService;
 
     @Override
-    public Object filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
-        OrderData orderData = tryMatchOrder(exchange);
-        if (orderData == null) {
-            return chain.filter(exchange);
-        }
-
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_ORDER_DATA, orderData);
-        return chain.filter(exchange);
+    public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
+        return ApiFilterExecutionSupport.runBlocking(() -> {
+            OrderData orderData = tryMatchOrder(exchange);
+            if (orderData != null) {
+                exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_ORDER_DATA, orderData);
+            }
+        }).then(Mono.defer(() -> chain.filter(exchange)));
     }
 
     private OrderData tryMatchOrder(ServerApiDataExchange exchange) {

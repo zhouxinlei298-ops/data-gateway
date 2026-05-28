@@ -44,6 +44,24 @@ spring:
         file-extension: yaml
         prefix: ${spring.application.name}
         refresh-enabled: true
+  rabbitmq:
+    host: ${rabbitmq.host:172.16.200.212}
+    port: ${rabbitmq.port:5672}
+    username: ${rabbitmq.username:admin}
+    password: ${rabbitmq.password:1234.com}
+    virtual-host: ${rabbitmq.virtual-host:/data-gateway}
+    connection-timeout: 10s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: auto
+        concurrency: 2
+        max-concurrency: 8
+        prefetch: 20
+        default-requeue-rejected: false
 logging:
   level:
     io.seata.spring.annotation.GlobalTransactionScanner: off

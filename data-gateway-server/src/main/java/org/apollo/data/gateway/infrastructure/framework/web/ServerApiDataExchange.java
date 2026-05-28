@@ -4,9 +4,9 @@ import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.springframework.lang.Nullable;
 import org.springframework.util.Assert;
 
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.Map;
+import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.http.server.reactive.ServerHttpResponse;
 
 /**
  * description: API请求-响应交互的契约。提供对API的访问 请求和响应，还公开了额外的服务器端处理 相关的属性和功能，如请求属性。
@@ -19,16 +19,16 @@ public interface ServerApiDataExchange {
     /**
      * the current HTTP request.
      *
-     * @return HttpServletRequest
+     * @return ServerHttpRequest
      */
-    HttpServletRequest getRequest();
+    ServerHttpRequest getRequest();
 
     /**
      * the current HTTP response.
      *
-     * @return HttpServletResponse
+     * @return ServerHttpResponse
      */
-    HttpServletResponse getResponse();
+    ServerHttpResponse getResponse();
 
     /**
      * a mutable map of request attributes for the current exchange.
