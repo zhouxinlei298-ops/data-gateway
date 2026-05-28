@@ -20,6 +20,7 @@ import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -80,6 +81,7 @@ public class TaskRpcExecutionService {
 
         // 响应式 RPC 调用链
         return executor.exec(instance.getTargetAppName(), statement, headerMap, paramMap)
+                .publishOn(Schedulers.parallel())
                 .map(responseBody -> {
                     taskLog.setResponseBody(responseBody);
 

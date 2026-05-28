@@ -1,6 +1,5 @@
 package org.apollo.data.gateway.infrastructure.framework.resolver;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.github.sparkzxl.core.base.result.R;
 import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -119,7 +118,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
 
         // 获取并缓存目标应用的环境变量
         String targetAppId = transformTask.getTargetAppId();
-        List<EnvironmentVariable> environmentVariableList = environmentVariableRepository.list(new LambdaQueryWrapper<EnvironmentVariable>().eq(EnvironmentVariable::getAppId, targetAppId));
+        List<EnvironmentVariable> environmentVariableList = environmentVariableRepository.listByAppId(targetAppId);
         Map<String, EnvironmentVariable> environmentVariableMap = environmentVariableList.stream().collect(Collectors.toMap(EnvironmentVariable::getVariableKey, Function.identity(), (k1, k2) -> k2));
 
         Map<String, Object> requestDataParamMap = JsonUtils.getJson().toMap(requestDataParam);

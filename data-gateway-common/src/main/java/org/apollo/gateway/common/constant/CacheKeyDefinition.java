@@ -61,6 +61,18 @@ public interface CacheKeyDefinition {
     String APPLICATION_DATA = UNIFORM_PREFIX + "application_data:{}";
 
     /**
+     * 应用环境变量 前缀
+     * 完整key: data-gateway:environment_variable:{appId} -> list
+     */
+    String ENVIRONMENT_VARIABLE = UNIFORM_PREFIX + "environment_variable:{}";
+
+    /**
+     * IP访问规则 前缀
+     * 完整key: data-gateway:ip_access_rule:{appId} -> list
+     */
+    String IP_ACCESS_RULE = UNIFORM_PREFIX + "ip_access_rule:{}";
+
+    /**
      * API数据 前缀
      * 完整key: data-gateway:api_data:{tenantId}:{appId}:{modelCode} -> obj
      */

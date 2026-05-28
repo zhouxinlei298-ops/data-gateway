@@ -24,4 +24,6 @@ public interface EnvironmentVariableRepository extends IService<EnvironmentVaria
      * @return List<EnvironmentVariable>
      */
     List<EnvironmentVariable> listByAppId(String appId);
+
+    void clearEnvironmentVariableCache(String appId);
 }

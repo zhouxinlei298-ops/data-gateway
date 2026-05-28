@@ -254,7 +254,11 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     public boolean save(EnvironmentVariableSaveDTO environmentVariableSaveDto) {
         saveCheck(environmentVariableSaveDto);
         EnvironmentVariable environmentVariable = convertEnvironmentVariableSaveModel(environmentVariableSaveDto);
-        return environmentVariableRepository.save(environmentVariable);
+        boolean saved = environmentVariableRepository.save(environmentVariable);
+        if (saved) {
+            environmentVariableRepository.clearEnvironmentVariableCache(environmentVariableSaveDto.getAppId());
+        }
+        return saved;
     }
 
     /**
@@ -298,11 +302,16 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(EnvironmentVariableUpdateDTO environmentVariableUpdateDto) {
+        EnvironmentVariable oldEnvironmentVariable = environmentVariableRepository.getById(environmentVariableUpdateDto.getId());
         updateCheck(environmentVariableUpdateDto);
         EnvironmentVariable environmentVariable = convertUpdateEnvironmentVariableModel(environmentVariableUpdateDto);
         LambdaUpdateWrapper<EnvironmentVariable> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(environmentVariable, lambdaUpdateWrapper);
-        return environmentVariableRepository.update(environmentVariable, lambdaUpdateWrapper);
+        boolean updated = environmentVariableRepository.update(environmentVariable, lambdaUpdateWrapper);
+        if (updated && oldEnvironmentVariable != null) {
+            environmentVariableRepository.clearEnvironmentVariableCache(oldEnvironmentVariable.getAppId());
+        }
+        return updated;
     }
 
     /**
@@ -360,7 +369,12 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
-        return environmentVariableRepository.removeById(id);
+        EnvironmentVariable environmentVariable = environmentVariableRepository.getById(id);
+        boolean removed = environmentVariableRepository.removeById(id);
+        if (removed && environmentVariable != null) {
+            environmentVariableRepository.clearEnvironmentVariableCache(environmentVariable.getAppId());
+        }
+        return removed;
     }
 
     /**
@@ -389,4 +403,3 @@ public class EnvironmentVariableServiceImpl implements EnvironmentVariableServic
 
     }
 }
-

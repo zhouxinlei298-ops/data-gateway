@@ -47,6 +47,59 @@ class ApiFilterImplementationArchitectureTest {
     }
 
     @Test
+    void taskRpcResponseParsingMovesOffWebClientEventLoop() throws IOException {
+        Path taskRpcExecutionService = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/service/TaskRpcExecutionService.java");
+        String source = Files.readString(taskRpcExecutionService);
+
+        org.assertj.core.api.Assertions.assertThat(source)
+                .as("WebClient response JSON parsing/schema resolving should run behind an explicit Reactor scheduling boundary")
+                .contains(".publishOn(Schedulers.parallel())");
+    }
+
+    @Test
+    void ipAccessRulesUseRepositoryCacheOnOpenApiPath() throws IOException {
+        Path ipAccessRuleRepository = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/repository/system/IpAccessRuleRepositoryImpl.java");
+        String source = Files.readString(ipAccessRuleRepository);
+
+        org.assertj.core.api.Assertions.assertThat(source)
+                .contains("CacheService")
+                .contains("CacheKeyDefinition.IP_ACCESS_RULE")
+                .contains("cacheService.get");
+    }
+
+    @Test
+    void environmentVariablesUseCachedListByAppIdForSchemaResolving() throws IOException {
+        Path environmentVariableRepository = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/repository/application/EnvironmentVariableRepositoryImpl.java");
+        Path schemaResolver = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/resolver/GeneralDataSchemaDefinitionResolver.java");
+
+        org.assertj.core.api.Assertions.assertThat(Files.readString(environmentVariableRepository))
+                .contains("CacheService")
+                .contains("CacheKeyDefinition.ENVIRONMENT_VARIABLE")
+                .contains("cacheService.get");
+        org.assertj.core.api.Assertions.assertThat(Files.readString(schemaResolver))
+                .as("Schema resolver should use the cached repository method instead of constructing an uncached query")
+                .contains("environmentVariableRepository.listByAppId(targetAppId)")
+                .doesNotContain("environmentVariableRepository.list(new LambdaQueryWrapper<EnvironmentVariable>()");
+    }
+
+    @Test
+    void transformTaskCreationUsesRequestScopedConfigurationCaches() throws IOException {
+        Path gatewayConstant = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/constant/GatewayConstant.java");
+        Path abstractExecutor = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/AbstractDataTransformExecutor.java");
+        Path requestExecutor = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/DataTransformRequestExecutor.java");
+
+        org.assertj.core.api.Assertions.assertThat(Files.readString(gatewayConstant))
+                .contains("GATEWAY_TARGET_APPLICATION_DATA_CACHE")
+                .contains("GATEWAY_TARGET_API_DATA_CACHE")
+                .contains("GATEWAY_FIELD_MAPPING_CACHE");
+        org.assertj.core.api.Assertions.assertThat(Files.readString(abstractExecutor))
+                .contains("getOrLoadTargetApplicationData")
+                .contains("getOrLoadTargetApiData");
+        org.assertj.core.api.Assertions.assertThat(Files.readString(requestExecutor))
+                .contains("getOrLoadFieldMappingList");
+    }
+
+    @Test
     void apiFilterRuntimeDoesNotDependOnOrderMatching() throws IOException {
         Path filterDir = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/filter");
         Path sortedApiEnum = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/enums/SortedApiEnum.java");

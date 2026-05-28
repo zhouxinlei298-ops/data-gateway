@@ -71,7 +71,7 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
         TaskRequest taskRequestData = buildBaseTaskRequestData(exchange, transformTask);
 
         // 步骤2: 获取字段映射配置
-        List<FieldMapping> fieldMappingList = fieldMappingRepository.listByMappingId(transformTask.getRequestMappingId());
+        List<FieldMapping> fieldMappingList = getOrLoadFieldMappingList(exchange, transformTask.getRequestMappingId());
         ArgumentAssert.notEmpty(fieldMappingList, "字段映射关系为空，请联系管理员");
 
         // 步骤3: 获取源API的请求数据
@@ -133,5 +133,13 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
     @Override
     public String named() {
         return DataTransformEnum.REQUEST_TRANSFORM.getCode();
+    }
+
+    private List<FieldMapping> getOrLoadFieldMappingList(ServerApiDataExchange exchange, Long mappingId) {
+        Map<String, List<FieldMapping>> cache = getRequestScopedCache(
+                exchange,
+                GatewayConstant.GATEWAY_FIELD_MAPPING_CACHE);
+        String cacheKey = String.valueOf(mappingId);
+        return cache.computeIfAbsent(cacheKey, key -> fieldMappingRepository.listByMappingId(mappingId));
     }
 }

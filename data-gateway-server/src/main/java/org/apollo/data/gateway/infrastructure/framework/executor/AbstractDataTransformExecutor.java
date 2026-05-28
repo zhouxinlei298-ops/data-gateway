@@ -41,10 +41,10 @@ import com.github.sparkzxl.core.util.StrPool;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * description: 抽象数据转换执行器
@@ -86,8 +86,8 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         String targetAppId = transformTask.getTargetAppId();
         String targetModelCode = transformTask.getTargetModelCode();
 
-        ApplicationData targetApplicationData = applicationRepository.getApplicationDataByAppId(targetAppId);
-        ApiData targetApiData = apiRepository.getApiDataByModelCode(targetAppId, targetModelCode);
+        ApplicationData targetApplicationData = getOrLoadTargetApplicationData(exchange, targetAppId);
+        ApiData targetApiData = getOrLoadTargetApiData(exchange, targetAppId, targetModelCode);
 
         ArgumentAssert.notNull(targetApplicationData, "目标应用信息不存在，appId: {}", targetAppId);
         ArgumentAssert.notNull(targetApiData, "目标API信息不存在，appId: {}, modelCode: {}", targetAppId, targetModelCode);
@@ -118,6 +118,27 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         return UrlBuilder.of(endpoint)
                 .addPath(apiPath)
                 .build();
+    }
+
+    protected ApplicationData getOrLoadTargetApplicationData(ServerApiDataExchange exchange, String targetAppId) {
+        Map<String, ApplicationData> cache = getRequestScopedCache(
+                exchange,
+                GatewayConstant.GATEWAY_TARGET_APPLICATION_DATA_CACHE);
+        return cache.computeIfAbsent(targetAppId, applicationRepository::getApplicationDataByAppId);
+    }
+
+    protected ApiData getOrLoadTargetApiData(ServerApiDataExchange exchange, String targetAppId, String targetModelCode) {
+        Map<String, ApiData> cache = getRequestScopedCache(
+                exchange,
+                GatewayConstant.GATEWAY_TARGET_API_DATA_CACHE);
+        String cacheKey = targetAppId + ":" + targetModelCode;
+        return cache.computeIfAbsent(cacheKey, key -> apiRepository.getApiDataByModelCode(targetAppId, targetModelCode));
+    }
+
+    @SuppressWarnings("unchecked")
+    protected <T> Map<String, T> getRequestScopedCache(ServerApiDataExchange exchange, String attributeName) {
+        return (Map<String, T>) exchange.getAttributes()
+                .computeIfAbsent(attributeName, key -> new ConcurrentHashMap<String, T>());
     }
 
     /**

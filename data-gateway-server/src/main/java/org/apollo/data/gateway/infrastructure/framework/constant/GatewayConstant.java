@@ -25,4 +25,10 @@ public class GatewayConstant {
     public static final String GATEWAY_CURRENT_CLIENT_RESPONSE_DATA_LIST = "gateway_current_client_response_data_list";
 
     public static final String GATEWAY_CURRENT_TASK_LOG_LIST = "gateway_current_task_log_list";
+
+    public static final String GATEWAY_TARGET_APPLICATION_DATA_CACHE = "gateway_target_application_data_cache";
+
+    public static final String GATEWAY_TARGET_API_DATA_CACHE = "gateway_target_api_data_cache";
+
+    public static final String GATEWAY_FIELD_MAPPING_CACHE = "gateway_field_mapping_cache";
 }

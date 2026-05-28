@@ -254,7 +254,11 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
     public boolean save(IpAccessRuleSaveDTO ipAccessRuleSaveDto) {
         saveCheck(ipAccessRuleSaveDto);
         IpAccessRule ipAccessRule = convertIpAccessRuleSaveModel(ipAccessRuleSaveDto);
-        return ipAccessRuleRepository.save(ipAccessRule);
+        boolean saved = ipAccessRuleRepository.save(ipAccessRule);
+        if (saved) {
+            ipAccessRuleRepository.clearIpAccessRuleCache(ipAccessRuleSaveDto.getAppId());
+        }
+        return saved;
     }
 
     /**
@@ -297,11 +301,16 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(IpAccessRuleUpdateDTO ipAccessRuleUpdateDto) {
+        String appId = ipAccessRuleUpdateDto.getAppId();
         updateCheck(ipAccessRuleUpdateDto);
         IpAccessRule ipAccessRule = convertUpdateIpAccessRuleModel(ipAccessRuleUpdateDto);
         LambdaUpdateWrapper<IpAccessRule> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(ipAccessRule, lambdaUpdateWrapper);
-        return ipAccessRuleRepository.update(ipAccessRule, lambdaUpdateWrapper);
+        boolean updated = ipAccessRuleRepository.update(ipAccessRule, lambdaUpdateWrapper);
+        if (updated) {
+            ipAccessRuleRepository.clearIpAccessRuleCache(appId);
+        }
+        return updated;
     }
 
     /**
@@ -359,7 +368,12 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
-        return ipAccessRuleRepository.removeById(id);
+        IpAccessRule ipAccessRule = ipAccessRuleRepository.getById(id);
+        boolean removed = ipAccessRuleRepository.removeById(id);
+        if (removed && ipAccessRule != null) {
+            ipAccessRuleRepository.clearIpAccessRuleCache(ipAccessRule.getAppId());
+        }
+        return removed;
     }
 
     /**
@@ -388,4 +402,3 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
 
     }
 }
-
