@@ -26,19 +26,31 @@ public class TaskRuntimeDataProducer {
                 .setTaskInstances(taskInstances)
                 .setTaskLogs(taskLogs)
                 .setLocalContextMap(RequestLocalContextHolder.getLocalMap());
-        log.info("发送运行时数据持久化消息，exchange={}, routingKey={}, hasOrderData={}, taskInstanceCount={}, taskLogCount={}",
+        log.info("生产运行时数据持久化消息开始，exchange={}, routingKey={}, hasOrderData={}, taskInstanceCount={}, taskLogCount={}",
                 TaskRuntimeDataRabbitConfig.EXCHANGE,
                 TaskRuntimeDataRabbitConfig.ROUTING_KEY,
                 orderData != null,
                 size(taskInstances),
                 size(taskLogs));
-        rabbitTemplate.convertAndSend(
-                TaskRuntimeDataRabbitConfig.EXCHANGE,
-                TaskRuntimeDataRabbitConfig.ROUTING_KEY,
-                message);
-        log.info("运行时数据持久化消息发送完成，taskInstanceCount={}, taskLogCount={}",
-                size(taskInstances),
-                size(taskLogs));
+        try {
+            rabbitTemplate.convertAndSend(
+                    TaskRuntimeDataRabbitConfig.EXCHANGE,
+                    TaskRuntimeDataRabbitConfig.ROUTING_KEY,
+                    message);
+            log.info("生产运行时数据持久化消息成功，exchange={}, routingKey={}, taskInstanceCount={}, taskLogCount={}",
+                    TaskRuntimeDataRabbitConfig.EXCHANGE,
+                    TaskRuntimeDataRabbitConfig.ROUTING_KEY,
+                    size(taskInstances),
+                    size(taskLogs));
+        } catch (Exception e) {
+            log.error("生产运行时数据持久化消息失败，exchange={}, routingKey={}, taskInstanceCount={}, taskLogCount={}",
+                    TaskRuntimeDataRabbitConfig.EXCHANGE,
+                    TaskRuntimeDataRabbitConfig.ROUTING_KEY,
+                    size(taskInstances),
+                    size(taskLogs),
+                    e);
+            throw e;
+        }
     }
 
     private static int size(List<?> list) {

@@ -18,7 +18,7 @@ public class TaskRuntimeDataConsumer {
 
     @RabbitListener(queues = TaskRuntimeDataRabbitConfig.QUEUE)
     public void consume(TaskRuntimeDataMessage message) {
-        log.info("接收到运行时数据持久化消息，queue={}, hasOrderData={}, taskInstanceCount={}, taskLogCount={}",
+        log.info("消费运行时数据持久化消息开始，queue={}, hasOrderData={}, taskInstanceCount={}, taskLogCount={}",
                 TaskRuntimeDataRabbitConfig.QUEUE,
                 message.getOrderData() != null,
                 size(message.getTaskInstances()),
@@ -29,11 +29,13 @@ public class TaskRuntimeDataConsumer {
                     message.getOrderData(),
                     message.getTaskInstances(),
                     message.getTaskLogs());
-            log.info("运行时数据持久化消息消费完成，taskInstanceCount={}, taskLogCount={}",
+            log.info("消费运行时数据持久化消息成功，queue={}, taskInstanceCount={}, taskLogCount={}",
+                    TaskRuntimeDataRabbitConfig.QUEUE,
                     size(message.getTaskInstances()),
                     size(message.getTaskLogs()));
         } catch (Exception e) {
-            log.error("运行时数据消息消费失败，达到最大重试次数后将进入死信队列，taskInstanceCount={}, taskLogCount={}",
+            log.error("消费运行时数据持久化消息失败，达到最大重试次数后将进入死信队列，queue={}, taskInstanceCount={}, taskLogCount={}",
+                    TaskRuntimeDataRabbitConfig.QUEUE,
                     size(message.getTaskInstances()),
                     size(message.getTaskLogs()),
                     e);
