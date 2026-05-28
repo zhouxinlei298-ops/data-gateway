@@ -75,9 +75,8 @@ public class RequestAPIServiceImpl implements RequestAPIService {
             return null;
         }
         // 处理列表结果
-        if (handleResult instanceof List) {
-            List<?> list = (List<?>) handleResult;
-            return list.size() == 1 ? list.get(0) : list;
+        if (handleResult instanceof List<?> list) {
+            return list.size() == 1 ? list.getFirst() : list;
         }
         // 直接返回非列表结果
         return handleResult;
