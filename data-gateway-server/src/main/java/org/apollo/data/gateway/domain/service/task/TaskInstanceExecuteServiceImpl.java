@@ -11,7 +11,6 @@ import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.order.OrderInstanceRepository;
 import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskDataRepository;
 import org.apollo.data.gateway.domain.repository.order.OrderInstanceTaskRepository;
-import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskLogRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
@@ -39,9 +38,6 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -59,7 +55,6 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteService {
 
-    private final TransformTaskInstanceRepository transformTaskInstanceRepository;
     private final TransformTaskRepository transformTaskRepository;
     private final TransformTaskLogRepository transformTaskLogRepository;
     private final ApiRepository apiRepository;
