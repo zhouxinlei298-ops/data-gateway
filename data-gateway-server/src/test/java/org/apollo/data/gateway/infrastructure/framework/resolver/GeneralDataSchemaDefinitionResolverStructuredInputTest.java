@@ -1,0 +1,66 @@
+package org.apollo.data.gateway.infrastructure.framework.resolver;
+
+import org.apollo.data.gateway.domain.repository.application.EnvironmentVariableRepository;
+import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class GeneralDataSchemaDefinitionResolverStructuredInputTest {
+
+    @Test
+    void resolver2RequestStructureDataReadsRequestDataParamAsStructuredBean() {
+        EnvironmentVariableRepository environmentVariableRepository = mock(EnvironmentVariableRepository.class);
+        when(environmentVariableRepository.listByAppId("target-app")).thenReturn(List.of());
+
+        GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
+        ReflectionTestUtils.setField(resolver, "environmentVariableRepository", environmentVariableRepository);
+        resolver.init();
+
+        RequestDataParam requestDataParam = new RequestDataParam()
+                .setAppId("source-app")
+                .setCode("customer.create")
+                .setParam("{\"id\":\"u-1\"}");
+        TransformTask transformTask = new TransformTask().setTargetAppId("target-app");
+        TaskRequest taskRequest = new TaskRequest();
+        taskRequest.setTransformTask(transformTask);
+
+        Map<String, Object> result = resolver.resolver2RequestStructureData(schema(), requestDataParam, taskRequest);
+
+        assertThat(result).containsEntry("appId", "source-app")
+                .containsEntry("code", "customer.create")
+                .containsEntry("param", "{\"id\":\"u-1\"}");
+        verify(environmentVariableRepository).listByAppId("target-app");
+    }
+
+    private static String schema() {
+        return """
+                {
+                  "type": "OBJECT",
+                  "properties": {
+                    "appId": {
+                      "type": "STRING",
+                      "datasource": "request_param"
+                    },
+                    "code": {
+                      "type": "STRING",
+                      "datasource": "request_param"
+                    },
+                    "param": {
+                      "type": "STRING",
+                      "datasource": "request_param"
+                    }
+                  }
+                }
+                """;
+    }
+}
