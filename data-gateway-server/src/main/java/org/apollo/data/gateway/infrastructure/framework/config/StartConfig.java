@@ -2,10 +2,13 @@ package org.apollo.data.gateway.infrastructure.framework.config;
 
 import org.apollo.data.gateway.infrastructure.framework.filter.ApiFilter;
 import org.apollo.data.gateway.infrastructure.framework.handler.FilteringApiDataHandler;
+import org.apollo.data.gateway.infrastructure.framework.log.aop.ServerRequestLogAnnotationAdvisor;
+import org.apollo.data.gateway.infrastructure.framework.log.aop.ServerRequestLogInterceptor;
 import com.github.sparkzxl.log.event.HttpRequestLogListener;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 
 import java.util.List;
 
@@ -24,6 +27,16 @@ public class StartConfig {
     @Bean
     public HttpRequestLogListener httpRequestLogListener() {
         return new HttpRequestLogListener(httpRequestLogHandler.getConsumer());
+    }
+
+    @Bean
+    public ServerRequestLogInterceptor serverRequestLogInterceptor() {
+        return new ServerRequestLogInterceptor();
+    }
+
+    @Bean
+    public ServerRequestLogAnnotationAdvisor serverRequestLogAnnotationAdvisor(ServerRequestLogInterceptor serverRequestLogInterceptor) {
+        return new ServerRequestLogAnnotationAdvisor(serverRequestLogInterceptor, Ordered.HIGHEST_PRECEDENCE);
     }
 
     @Bean
