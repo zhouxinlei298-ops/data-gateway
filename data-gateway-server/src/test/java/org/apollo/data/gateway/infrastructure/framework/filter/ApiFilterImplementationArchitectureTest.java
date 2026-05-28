@@ -29,6 +29,24 @@ class ApiFilterImplementationArchitectureTest {
     }
 
     @Test
+    void filterImplementationsDoNotUseParallelStream() throws IOException {
+        Path filterDir = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/filter");
+
+        try (Stream<Path> paths = Files.list(filterDir)) {
+            List<Path> offenders = paths
+                    .filter(path -> path.getFileName().toString().endsWith("ApiFilter.java")
+                            || path.getFileName().toString().endsWith("Filter.java"))
+                    .filter(path -> !path.getFileName().toString().equals("ApiFilter.java"))
+                    .filter(this::containsParallelStream)
+                    .toList();
+
+            org.assertj.core.api.Assertions.assertThat(offenders)
+                    .as("Filter implementations should keep work inside Reactor-managed execution boundaries instead of using parallelStream")
+                    .isEmpty();
+        }
+    }
+
+    @Test
     void apiFilterRuntimeDoesNotDependOnOrderMatching() throws IOException {
         Path filterDir = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/filter");
         Path sortedApiEnum = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/enums/SortedApiEnum.java");
@@ -79,6 +97,14 @@ class ApiFilterImplementationArchitectureTest {
             String source = Files.readString(path);
             return source.contains("ReactorRequestContextHolder.fromCallable(")
                     || source.contains("ReactorRequestContextHolder.fromRunnable(");
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private boolean containsParallelStream(Path path) {
+        try {
+            return Files.readString(path).contains(".parallelStream()");
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }

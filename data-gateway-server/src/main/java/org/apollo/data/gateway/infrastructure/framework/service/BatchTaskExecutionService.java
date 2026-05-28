@@ -1,13 +1,15 @@
 package org.apollo.data.gateway.infrastructure.framework.service;
 
 import cn.hutool.core.util.IdUtil;
+import cn.hutool.http.HttpStatus;
 import lombok.extern.slf4j.Slf4j;
+import com.github.sparkzxl.core.support.code.ExceptionErrorCode;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.service.TaskRpcExecutionService.TaskExecutionOutcome;
-import com.github.sparkzxl.core.support.code.ExceptionErrorCode;
+import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -47,6 +49,11 @@ public class BatchTaskExecutionService {
     private final AtomicLong totalFailed = new AtomicLong(0);
     private final AtomicLong totalExecutionTime = new AtomicLong(0);
 
+    private record TaskInstanceExecutionOutcome(
+            TransformTaskInstanceDocument instance,
+            TaskExecutionOutcome outcome) {
+    }
+
     /**
      * 响应式并行执行批量任务实例
      *
@@ -68,6 +75,7 @@ public class BatchTaskExecutionService {
         return Flux.fromIterable(instances)
                 .flatMap(instance ->
                         taskRpcExecutionService.execute(instance, clientIp)
+                                .map(outcome -> new TaskInstanceExecutionOutcome(instance, outcome))
                                 .doOnSubscribe(s -> log.debug("开始执行任务实例: {}-{}-{}",
                                         instance.getTargetModelCode(),
                                         instance.getTaskId(),
@@ -81,15 +89,25 @@ public class BatchTaskExecutionService {
                                                     ExceptionErrorCode.INTERNAL_SERVER_ERROR.getErrorCode(),
                                                     e.getMessage()
                                             );
-                                    return Mono.just(new TaskExecutionOutcome(failedResult, new TransformTaskLogDocument()));
+                                    instance.setStatus(TaskStatusEnum.FAILED.getCode());
+                                    TransformTaskLogDocument failedLog = createFailedLog(
+                                            instance,
+                                            clientIp,
+                                            batchStartTime,
+                                            LocalDateTime.now(),
+                                            ExceptionErrorCode.INTERNAL_SERVER_ERROR.getErrorCode(),
+                                            e.getMessage());
+                                    return Mono.just(new TaskInstanceExecutionOutcome(
+                                            instance,
+                                            new TaskExecutionOutcome(failedResult, failedLog)));
                                 }),
                         MAX_CONCURRENT_REQUESTS
                 )
                 .collectList()
-                .map(outcomes -> aggregateOutcomes(outcomes, instances, batchStartTime))
+                .map(outcomes -> aggregateOutcomes(outcomes, batchStartTime))
                 .timeout(Duration.ofSeconds(BATCH_TIMEOUT_SECONDS))
                 .onErrorResume(TimeoutException.class, e ->
-                        Mono.just(handleReactiveTimeout(batchStartTime)))
+                        Mono.just(handleReactiveTimeout(instances, clientIp, batchStartTime)))
                 .doOnNext(result -> {
                     long batchDuration = ChronoUnit.MILLIS.between(batchStartTime, LocalDateTime.now());
                     totalExecutionTime.addAndGet(batchDuration);
@@ -99,18 +117,18 @@ public class BatchTaskExecutionService {
     }
 
     private BatchTaskExecutionResult aggregateOutcomes(
-            List<TaskExecutionOutcome> outcomes,
-            List<TransformTaskInstanceDocument> instances,
+            List<TaskInstanceExecutionOutcome> outcomes,
             LocalDateTime batchStartTime) {
 
         Map<String, TaskExecutionResult> results = new LinkedHashMap<>();
         List<TransformTaskLogDocument> allLogs = new ArrayList<>();
 
-        for (int i = 0; i < outcomes.size(); i++) {
-            TaskExecutionOutcome outcome = outcomes.get(i);
-            String targetModelCode = instances.get(i).getTargetModelCode();
-            results.put(targetModelCode, outcome.result());
-            allLogs.add(outcome.taskLog());
+        for (TaskInstanceExecutionOutcome executionOutcome : outcomes) {
+            TaskExecutionOutcome outcome = executionOutcome.outcome();
+            results.put(resolveResultKey(executionOutcome.instance()), outcome.result());
+            if (outcome.taskLog() != null) {
+                allLogs.add(outcome.taskLog());
+            }
         }
 
         long successCount = results.values().stream()
@@ -125,19 +143,82 @@ public class BatchTaskExecutionService {
                 successCount, failedCount, allLogs);
     }
 
-    private BatchTaskExecutionResult handleReactiveTimeout(LocalDateTime batchStartTime) {
+    private BatchTaskExecutionResult handleReactiveTimeout(
+            List<TransformTaskInstanceDocument> instances,
+            String clientIp,
+            LocalDateTime batchStartTime) {
         log.error("批次任务执行超时（{}秒），取消所有未完成的任务", BATCH_TIMEOUT_SECONDS);
-        totalFailed.incrementAndGet();
 
-        TaskExecutionResult timeoutResult = new TaskExecutionResult(
-                null, null, null, false,
-                ExceptionErrorCode.TIME_OUT_ERROR.getErrorCode(), "批次任务执行超时",
-                null, 0, batchStartTime, LocalDateTime.now());
+        Map<String, TaskExecutionResult> resultMap = new LinkedHashMap<>();
+        List<TransformTaskLogDocument> taskLogs = new ArrayList<>();
+        LocalDateTime timeoutTime = LocalDateTime.now();
+        long duration = ChronoUnit.MILLIS.between(batchStartTime, timeoutTime);
 
-        Map<String, TaskExecutionResult> resultMap = new HashMap<>();
-        resultMap.put("timeout_error", timeoutResult);
+        for (TransformTaskInstanceDocument instance : instances) {
+            instance.setStatus(TaskStatusEnum.FAILED.getCode());
+            TaskExecutionResult timeoutResult = new TaskExecutionResult(
+                    instance.getTaskId(),
+                    instance.getTargetModelCode(),
+                    instance.getTargetModelName(),
+                    false,
+                    ExceptionErrorCode.TIME_OUT_ERROR.getErrorCode(),
+                    "批次任务执行超时",
+                    null,
+                    duration,
+                    batchStartTime,
+                    timeoutTime);
+            resultMap.put(resolveResultKey(instance), timeoutResult);
+            taskLogs.add(createFailedLog(
+                    instance,
+                    clientIp,
+                    batchStartTime,
+                    timeoutTime,
+                    ExceptionErrorCode.TIME_OUT_ERROR.getErrorCode(),
+                    "批次任务执行超时"));
+        }
+
+        totalFailed.addAndGet(instances.size());
+
         return new BatchTaskExecutionResult(
-                UUID.randomUUID().toString(), batchStartTime, resultMap, 0, 1, Collections.emptyList());
+                UUID.randomUUID().toString(), batchStartTime, resultMap, 0, instances.size(), taskLogs);
+    }
+
+    private TransformTaskLogDocument createFailedLog(
+            TransformTaskInstanceDocument instance,
+            String clientIp,
+            LocalDateTime startTime,
+            LocalDateTime endTime,
+            String errorCode,
+            String errorMessage) {
+        long duration = ChronoUnit.MILLIS.between(startTime, endTime);
+        return new TransformTaskLogDocument()
+                .setTenantId(instance.getTenantId())
+                .setIpAddress(clientIp)
+                .setRequestId(IdUtil.getSnowflakeNextId())
+                .setTaskId(instance.getTaskId())
+                .setInstanceId(instance.getId())
+                .setModelCode(instance.getTargetModelCode())
+                .setModelName(instance.getTargetModelName())
+                .setRequestUrl(instance.getRequestUrl())
+                .setRequestMethod(instance.getRequestMethod())
+                .setRequestHeaders(instance.getRequestHeaders())
+                .setRequestBody(instance.getTargetData())
+                .setRequestTime(startTime)
+                .setResponseTime(endTime)
+                .setDuration(duration)
+                .setResponseStatus(HttpStatus.HTTP_INTERNAL_ERROR)
+                .setErrorCode(errorCode)
+                .setErrorMessage(errorMessage);
+    }
+
+    private String resolveResultKey(TransformTaskInstanceDocument instance) {
+        if (instance.getTaskId() != null) {
+            return instance.getTaskId();
+        }
+        if (instance.getId() != null) {
+            return String.valueOf(instance.getId());
+        }
+        return instance.getTargetModelCode();
     }
 
 }

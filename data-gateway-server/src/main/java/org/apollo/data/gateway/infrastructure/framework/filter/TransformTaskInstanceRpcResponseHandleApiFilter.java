@@ -58,8 +58,8 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
             // 构建响应数据Map（按taskId索引），便于快速查找
             Map<String, TaskResponseData> responseMap = mapResponseDataById(responses);
 
-            // 处理每个任务的响应转换（并行 — 包含加解密等 CPU 密集操作）
-            return requests.parallelStream()
+            // 处理每个任务的响应转换。外层 callBlocking 已经负责阻塞边界和上下文恢复。
+            return requests.stream()
                     .map(request -> processTask(exchange, request, responseMap))
                     .filter(Objects::nonNull)
                     .collect(Collectors.toList());
