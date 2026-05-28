@@ -79,15 +79,14 @@ public class TaskRpcExecutionService {
 
         // 响应式 RPC 调用链
         return prepareRpcRequest(requestHeaders, requestBody, commandType, requestUrl)
-                .flatMap(preparedRequest -> executor.exec(instance.getTargetAppName(), statement,
+                .flatMap(preparedRequest -> executor.execForResponse(instance.getTargetAppName(), statement,
                         preparedRequest.headerMap(), preparedRequest.paramMap()))
                 .publishOn(Schedulers.parallel())
-                .map(responseBody -> {
-                    taskLog.setResponseBody(responseBody);
+                .map(rpcResponse -> {
+                    taskLog.setResponseBody(rpcResponse.rawBody());
 
-                    Map<String, Object> responseMap = JsonUtils.getJson().toMap(responseBody, Object.class);
                     R responseResult = dataSchemaDefinitionResolver.responseToResult(
-                            instance.getTargetResponseStructureDefinition(), responseMap);
+                            instance.getTargetResponseStructureDefinition(), rpcResponse.bodyMap());
 
                     LocalDateTime endTime = LocalDateTime.now();
                     long duration = ChronoUnit.MILLIS.between(startTime, endTime);

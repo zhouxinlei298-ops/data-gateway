@@ -36,7 +36,7 @@ The next optimization goal is not another broad WebFlux migration. The goal is t
 
 ## Phase 1: Reduce JSON Serialization and Mapping CPU
 
-Status: partially implemented.
+Status: implemented for the current RPC contract.
 
 ### Problem
 
@@ -66,7 +66,7 @@ Primary files:
 5. Done: change `RequestBodyDataUtils.convertBodyToMap(...)` to avoid JSON string round trips for structured `Map`, `List`, and `JsonNode` bodies.
 6. Done: add architecture tests to prevent unnecessary `toJson(...)->parseJsonTo...` patterns in ApiFilter mapping code.
 7. Done: change `GeneralDataSchemaDefinitionResolver` request parameter extraction to convert the existing bean directly.
-8. Remaining: review `TaskRpcExecutionService` response parsing for additional conversion shortcuts where the RPC executor can return structured data.
+8. Done: add `RpcExecutor.execForResponse(...)` and `RpcResponse` so `TaskRpcExecutionService` consumes parsed response data without reparsing the raw response body.
 
 ### Acceptance Criteria
 
@@ -78,7 +78,7 @@ Primary files:
 ### Suggested Tests
 
 ```bash
-mvn test -pl data-gateway-server -am -Dtest=RequestBodyDataUtilsTest,DataMappingRequestResolverStructuredInputTest,GeneralDataSchemaDefinitionResolverStructuredInputTest,ApiFilterImplementationArchitectureTest -Dsurefire.failIfNoSpecifiedTests=false
+mvn test -pl data-gateway-server -am -Dtest=RpcResponseTest,TaskRpcExecutionServiceTest,RequestBodyDataUtilsTest,DataMappingRequestResolverStructuredInputTest,GeneralDataSchemaDefinitionResolverStructuredInputTest,ApiFilterImplementationArchitectureTest -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
 ## Phase 2: Split Scheduler Boundaries by Workload Type

@@ -49,11 +49,20 @@ class ApiFilterImplementationArchitectureTest {
     @Test
     void taskRpcResponseParsingMovesOffWebClientEventLoop() throws IOException {
         Path taskRpcExecutionService = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/service/TaskRpcExecutionService.java");
+        Path rpcExecutor = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/datasource/RpcExecutor.java");
         String source = Files.readString(taskRpcExecutionService);
 
         org.assertj.core.api.Assertions.assertThat(source)
                 .as("WebClient response JSON parsing/schema resolving should run behind an explicit Reactor scheduling boundary")
                 .contains(".publishOn(Schedulers.parallel())");
+        org.assertj.core.api.Assertions.assertThat(source)
+                .as("Task RPC should consume parsed RPC response data instead of reparsing raw response JSON")
+                .contains("executor.execForResponse")
+                .contains("rpcResponse.bodyMap()")
+                .doesNotContain("JsonUtils.getJson().toMap(responseBody");
+        org.assertj.core.api.Assertions.assertThat(Files.readString(rpcExecutor))
+                .contains("Mono<RpcResponse> execForResponse")
+                .contains("RpcResponse::fromRawBody");
     }
 
     @Test
