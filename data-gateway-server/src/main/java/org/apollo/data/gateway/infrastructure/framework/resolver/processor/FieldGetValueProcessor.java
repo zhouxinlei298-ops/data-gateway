@@ -1,13 +1,10 @@
 package org.apollo.data.gateway.infrastructure.framework.resolver.processor;
 
-import cn.hutool.core.convert.Convert;
-import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
-import org.apollo.data.gateway.infrastructure.framework.utils.RequestBodyDataUtils;
-import com.github.sparkzxl.core.json.JsonUtils;
+import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 
 import java.util.Map;
 
@@ -44,19 +41,14 @@ public interface FieldGetValueProcessor<T> {
      * 转换任务字段获取处理器
      */
     FieldGetValueProcessor<TaskRequest> TRANSFORM_TASK_VALUE_PROCESSOR = (fieldName, data) -> {
-        RequestBodyData finalBody = ObjectUtils.isNotEmpty(data.getBody(TaskBodyRoleEnum.RE_ENCRYPT))
-                ? data.getBody(TaskBodyRoleEnum.RE_ENCRYPT)
-                : data.getBody();
-
-        Object body = finalBody.getBody();
-
-        // 优化类型判断和转换逻辑
-        if (RequestBodyDataUtils.isStringBody(finalBody)) {
-            return Convert.toStr(body);
+        if (data == null) {
+            return null;
         }
-
-        // 将对象转换为JSON字符串
-        return JsonUtils.getJson().toJson(body);
+        RequestBodyData reEncryptBody = data.getBody(TaskBodyRoleEnum.RE_ENCRYPT);
+        RequestBodyData finalBody = reEncryptBody != null && reEncryptBody.getBody() != null
+                ? reEncryptBody
+                : data.getBody();
+        return RequestBodyDataResolver.convertBodyToString(finalBody);
     };
 
     /**

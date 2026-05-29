@@ -2,8 +2,10 @@ package org.apollo.data.gateway.infrastructure.framework.resolver;
 
 import org.apollo.data.gateway.domain.repository.application.EnvironmentVariableRepository;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -16,6 +18,19 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class GeneralDataSchemaDefinitionResolverStructuredInputTest {
+
+    @Test
+    void resolver2RequestDataNormalizesResolvedJsonStringBody() {
+        GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
+
+        RequestBodyData result = resolver.resolver2RequestData(requestDataSchema(), Map.of("dataInfo", "{\"id\":\"u-1\"}"));
+
+        assertThat(result.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
+        assertThat(result.getBody()).isInstanceOf(Map.class);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> body = (Map<String, Object>) result.getBody();
+        assertThat(body).containsEntry("id", "u-1");
+    }
 
     @Test
     void resolver2RequestStructureDataReadsRequestDataParamAsStructuredBean() {
@@ -58,6 +73,21 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
                     "param": {
                       "type": "STRING",
                       "datasource": "request_param"
+                    }
+                  }
+                }
+                """;
+    }
+
+    private static String requestDataSchema() {
+        return """
+                {
+                  "type": "OBJECT",
+                  "properties": {
+                    "dataInfo": {
+                      "type": "JSON",
+                      "required": true,
+                      "x-role": "request_data"
                     }
                   }
                 }

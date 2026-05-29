@@ -18,7 +18,7 @@ import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformEx
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
-import org.apollo.data.gateway.infrastructure.framework.utils.RequestBodyDataUtils;
+import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 import org.apollo.data.gateway.infrastructure.framework.utils.ServerRequestUtils;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApiData;
@@ -217,10 +217,10 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
         instance.setSourceData(JSON.toJson(requestDataParam));
 
         // 设置源解密数据（原始请求体解密后的数据）
-        instance.setSourceDecryptData(convertBodyToString(request.getBody(TaskBodyRoleEnum.ORIGINAL_DECRYPT)));
+        instance.setSourceDecryptData(RequestBodyDataResolver.convertBodyToString(request.getBody(TaskBodyRoleEnum.ORIGINAL_DECRYPT)));
 
         // 设置目标解密数据（转换后请求体的数据）
-        instance.setTargetDecryptData(convertBodyToString(request.getBody()));
+        instance.setTargetDecryptData(RequestBodyDataResolver.convertBodyToString(request.getBody()));
 
         // 解析并设置目标数据（根据目标API的请求结构定义解析）
         String requestStructureDefinition = apiData.getRequestStructureDefinition();
@@ -237,17 +237,6 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      */
     private void setStatus(TransformTaskInstanceDocument instance) {
         instance.setStatus(TaskStatusEnum.IN_HAND.getCode());
-    }
-
-    /**
-     * 转换body数据为字符串
-     * 根据body类型选择合适的转换方式
-     *
-     * @param bodyData 请求Body数据
-     * @return 字符串格式的body数据
-     */
-    private String convertBodyToString(RequestBodyData bodyData) {
-        return RequestBodyDataUtils.convertBodyToString(bodyData);
     }
 
     @Override

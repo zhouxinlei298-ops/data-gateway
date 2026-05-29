@@ -10,6 +10,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.Request;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
+import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.core.Ordered;
@@ -43,14 +44,12 @@ public class RequestDataDecryptApiFilter implements ApiFilter, Ordered {
 
             // 构建请求数据对象
             Request request = new Request();
-            RequestBodyData bodyData = new RequestBodyData();
 
             // 根据配置进行数据解密
             String decryptBody = apiDataDecryptExecutor.decryptData(api.getRequestIsEncrypted(), applicationApiData.getApplicationData(), param);
 
             // 设置解密后的请求体并继续过滤器链
-            bodyData.setBodyType(SchemaFieldTypeEnum.STRING);
-            bodyData.setBody(decryptBody);
+            RequestBodyData bodyData = RequestBodyDataResolver.normalizeBody(decryptBody, SchemaFieldTypeEnum.STRING);
             request.setBody(bodyData);
             exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, request);
 

@@ -2,6 +2,9 @@ package org.apollo.data.gateway.domain.service.task;
 
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.http.HttpStatus;
+import com.github.sparkzxl.core.context.RequestContextHelper;
+import com.github.sparkzxl.core.util.NetworkUtil;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -20,6 +23,7 @@ import org.apollo.data.gateway.infrastructure.framework.datasource.mapping.HttpS
 import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
+import org.apollo.data.gateway.infrastructure.framework.utils.ServerRequestUtils;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
 import com.github.sparkzxl.core.support.code.ExceptionErrorCode;
 import com.github.sparkzxl.core.base.result.R;
@@ -85,8 +89,8 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
             String requestBody = executeDto.getTargetData();
             Map<String, String> headerMap = JsonUtils.getJson().toMap(requestHeaders, String.class);
             Map<String, Object> paramMap = JsonUtils.getJson().toMap(requestBody, Object.class);
-            transformTaskLog.setRequestHeaders(JsonUtils.getJson().toJson(headerMap));
-            transformTaskLog.setRequestBody(JsonUtils.getJson().toJson(paramMap));
+            transformTaskLog.setRequestHeaders(requestHeaders);
+            transformTaskLog.setRequestBody(requestBody);
 
             String rpcResult = executeRpcCall(executeDto, instance, headerMap, paramMap, transformTask.getTargetAppName());
             R rpcResponse = processRpcResponse(rpcResult, api.getResponseStructureDefinition(), transformTaskLog, instance);
@@ -124,6 +128,9 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
         log.setRequestUrl(requestUrl);
         log.setRequestMethod(instance.getRequestMethod());
         log.setRequestTime(requestTime);
+        HttpServletRequest servletRequest = RequestContextHelper.currentHttpServletRequest();
+        String clientIp = NetworkUtil.getIpAddress(servletRequest);
+        log.setIpAddress(clientIp);
         return log;
     }
 

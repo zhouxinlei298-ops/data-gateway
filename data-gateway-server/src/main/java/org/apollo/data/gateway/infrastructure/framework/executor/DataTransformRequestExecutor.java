@@ -14,6 +14,7 @@ import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
+import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ResponseFieldData;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -88,15 +89,17 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
         String encryptedParam = exchange.getRequestDataParam().getParam();
         Map<String, Object> decryptBodyMap = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY);
 
-        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL, encryptedParam, bodyType);
-        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL_DECRYPT, decryptBodyMap, bodyType);
-        setRequestBody(taskRequestData, TaskBodyRoleEnum.BODY, bodyData, bodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL, encryptedParam, SchemaFieldTypeEnum.STRING);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL_DECRYPT, decryptBodyMap,
+                RequestBodyDataResolver.inferBodyType(decryptBodyMap, bodyType));
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.BODY, bodyData,
+                RequestBodyDataResolver.inferBodyType(bodyData, bodyType));
 
         // 步骤6: 根据配置决定是否加密
-        if (transformTask.getRequestShouldReEncrypt()) {
+        if (Boolean.TRUE.equals(transformTask.getRequestShouldReEncrypt())) {
             ApplicationData targetApplicationData = taskRequestData.getTargetApplicationData();
             String encryptedData = encryptBody(bodyData, targetApplicationData);
-            setRequestBody(taskRequestData, TaskBodyRoleEnum.RE_ENCRYPT, encryptedData, bodyType);
+            setRequestBody(taskRequestData, TaskBodyRoleEnum.RE_ENCRYPT, encryptedData, SchemaFieldTypeEnum.STRING);
         }
         return taskRequestData;
     }

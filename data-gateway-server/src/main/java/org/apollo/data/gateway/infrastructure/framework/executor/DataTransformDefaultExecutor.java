@@ -24,7 +24,7 @@ public class DataTransformDefaultExecutor extends AbstractDataTransformExecutor 
         // 构建基础请求数据
         TaskRequest taskRequestData = buildBaseTaskRequestData(exchange, transformTask);
         // 设置请求体的不同格式
-        setupRequestBodyFormats(taskRequestData, exchange);
+        setupRequestBodyFormats(taskRequestData, exchange, transformTask);
         return taskRequestData;
     }
 

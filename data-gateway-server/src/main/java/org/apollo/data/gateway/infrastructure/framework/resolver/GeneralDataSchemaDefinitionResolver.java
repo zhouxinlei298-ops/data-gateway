@@ -144,11 +144,8 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
 
     @Override
     public RequestBodyData resolver2RequestData(String requestDataDefinition, Map<String, Object> data) {
-        RequestBodyData bodyData = new RequestBodyData();
         if (StringUtils.isBlank(requestDataDefinition)) {
-            bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
-            bodyData.setBody(data);
-            return bodyData;
+            return RequestBodyDataResolver.normalizeBody(data, SchemaFieldTypeEnum.JSON);
         }
         // 解析请求数据定义
         RequestSchemaDefinition schema = parseRequestSchema(requestDataDefinition);
@@ -159,7 +156,6 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
             RequestSchemaDefinition fieldDef = entry.getValue();
 
             if (RequestSchemaRoleEnum.REQUEST_DATA.getCode().equals(fieldDef.getXRole())) {
-                bodyData.setBodyType(fieldDef.getType());
                 Object fieldValue = data.get(fieldName);
 
                 // 校验必填字段
@@ -167,12 +163,11 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
                     ArgumentAssert.notNull(fieldValue, "请求数据字段【{}】不能为空", fieldName);
                 }
 
-                bodyData.setBody(fieldValue);
-                break;
+                return RequestBodyDataResolver.normalizeBody(fieldValue, fieldDef.getType());
             }
         }
 
-        return bodyData;
+        return RequestBodyDataResolver.of(null, null);
     }
 
     /**

@@ -10,7 +10,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.Request;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
-import org.apollo.data.gateway.infrastructure.framework.utils.RequestBodyDataUtils;
+import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.core.support.ArgumentException;
@@ -91,7 +91,7 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
      */
     private Map<String, Object> parseRequestBody(RequestBodyData requestBodyData) {
         try {
-            return RequestBodyDataUtils.convertBodyToMap(requestBodyData);
+            return RequestBodyDataResolver.convertBodyToMap(requestBodyData);
         } catch (Exception e) {
             throw new ArgumentException("请求体JSON解析失败: " + e.getMessage(), e);
         }
@@ -106,6 +106,7 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
      */
     private RequestBodyData processRequestBody(String requestDataSchemaDefinition, Map<String, Object> data) {
         RequestBodyData bodyData = dataSchemaDefinitionResolver.resolver2RequestData(requestDataSchemaDefinition, data);
+        ArgumentAssert.notNull(bodyData, "处理后的请求体不能为空");
         Object body = bodyData.getBody();
         ArgumentAssert.notNull(body, "处理后的请求体不能为空");
         return bodyData;

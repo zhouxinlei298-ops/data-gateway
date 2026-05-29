@@ -3,8 +3,6 @@ package org.apollo.data.gateway.infrastructure.framework.executor;
 import cn.hutool.core.net.url.UrlBuilder;
 import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
 import com.google.common.collect.Lists;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +14,6 @@ import org.apollo.gateway.common.constant.AppConstant;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.gateway.common.entity.ApiData;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
@@ -32,10 +29,10 @@ import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnu
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
+import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.HeaderData;
 import org.apollo.gateway.common.entity.ResponseFieldData;
-import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.core.support.ExceptionAssert;
 import com.github.sparkzxl.core.util.StrPool;
@@ -163,16 +160,20 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @param exchange        exchange
      */
     protected void setupRequestBodyFormats(TaskRequest taskRequestData,
-                                           ServerApiDataExchange exchange) {
+                                           ServerApiDataExchange exchange,
+                                           TransformTask transformTask) {
         RequestBodyData sourceBody = getSourceRequestBody(exchange);
         SchemaFieldTypeEnum bodyType = sourceBody.getBodyType();
         String encryptedParam = exchange.getRequestDataParam().getParam();
         Object decryptedBody = sourceBody.getBody();
 
-        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL, encryptedParam, bodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL, encryptedParam, SchemaFieldTypeEnum.STRING);
         setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL_DECRYPT, decryptedBody, bodyType);
         setRequestBody(taskRequestData, TaskBodyRoleEnum.BODY, decryptedBody, bodyType);
-        setRequestBody(taskRequestData, TaskBodyRoleEnum.RE_ENCRYPT, encryptedParam, bodyType);
+        if (Boolean.TRUE.equals(transformTask.getRequestShouldReEncrypt())) {
+            String encryptedData = encryptBody(decryptedBody, taskRequestData.getTargetApplicationData());
+            setRequestBody(taskRequestData, TaskBodyRoleEnum.RE_ENCRYPT, encryptedData, SchemaFieldTypeEnum.STRING);
+        }
     }
 
     /**
@@ -198,10 +199,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
                                   TaskBodyRoleEnum role,
                                   Object body,
                                   SchemaFieldTypeEnum bodyType) {
-        RequestBodyData requestBodyData = new RequestBodyData();
-        requestBodyData.setBody(body);
-        requestBodyData.setBodyType(bodyType);
-        taskRequestData.setBody(role, requestBodyData);
+        taskRequestData.setBody(role, RequestBodyDataResolver.of(body, bodyType));
     }
 
     /**
@@ -245,8 +243,8 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
 
         if (CollectionUtils.isEmpty(dataFieldMappingList)) {
             resultData = bodyType.isJsonObject()
-                    ? convertToMap(body)
-                    : convertToList(body);
+                    ? RequestBodyDataResolver.convertBodyToMap(RequestBodyDataResolver.of(body, bodyType))
+                    : RequestBodyDataResolver.convertBodyToMapList(RequestBodyDataResolver.of(body, bodyType));
         } else {
             resultData = bodyType.isJsonObject()
                     ? mapBodyWithFields(body, dataFieldMappingList)
@@ -267,65 +265,26 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         if (body instanceof JsonNode jsonNode) {
             return DataMappingRequestResolver.parseJsonToMap(jsonNode, dataFieldMappingList);
         }
-        String jsonBody = convertToJsonString(body);
-        return DataMappingRequestResolver.parseJsonToMap(jsonBody, dataFieldMappingList);
+        if (body instanceof String str) {
+            return DataMappingRequestResolver.parseJsonToMap(str, dataFieldMappingList);
+        }
+        JsonNode jsonNode = OBJECT_MAPPER.valueToTree(body);
+        return DataMappingRequestResolver.parseJsonToMap(jsonNode, dataFieldMappingList);
     }
 
+    @SuppressWarnings("unchecked")
     private List<Map<String, Object>> listBodyWithFields(Object body, List<DataFieldMapping> dataFieldMappingList) {
         if (body instanceof JsonNode jsonNode) {
             return DataMappingRequestResolver.parseJsonToList(jsonNode, dataFieldMappingList);
         }
-        if (body instanceof List<?>) {
-            JsonNode jsonNode = OBJECT_MAPPER.valueToTree(body);
-            return DataMappingRequestResolver.parseJsonToList(jsonNode, dataFieldMappingList);
+        if (body instanceof List<?> list && list.stream().allMatch(Map.class::isInstance)) {
+            return DataMappingRequestResolver.parseJsonToList((List<Map<String, Object>>) body, dataFieldMappingList);
         }
-        String jsonBody = convertToJsonString(body);
-        return DataMappingRequestResolver.parseJsonToList(jsonBody, dataFieldMappingList);
-    }
-
-    @SuppressWarnings("unchecked")
-    private Map<String, Object> convertToMap(Object body) {
-        if (body instanceof Map) {
-            return (Map<String, Object>) body;
-        }
-        String json = convertToJsonString(body);
-        try {
-            return OBJECT_MAPPER.readValue(json, new TypeReference<Map<String, Object>>() {});
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException("转换JSON对象失败", e);
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private List<Map<String, Object>> convertToList(Object body) {
-        if (body instanceof List) {
-            return (List<Map<String, Object>>) body;
-        }
-        String json = convertToJsonString(body);
-        try {
-            return OBJECT_MAPPER.readValue(json, new TypeReference<List<Map<String, Object>>>() {});
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException("转换JSON数组失败", e);
-        }
-    }
-
-
-    /**
-     * 将对象转换为JSON字符串，处理可能的双重转义问题
-     *
-     * @param body body 数据
-     * @return String
-     */
-    protected String convertToJsonString(Object body) {
         if (body instanceof String str) {
-            try {
-                OBJECT_MAPPER.readTree(str);
-                return str;
-            } catch (JsonProcessingException e) {
-                return JsonUtils.getJson().toJson(body);
-            }
+            return DataMappingRequestResolver.parseJsonToList(str, dataFieldMappingList);
         }
-        return JsonUtils.getJson().toJson(body);
+        JsonNode jsonNode = OBJECT_MAPPER.valueToTree(body);
+        return DataMappingRequestResolver.parseJsonToList(jsonNode, dataFieldMappingList);
     }
 
     /**

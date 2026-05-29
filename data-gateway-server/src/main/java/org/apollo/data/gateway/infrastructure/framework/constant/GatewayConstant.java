@@ -12,8 +12,6 @@ public class GatewayConstant {
 
     public static final String GATEWAY_SOURCE_REQUEST_DATA = "gateway_source_request_data";
 
-    public static final String GATEWAY_CURRENT_ORDER_DATA = "gateway_current_order_data";
-
     public static final String GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY = "gateway_source_request_data_decrypt_body";
 
     public static final String GATEWAY_TARGET_REQUEST_DATA_LIST = "gateway_target_request_data_list";
