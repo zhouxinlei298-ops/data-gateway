@@ -38,17 +38,29 @@ public class TaskRequest extends Request implements Serializable {
     }
 
     public void setBody(TaskBodyRoleEnum role, RequestBodyData bodyData) {
+        if (role == TaskBodyRoleEnum.BODY) {
+            super.setBody(bodyData);
+        }
         bodies.put(role, bodyData);
+    }
+
+    public RequestBodyData getEffectiveBody() {
+        RequestBodyData reEncryptBody = getBody(TaskBodyRoleEnum.RE_ENCRYPT);
+        if (reEncryptBody != null && reEncryptBody.getBody() != null) {
+            return reEncryptBody;
+        }
+        return getBody();
     }
 
     @Override
     public RequestBodyData getBody() {
-        return bodies.get(TaskBodyRoleEnum.BODY);
+        RequestBodyData body = bodies.get(TaskBodyRoleEnum.BODY);
+        return body != null ? body : super.getBody();
     }
 
     @Override
     public void setBody(RequestBodyData body) {
-        bodies.put(TaskBodyRoleEnum.BODY, body);
+        setBody(TaskBodyRoleEnum.BODY, body);
     }
 
 }

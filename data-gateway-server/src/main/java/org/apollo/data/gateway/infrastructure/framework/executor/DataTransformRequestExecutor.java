@@ -87,11 +87,11 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
 
         // 步骤5: 设置各种格式的请求体
         String encryptedParam = exchange.getRequestDataParam().getParam();
-        Map<String, Object> decryptBodyMap = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY);
+        RequestBodyData sourceDecryptBody = getSourceDecryptRequestBody(exchange, requestBodyData);
 
         setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL, encryptedParam, SchemaFieldTypeEnum.STRING);
-        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL_DECRYPT, decryptBodyMap,
-                RequestBodyDataResolver.inferBodyType(decryptBodyMap, bodyType));
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL_DECRYPT,
+                sourceDecryptBody.getBody(), sourceDecryptBody.getBodyType());
         setRequestBody(taskRequestData, TaskBodyRoleEnum.BODY, bodyData,
                 RequestBodyDataResolver.inferBodyType(bodyData, bodyType));
 

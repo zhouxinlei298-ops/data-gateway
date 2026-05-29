@@ -45,6 +45,20 @@ class DataTransformDefaultExecutorRequestBodyTest {
     }
 
     @Test
+    void setupRequestBodyFormatsKeepsFullSourceDecryptBodyWhenRequestBodyWasMapped() {
+        TestExecutor executor = new TestExecutor();
+        TaskRequest taskRequest = new TaskRequest();
+        TransformTask transformTask = new TransformTask().setRequestShouldReEncrypt(false);
+
+        executor.setup(taskRequest, exchangeWithMappedBodyAndFullDecryptBody(), transformTask);
+
+        assertThat(taskRequest.getBody(TaskBodyRoleEnum.ORIGINAL_DECRYPT).getBody())
+                .isEqualTo(Map.of("dataInfo", Map.of("id", "u-1"), "timestamp", "2026-05-29"));
+        assertThat(taskRequest.getBody().getBody())
+                .isEqualTo(Map.of("id", "u-1"));
+    }
+
+    @Test
     void setupRequestBodyFormatsSetsReEncryptBodyOnlyWithTargetEncryptedData() {
         TestExecutor executor = new TestExecutor();
         EncryptAlgorithmFactory encryptAlgorithmFactory = mock(EncryptAlgorithmFactory.class);
@@ -74,6 +88,21 @@ class DataTransformDefaultExecutorRequestBodyTest {
         ServerApiDataExchange exchange = new DefaultServerApiDataExchange(
                 new RequestDataParam().setParam("original-param"), null, null);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, request);
+        return exchange;
+    }
+
+    private static ServerApiDataExchange exchangeWithMappedBodyAndFullDecryptBody() {
+        RequestBodyData bodyData = new RequestBodyData();
+        bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
+        bodyData.setBody(Map.of("id", "u-1"));
+        Request request = new Request();
+        request.setBody(bodyData);
+
+        ServerApiDataExchange exchange = new DefaultServerApiDataExchange(
+                new RequestDataParam().setParam("original-param"), null, null);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, request);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY,
+                Map.of("dataInfo", Map.of("id", "u-1"), "timestamp", "2026-05-29"));
         return exchange;
     }
 

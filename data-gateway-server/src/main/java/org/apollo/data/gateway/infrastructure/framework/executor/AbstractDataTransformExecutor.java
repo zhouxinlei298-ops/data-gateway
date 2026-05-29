@@ -163,12 +163,14 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
                                            ServerApiDataExchange exchange,
                                            TransformTask transformTask) {
         RequestBodyData sourceBody = getSourceRequestBody(exchange);
+        RequestBodyData sourceDecryptBody = getSourceDecryptRequestBody(exchange, sourceBody);
         SchemaFieldTypeEnum bodyType = sourceBody.getBodyType();
         String encryptedParam = exchange.getRequestDataParam().getParam();
         Object decryptedBody = sourceBody.getBody();
 
         setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL, encryptedParam, SchemaFieldTypeEnum.STRING);
-        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL_DECRYPT, decryptedBody, bodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL_DECRYPT,
+                sourceDecryptBody.getBody(), sourceDecryptBody.getBodyType());
         setRequestBody(taskRequestData, TaskBodyRoleEnum.BODY, decryptedBody, bodyType);
         if (Boolean.TRUE.equals(transformTask.getRequestShouldReEncrypt())) {
             String encryptedData = encryptBody(decryptedBody, taskRequestData.getTargetApplicationData());
@@ -185,6 +187,21 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         RequestBodyData requestBody = request.getBody();
         ArgumentAssert.notNull(requestBody, "请求体不能为空");
         return requestBody;
+    }
+
+    /**
+     * 获取源请求解密后的完整请求体。
+     * <p>
+     * RequestDataMappingApiFilter 会把完整解密请求体放入 exchange attribute；
+     * 当前 Request.body 可能已经被 Schema REQUEST_DATA 字段裁剪成业务 body。
+     */
+    protected RequestBodyData getSourceDecryptRequestBody(ServerApiDataExchange exchange, RequestBodyData fallbackBody) {
+        Object decryptBody = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY);
+        if (decryptBody == null) {
+            return fallbackBody;
+        }
+        SchemaFieldTypeEnum fallbackType = fallbackBody != null ? fallbackBody.getBodyType() : SchemaFieldTypeEnum.JSON;
+        return RequestBodyDataResolver.normalizeBody(decryptBody, fallbackType);
     }
 
     /**

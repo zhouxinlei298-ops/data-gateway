@@ -3,7 +3,6 @@ package org.apollo.data.gateway.infrastructure.framework.resolver.processor;
 import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
-import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 
 import java.util.Map;
@@ -44,11 +43,8 @@ public interface FieldGetValueProcessor<T> {
         if (data == null) {
             return null;
         }
-        RequestBodyData reEncryptBody = data.getBody(TaskBodyRoleEnum.RE_ENCRYPT);
-        RequestBodyData finalBody = reEncryptBody != null && reEncryptBody.getBody() != null
-                ? reEncryptBody
-                : data.getBody();
-        return RequestBodyDataResolver.convertBodyToString(finalBody);
+        RequestBodyData effectiveBody = data.getEffectiveBody();
+        return RequestBodyDataResolver.convertBodyToString(effectiveBody);
     };
 
     /**
