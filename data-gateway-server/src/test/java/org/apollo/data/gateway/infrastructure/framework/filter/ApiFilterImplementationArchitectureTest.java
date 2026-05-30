@@ -47,6 +47,24 @@ class ApiFilterImplementationArchitectureTest {
     }
 
     @Test
+    void filterImplementationsDoNotBlockReactivePipelineDirectly() throws IOException {
+        Path filterDir = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/filter");
+
+        try (Stream<Path> paths = Files.list(filterDir)) {
+            List<Path> offenders = paths
+                    .filter(path -> path.getFileName().toString().endsWith("ApiFilter.java")
+                            || path.getFileName().toString().endsWith("Filter.java"))
+                    .filter(path -> !path.getFileName().toString().equals("ApiFilter.java"))
+                    .filter(this::containsDirectBlockCall)
+                    .toList();
+
+            org.assertj.core.api.Assertions.assertThat(offenders)
+                    .as("Filter implementations should compose Mono chains and move blocking work through ApiFilterExecutionSupport instead of calling block()")
+                    .isEmpty();
+        }
+    }
+
+    @Test
     void taskRpcResponseParsingMovesOffWebClientEventLoop() throws IOException {
         Path taskRpcExecutionService = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/service/TaskRpcExecutionService.java");
         Path rpcExecutor = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/datasource/RpcExecutor.java");
@@ -240,6 +258,14 @@ class ApiFilterImplementationArchitectureTest {
     private boolean containsParallelStream(Path path) {
         try {
             return Files.readString(path).contains(".parallelStream()");
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private boolean containsDirectBlockCall(Path path) {
+        try {
+            return Files.readString(path).contains(".block(");
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }

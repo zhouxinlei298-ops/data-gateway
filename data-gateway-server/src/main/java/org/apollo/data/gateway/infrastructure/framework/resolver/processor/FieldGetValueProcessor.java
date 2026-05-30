@@ -38,6 +38,10 @@ public interface FieldGetValueProcessor<T> {
 
     /**
      * 转换任务字段获取处理器
+     * <p>
+     * 当前 datasource=transform_task 表示取 TaskRequest 的最终请求体整体：
+     * 优先 RE_ENCRYPT，否则 BODY。fieldName 仅用于 schema 字段定位，
+     * 不用于从 body 中取子字段。
      */
     FieldGetValueProcessor<TaskRequest> TRANSFORM_TASK_VALUE_PROCESSOR = (fieldName, data) -> {
         if (data == null) {

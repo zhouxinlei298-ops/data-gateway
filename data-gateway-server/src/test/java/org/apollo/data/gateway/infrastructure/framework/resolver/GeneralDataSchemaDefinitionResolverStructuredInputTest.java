@@ -1,11 +1,13 @@
 package org.apollo.data.gateway.infrastructure.framework.resolver;
 
 import org.apollo.data.gateway.domain.repository.application.EnvironmentVariableRepository;
+import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -14,6 +16,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -57,6 +60,41 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
         verify(environmentVariableRepository).listByAppId("target-app");
     }
 
+    @Test
+    void resolver2RequestStructureDataCachesEnvironmentVariablesInExchange() {
+        EnvironmentVariableRepository environmentVariableRepository = mock(EnvironmentVariableRepository.class);
+        when(environmentVariableRepository.listByAppId("target-app"))
+                .thenReturn(List.of(new EnvironmentVariable()
+                        .setVariableKey("appKey")
+                        .setVariableValue("key-1")));
+
+        GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
+        ReflectionTestUtils.setField(resolver, "environmentVariableRepository", environmentVariableRepository);
+        resolver.init();
+
+        RequestDataParam requestDataParam = new RequestDataParam();
+        TaskRequest taskRequest = new TaskRequest();
+        taskRequest.setTransformTask(new TransformTask().setTargetAppId("target-app"));
+        DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(requestDataParam, null, null);
+
+        Map<String, Object> first = resolver.resolver2RequestStructureData(environmentSchema(), requestDataParam, taskRequest, exchange);
+        Map<String, Object> second = resolver.resolver2RequestStructureData(environmentSchema(), requestDataParam, taskRequest, exchange);
+
+        assertThat(first).containsEntry("appKey", "key-1");
+        assertThat(second).containsEntry("appKey", "key-1");
+        verify(environmentVariableRepository, times(1)).listByAppId("target-app");
+    }
+
+    @Test
+    void cacheKeyDoesNotCollapseKnownHashCollisionStrings() {
+        GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
+
+        String first = ReflectionTestUtils.invokeMethod(resolver, "cacheKey", "Aa");
+        String second = ReflectionTestUtils.invokeMethod(resolver, "cacheKey", "BB");
+
+        assertThat(first).isNotEqualTo(second);
+    }
+
     private static String schema() {
         return """
                 {
@@ -88,6 +126,20 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
                       "type": "JSON",
                       "required": true,
                       "x-role": "request_data"
+                    }
+                  }
+                }
+                """;
+    }
+
+    private static String environmentSchema() {
+        return """
+                {
+                  "type": "OBJECT",
+                  "properties": {
+                    "appKey": {
+                      "type": "STRING",
+                      "datasource": "environment_variable"
                     }
                   }
                 }

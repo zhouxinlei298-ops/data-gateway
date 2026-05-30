@@ -6,18 +6,20 @@ import org.apollo.data.gateway.infrastructure.framework.datasource.DataSourceFac
 import org.apollo.data.gateway.infrastructure.framework.datasource.RpcExecutor;
 import org.apollo.data.gateway.infrastructure.framework.datasource.RpcResponse;
 import org.apollo.data.gateway.infrastructure.framework.datasource.mapping.HttpStatement;
+import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -25,6 +27,49 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TaskRpcExecutionServiceTest {
+
+    @Test
+    void prepareRpcRequestKeepsJsonObjectPayloadAsMap() {
+        TaskRpcExecutionService service = new TaskRpcExecutionService();
+
+        Mono<?> preparedRequest = ReflectionTestUtils.invokeMethod(service, "prepareRpcRequest",
+                "{\"X-Trace\":\"trace-1\"}", "{\"id\":\"u-1\"}", HttpCommandType.POST, "https://target.example/users");
+
+        StepVerifier.create(preparedRequest)
+                .assertNext(prepared -> {
+                    assertThat(ReflectionTestUtils.getField(prepared, "headerMap"))
+                            .isEqualTo(Map.of("X-Trace", "trace-1"));
+                    assertThat(ReflectionTestUtils.getField(prepared, "payload"))
+                            .isEqualTo(Map.of("id", "u-1"));
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void prepareRpcRequestKeepsJsonArrayPayloadAsList() {
+        TaskRpcExecutionService service = new TaskRpcExecutionService();
+
+        Mono<?> preparedRequest = ReflectionTestUtils.invokeMethod(service, "prepareRpcRequest",
+                "{}", "[{\"id\":\"u-1\"}]", HttpCommandType.POST, "https://target.example/users");
+
+        StepVerifier.create(preparedRequest)
+                .assertNext(prepared -> assertThat(ReflectionTestUtils.getField(prepared, "payload"))
+                        .isEqualTo(List.of(Map.of("id", "u-1"))))
+                .verifyComplete();
+    }
+
+    @Test
+    void prepareRpcRequestKeepsJsonStringPayloadAsRawString() {
+        TaskRpcExecutionService service = new TaskRpcExecutionService();
+
+        Mono<?> preparedRequest = ReflectionTestUtils.invokeMethod(service, "prepareRpcRequest",
+                "{}", "\"cipher-text\"", HttpCommandType.POST, "https://target.example/users");
+
+        StepVerifier.create(preparedRequest)
+                .assertNext(prepared -> assertThat(ReflectionTestUtils.getField(prepared, "payload"))
+                        .isEqualTo("cipher-text"))
+                .verifyComplete();
+    }
 
     @Test
     void executeUsesStructuredRpcResponseWithoutParsingRawBodyAgain() {
@@ -35,7 +80,7 @@ class TaskRpcExecutionServiceTest {
 
         String rawBody = "{\"success\":true,\"data\":{\"id\":\"u-1\"}}";
         Map<String, Object> bodyMap = Map.of("success", true, "data", Map.of("id", "u-1"));
-        when(executor.execForResponse(anyString(), any(HttpStatement.class), anyMap(), anyMap()))
+        when(executor.execForResponse(anyString(), any(HttpStatement.class), any(), any(Object.class)))
                 .thenReturn(Mono.just(new RpcResponse(rawBody, bodyMap)));
         when(dataSchemaDefinitionResolver.responseToResult(eq("response-schema"), eq(bodyMap)))
                 .thenReturn(R.success(Map.of("id", "u-1")));
@@ -63,6 +108,6 @@ class TaskRpcExecutionServiceTest {
         assertThat(outcome.result().isSuccess()).isTrue();
         assertThat(instance.getStatus()).isEqualTo(TaskStatusEnum.SUCCESS.getCode());
         verify(dataSchemaDefinitionResolver).responseToResult("response-schema", bodyMap);
-        verify(executor).execForResponse(eq("target-app"), any(HttpStatement.class), anyMap(), anyMap());
+        verify(executor).execForResponse(eq("target-app"), any(HttpStatement.class), any(), any(Object.class));
     }
 }

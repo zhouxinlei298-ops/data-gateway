@@ -1,6 +1,5 @@
 package org.apollo.data.gateway.infrastructure.framework.datasource;
 
-import cn.hutool.core.net.URLEncodeUtil;
 import cn.hutool.core.net.url.UrlBuilder;
 import cn.hutool.core.text.StrFormatter;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -26,8 +25,11 @@ import reactor.core.publisher.Mono;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 /**
  * description: HTTP请求执行器
@@ -38,6 +40,8 @@ import java.util.function.Function;
 @Slf4j
 @Component
 public class HttpRpcExecutor implements RpcExecutor {
+
+    private static final Pattern ENCODED_PERCENT_PATTERN = Pattern.compile("%25([0-9a-fA-F]{2})");
 
     private final WebClientNamedContextFactory webClientNamedContextFactory;
     private final ReactiveCircuitBreakerFactory reactiveCircuitBreakerFactory;
@@ -50,16 +54,21 @@ public class HttpRpcExecutor implements RpcExecutor {
 
     @Override
     public Mono<String> exec(String appName, HttpStatement httpStatement, Map<String, String> headerMap, Map<String, Object> paramMap) {
+        return exec(appName, httpStatement, headerMap, (Object) paramMap);
+    }
+
+    @Override
+    public Mono<String> exec(String appName, HttpStatement httpStatement, Map<String, String> headerMap, Object payload) {
         String baseUri = httpStatement.getUri();
         String webClientName = resolveWebClientName(baseUri);
         WebClient webClient = webClientNamedContextFactory.getWebClient(webClientName);
         HttpMethod method = getHttpMethod(httpStatement);
-        String uri = createRequestUri(httpStatement, method, paramMap);
+        String uri = createRequestUri(httpStatement, method, payload);
         String circuitBreakerName = resolveCircuitBreakerName(appName, method, baseUri);
 
         log.info("准备发送HTTP请求 - 方法: {}, URI: {}", method, uri);
         log.debug("请求头参数: {}", headerMap);
-        log.debug("请求体参数: {}", paramMap);
+        log.debug("请求体参数: {}", payload);
 
         ReactiveCircuitBreaker circuitBreaker = reactiveCircuitBreakerFactory.create(circuitBreakerName);
 
@@ -67,8 +76,8 @@ public class HttpRpcExecutor implements RpcExecutor {
                 .uri(uri)
                 .headers(headers -> setHeaders(headers, headerMap));
 
-        if (requiresBody(method) && MapUtils.isNotEmpty(paramMap)) {
-            requestSpec = ((WebClient.RequestBodySpec) requestSpec).body(BodyInserters.fromValue(paramMap));
+        if (requiresBody(method) && hasBody(payload)) {
+            requestSpec = ((WebClient.RequestBodySpec) requestSpec).body(BodyInserters.fromValue(payload));
         }
         return circuitBreaker.run(requestSpec.exchangeToMono(this::handleResponse),
                 handleFallback(appName));
@@ -118,9 +127,9 @@ public class HttpRpcExecutor implements RpcExecutor {
         return method;
     }
 
-    private String createRequestUri(HttpStatement httpStatement, HttpMethod method, Map<String, Object> paramMap) {
+    private String createRequestUri(HttpStatement httpStatement, HttpMethod method, Object payload) {
         String baseUri = httpStatement.getUri();
-        if (!requiresBody(method) && MapUtils.isNotEmpty(paramMap)) {
+        if (!requiresBody(method) && payload instanceof Map<?, ?> paramMap && MapUtils.isNotEmpty(paramMap)) {
             return appendQueryParams(baseUri, paramMap);
         }
         return baseUri;
@@ -156,19 +165,41 @@ public class HttpRpcExecutor implements RpcExecutor {
         }
     }
 
-    private String appendQueryParams(String baseUri, Map<String, Object> params) {
+    private String appendQueryParams(String baseUri, Map<?, ?> params) {
         if (params == null || params.isEmpty()) {
             return baseUri;
         }
 
-        UrlBuilder urlBuilder = UrlBuilder.of(baseUri);
-        params.forEach((key, value) -> urlBuilder.addQuery(key, URLEncodeUtil.encode(value.toString())));
-
-        return urlBuilder.build();
+        StringBuilder uriBuilder = new StringBuilder(UrlBuilder.of(baseUri).build());
+        uriBuilder.append(baseUri.contains("?") ? "&" : "?");
+        params.forEach((key, value) -> {
+            if (uriBuilder.charAt(uriBuilder.length() - 1) != '?' && uriBuilder.charAt(uriBuilder.length() - 1) != '&') {
+                uriBuilder.append('&');
+            }
+            uriBuilder.append(encodeQueryPart(String.valueOf(key)))
+                    .append('=')
+                    .append(encodeQueryPart(String.valueOf(value)));
+        });
+        return uriBuilder.toString();
     }
 
     private boolean requiresBody(HttpMethod method) {
         return method == HttpMethod.POST || method == HttpMethod.PUT || method == HttpMethod.PATCH;
+    }
+
+    private boolean hasBody(Object payload) {
+        if (payload == null) {
+            return false;
+        }
+        if (payload instanceof Map<?, ?> map) {
+            return !map.isEmpty();
+        }
+        return true;
+    }
+
+    private String encodeQueryPart(String value) {
+        String encoded = URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
+        return ENCODED_PERCENT_PATTERN.matcher(encoded).replaceAll("%$1");
     }
 
     @Override

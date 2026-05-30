@@ -18,8 +18,11 @@ public enum HttpCommandType {
     ;
 
     public static HttpCommandType get(String name) {
+        if (name == null) {
+            return null;
+        }
         for (HttpCommandType value : values()) {
-            if (value.name().equals(name)) {
+            if (value.name().equalsIgnoreCase(name)) {
                 return value;
             }
         }

@@ -36,6 +36,16 @@ class FieldGetValueProcessorTest {
     }
 
     @Test
+    void transformTaskValueProcessorTreatsFieldNameAsSchemaTargetOnly() {
+        TaskRequest request = new TaskRequest();
+        request.setBody(TaskBodyRoleEnum.BODY, body(SchemaFieldTypeEnum.JSON, Map.of("id", "u-1")));
+
+        Object result = FieldGetValueProcessor.TRANSFORM_TASK_VALUE_PROCESSOR.process("anySchemaField", request);
+
+        assertThat(result).isEqualTo("{\"id\":\"u-1\"}");
+    }
+
+    @Test
     void taskRequestKeepsBodyRoleAndInheritedBodyInSync() {
         TaskRequest request = new TaskRequest();
         RequestBodyData bodyData = new RequestBodyData();

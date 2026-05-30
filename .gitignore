@@ -37,3 +37,6 @@ target/
 
 ### Mac OS ###
 .DS_Store
+
+AGENTS.md
+CLAUDE.md

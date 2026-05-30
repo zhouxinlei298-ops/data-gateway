@@ -29,4 +29,6 @@ public class GatewayConstant {
     public static final String GATEWAY_TARGET_API_DATA_CACHE = "gateway_target_api_data_cache";
 
     public static final String GATEWAY_FIELD_MAPPING_CACHE = "gateway_field_mapping_cache";
+
+    public static final String GATEWAY_TARGET_ENVIRONMENT_VARIABLE_CACHE = "gateway_target_environment_variable_cache";
 }

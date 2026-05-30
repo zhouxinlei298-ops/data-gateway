@@ -63,6 +63,8 @@ public class BatchTaskExecutionService {
      */
     public Mono<BatchTaskExecutionResult> executeBatch(List<TransformTaskInstanceDocument> instances,
                                                         String clientIp) {
+        validateUniqueTaskIds(instances);
+
         String traceId = MDC.get("traceId");
         if (traceId == null) {
             traceId = IdUtil.fastSimpleUUID();
@@ -114,6 +116,16 @@ public class BatchTaskExecutionService {
                     log.info("批次任务执行完成: 成功={}, 失败={}, 总耗时={}ms",
                             result.getSuccessCount(), result.getFailedCount(), batchDuration);
                 });
+    }
+
+    void validateUniqueTaskIds(List<TransformTaskInstanceDocument> instances) {
+        Set<String> taskIds = new HashSet<>();
+        for (TransformTaskInstanceDocument instance : instances) {
+            String taskId = instance.getTaskId();
+            if (taskId != null && !taskIds.add(taskId)) {
+                throw new IllegalArgumentException("批量任务中存在重复 taskId: " + taskId);
+            }
+        }
     }
 
     private BatchTaskExecutionResult aggregateOutcomes(

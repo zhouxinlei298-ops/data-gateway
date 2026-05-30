@@ -10,6 +10,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.domain.repository.application.EnvironmentVariableRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaDatasourceEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaRoleEnum;
@@ -17,9 +18,14 @@ import org.apollo.data.gateway.infrastructure.framework.enums.ResponseSchemaRole
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.processor.FieldGetValueProcessor;
 import org.apollo.data.gateway.infrastructure.framework.resolver.processor.FieldProcessor;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -57,7 +63,7 @@ import java.util.stream.Collectors;
  *   <li>RESULT_DATA - 结果数据</li>
  * </ul>
  * <p>
- * 缓存策略：使用ConcurrentHashMap本地缓存，以hashCode#length为key避免重复反序列化。
+ * 缓存策略：使用ConcurrentHashMap本地缓存，以Schema定义SHA-256摘要为key避免重复反序列化。
  *
  * @author zhouxinlei
  * @since 2025-06-22 14:56:59
@@ -80,12 +86,12 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     private final Map<String, FieldGetValueProcessor> fieldGetValueProcessorMap = new LinkedHashMap<>();
 
     /**
-     * 请求Schema定义本地缓存（key为schema字符串的hashCode#length）
+     * 请求Schema定义本地缓存（key为schema字符串SHA-256摘要）
      */
     private final Map<String, RequestSchemaDefinition> requestSchemaCache = new ConcurrentHashMap<>();
 
     /**
-     * 响应Schema定义本地缓存（key为schema字符串的hashCode#length）
+     * 响应Schema定义本地缓存（key为schema字符串SHA-256摘要）
      */
     private final Map<String, ResponseSchemaDefinition> responseSchemaCache = new ConcurrentHashMap<>();
 
@@ -115,15 +121,21 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
 
     @Override
     public Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition, RequestDataParam requestDataParam, TaskRequest targetRequestData) {
+        return resolver2RequestStructureData(requestStructureSchemaDefinition, requestDataParam, targetRequestData, null);
+    }
+
+    @Override
+    public Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition,
+                                                             RequestDataParam requestDataParam,
+                                                             TaskRequest targetRequestData,
+                                                             ServerApiDataExchange exchange) {
         // 解析请求结构Schema
         RequestSchemaDefinition schema = parseRequestSchema(requestStructureSchemaDefinition);
         Map<String, Object> result = new HashMap<>();
         TransformTask transformTask = targetRequestData.getTransformTask();
 
         // 获取并缓存目标应用的环境变量
-        String targetAppId = transformTask.getTargetAppId();
-        List<EnvironmentVariable> environmentVariableList = environmentVariableRepository.listByAppId(targetAppId);
-        Map<String, EnvironmentVariable> environmentVariableMap = environmentVariableList.stream().collect(Collectors.toMap(EnvironmentVariable::getVariableKey, Function.identity(), (k1, k2) -> k2));
+        Map<String, EnvironmentVariable> environmentVariableMap = resolveEnvironmentVariableMap(transformTask, exchange);
 
         Map<String, Object> requestDataParamMap = DataMappingRequestResolver.OBJECT_MAPPER.convertValue(
                 requestDataParam, MAP_TYPE_REFERENCE);
@@ -140,6 +152,26 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
         }
 
         return result;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, EnvironmentVariable> resolveEnvironmentVariableMap(TransformTask transformTask,
+                                                                           ServerApiDataExchange exchange) {
+        String targetAppId = transformTask.getTargetAppId();
+        if (exchange == null) {
+            return loadEnvironmentVariableMap(targetAppId);
+        }
+        Map<String, Map<String, EnvironmentVariable>> cache =
+                (Map<String, Map<String, EnvironmentVariable>>) exchange.getAttributes()
+                        .computeIfAbsent(GatewayConstant.GATEWAY_TARGET_ENVIRONMENT_VARIABLE_CACHE,
+                                ignored -> new ConcurrentHashMap<String, Map<String, EnvironmentVariable>>());
+        return cache.computeIfAbsent(targetAppId, this::loadEnvironmentVariableMap);
+    }
+
+    private Map<String, EnvironmentVariable> loadEnvironmentVariableMap(String targetAppId) {
+        List<EnvironmentVariable> environmentVariableList = environmentVariableRepository.listByAppId(targetAppId);
+        return environmentVariableList.stream()
+                .collect(Collectors.toMap(EnvironmentVariable::getVariableKey, Function.identity(), (k1, k2) -> k2));
     }
 
     @Override
@@ -223,21 +255,11 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
 
         // 根据数据源类型获取值
         try {
-            Object value;
-            switch (datasourceEnum) {
-                case ENVIRONMENT_VARIABLE:
-                    value = fieldGetValueProcessor.process(fieldName, environmentVariableMap);
-                    break;
-                case TRANSFORM_TASK:
-                    value = fieldGetValueProcessor.process(fieldName, targetRequestData);
-                    break;
-                case REQUEST_PARAM:
-                    value = fieldGetValueProcessor.process(fieldName, requestDataParamMap);
-                    break;
-                default:
-                    log.error("未知的数据源类型: {} 对于字段: {}", datasource, fieldName);
-                    throw new IllegalArgumentException("未知的数据源类型: " + datasource + " 对于字段: " + fieldName);
-            }
+            Object value = switch (datasourceEnum) {
+                case ENVIRONMENT_VARIABLE -> fieldGetValueProcessor.process(fieldName, environmentVariableMap);
+                case TRANSFORM_TASK -> fieldGetValueProcessor.process(fieldName, targetRequestData);
+                case REQUEST_PARAM -> fieldGetValueProcessor.process(fieldName, requestDataParamMap);
+            };
 
             log.debug("处理字段 {}，数据源: {}, 值: {}", fieldName, datasource, value);
             return value;
@@ -386,9 +408,15 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     }
 
     /**
-     * 生成缓存key：hashCode#length，兼顾短长度与低碰撞率
+     * 生成缓存key：使用Schema定义内容的SHA-256摘要，避免hashCode碰撞导致不同Schema复用同一缓存值。
      */
     private String cacheKey(String schemaDefinition) {
-        return schemaDefinition.hashCode() + "#" + schemaDefinition.length();
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] bytes = digest.digest(schemaDefinition.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(bytes);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256摘要算法不可用", e);
+        }
     }
 }

@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -66,6 +67,17 @@ class BatchTaskExecutionServiceTest {
                             .containsExactlyInAnyOrder(1L, 2L);
                 })
                 .verifyComplete();
+    }
+
+    @Test
+    void validateUniqueTaskIdsRejectsDuplicateTaskIdBeforeAggregationCanOverwriteResult() {
+        BatchTaskExecutionService service = new BatchTaskExecutionService();
+
+        assertThatThrownBy(() -> service.validateUniqueTaskIds(List.of(
+                        taskInstance(1L, "duplicate-task", "first-model"),
+                        taskInstance(2L, "duplicate-task", "second-model"))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("重复 taskId");
     }
 
     private static TransformTaskInstanceDocument taskInstance(Long id, String taskId, String targetModelCode) {

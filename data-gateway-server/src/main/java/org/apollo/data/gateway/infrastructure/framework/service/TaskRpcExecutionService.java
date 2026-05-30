@@ -1,9 +1,12 @@
 package org.apollo.data.gateway.infrastructure.framework.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.http.HttpStatus;
 import com.github.sparkzxl.core.base.result.R;
-import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
 import com.github.sparkzxl.core.support.code.ExceptionErrorCode;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +40,11 @@ import java.util.Map;
 @Service
 public class TaskRpcExecutionService {
 
+    private static final ObjectMapper OBJECT_MAPPER = new JacksonImpl().objectMapper;
+    private static final TypeReference<Map<String, String>> STRING_MAP_TYPE_REFERENCE =
+            new TypeReference<>() {
+            };
+
     @Autowired
     private DataSourceFactory dataSourceFactory;
     @Autowired
@@ -48,7 +56,7 @@ public class TaskRpcExecutionService {
     public record TaskExecutionOutcome(TaskExecutionResult result, TransformTaskLogDocument taskLog) {
     }
 
-    private record PreparedRpcRequest(Map<String, String> headerMap, Map<String, Object> paramMap) {
+    private record PreparedRpcRequest(Map<String, String> headerMap, Object payload) {
     }
 
     /**
@@ -80,7 +88,7 @@ public class TaskRpcExecutionService {
         // 响应式 RPC 调用链
         return prepareRpcRequest(requestHeaders, requestBody, commandType, requestUrl)
                 .flatMap(preparedRequest -> executor.execForResponse(instance.getTargetAppName(), statement,
-                        preparedRequest.headerMap(), preparedRequest.paramMap()))
+                        preparedRequest.headerMap(), preparedRequest.payload()))
                 .publishOn(Schedulers.parallel())
                 .map(rpcResponse -> {
                     taskLog.setResponseBody(rpcResponse.rawBody());
@@ -123,12 +131,30 @@ public class TaskRpcExecutionService {
                                                        HttpCommandType commandType,
                                                        String requestUrl) {
         return Mono.fromCallable(() -> {
-                    Map<String, String> headerMap = JsonUtils.getJson().toMap(requestHeaders, String.class);
-                    Map<String, Object> paramMap = JsonUtils.getJson().toMap(requestBody, Object.class);
+                    Map<String, String> headerMap = parseHeaders(requestHeaders);
+                    Object payload = parsePayload(requestBody);
                     log.debug("开始执行HTTP请求: {} {}", commandType, requestUrl);
-                    return new PreparedRpcRequest(headerMap, paramMap);
+                    return new PreparedRpcRequest(headerMap, payload);
                 })
                 .subscribeOn(Schedulers.parallel());
+    }
+
+    private Map<String, String> parseHeaders(String requestHeaders) throws JsonProcessingException {
+        if (requestHeaders == null || requestHeaders.isBlank()) {
+            return Map.of();
+        }
+        return OBJECT_MAPPER.readValue(requestHeaders, STRING_MAP_TYPE_REFERENCE);
+    }
+
+    private Object parsePayload(String requestBody) {
+        if (requestBody == null || requestBody.isBlank()) {
+            return Map.of();
+        }
+        try {
+            return OBJECT_MAPPER.readValue(requestBody, Object.class);
+        } catch (JsonProcessingException e) {
+            return requestBody;
+        }
     }
 
     /**

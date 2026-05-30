@@ -4,6 +4,7 @@ import com.github.sparkzxl.core.base.result.R;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 
 import java.util.Map;
 
@@ -24,6 +25,13 @@ public interface DataSchemaDefinitionResolver {
      * @return Map<String, Object>
      */
     Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition, RequestDataParam requestDataParam, TaskRequest targetRequestData);
+
+    default Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition,
+                                                              RequestDataParam requestDataParam,
+                                                              TaskRequest targetRequestData,
+                                                              ServerApiDataExchange exchange) {
+        return resolver2RequestStructureData(requestStructureSchemaDefinition, requestDataParam, targetRequestData);
+    }
 
     /**
      * 解析请求参数至请求Body数据

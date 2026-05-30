@@ -112,6 +112,14 @@ org.apollo.data.gateway/
 - `ServerApiDataExchange` 内部以 `ServerHttpRequest` / `ServerHttpResponse` 为核心抽象；当前 MVC 入口通过 Servlet adapter 适配。
 - 订单匹配、订单工作流、订单实例功能已下线；不要恢复 `order` 分层包、订单 Mapper/XML、订单 Mongo Document/Repository，ApiFilter 链路也不再写入 `OrderData`。
 
+### TaskRequest Body Role Semantics
+
+- `ORIGINAL`: raw encrypted source request param string.
+- `ORIGINAL_DECRYPT`: complete decrypted source request body before target mapping.
+- `BODY`: target request body after schema and field mapping.
+- `RE_ENCRYPT`: encrypted target request body, used as effective body when present.
+- Use `TaskRequest.getEffectiveBody()` when building final target request structures.
+
 如果未来单独跑 WebFlux/Netty：
 
 - 新建独立 `data-gateway-openapi-reactive` 服务，只承载 `/openapi/**`。
