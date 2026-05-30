@@ -1,6 +1,6 @@
 # 全量 Mono 改造计划 — DataController → FilterChain → RPC → Persistence
 
-> 后续阻塞点与性能优化规划见 [docs/api-filter-blocking-optimization-plan.md](docs/api-filter-blocking-optimization-plan.md)。
+> 后续阻塞点与性能优化规划见 [docs/api-filter-blocking-optimization-plan.md](api-filter-blocking-optimization-plan.md)。
 
 ## Context
 
