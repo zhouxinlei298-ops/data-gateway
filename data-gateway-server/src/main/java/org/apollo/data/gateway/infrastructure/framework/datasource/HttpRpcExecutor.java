@@ -59,7 +59,7 @@ public class HttpRpcExecutor implements RpcExecutor {
 
     @Override
     public Mono<String> exec(String appName, HttpStatement httpStatement, Map<String, String> headerMap, Object payload) {
-        String baseUri = httpStatement.getUri();
+        String baseUri = httpStatement.uri();
         String webClientName = resolveWebClientName(baseUri);
         WebClient webClient = webClientNamedContextFactory.getWebClient(webClientName);
         HttpMethod method = getHttpMethod(httpStatement);
@@ -121,14 +121,14 @@ public class HttpRpcExecutor implements RpcExecutor {
     }
 
     private HttpMethod getHttpMethod(HttpStatement httpStatement) {
-        HttpCommandType commandType = httpStatement.getHttpCommandType();
+        HttpCommandType commandType = httpStatement.httpCommandType();
         HttpMethod method = HttpMethod.valueOf(commandType.name());
         ArgumentAssert.notNull(method, "HTTP Method 不能为空");
         return method;
     }
 
     private String createRequestUri(HttpStatement httpStatement, HttpMethod method, Object payload) {
-        String baseUri = httpStatement.getUri();
+        String baseUri = httpStatement.uri();
         if (!requiresBody(method) && payload instanceof Map<?, ?> paramMap && MapUtils.isNotEmpty(paramMap)) {
             return appendQueryParams(baseUri, paramMap);
         }
