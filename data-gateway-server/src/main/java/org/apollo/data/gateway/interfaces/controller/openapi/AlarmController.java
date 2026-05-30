@@ -2,6 +2,7 @@ package org.apollo.data.gateway.interfaces.controller.openapi;
 
 import com.alibaba.fastjson.JSONObject;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.util.NetworkUtil;
 import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,6 +14,7 @@ import org.apollo.data.gateway.domain.model.dto.DingTalkPushDTO;
 import org.apollo.data.gateway.domain.model.dto.WechatPushDTO;
 import org.apollo.data.gateway.domain.model.vo.AlarmPushResultVO;
 import org.springframework.web.bind.annotation.*;
+import reactor.core.publisher.Mono;
 
 /**
  * description: 告警通知管理
@@ -39,22 +41,25 @@ public class AlarmController {
      * @param timestamp 时间戳
      * @param jsonObject 推送内容
      * @param request HTTP请求
-     * @return boolean
+     * @return Mono<Boolean>
      */
     @PostMapping("dingTalk")
-    public boolean sendDingTalkNotice(@RequestParam("access_token") String token,
-                                      @RequestParam("sign") String sign,
-                                      @RequestParam("timestamp") String timestamp,
-                                      @RequestBody JSONObject jsonObject,
-                                      HttpServletRequest request) {
+    public Mono<Boolean> sendDingTalkNotice(@RequestParam("access_token") String token,
+                                            @RequestParam("sign") String sign,
+                                            @RequestParam("timestamp") String timestamp,
+                                            @RequestBody JSONObject jsonObject,
+                                            HttpServletRequest request) {
         DingTalkPushDTO dto = new DingTalkPushDTO();
         dto.setAccessToken(token);
         dto.setSign(sign);
         dto.setTimestamp(timestamp);
         dto.setContent(jsonObject);
-        RequestLocalContextHolder.setName("robot");
-        AlarmPushResultVO result = alarmNotificationService.sendDingTalk(dto, request);
-        return result.getSuccess();
+        String requestIp = NetworkUtil.getIpAddress(request);
+        return Mono.defer(() -> {
+            RequestLocalContextHolder.setName("robot");
+            return alarmNotificationService.sendDingTalk(dto, requestIp)
+                    .map(AlarmPushResultVO::getSuccess);
+        });
     }
 
     /**
@@ -63,18 +68,20 @@ public class AlarmController {
      * @param token     访问令牌
      * @param jsonObject 推送内容
      * @param request HTTP请求
-     * @return boolean
+     * @return Mono<Boolean>
      */
     @PostMapping("wechat")
-    public boolean sendWechatNotice(@RequestParam("access_token") String token,
-                                    @RequestBody JSONObject jsonObject,
-                                    HttpServletRequest request) {
+    public Mono<Boolean> sendWechatNotice(@RequestParam("access_token") String token,
+                                          @RequestBody JSONObject jsonObject,
+                                          HttpServletRequest request) {
         WechatPushDTO dto = new WechatPushDTO();
         dto.setAccessToken(token);
         dto.setContent(jsonObject);
-        RequestLocalContextHolder.setName("robot");
-        AlarmPushResultVO result = alarmNotificationService.sendWechat(dto, request);
-        return result.getSuccess();
+        String requestIp = NetworkUtil.getIpAddress(request);
+        return Mono.defer(() -> {
+            RequestLocalContextHolder.setName("robot");
+            return alarmNotificationService.sendWechat(dto, requestIp)
+                    .map(AlarmPushResultVO::getSuccess);
+        });
     }
 }
-

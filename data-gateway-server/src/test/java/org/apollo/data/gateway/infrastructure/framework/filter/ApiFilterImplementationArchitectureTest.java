@@ -245,6 +245,60 @@ class ApiFilterImplementationArchitectureTest {
                 .noneMatch(Files::exists);
     }
 
+    @Test
+    void alarmNotificationServiceDoesNotDependOnServletRequest() throws IOException {
+        List<Path> servicePaths = List.of(
+                Path.of("src/main/java/org/apollo/data/gateway/application/service/openapi/AlarmNotificationService.java"),
+                Path.of("src/main/java/org/apollo/data/gateway/domain/service/openapi/AlarmNotificationServiceImpl.java")
+        );
+
+        for (Path servicePath : servicePaths) {
+            org.assertj.core.api.Assertions.assertThat(Files.readString(servicePath))
+                    .as("Alarm notification service layer should accept transport-neutral request data for future WebFlux/Netty migration")
+                    .doesNotContain("HttpServletRequest")
+                    .doesNotContain("jakarta.servlet");
+        }
+    }
+
+    @Test
+    void alarmNotificationFlowUsesReactiveHttpClientInsteadOfBlockingWrapper() throws IOException {
+        Path controller = Path.of("src/main/java/org/apollo/data/gateway/interfaces/controller/openapi/AlarmController.java");
+        Path service = Path.of("src/main/java/org/apollo/data/gateway/application/service/openapi/AlarmNotificationService.java");
+        Path serviceImpl = Path.of("src/main/java/org/apollo/data/gateway/domain/service/openapi/AlarmNotificationServiceImpl.java");
+
+        org.assertj.core.api.Assertions.assertThat(Files.readString(controller))
+                .as("AlarmController should compose the reactive service Mono directly")
+                .contains("Mono.defer")
+                .doesNotContain("ApiFilterExecutionSupport.callBlocking");
+        org.assertj.core.api.Assertions.assertThat(Files.readString(service))
+                .as("Alarm notification business contract should be reactive")
+                .contains("Mono<AlarmPushResultVO> sendDingTalk")
+                .contains("Mono<AlarmPushResultVO> sendWechat");
+        org.assertj.core.api.Assertions.assertThat(Files.readString(serviceImpl))
+                .as("Alarm notification external HTTP call should use WebClient instead of Hutool's blocking HttpRequest")
+                .contains("WebClient")
+                .contains("bodyToMono(String.class)")
+                .doesNotContain("cn.hutool.http.HttpRequest")
+                .doesNotContain("cn.hutool.http.HttpResponse")
+                .doesNotContain(".execute()");
+    }
+
+    @Test
+    void alarmNotificationServiceDoesNotPersistPushLogsOnWebhookPath() throws IOException {
+        Path notificationService = Path.of("src/main/java/org/apollo/data/gateway/domain/service/openapi/AlarmNotificationServiceImpl.java");
+
+        org.assertj.core.api.Assertions.assertThat(Files.readString(notificationService))
+                .as("Alarm webhook forwarding should not persist push logs on the request path")
+                .doesNotContain("AlarmPushLogService")
+                .doesNotContain("AlarmContentExtractor")
+                .doesNotContain("AlarmPushLogEntity")
+                .doesNotContain("asyncSave")
+                .doesNotContain("repository.save")
+                .doesNotContain("channel.getType(), requestUrl")
+                .contains("AlarmChannel.DINGTALK.getRobotUrl()")
+                .contains("AlarmChannel.WETALK.getRobotUrl()");
+    }
+
     private boolean containsDirectReactorContextBlockingHelperCall(Path path) {
         try {
             String source = Files.readString(path);

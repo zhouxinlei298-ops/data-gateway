@@ -1,33 +1,24 @@
 package org.apollo.data.gateway.domain.service.openapi;
 
 import cn.hutool.core.net.url.UrlBuilder;
-import cn.hutool.http.ContentType;
-import cn.hutool.http.HttpRequest;
-import cn.hutool.http.HttpResponse;
 import com.alibaba.fastjson.JSONObject;
 import com.github.sparkzxl.alarm.enums.AlarmChannel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.application.service.openapi.AlarmNotificationService;
 import org.apollo.data.gateway.domain.model.dto.DingTalkPushDTO;
 import org.apollo.data.gateway.domain.model.dto.WechatPushDTO;
 import org.apollo.data.gateway.domain.model.vo.AlarmPushResultVO;
-import org.apollo.data.gateway.application.service.openapi.AlarmNotificationService;
-import org.apollo.data.gateway.application.service.openapi.AlarmPushLogService;
-import org.apollo.data.gateway.infrastructure.entity.AlarmPushLogEntity;
-import org.apollo.data.gateway.infrastructure.framework.util.AlarmContentExtractor;
 import org.apollo.gateway.common.constant.AppConstant;
-import org.apollo.gateway.common.enums.AlarmPushStatus;
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
-import com.github.sparkzxl.core.util.NetworkUtil;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-
-import java.time.LocalDateTime;
-
-import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.reactive.function.client.WebClient;
+import reactor.core.publisher.Mono;
 
 /**
  * 告警推送服务实现
- * 封装钉钉和企业微信的推送逻辑，包括日志记录
+ * 封装钉钉和企业微信的推送逻辑
  *
  * @author zhouxinlei
  * @since 2026-03-24
@@ -37,111 +28,98 @@ import jakarta.servlet.http.HttpServletRequest;
 @RequiredArgsConstructor
 public class AlarmNotificationServiceImpl implements AlarmNotificationService {
 
-    private final AlarmPushLogService alarmPushLogService;
-    private final AlarmContentExtractor alarmContentExtractor;
+    private final WebClient webClient;
 
-    private static final String DINGTALK_URL = "https://oapi.dingtalk.com/robot/send";
-    private static final String WECHAT_URL = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send";
+    private static final String EMPTY_CONTENT_ERROR = "告警推送内容不能为空";
 
     @Override
-    public AlarmPushResultVO sendDingTalk(DingTalkPushDTO dto, HttpServletRequest request) {
-        long startTime = System.currentTimeMillis();
+    public Mono<AlarmPushResultVO> sendDingTalk(DingTalkPushDTO dto, String requestIp) {
+        return Mono.defer(() -> {
+            long startTime = System.currentTimeMillis();
 
-        UrlBuilder urlBuilder = UrlBuilder.of(DINGTALK_URL);
-        urlBuilder.addQuery(AppConstant.ACCESS_TOKEN, dto.getAccessToken());
-        urlBuilder.addQuery(AppConstant.SIGN, dto.getSign());
-        urlBuilder.addQuery(AppConstant.TIMESTAMP, dto.getTimestamp());
+            UrlBuilder urlBuilder = UrlBuilder.of(AlarmChannel.DINGTALK.getRobotUrl() + dto.getAccessToken());
+            urlBuilder.addQuery(AppConstant.SIGN, dto.getSign());
+            urlBuilder.addQuery(AppConstant.TIMESTAMP, dto.getTimestamp());
 
-        return doSend(AlarmChannel.DINGTALK, dto.getContent(), urlBuilder.toString(), startTime, request);
+            return doSend(AlarmChannel.DINGTALK, dto.getContent(), urlBuilder.toString(), startTime);
+        });
     }
 
     @Override
-    public AlarmPushResultVO sendWechat(WechatPushDTO dto, HttpServletRequest request) {
-        long startTime = System.currentTimeMillis();
+    public Mono<AlarmPushResultVO> sendWechat(WechatPushDTO dto, String requestIp) {
+        return Mono.defer(() -> {
+            long startTime = System.currentTimeMillis();
+            String requestUrl = AlarmChannel.WETALK.getRobotUrl() + dto.getAccessToken();
 
-        UrlBuilder urlBuilder = UrlBuilder.of(WECHAT_URL);
-        urlBuilder.addQuery("key", dto.getAccessToken());
-
-        return doSend(AlarmChannel.WETALK, dto.getContent(), urlBuilder.toString(), startTime, request);
+            return doSend(AlarmChannel.WETALK, dto.getContent(), requestUrl, startTime);
+        });
     }
 
     /**
      * 统一的推送处理逻辑
      */
-    private AlarmPushResultVO doSend(AlarmChannel channel, JSONObject content, String requestUrl, long startTime, HttpServletRequest request) {
-        AlarmPushLogEntity logEntity = buildLogEntity(channel, content, requestUrl, request);
-
-        try (HttpResponse response = HttpRequest.post(requestUrl)
-                .contentType(ContentType.JSON.getValue())
-                .body(content.toJSONString())
-                .execute()) {
-
-            String body = response.body();
-            logEntity.setResponseBody(body);
-            logEntity.setConsumingTime(System.currentTimeMillis() - startTime);
-
-            // 解析响应判断是否成功
-            JSONObject result = JSONObject.parseObject(body);
-            if (result.getInteger("errcode") != 0) {
-                logEntity.setStatus(AlarmPushStatus.FAILED.getCode());
-                logEntity.setErrorCode(result.getString("errcode"));
-                logEntity.setErrorMessage(result.getString("errmsg"));
-            } else {
-                logEntity.setStatus(AlarmPushStatus.SUCCESS.getCode());
-            }
-
-            if (log.isDebugEnabled()) {
-                log.debug("{} send message call 【{}】, param:{}, resp:{}",
-                    channel.getType(), requestUrl, content.toJSONString(), body);
-            }
-
-        } catch (Exception e) {
-            logEntity.setStatus(AlarmPushStatus.FAILED.getCode());
-            logEntity.setErrorMessage(e.getMessage());
-            log.error("{} send error", channel.getType(), e);
-        } finally {
-            // 异步保存日志到MongoDB
-            alarmPushLogService.asyncSave(logEntity);
+    private Mono<AlarmPushResultVO> doSend(AlarmChannel channel, JSONObject content, String requestUrl, long startTime) {
+        if (content == null) {
+            return Mono.just(completeWithValidationError(startTime, EMPTY_CONTENT_ERROR));
         }
 
-        // 返回结果
-        AlarmPushResultVO resultVO = new AlarmPushResultVO();
-        resultVO.setSuccess(AlarmPushStatus.SUCCESS.getCode().equals(logEntity.getStatus()));
-        resultVO.setErrorMessage(logEntity.getErrorMessage());
-        resultVO.setConsumingTime(logEntity.getConsumingTime());
-        return resultVO;
+        return webClient.post()
+                .uri(requestUrl)
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(content.toJSONString())
+                .exchangeToMono(response -> response.bodyToMono(String.class)
+                        .defaultIfEmpty("")
+                        .map(body -> completeWithBody(channel, response.statusCode(), startTime, body)))
+                .onErrorResume(e -> Mono.just(completeWithError(channel, startTime, e)));
     }
 
-    /**
-     * 构建日志实体（使用 AlarmContentExtractor 提取内容）
-     */
-    private AlarmPushLogEntity buildLogEntity(AlarmChannel channel,
-                                              JSONObject content,
-                                              String requestUrl,
-                                              HttpServletRequest request) {
-        AlarmPushLogEntity entity = new AlarmPushLogEntity();
-        entity.setTenantId(RequestLocalContextHolder.getTenantId());
-        entity.setChannel(channel.getType());
-        entity.setChannelName(channel.getType());
-        // 保存完整 JSON
-        entity.setContent(content.toJSONString());
+    private AlarmPushResultVO completeWithBody(AlarmChannel channel,
+                                               HttpStatusCode statusCode,
+                                               long startTime,
+                                               String body) {
+        long consumingTime = System.currentTimeMillis() - startTime;
 
-        // 使用 AlarmContentExtractor 提取内容
-        String plainText = alarmContentExtractor.extractPlainText(channel, content);
-        entity.setPlainText(plainText);
+        if (!statusCode.is2xxSuccessful()) {
+            String errorCode = "HTTP_" + statusCode.value();
+            log.warn("{} send message call failed with HTTP status {}, resp:{}",
+                    channel.getType(), statusCode.value(), body);
+            return toResult(false, errorCode, consumingTime);
+        }
 
-        String title = alarmContentExtractor.extractTitle(channel, content);
-        entity.setTitle(title);
+        try {
+            JSONObject result = JSONObject.parseObject(body);
+            Integer errcode = result.getInteger("errcode");
+            if (Integer.valueOf(0).equals(errcode)) {
+                if (log.isDebugEnabled()) {
+                    log.debug("{} send message call success, resp:{}", channel.getType(), body);
+                }
+                return toResult(true, null, consumingTime);
+            }
 
-        String msgType = alarmContentExtractor.getMsgType(content);
-        entity.setMsgType(msgType);
+            return toResult(false, result.getString("errmsg"), consumingTime);
+        } catch (Exception e) {
+            log.error("{} send response parse error", channel.getType(), e);
+            return toResult(false, e.getMessage(), consumingTime);
+        }
+    }
 
-        entity.setRequestUrl(requestUrl);
-        // 使用 phoenix 框架的 NetworkUtil 获取客户端 IP
-        entity.setRequestIp(NetworkUtil.getIpAddress(request));
-        entity.setIsDelete(false);
-        // 设置过期时间：30天后自动删除
-        entity.setExpireAt(LocalDateTime.now());
-        return entity;
+    private AlarmPushResultVO completeWithValidationError(long startTime,
+                                                          String errorMessage) {
+        return toResult(false, errorMessage, System.currentTimeMillis() - startTime);
+    }
+
+    private AlarmPushResultVO completeWithError(AlarmChannel channel,
+                                                long startTime,
+                                                Throwable e) {
+        log.error("{} send error", channel.getType(), e);
+        return toResult(false, e.getMessage(), System.currentTimeMillis() - startTime);
+    }
+
+    private AlarmPushResultVO toResult(boolean success, String errorMessage, long consumingTime) {
+        AlarmPushResultVO resultVO = new AlarmPushResultVO();
+        resultVO.setSuccess(success);
+        resultVO.setErrorMessage(errorMessage);
+        resultVO.setConsumingTime(consumingTime);
+        return resultVO;
     }
 }
