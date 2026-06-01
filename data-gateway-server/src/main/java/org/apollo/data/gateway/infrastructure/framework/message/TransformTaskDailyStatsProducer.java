@@ -3,7 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.message;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -17,7 +17,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class TransformTaskDailyStatsProducer {
 
-    private final RabbitTemplate rabbitTemplate;
+    private final StreamBridge streamBridge;
 
     public Mono<Void> sendAsync(List<TransformTaskDailyStats> statsList,
                                 Map<String, Object> localContextMap) {
@@ -31,23 +31,20 @@ public class TransformTaskDailyStatsProducer {
         TransformTaskDailyStatsMessage message = new TransformTaskDailyStatsMessage()
                 .setStatsList(statsList)
                 .setLocalContextMap(localContextMap == null ? new HashMap<>() : localContextMap);
-        log.info("生产任务每日统计消息开始，exchange={}, routingKey={}, statsCount={}",
-                TaskRuntimeDataRabbitConfig.DAILY_STATS_EXCHANGE,
-                TaskRuntimeDataRabbitConfig.DAILY_STATS_ROUTING_KEY,
+        log.info("生产任务每日统计消息开始，binding={}, statsCount={}",
+                TaskRuntimeDataStreamBindings.TRANSFORM_TASK_DAILY_STATS_OUT,
                 size(statsList));
         try {
-            rabbitTemplate.convertAndSend(
-                    TaskRuntimeDataRabbitConfig.DAILY_STATS_EXCHANGE,
-                    TaskRuntimeDataRabbitConfig.DAILY_STATS_ROUTING_KEY,
-                    message);
-            log.info("生产任务每日统计消息成功，exchange={}, routingKey={}, statsCount={}",
-                    TaskRuntimeDataRabbitConfig.DAILY_STATS_EXCHANGE,
-                    TaskRuntimeDataRabbitConfig.DAILY_STATS_ROUTING_KEY,
+            boolean sent = streamBridge.send(TaskRuntimeDataStreamBindings.TRANSFORM_TASK_DAILY_STATS_OUT, message);
+            if (!sent) {
+                throw new IllegalStateException("任务每日统计消息发送失败");
+            }
+            log.info("生产任务每日统计消息成功，binding={}, statsCount={}",
+                    TaskRuntimeDataStreamBindings.TRANSFORM_TASK_DAILY_STATS_OUT,
                     size(statsList));
         } catch (Exception e) {
-            log.error("生产任务每日统计消息失败，exchange={}, routingKey={}, statsCount={}",
-                    TaskRuntimeDataRabbitConfig.DAILY_STATS_EXCHANGE,
-                    TaskRuntimeDataRabbitConfig.DAILY_STATS_ROUTING_KEY,
+            log.error("生产任务每日统计消息失败，binding={}, statsCount={}",
+                    TaskRuntimeDataStreamBindings.TRANSFORM_TASK_DAILY_STATS_OUT,
                     size(statsList),
                     e);
             throw e;

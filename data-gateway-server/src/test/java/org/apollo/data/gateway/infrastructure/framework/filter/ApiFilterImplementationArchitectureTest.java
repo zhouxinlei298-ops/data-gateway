@@ -153,6 +153,45 @@ class ApiFilterImplementationArchitectureTest {
     }
 
     @Test
+    void rabbitMqIntegrationUsesSpringCloudStreamAbstractions() throws IOException {
+        Path messagePackage = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/message");
+        String messageSources = Files.walk(messagePackage)
+                .filter(path -> path.toString().endsWith(".java"))
+                .map(path -> {
+                    try {
+                        return Files.readString(path);
+                    } catch (IOException e) {
+                        throw new IllegalStateException(e);
+                    }
+                })
+                .reduce("", String::concat);
+        String serverPom = Files.readString(Path.of("pom.xml"));
+        String applicationYaml = Files.readString(Path.of("src/main/resources/application.yaml"));
+
+        org.assertj.core.api.Assertions.assertThat(messageSources)
+                .contains("StreamBridge")
+                .contains("Consumer<")
+                .doesNotContain("RabbitTemplate")
+                .doesNotContain("@RabbitListener")
+                .doesNotContain("@EnableRabbit");
+        org.assertj.core.api.Assertions.assertThat(serverPom)
+                .contains("spring-cloud-starter-stream-rabbit")
+                .doesNotContain("spring-boot-starter-amqp");
+        org.assertj.core.api.Assertions.assertThat(applicationYaml)
+                .contains("function:")
+                .contains("definition: taskRuntimeDataConsumer;transformTaskDailyStatsConsumer")
+                .contains("rabbitmq:")
+                .contains("virtual-host:")
+                .contains("${rabbitmq.virtual-host:/data-gateway}")
+                .contains("taskRuntimeDataConsumer-in-0")
+                .contains("transformTaskDailyStatsConsumer-in-0")
+                .contains("taskRuntimeData-out-0")
+                .contains("transformTaskDailyStats-out-0")
+                .doesNotContain("binders:")
+                .doesNotContain("${rabbitmq.virtual-host:/apollo-dev}");
+    }
+
+    @Test
     void httpRpcUsesStableResourceKeysInsteadOfFullDynamicUri() throws IOException {
         Path httpRpcExecutor = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/datasource/HttpRpcExecutor.java");
         String source = Files.readString(httpRpcExecutor);

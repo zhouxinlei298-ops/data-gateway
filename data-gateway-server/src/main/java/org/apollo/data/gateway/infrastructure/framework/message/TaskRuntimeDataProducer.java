@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -19,7 +19,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class TaskRuntimeDataProducer {
 
-    private final RabbitTemplate rabbitTemplate;
+    private final StreamBridge streamBridge;
 
     public void send(List<TransformTaskInstanceDocument> taskInstances,
                      List<TransformTaskLogDocument> taskLogs) {
@@ -41,25 +41,22 @@ public class TaskRuntimeDataProducer {
                 .setTaskInstances(taskInstances)
                 .setTaskLogs(taskLogs)
                 .setLocalContextMap(localContextMap == null ? new HashMap<>() : localContextMap);
-        log.info("生产运行时数据持久化消息开始，exchange={}, routingKey={}, taskInstanceCount={}, taskLogCount={}",
-                TaskRuntimeDataRabbitConfig.EXCHANGE,
-                TaskRuntimeDataRabbitConfig.ROUTING_KEY,
+        log.info("发送【转换任务数据持久化】保存消息开始，binding={}, taskInstanceCount={}, taskLogCount={}",
+                TaskRuntimeDataStreamBindings.TASK_RUNTIME_DATA_OUT,
                 size(taskInstances),
                 size(taskLogs));
         try {
-            rabbitTemplate.convertAndSend(
-                    TaskRuntimeDataRabbitConfig.EXCHANGE,
-                    TaskRuntimeDataRabbitConfig.ROUTING_KEY,
-                    message);
-            log.info("生产运行时数据持久化消息成功，exchange={}, routingKey={}, taskInstanceCount={}, taskLogCount={}",
-                    TaskRuntimeDataRabbitConfig.EXCHANGE,
-                    TaskRuntimeDataRabbitConfig.ROUTING_KEY,
+            boolean sent = streamBridge.send(TaskRuntimeDataStreamBindings.TASK_RUNTIME_DATA_OUT, message);
+            if (!sent) {
+                throw new IllegalStateException("【转换任务数据持久化】保存消息发送失败");
+            }
+            log.info("发送【转换任务数据持久化】保存消息成功，binding={}, taskInstanceCount={}, taskLogCount={}",
+                    TaskRuntimeDataStreamBindings.TASK_RUNTIME_DATA_OUT,
                     size(taskInstances),
                     size(taskLogs));
         } catch (Exception e) {
-            log.error("生产运行时数据持久化消息失败，exchange={}, routingKey={}, taskInstanceCount={}, taskLogCount={}",
-                    TaskRuntimeDataRabbitConfig.EXCHANGE,
-                    TaskRuntimeDataRabbitConfig.ROUTING_KEY,
+            log.error("发送【转换任务数据持久化】保存消息失败，binding={}, taskInstanceCount={}, taskLogCount={}",
+                    TaskRuntimeDataStreamBindings.TASK_RUNTIME_DATA_OUT,
                     size(taskInstances),
                     size(taskLogs),
                     e);
