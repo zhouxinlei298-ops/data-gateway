@@ -15,7 +15,7 @@ server:
 spring:
   profiles:
     active: dev
-    include: mybatis,swagger
+    include: mybatis,swagger,stream
   main:
     allow-bean-definition-overriding: true
     allow-circular-references: true  # Spring Boot 3.x 仍支持循环引用

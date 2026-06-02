@@ -1,0 +1,64 @@
+spring:
+  cloud:
+    function:
+      definition: taskRuntimeDataConsumer;transformTaskDailyStatsConsumer
+    stream:
+      bindings:
+        #topic生产者
+        taskRuntimeData-out-0:
+          #交换机名称
+          destination: data-gateway.task-runtime.exchange
+          content-type: application/json
+        taskRuntimeDataConsumer-in-0:
+          destination: data-gateway.task-runtime.exchange
+          group: data-gateway.task-runtime.save.queue
+          content-type: application/json
+          consumer:
+            max-attempts: 3
+            concurrency: 2
+        transformTaskDailyStats-out-0:
+          destination: data-gateway.task-daily-stats.exchange
+          content-type: application/json
+        transformTaskDailyStatsConsumer-in-0:
+          destination: data-gateway.task-daily-stats.exchange
+          group: data-gateway.task-daily-stats.save.queue
+          content-type: application/json
+          consumer:
+            max-attempts: 3
+            concurrency: 2
+      rabbit:
+        bindings:
+          taskRuntimeData-out-0:
+            producer:
+              exchange-type: direct
+              routing-key: task-runtime.save
+          taskRuntimeDataConsumer-in-0:
+            consumer:
+              exchange-type: direct
+              binding-routing-key: task-runtime.save
+              queue-name-group-only: true
+              auto-bind-dlq: true
+              dead-letter-exchange: data-gateway.task-runtime.dlx
+              dead-letter-routing-key: task-runtime.save.dead
+              dead-letter-queue-name: data-gateway.task-runtime.save.dlq
+              republish-to-dlq: false
+              requeue-rejected: false
+              max-concurrency: 8
+              prefetch: 20
+          transformTaskDailyStats-out-0:
+            producer:
+              exchange-type: direct
+              routing-key: task-daily-stats.save
+          transformTaskDailyStatsConsumer-in-0:
+            consumer:
+              exchange-type: direct
+              binding-routing-key: task-daily-stats.save
+              queue-name-group-only: true
+              auto-bind-dlq: true
+              dead-letter-exchange: data-gateway.task-daily-stats.dlx
+              dead-letter-routing-key: task-daily-stats.save.dead
+              dead-letter-queue-name: data-gateway.task-daily-stats.save.dlq
+              republish-to-dlq: false
+              requeue-rejected: false
+              max-concurrency: 8
+              prefetch: 20
