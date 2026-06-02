@@ -20,17 +20,17 @@ import java.util.Map;
 @Component
 public class DataTransformExecutorFactory {
 
-    private final Map<String, DataTransformExecutor> executorMap = Maps.newHashMap();
+    private final Map<DataTransformEnum, DataTransformExecutor> executorMap = Maps.newHashMap();
 
     public DataTransformExecutorFactory(final List<DataTransformExecutor> executors) {
         if (CollectionUtils.isNotEmpty(executors)) {
-            executors.forEach(executor -> executorMap.put(executor.named(), executor));
+            executors.forEach(executor -> executorMap.put(executor.type(), executor));
         }
     }
 
-    public DataTransformExecutor getExecutor(String type) {
+    public DataTransformExecutor getExecutor(DataTransformEnum type) {
         DataTransformExecutor executor = executorMap.get(type);
-        ArgumentAssert.notNull(executor, "未知数据转换执行器: " + type);
+        ArgumentAssert.notNull(executor, "未知数据转换执行器: " + ObjectUtils.defaultIfNull(type, "null"));
         return executor;
     }
 
@@ -61,10 +61,10 @@ public class DataTransformExecutorFactory {
      * @param transform 是否需要转换
      * @return 执行器类型标识
      */
-    private String resolveType(Boolean transform) {
+    private DataTransformEnum resolveType(Boolean transform) {
         return Boolean.TRUE.equals(transform)
-                ? DataTransformEnum.REQUEST_TRANSFORM.getCode()
-                : DataTransformEnum.DEFAULT_NO_TRANSFORM.getCode();
+                ? DataTransformEnum.FIELD_MAPPING
+                : DataTransformEnum.PASS_THROUGH;
     }
 
 }

@@ -13,6 +13,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApplicationData;
@@ -28,7 +29,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-class DataTransformDefaultExecutorRequestBodyTest {
+class DataTransformPassThroughExecutorRequestBodyTest {
 
     @Test
     void setupRequestBodyFormatsDoesNotSetReEncryptBodyWhenReEncryptDisabled() {
@@ -127,8 +128,8 @@ class DataTransformDefaultExecutorRequestBodyTest {
         }
 
         @Override
-        public String named() {
-            return "test";
+        public DataTransformEnum type() {
+            return DataTransformEnum.PASS_THROUGH;
         }
     }
 }

@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.infrastructure.framework.util;
+package org.apollo.data.gateway.infrastructure.framework.utils;
 
 import com.alibaba.fastjson.JSONObject;
 import com.github.sparkzxl.alarm.enums.AlarmChannel;

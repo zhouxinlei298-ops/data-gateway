@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * description: 请求数据转换执行器
+ * description: 字段映射数据转换执行器
  * <p>
  * 责任：处理源API到目标API的请求数据转换
  * <p>
@@ -51,7 +51,7 @@ import java.util.Map;
  * @since 2025-06-12 15:54:53
  */
 @Component
-public class DataTransformRequestExecutor extends AbstractDataTransformExecutor {
+public class DataTransformFieldMappingExecutor extends AbstractDataTransformExecutor {
 
     @Autowired
     private FieldMappingRepository fieldMappingRepository;
@@ -128,13 +128,13 @@ public class DataTransformRequestExecutor extends AbstractDataTransformExecutor 
     }
 
     /**
-     * 返回执行器名称
+     * 返回执行器类型
      *
-     * @return "requestTransform" - 请求转换执行器
+     * @return FIELD_MAPPING - 字段映射转换执行器
      */
     @Override
-    public String named() {
-        return DataTransformEnum.REQUEST_TRANSFORM.getCode();
+    public DataTransformEnum type() {
+        return DataTransformEnum.FIELD_MAPPING;
     }
 
     private List<FieldMapping> getOrLoadFieldMappingList(ServerApiDataExchange exchange, Long mappingId) {

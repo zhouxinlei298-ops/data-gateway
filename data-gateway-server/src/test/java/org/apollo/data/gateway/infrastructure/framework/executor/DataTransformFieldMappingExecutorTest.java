@@ -28,11 +28,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-class DataTransformRequestExecutorTest {
+class DataTransformFieldMappingExecutorTest {
 
     @Test
     void transformRequestKeepsFullSourceDecryptBodyAndMappedTargetBody() {
-        DataTransformRequestExecutor executor = new DataTransformRequestExecutor();
+        DataTransformFieldMappingExecutor executor = new DataTransformFieldMappingExecutor();
         mockRepositories(executor);
 
         DefaultServerApiDataExchange exchange = exchangeWithMappedBodyAndFullDecryptBody();
@@ -53,7 +53,7 @@ class DataTransformRequestExecutorTest {
         assertThat(taskRequest.getBody(TaskBodyRoleEnum.RE_ENCRYPT)).isNull();
     }
 
-    private static void mockRepositories(DataTransformRequestExecutor executor) {
+    private static void mockRepositories(DataTransformFieldMappingExecutor executor) {
         ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
         ApiRepository apiRepository = mock(ApiRepository.class);
         FieldMappingRepository fieldMappingRepository = mock(FieldMappingRepository.class);

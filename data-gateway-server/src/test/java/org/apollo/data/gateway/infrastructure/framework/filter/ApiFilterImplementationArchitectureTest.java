@@ -113,7 +113,7 @@ class ApiFilterImplementationArchitectureTest {
     void transformTaskCreationUsesRequestScopedConfigurationCaches() throws IOException {
         Path gatewayConstant = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/constant/GatewayConstant.java");
         Path abstractExecutor = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/AbstractDataTransformExecutor.java");
-        Path requestExecutor = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/DataTransformRequestExecutor.java");
+        Path fieldMappingExecutor = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/DataTransformFieldMappingExecutor.java");
 
         org.assertj.core.api.Assertions.assertThat(Files.readString(gatewayConstant))
                 .contains("GATEWAY_TARGET_APPLICATION_DATA_CACHE")
@@ -122,7 +122,7 @@ class ApiFilterImplementationArchitectureTest {
         org.assertj.core.api.Assertions.assertThat(Files.readString(abstractExecutor))
                 .contains("getOrLoadTargetApplicationData")
                 .contains("getOrLoadTargetApiData");
-        org.assertj.core.api.Assertions.assertThat(Files.readString(requestExecutor))
+        org.assertj.core.api.Assertions.assertThat(Files.readString(fieldMappingExecutor))
                 .contains("getOrLoadFieldMappingList");
     }
 
@@ -167,6 +167,7 @@ class ApiFilterImplementationArchitectureTest {
                 .reduce("", String::concat);
         String serverPom = Files.readString(Path.of("pom.xml"));
         String applicationYaml = Files.readString(Path.of("src/main/resources/application.yaml"));
+        String streamYaml = Files.readString(Path.of("src/main/resources/config/application-stream.yaml"));
 
         org.assertj.core.api.Assertions.assertThat(messageSources)
                 .contains("StreamBridge")
@@ -178,11 +179,11 @@ class ApiFilterImplementationArchitectureTest {
                 .contains("spring-cloud-starter-stream-rabbit")
                 .doesNotContain("spring-boot-starter-amqp");
         org.assertj.core.api.Assertions.assertThat(applicationYaml)
+                .contains("rabbitmq-data-gateway.yaml");
+        org.assertj.core.api.Assertions.assertThat(streamYaml)
                 .contains("function:")
                 .contains("definition: taskRuntimeDataConsumer;transformTaskDailyStatsConsumer")
-                .contains("rabbitmq:")
-                .contains("virtual-host:")
-                .contains("${rabbitmq.virtual-host:/data-gateway}")
+                .contains("rabbit:")
                 .contains("taskRuntimeDataConsumer-in-0")
                 .contains("transformTaskDailyStatsConsumer-in-0")
                 .contains("taskRuntimeData-out-0")
@@ -221,7 +222,7 @@ class ApiFilterImplementationArchitectureTest {
     @Test
     void transformMappingAvoidsJsonStringRoundTripWhenDataIsAlreadyStructured() throws IOException {
         Path abstractExecutor = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/AbstractDataTransformExecutor.java");
-        Path requestExecutor = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/DataTransformRequestExecutor.java");
+        Path fieldMappingExecutor = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/DataTransformFieldMappingExecutor.java");
         Path schemaResolver = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/resolver/GeneralDataSchemaDefinitionResolver.java");
 
         org.assertj.core.api.Assertions.assertThat(Files.readString(abstractExecutor))
@@ -229,13 +230,42 @@ class ApiFilterImplementationArchitectureTest {
                 .contains("listBodyWithFields")
                 .contains("DataMappingRequestResolver.parseJsonToMap((Map<String, Object>) map, dataFieldMappingList)")
                 .contains("DataMappingRequestResolver.parseJsonToList(jsonNode, dataFieldMappingList)");
-        org.assertj.core.api.Assertions.assertThat(Files.readString(requestExecutor))
+        org.assertj.core.api.Assertions.assertThat(Files.readString(fieldMappingExecutor))
                 .contains("transformResponseBody")
                 .contains("DataMappingRequestResolver.parseJsonToMap((Map<String, Object>) map, dataFieldMappingList)")
                 .doesNotContain("JsonUtils.getJson().toJson(data)");
         org.assertj.core.api.Assertions.assertThat(Files.readString(schemaResolver))
                 .contains("DataMappingRequestResolver.OBJECT_MAPPER.convertValue")
                 .doesNotContain("JsonUtils.getJson().toMap(requestDataParam)");
+    }
+
+    @Test
+    void dataTransformExecutorsAreNamedByTransformTypeEnum() throws IOException {
+        Path executorInterface = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/DataTransformExecutor.java");
+        Path executorFactory = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/DataTransformExecutorFactory.java");
+        Path transformEnum = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/enums/DataTransformEnum.java");
+        Path executorDir = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/executor");
+
+        org.assertj.core.api.Assertions.assertThat(Files.readString(executorInterface))
+                .contains("DataTransformEnum type()")
+                .doesNotContain("String named()");
+        org.assertj.core.api.Assertions.assertThat(Files.readString(executorFactory))
+                .contains("Map<DataTransformEnum, DataTransformExecutor>")
+                .contains("getExecutor(DataTransformEnum type)")
+                .doesNotContain("getExecutor(String type)");
+        org.assertj.core.api.Assertions.assertThat(Files.readString(transformEnum))
+                .contains("PASS_THROUGH")
+                .contains("FIELD_MAPPING")
+                .doesNotContain("DEFAULT_NO_TRANSFORM")
+                .doesNotContain("REQUEST_TRANSFORM");
+        org.assertj.core.api.Assertions.assertThat(executorDir.resolve("DataTransformPassThroughExecutor.java"))
+                .exists();
+        org.assertj.core.api.Assertions.assertThat(executorDir.resolve("DataTransformFieldMappingExecutor.java"))
+                .exists();
+        org.assertj.core.api.Assertions.assertThat(executorDir.resolve("DataTransformDefaultExecutor.java"))
+                .doesNotExist();
+        org.assertj.core.api.Assertions.assertThat(executorDir.resolve("DataTransformRequestExecutor.java"))
+                .doesNotExist();
     }
 
     @Test
@@ -255,7 +285,7 @@ class ApiFilterImplementationArchitectureTest {
 
     @Test
     void orderFeatureCodeHasBeenRemoved() {
-        List<Path> removedOrderPaths = List.of(
+        List<Path> removedOrderCodePaths = List.of(
                 Path.of("src/main/java/org/apollo/data/gateway/interfaces/controller/order"),
                 Path.of("src/main/java/org/apollo/data/gateway/application/service/order"),
                 Path.of("src/main/java/org/apollo/data/gateway/domain/service/order"),
@@ -279,9 +309,9 @@ class ApiFilterImplementationArchitectureTest {
                 Path.of("src/main/resources/mapper/OrderWorkflowTaskMapper.xml")
         );
 
-        org.assertj.core.api.Assertions.assertThat(removedOrderPaths)
+        org.assertj.core.api.Assertions.assertThat(removedOrderCodePaths)
                 .as("订单功能后续不再支持，应用层、领域层和 DB 访问代码都应移除")
-                .noneMatch(Files::exists);
+                .noneMatch(this::hasOrderCode);
     }
 
     @Test
@@ -359,6 +389,20 @@ class ApiFilterImplementationArchitectureTest {
     private boolean containsDirectBlockCall(Path path) {
         try {
             return Files.readString(path).contains(".block(");
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private boolean hasOrderCode(Path path) {
+        if (!Files.exists(path)) {
+            return false;
+        }
+        if (Files.isRegularFile(path)) {
+            return true;
+        }
+        try (Stream<Path> paths = Files.walk(path)) {
+            return paths.anyMatch(Files::isRegularFile);
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }

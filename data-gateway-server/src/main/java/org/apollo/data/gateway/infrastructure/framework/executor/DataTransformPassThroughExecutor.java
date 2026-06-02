@@ -11,13 +11,13 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * description: 请求数据转换执行器
+ * description: 数据透传执行器
  *
  * @author zhouxinlei
  * @since 2025-06-12 15:54:53
  */
 @Component
-public class DataTransformDefaultExecutor extends AbstractDataTransformExecutor {
+public class DataTransformPassThroughExecutor extends AbstractDataTransformExecutor {
 
     @Override
     public TaskRequest transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
@@ -37,7 +37,7 @@ public class DataTransformDefaultExecutor extends AbstractDataTransformExecutor 
     }
 
     @Override
-    public String named() {
-        return DataTransformEnum.DEFAULT_NO_TRANSFORM.getCode();
+    public DataTransformEnum type() {
+        return DataTransformEnum.PASS_THROUGH;
     }
 }

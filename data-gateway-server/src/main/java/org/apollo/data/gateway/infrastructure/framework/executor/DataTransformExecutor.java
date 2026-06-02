@@ -4,6 +4,7 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
+import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ResponseFieldData;
 
@@ -40,9 +41,9 @@ public interface DataTransformExecutor {
                              List<ResponseFieldData> responseSchemaFields);
 
     /**
-     * 执行器名称
+     * 执行器类型
      *
-     * @return String
+     * @return DataTransformEnum
      */
-    String named();
+    DataTransformEnum type();
 }
