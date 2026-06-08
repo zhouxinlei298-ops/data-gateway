@@ -7,7 +7,7 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.message.TransformTaskDailyStatsProducer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -47,7 +47,7 @@ public class TransformTaskDailyStatsAsyncService {
      * @param batchResult  批量执行结果（含成功/失败/耗时）
      */
     public void recordStatsAsync(String tenantId,
-                                 List<TaskRequest> taskRequests,
+                                 List<TaskRpcRequest> taskRequests,
                                  BatchTaskExecutionResult batchResult) {
         if (batchResult == null || batchResult.getResults() == null
                 || batchResult.getResults().isEmpty()) {
@@ -55,7 +55,7 @@ public class TransformTaskDailyStatsAsyncService {
         }
 
         Map<String, TransformTask> taskMap = taskRequests.stream()
-                .map(TaskRequest::getTransformTask)
+                .map(TaskRpcRequest::getTransformTask)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toMap(
                         TransformTask::getTaskId,

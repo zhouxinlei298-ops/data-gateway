@@ -132,12 +132,12 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      *
      * @param requestStructureSchemaDefinition 请求结构Schema定义JSON字符串
      * @param requestDataParam                 请求数据参数实体类
-     * @param targetRequestData                任务请求数据
+     * @param taskRpcRequest                任务RPC请求数据
      * @return 解析后的请求结构Map
      */
     @Override
-    public Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition, RequestDataParam requestDataParam, TaskRequest targetRequestData) {
-        return resolver2RequestStructureData(requestStructureSchemaDefinition, requestDataParam, targetRequestData, null);
+    public Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition, RequestDataParam requestDataParam, TaskRpcRequest taskRpcRequest) {
+        return resolver2RequestStructureData(requestStructureSchemaDefinition, requestDataParam, taskRpcRequest, null);
     }
 
     /**
@@ -149,19 +149,19 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      *
      * @param requestStructureSchemaDefinition 请求结构Schema定义JSON字符串
      * @param requestDataParam                 请求数据参数实体类
-     * @param targetRequestData                任务请求数据
+     * @param taskRpcRequest                任务RPC请求数据
      * @param exchange                         服务端API数据交换上下文，用于请求级缓存；可为null
      * @return 解析后的请求结构Map
      */
     @Override
     public Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition,
                                                              RequestDataParam requestDataParam,
-                                                             TaskRequest targetRequestData,
+                                                             TaskRpcRequest taskRpcRequest,
                                                              ServerApiDataExchange exchange) {
         // 解析请求结构Schema
         RequestSchemaDefinition schema = parseRequestSchema(requestStructureSchemaDefinition);
         Map<String, Object> result = new HashMap<>();
-        TransformTask transformTask = targetRequestData.getTransformTask();
+        TransformTask transformTask = taskRpcRequest.getTransformTask();
 
         // 获取并缓存目标应用的环境变量
         Map<String, EnvironmentVariable> environmentVariableMap = resolveEnvironmentVariableMap(transformTask, exchange);
@@ -174,7 +174,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
             RequestSchemaDefinition fieldDef = entry.getValue();
 
             // 处理字段值，支持嵌套结构
-            Object value = processField(fieldName, fieldDef, requestDataParamMap, environmentVariableMap, targetRequestData);
+            Object value = processField(fieldName, fieldDef, requestDataParamMap, environmentVariableMap, taskRpcRequest);
             if (value != null || fieldDef.isRequired()) {
                 result.put(fieldName, value);
             }
@@ -256,14 +256,14 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      * @param fieldDef               字段定义
      * @param requestDataParamMap    请求参数Map
      * @param environmentVariableMap 环境变量Map
-     * @param targetRequestData      任务请求数据
+     * @param taskRpcRequest      任务RPC请求数据
      * @return 处理后的字段值
      */
     @SuppressWarnings("unchecked")
-    private Object processField(String fieldName, RequestSchemaDefinition fieldDef, Map<String, Object> requestDataParamMap, Map<String, EnvironmentVariable> environmentVariableMap, TaskRequest targetRequestData) {
+    private Object processField(String fieldName, RequestSchemaDefinition fieldDef, Map<String, Object> requestDataParamMap, Map<String, EnvironmentVariable> environmentVariableMap, TaskRpcRequest taskRpcRequest) {
         // 处理嵌套对象：递归处理
         if (fieldDef.getType().isObject()) {
-            return processNestedObject(fieldDef, requestDataParamMap, environmentVariableMap, targetRequestData);
+            return processNestedObject(fieldDef, requestDataParamMap, environmentVariableMap, taskRpcRequest);
         }
 
         String datasource = fieldDef.getDatasource();
@@ -296,7 +296,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
         try {
             Object value = switch (datasourceEnum) {
                 case ENVIRONMENT_VARIABLE -> fieldGetValueProcessor.process(fieldName, environmentVariableMap);
-                case TRANSFORM_TASK -> fieldGetValueProcessor.process(fieldName, targetRequestData);
+                case TRANSFORM_TASK -> fieldGetValueProcessor.process(fieldName, taskRpcRequest);
                 case REQUEST_PARAM -> fieldGetValueProcessor.process(fieldName, requestDataParamMap);
             };
 
@@ -316,10 +316,10 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      * @param fieldDef               字段定义（OBJECT类型）
      * @param requestDataParamMap    请求参数Map
      * @param environmentVariableMap 环境变量Map
-     * @param targetRequestData      任务请求数据
+     * @param taskRpcRequest      任务RPC请求数据
      * @return 嵌套对象的Map结构
      */
-    private Map<String, Object> processNestedObject(RequestSchemaDefinition fieldDef, Map<String, Object> requestDataParamMap, Map<String, EnvironmentVariable> environmentVariableMap, TaskRequest targetRequestData) {
+    private Map<String, Object> processNestedObject(RequestSchemaDefinition fieldDef, Map<String, Object> requestDataParamMap, Map<String, EnvironmentVariable> environmentVariableMap, TaskRpcRequest taskRpcRequest) {
         Map<String, Object> nestedObject = new HashMap<>();
         Map<String, RequestSchemaDefinition> properties = fieldDef.getProperties();
 
@@ -328,7 +328,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
                 String nestedFieldName = nestedEntry.getKey();
                 RequestSchemaDefinition nestedFieldDef = nestedEntry.getValue();
                 // 递归处理嵌套字段
-                Object nestedValue = processField(nestedFieldName, nestedFieldDef, requestDataParamMap, environmentVariableMap, targetRequestData);
+                Object nestedValue = processField(nestedFieldName, nestedFieldDef, requestDataParamMap, environmentVariableMap, taskRpcRequest);
                 if (nestedValue != null || nestedFieldDef.isRequired()) {
                     nestedObject.put(nestedFieldName, nestedValue);
                 }

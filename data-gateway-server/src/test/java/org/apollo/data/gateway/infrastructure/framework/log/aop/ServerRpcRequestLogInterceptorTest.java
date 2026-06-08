@@ -23,7 +23,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-class ServerRequestLogInterceptorTest {
+class ServerRpcRequestLogInterceptorTest {
 
     private final ApplicationContext applicationContext = mock(ApplicationContext.class);
     private final ServerRequestLogInterceptor interceptor = new ServerRequestLogInterceptor();

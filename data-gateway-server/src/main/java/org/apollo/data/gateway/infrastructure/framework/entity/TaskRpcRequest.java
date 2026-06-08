@@ -13,14 +13,14 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * description: 任务请求数据
+ * description: 任务RPC请求数据
  *
  * @author zhouxinlei
  * @since 2025-06-06 13:44:59
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class TaskRequest extends Request implements Serializable {
+public class TaskRpcRequest extends RpcRequest implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 7475921707841348529L;

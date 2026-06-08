@@ -4,6 +4,8 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ResponseFieldData;
 import org.springframework.stereotype.Component;
@@ -32,12 +34,43 @@ public class DataTransformPassThroughExecutor extends AbstractDataTransformExecu
      * @return 构建完成的任务请求数据，包含原始数据透传的请求体
      */
     @Override
-    public TaskRequest transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
+    public TaskRpcRequest transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
         // 构建基础请求数据
-        TaskRequest taskRequestData = buildBaseTaskRequestData(exchange, transformTask);
+        TaskRpcRequest taskRequestData = buildBaseTaskRequestData(exchange, transformTask);
         // 设置请求体的不同格式
         setupRequestBodyFormats(taskRequestData, exchange, transformTask);
         return taskRequestData;
+    }
+
+    /**
+     * 设置请求体的不同角色格式，包括原始加密参数、解密后请求体、业务请求体和重新加密请求体。
+     * <p>
+     * 在透传模式下，所有角色格式使用相同的原始数据。如果转换任务配置了重新加密，
+     * 则会额外生成RE_ENCRYPT角色的请求体。
+     *
+     * @param taskRequestData 任务请求数据对象，用于存储各角色格式的请求体
+     * @param exchange        服务端API数据交换对象，包含源请求参数和解密后的请求体
+     * @param transformTask   数据转换任务配置，包含是否需要重新加密等设置
+     */
+    protected void setupRequestBodyFormats(TaskRpcRequest taskRequestData,
+                                           ServerApiDataExchange exchange,
+                                           TransformTask transformTask) {
+        RequestBodyData wrapperRequestBody = getRequestSchemaBody(exchange);
+        RequestBodyData sourceDecryptBody = getSourceDecryptRequestBody(exchange);
+        String encryptedParam = exchange.getRequestDataParam().getParam();
+
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL, encryptedParam, SchemaFieldTypeEnum.STRING);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL_DECRYPT, sourceDecryptBody.getBody(), sourceDecryptBody.getBodyType());
+
+        // 包装请求数据
+        SchemaFieldTypeEnum wrapperBodyType = wrapperRequestBody.getBodyType();
+        Object wrapperBody = wrapperRequestBody.getBody();
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.BODY, wrapperBody, wrapperBodyType);
+        // 判断是否重新加密
+        if (Boolean.TRUE.equals(transformTask.getRequestShouldReEncrypt())) {
+            String encryptedData = encryptBody(wrapperBody, taskRequestData.getTargetApplicationData());
+            setRequestBody(taskRequestData, TaskBodyRoleEnum.RE_ENCRYPT, encryptedData, SchemaFieldTypeEnum.STRING);
+        }
     }
 
     /**

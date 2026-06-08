@@ -7,7 +7,6 @@ import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
-import org.apollo.data.gateway.infrastructure.framework.entity.Request;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
@@ -29,7 +28,7 @@ import java.util.Map;
  * <ol>
  *   <li>获取并验证应用API数据和请求数据是否完整</li>
  *   <li>将请求体JSON解析为 {@code Map<String, Object>} 结构</li>
- *   <li>将解析后的原始数据存入上下文供后续日志或回溯使用</li>
+ *   <li>读取解密阶段写入的完整源请求体快照，避免后续链路重复解析包装请求</li>
  *   <li>根据API配置的Schema定义通过 {@link DataSchemaDefinitionResolver} 验证字段类型和格式</li>
  *   <li>将经过Schema验证和转换后的数据更新到交换上下文</li>
  * </ol>
@@ -41,11 +40,11 @@ import java.util.Map;
  * @since 2025-06-10 16:46:18
  * @see DataSchemaDefinitionResolver
  * @see RequestBodyDataResolver
- * @see org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum#REQUEST_DATA_MAPPING_FILTER
+ * @see org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum#REQUEST_DATA_SCHEMA_MAPPING_FILTER
  */
 @Slf4j
 @Component
-public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
+public class RequestDataSchemaMappingApiFilter implements ApiFilter, Ordered {
 
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
@@ -75,29 +74,23 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
     private void applySchemaValidationAndConversion(ServerApiDataExchange exchange) {
         // 获取并验证请求数据
         ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
-        Request request = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
         ArgumentAssert.notNull(applicationApiData, "API请求上下文数据不能为空");
-        ArgumentAssert.notNull(request, "API请求体数据不能为空");
 
         // 获取请求体和Schema定义
-        RequestBodyData requestBodyData = request.getBody();
-        ArgumentAssert.notNull(requestBodyData, "请求体不能为空");
+        RequestBodyData requestBodyData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY);
+        ArgumentAssert.notNull(requestBodyData, "请求体数据不能为空");
 
         String requestDataSchemaDefinition = Opt.ofNullable(applicationApiData)
                 .map(ApplicationAPIData::getApi)
                 .map(Api::getRequestDataDefinition)
                 .orElse("");
 
-        // 解析JSON并存储原始数据
+        // 解析JSON，保留解密过滤器中写入的 RequestBodyData 快照，避免丢失已推断出的 bodyType。
         Map<String, Object> data = parseRequestBody(requestBodyData);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, data);
 
         // 应用Schema验证和转换
         RequestBodyData processedBodyData = processRequestBody(requestDataSchemaDefinition, data);
-        request.setBody(processedBodyData);
-
-        // 更新请求数据并继续过滤器链
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, request);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY, processedBodyData);
     }
 
     /**
@@ -139,13 +132,13 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
     /**
      * 获取过滤器的执行顺序值。
      * <p>
-     * 返回 {@link SortedApiEnum#REQUEST_DATA_MAPPING_FILTER} 对应的顺序值，
+     * 返回 {@link SortedApiEnum#REQUEST_DATA_SCHEMA_MAPPING_FILTER} 对应的顺序值，
      * 确保本过滤器在请求数据解密之后执行。
      *
      * @return 过滤器执行顺序值
      */
     @Override
     public int getOrder() {
-        return SortedApiEnum.REQUEST_DATA_MAPPING_FILTER.getOrder();
+        return SortedApiEnum.REQUEST_DATA_SCHEMA_MAPPING_FILTER.getOrder();
     }
 }

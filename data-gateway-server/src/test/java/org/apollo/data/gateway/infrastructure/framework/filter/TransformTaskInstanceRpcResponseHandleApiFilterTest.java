@@ -3,7 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
@@ -32,8 +32,8 @@ class TransformTaskInstanceRpcResponseHandleApiFilterTest {
                 .thenAnswer(invocation -> invocation.getArgument(1, TaskResponseData.class).getData());
         ReflectionTestUtils.setField(filter, "dataTransformExecutorFactory", executorFactory);
 
-        TaskRequest firstRequest = request("task-1");
-        TaskRequest secondRequest = request("task-2");
+        TaskRpcRequest firstRequest = request("task-1");
+        TaskRpcRequest secondRequest = request("task-2");
         TaskResponseData secondResponse = response("task-2", "response-2");
         TaskResponseData firstResponse = response("task-1", "response-1");
 
@@ -48,8 +48,8 @@ class TransformTaskInstanceRpcResponseHandleApiFilterTest {
         assertThat(result).isEqualTo(List.of("response-1", "response-2"));
     }
 
-    private static TaskRequest request(String taskId) {
-        TaskRequest request = new TaskRequest();
+    private static TaskRpcRequest request(String taskId) {
+        TaskRpcRequest request = new TaskRpcRequest();
         request.setTransformTask(new TransformTask()
                 .setTaskId(taskId)
                 .setResponseTransform(false)

@@ -114,11 +114,11 @@ org.apollo.data.gateway/
 
 ### TaskRequest Body Role Semantics
 
-- `ORIGINAL`: raw encrypted source request param string.
-- `ORIGINAL_DECRYPT`: complete decrypted source request body before target mapping.
-- `BODY`: target request body after schema and field mapping.
-- `RE_ENCRYPT`: encrypted target request body, used as effective body when present.
-- Use `TaskRequest.getEffectiveBody()` when building final target request structures.
+- `ORIGINAL`: raw encrypted source rpcRequest param string.
+- `ORIGINAL_DECRYPT`: complete decrypted source rpcRequest body before target mapping.
+- `BODY`: target rpcRequest body after schema and field mapping.
+- `RE_ENCRYPT`: encrypted target rpcRequest body, used as effective body when present.
+- Use `TaskRequest.getEffectiveBody()` when building final target rpcRequest structures.
 
 如果未来单独跑 WebFlux/Netty：
 

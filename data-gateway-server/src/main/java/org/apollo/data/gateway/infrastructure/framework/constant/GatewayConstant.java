@@ -23,13 +23,13 @@ public class GatewayConstant {
     public static final String GATEWAY_SOURCE_APPLICATION_API_DATA = "gateway_source_application_api_data";
 
     /**
-     * 源请求原始数据的上下文属性键。
+     * 源请求包装结构化的对象上下文属性键。
      * <p>
-     * 用于存储原始请求数据，对应 TaskRequest Body Role 中的 ORIGINAL 角色，
-     * 即未经解密的原始加密请求参数字符串。
+     * 用于存储当前 ApiFilter 链路中的 {@code RequestBodyData} 包装对象。该包装对象的 body
+     * 会在请求映射阶段更新为 schema 处理后的业务请求体。
      * </p>
      */
-    public static final String GATEWAY_SOURCE_REQUEST_DATA = "gateway_source_request_data";
+    public static final String GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY = "gateway_source_request_schema_data_body";
 
     /**
      * 源请求解密后 Body 的上下文属性键。

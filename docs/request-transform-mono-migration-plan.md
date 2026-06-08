@@ -91,9 +91,9 @@ Mono.fromCallable(() -> {
 
 | Filter | 用途 | 改造方式 |
 |-------|------|---------|
-| `IpAccessValidationApiFilter` | 获取 clientIp | `request.getRemoteAddress()` |
-| `TransformTaskInstanceCreateApiFilter` | 提取请求头 | `request.getHeaders()` |
-| `TransformTaskInstanceRpcApiFilter` | 获取 clientIp | `request.getRemoteAddress()` |
+| `IpAccessValidationApiFilter` | 获取 clientIp | `rpcRequest.getRemoteAddress()` |
+| `TransformTaskInstanceCreateApiFilter` | 提取请求头 | `rpcRequest.getHeaders()` |
+| `TransformTaskInstanceRpcApiFilter` | 获取 clientIp | `rpcRequest.getRemoteAddress()` |
 
 ---
 
@@ -195,10 +195,10 @@ public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain)
 ```java
 // Before
 R transformRequest(String appId, OpenApiDataSignRequest signRequest,
-                   HttpServletRequest request, HttpServletResponse response);
+                   HttpServletRequest rpcRequest, HttpServletResponse response);
 // After
 Mono<R> transformRequest(String appId, OpenApiDataSignRequest signRequest,
-                         ServerHttpRequest request, ServerHttpResponse response);
+                         ServerHttpRequest rpcRequest, ServerHttpResponse response);
 ```
 
 ### 5.2 RequestAPIServiceImpl
@@ -208,11 +208,11 @@ Mono<R> transformRequest(String appId, OpenApiDataSignRequest signRequest,
 ```java
 @Override
 public Mono<R> transformRequest(String appId, OpenApiDataSignRequest signRequest,
-                                ServerHttpRequest request, ServerHttpResponse response) {
+                                ServerHttpRequest rpcRequest, ServerHttpResponse response) {
     // 参数校验（同步，无 IO）
     validateParams(appId, signRequest);
 
-    ServerApiDataExchange exchange = new DefaultServerApiDataExchange(requestDataParam, request, response);
+    ServerApiDataExchange exchange = new DefaultServerApiDataExchange(requestDataParam, rpcRequest, response);
 
     return apiDataHandler.handle(exchange)
             .map(this::processResultData)
@@ -229,11 +229,11 @@ public Mono<R> transformRequest(String appId, OpenApiDataSignRequest signRequest
 @PostMapping("/pushData")
 public Mono<R> pushData(@RequestHeader(AppConstant.APP_ID) String appId,
                         @Valid @RequestBody OpenApiDataSignRequest dataRequest,
-                        ServerHttpRequest request, ServerHttpResponse response) {
+                        ServerHttpRequest rpcRequest, ServerHttpResponse response) {
     return Mono.defer(() -> {
         RequestLocalContextHolder.setUserId(0L);
         RequestLocalContextHolder.setName("openapi");
-        return requestAPIService.transformRequest(appId, dataRequest, request, response);
+        return requestAPIService.transformRequest(appId, dataRequest, rpcRequest, response);
     });
 }
 ```

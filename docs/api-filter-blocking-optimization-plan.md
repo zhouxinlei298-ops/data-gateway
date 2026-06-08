@@ -61,16 +61,16 @@ Primary files:
 
 1. Done: add `DataMappingRequestResolver` overloads for `JsonNode`, `Map<String, Object>`, and `List<Map<String, Object>>`.
 2. Done: keep existing `String` APIs as compatibility wrappers.
-3. Done: change request mapping to avoid `convertToJsonString(body)` when body is already structured.
+3. Done: change rpcRequest mapping to avoid `convertToJsonString(body)` when body is already structured.
 4. Done: change response mapping to avoid `JsonUtils.getJson().toJson(data)` when `data` is already a `Map` or `JsonNode`.
 5. Done: change `RequestBodyDataUtils.convertBodyToMap(...)` to avoid JSON string round trips for structured `Map`, `List`, and `JsonNode` bodies.
 6. Done: add architecture tests to prevent unnecessary `toJson(...)->parseJsonTo...` patterns in ApiFilter mapping code.
-7. Done: change `GeneralDataSchemaDefinitionResolver` request parameter extraction to convert the existing bean directly.
+7. Done: change `GeneralDataSchemaDefinitionResolver` rpcRequest parameter extraction to convert the existing bean directly.
 8. Done: add `RpcExecutor.execForResponse(...)` and `RpcResponse` so `TaskRpcExecutionService` consumes parsed response data without reparsing the raw response body.
 
 ### Acceptance Criteria
 
-- Existing request/response mapping behavior remains unchanged.
+- Existing rpcRequest/response mapping behavior remains unchanged.
 - Existing string-based resolver tests still pass.
 - New tests cover direct `Map`, `List`, and `JsonNode` mapping paths.
 - ApiFilter hot path has fewer JSON string round trips.
@@ -160,7 +160,7 @@ High-QPS success logs can become hidden IO overhead, especially if logging appen
 
 Primary candidates:
 
-- `HttpRpcExecutor` request/response success logs.
+- `HttpRpcExecutor` rpcRequest/response success logs.
 - `BatchTaskExecutionService` per-batch success logs.
 - RabbitMQ producer/consumer success logs.
 
@@ -169,7 +169,7 @@ Primary candidates:
 1. Downgrade high-volume success logs to `debug`.
 2. Keep failure, timeout, retry, and DLQ logs at `warn/error`.
 3. Add Micrometer counters/timers for success path visibility.
-4. Keep request identifiers in logs for failure path traceability.
+4. Keep rpcRequest identifiers in logs for failure path traceability.
 
 ### Acceptance Criteria
 
@@ -181,7 +181,7 @@ Primary candidates:
 
 ### Problem
 
-Runtime data and daily stats are now fire-and-forget from the main request path. This is good for latency, but delivery failure semantics must be explicit.
+Runtime data and daily stats are now fire-and-forget from the main rpcRequest path. This is good for latency, but delivery failure semantics must be explicit.
 
 ### Planned Changes
 
@@ -190,7 +190,7 @@ Runtime data and daily stats are now fire-and-forget from the main request path.
    - daily stats message send failure
 2. Consider Rabbit publisher confirm/return callback metrics.
 3. Decide whether to add a local bounded buffer or outbox table for stronger delivery guarantees.
-4. Keep main request path non-blocking unless a future product requirement says runtime records are mandatory.
+4. Keep main rpcRequest path non-blocking unless a future product requirement says runtime records are mandatory.
 
 ### Acceptance Criteria
 

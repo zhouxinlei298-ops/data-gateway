@@ -35,7 +35,7 @@ public enum SortedApiEnum {
      * 请求数据映射过滤器（第4个执行）
      * 职责：应用Schema验证和转换请求数据
      */
-    REQUEST_DATA_MAPPING_FILTER(Integer.MIN_VALUE + 3, "请求数据映射过滤器"),
+    REQUEST_DATA_SCHEMA_MAPPING_FILTER(Integer.MIN_VALUE + 3, "请求数据结构映射过滤器"),
 
     /**
      * 数据转换任务准备过滤器（第5个执行）

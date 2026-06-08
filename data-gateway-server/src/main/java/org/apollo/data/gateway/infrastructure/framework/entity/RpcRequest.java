@@ -9,13 +9,13 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * description: 请求数据
+ * description: RPC请求数据
  *
  * @author zhouxinlei
  * @since 2025-06-06 13:44:59
  */
 @Data
-public class Request implements Serializable {
+public class RpcRequest implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 3224679805882321758L;

@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.resolver.processor;
 
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.junit.jupiter.api.Test;
@@ -15,7 +15,7 @@ class FieldGetValueProcessorTest {
 
     @Test
     void transformTaskValueProcessorSerializesStructuredBody() {
-        TaskRequest request = new TaskRequest();
+        TaskRpcRequest request = new TaskRpcRequest();
         RequestBodyData bodyData = new RequestBodyData();
         bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
         bodyData.setBody(Map.of("id", "u-1"));
@@ -28,7 +28,7 @@ class FieldGetValueProcessorTest {
 
     @Test
     void transformTaskValueProcessorAllowsMissingBody() {
-        TaskRequest request = new TaskRequest();
+        TaskRpcRequest request = new TaskRpcRequest();
 
         Object result = FieldGetValueProcessor.TRANSFORM_TASK_VALUE_PROCESSOR.process("body", request);
 
@@ -37,7 +37,7 @@ class FieldGetValueProcessorTest {
 
     @Test
     void transformTaskValueProcessorTreatsFieldNameAsSchemaTargetOnly() {
-        TaskRequest request = new TaskRequest();
+        TaskRpcRequest request = new TaskRpcRequest();
         request.setBody(TaskBodyRoleEnum.BODY, body(SchemaFieldTypeEnum.JSON, Map.of("id", "u-1")));
 
         Object result = FieldGetValueProcessor.TRANSFORM_TASK_VALUE_PROCESSOR.process("anySchemaField", request);
@@ -47,7 +47,7 @@ class FieldGetValueProcessorTest {
 
     @Test
     void taskRequestKeepsBodyRoleAndInheritedBodyInSync() {
-        TaskRequest request = new TaskRequest();
+        TaskRpcRequest request = new TaskRpcRequest();
         RequestBodyData bodyData = new RequestBodyData();
         bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
         bodyData.setBody(Map.of("id", "u-1"));
@@ -60,7 +60,7 @@ class FieldGetValueProcessorTest {
 
     @Test
     void transformTaskValueProcessorUsesReEncryptBodyWhenPresent() {
-        TaskRequest request = new TaskRequest();
+        TaskRpcRequest request = new TaskRpcRequest();
         request.setBody(TaskBodyRoleEnum.BODY, body(SchemaFieldTypeEnum.JSON, Map.of("id", "u-1")));
         request.setBody(TaskBodyRoleEnum.RE_ENCRYPT, body(SchemaFieldTypeEnum.STRING, "cipher-text"));
 

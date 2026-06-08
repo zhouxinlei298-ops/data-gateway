@@ -2,7 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.resolver.processor;
 
 import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 
 import java.util.Map;
@@ -54,7 +54,7 @@ public interface FieldGetValueProcessor<T> {
      * 优先 RE_ENCRYPT，否则 BODY。fieldName 仅用于 schema 字段定位，
      * 不用于从 body 中取子字段。
      */
-    FieldGetValueProcessor<TaskRequest> TRANSFORM_TASK_VALUE_PROCESSOR = (fieldName, data) -> {
+    FieldGetValueProcessor<TaskRpcRequest> TRANSFORM_TASK_VALUE_PROCESSOR = (fieldName, data) -> {
         if (data == null) {
             return null;
         }

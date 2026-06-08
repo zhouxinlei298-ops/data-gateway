@@ -230,40 +230,44 @@ public class RequestBodyDataResolver {
      * @return 推断出的SchemaFieldTypeEnum；body为null时返回fallbackType
      */
     public static SchemaFieldTypeEnum inferBodyType(Object body, SchemaFieldTypeEnum fallbackType) {
-        if (body == null) {
-            return fallbackType;
-        }
-        if (body instanceof Map<?, ?>) {
-            return SchemaFieldTypeEnum.JSON;
-        }
-        if (body instanceof List<?>) {
-            return SchemaFieldTypeEnum.JSON_ARRAY;
-        }
-        if (body instanceof JsonNode jsonNode) {
-            if (jsonNode.isObject()) {
+        switch (body) {
+            case null -> {
+                return fallbackType;
+            }
+            case Map<?, ?> ignored -> {
                 return SchemaFieldTypeEnum.JSON;
             }
-            if (jsonNode.isArray()) {
+            case List<?> ignored -> {
                 return SchemaFieldTypeEnum.JSON_ARRAY;
             }
-            if (jsonNode.isBoolean()) {
-                return SchemaFieldTypeEnum.BOOLEAN;
-            }
-            if (jsonNode.isNumber()) {
-                return SchemaFieldTypeEnum.NUMBER;
-            }
-            return SchemaFieldTypeEnum.STRING;
-        }
-        if (body instanceof String str) {
-            try {
-                JsonNode jsonNode = OBJECT_MAPPER.readTree(str);
-                return inferBodyType(jsonNode, SchemaFieldTypeEnum.STRING);
-            } catch (JsonProcessingException e) {
+            case JsonNode jsonNode -> {
+                if (jsonNode.isObject()) {
+                    return SchemaFieldTypeEnum.JSON;
+                }
+                if (jsonNode.isArray()) {
+                    return SchemaFieldTypeEnum.JSON_ARRAY;
+                }
+                if (jsonNode.isBoolean()) {
+                    return SchemaFieldTypeEnum.BOOLEAN;
+                }
+                if (jsonNode.isNumber()) {
+                    return SchemaFieldTypeEnum.NUMBER;
+                }
                 return SchemaFieldTypeEnum.STRING;
             }
-        }
-        if (body instanceof Boolean) {
-            return SchemaFieldTypeEnum.BOOLEAN;
+            case String str -> {
+                try {
+                    JsonNode jsonNode = OBJECT_MAPPER.readTree(str);
+                    return inferBodyType(jsonNode, SchemaFieldTypeEnum.STRING);
+                } catch (JsonProcessingException e) {
+                    return SchemaFieldTypeEnum.STRING;
+                }
+            }
+            case Boolean ignored -> {
+                return SchemaFieldTypeEnum.BOOLEAN;
+            }
+            default -> {
+            }
         }
         if (body instanceof Float || body instanceof Double) {
             return SchemaFieldTypeEnum.DECIMAL;

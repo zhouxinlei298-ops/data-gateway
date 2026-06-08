@@ -5,15 +5,11 @@ import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant
 import org.apollo.data.gateway.infrastructure.framework.encrypt.CryptoContext;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithm;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithmFactory;
-import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
-import org.apollo.data.gateway.infrastructure.framework.entity.Request;
-import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
-import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
+import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
+import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApplicationData;
@@ -34,7 +30,7 @@ class DataTransformPassThroughExecutorRequestBodyTest {
     @Test
     void setupRequestBodyFormatsDoesNotSetReEncryptBodyWhenReEncryptDisabled() {
         TestExecutor executor = new TestExecutor();
-        TaskRequest taskRequest = new TaskRequest();
+        TaskRpcRequest taskRequest = new TaskRpcRequest();
         TransformTask transformTask = new TransformTask().setRequestShouldReEncrypt(false);
 
         executor.setup(taskRequest, exchangeWithSourceBody(), transformTask);
@@ -48,7 +44,7 @@ class DataTransformPassThroughExecutorRequestBodyTest {
     @Test
     void setupRequestBodyFormatsKeepsFullSourceDecryptBodyWhenRequestBodyWasMapped() {
         TestExecutor executor = new TestExecutor();
-        TaskRequest taskRequest = new TaskRequest();
+        TaskRpcRequest taskRequest = new TaskRpcRequest();
         TransformTask transformTask = new TransformTask().setRequestShouldReEncrypt(false);
 
         executor.setup(taskRequest, exchangeWithMappedBodyAndFullDecryptBody(), transformTask);
@@ -60,6 +56,20 @@ class DataTransformPassThroughExecutorRequestBodyTest {
     }
 
     @Test
+    void setupRequestBodyFormatsKeepsRequestBodyDataTypeFromDecryptFilter() {
+        TestExecutor executor = new TestExecutor();
+        TaskRpcRequest taskRequest = new TaskRpcRequest();
+        TransformTask transformTask = new TransformTask().setRequestShouldReEncrypt(false);
+
+        executor.setup(taskRequest, exchangeWithMappedBodyAndRequestBodyDataDecryptBody(), transformTask);
+
+        assertThat(taskRequest.getBody(TaskBodyRoleEnum.ORIGINAL_DECRYPT).getBody())
+                .isEqualTo(Map.of("dataInfo", Map.of("id", "u-1"), "timestamp", "2026-05-29"));
+        assertThat(taskRequest.getBody(TaskBodyRoleEnum.ORIGINAL_DECRYPT).getBodyType())
+                .isEqualTo(SchemaFieldTypeEnum.JSON);
+    }
+
+    @Test
     void setupRequestBodyFormatsSetsReEncryptBodyOnlyWithTargetEncryptedData() {
         TestExecutor executor = new TestExecutor();
         EncryptAlgorithmFactory encryptAlgorithmFactory = mock(EncryptAlgorithmFactory.class);
@@ -68,7 +78,7 @@ class DataTransformPassThroughExecutorRequestBodyTest {
         when(encryptAlgorithm.encrypt(any(), any(CryptoContext.class))).thenReturn("target-encrypted-body");
         ReflectionTestUtils.setField(executor, "encryptAlgorithmFactory", encryptAlgorithmFactory);
 
-        TaskRequest taskRequest = new TaskRequest();
+        TaskRpcRequest taskRequest = new TaskRpcRequest();
         taskRequest.setTargetApplicationData(new ApplicationData().setCryptoType("SM4"));
         TransformTask transformTask = new TransformTask().setRequestShouldReEncrypt(true);
 
@@ -83,12 +93,12 @@ class DataTransformPassThroughExecutorRequestBodyTest {
         RequestBodyData bodyData = new RequestBodyData();
         bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
         bodyData.setBody(Map.of("dataInfo", Map.of("id", "u-1")));
-        Request request = new Request();
-        request.setBody(bodyData);
+        RpcRequest rpcRequest = new RpcRequest();
+        rpcRequest.setBody(bodyData);
 
         ServerApiDataExchange exchange = new DefaultServerApiDataExchange(
                 new RequestDataParam().setParam("original-param"), null, null);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, request);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY, rpcRequest);
         return exchange;
     }
 
@@ -96,27 +106,43 @@ class DataTransformPassThroughExecutorRequestBodyTest {
         RequestBodyData bodyData = new RequestBodyData();
         bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
         bodyData.setBody(Map.of("id", "u-1"));
-        Request request = new Request();
-        request.setBody(bodyData);
+        RpcRequest rpcRequest = new RpcRequest();
+        rpcRequest.setBody(bodyData);
 
         ServerApiDataExchange exchange = new DefaultServerApiDataExchange(
                 new RequestDataParam().setParam("original-param"), null, null);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, request);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY, rpcRequest);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY,
                 Map.of("dataInfo", Map.of("id", "u-1"), "timestamp", "2026-05-29"));
         return exchange;
     }
 
+    private static ServerApiDataExchange exchangeWithMappedBodyAndRequestBodyDataDecryptBody() {
+        RequestBodyData bodyData = new RequestBodyData();
+        bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
+        bodyData.setBody(Map.of("id", "u-1"));
+        RpcRequest rpcRequest = new RpcRequest();
+        rpcRequest.setBody(bodyData);
+
+        ServerApiDataExchange exchange = new DefaultServerApiDataExchange(
+                new RequestDataParam().setParam("original-param"), null, null);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY, rpcRequest);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY,
+                RequestBodyDataResolver.of(
+                        Map.of("dataInfo", Map.of("id", "u-1"), "timestamp", "2026-05-29"),
+                        SchemaFieldTypeEnum.JSON));
+        return exchange;
+    }
+
     private static class TestExecutor extends AbstractDataTransformExecutor {
 
-        void setup(TaskRequest taskRequestData, ServerApiDataExchange exchange, TransformTask transformTask) {
-            setupRequestBodyFormats(taskRequestData, exchange, transformTask);
+        void setup(TaskRpcRequest taskRequestData, ServerApiDataExchange exchange, TransformTask transformTask) {
         }
 
         @Override
-        public TaskRequest transformRequest(ServerApiDataExchange exchange,
-                                            ApplicationAPIData applicationApiData,
-                                            TransformTask transformTask) {
+        public TaskRpcRequest transformRequest(ServerApiDataExchange exchange,
+                                               ApplicationAPIData applicationApiData,
+                                               TransformTask transformTask) {
             throw new UnsupportedOperationException();
         }
 

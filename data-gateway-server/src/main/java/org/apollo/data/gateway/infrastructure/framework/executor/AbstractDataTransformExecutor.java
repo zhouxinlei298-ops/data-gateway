@@ -1,20 +1,19 @@
 package org.apollo.data.gateway.infrastructure.framework.executor;
 
 import cn.hutool.core.net.url.UrlBuilder;
-import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
-import com.google.common.collect.Lists;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
+import com.github.sparkzxl.core.support.ExceptionAssert;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.core.util.StrPool;
+import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
-import org.apollo.data.gateway.infrastructure.framework.transfer.DataFieldMappingTransfer;
-import org.apollo.gateway.common.constant.AppConstant;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
-import org.apollo.gateway.common.entity.ApiData;
-import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
@@ -23,19 +22,19 @@ import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithm
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithmFactory;
 import org.apollo.data.gateway.infrastructure.framework.entity.DataFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
-import org.apollo.data.gateway.infrastructure.framework.entity.Request;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
+import org.apollo.data.gateway.infrastructure.framework.transfer.DataFieldMappingTransfer;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.apollo.gateway.common.constant.AppConstant;
+import org.apollo.gateway.common.entity.ApiData;
+import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.gateway.common.entity.HeaderData;
 import org.apollo.gateway.common.entity.ResponseFieldData;
-import com.github.sparkzxl.core.util.ArgumentAssert;
-import com.github.sparkzxl.core.support.ExceptionAssert;
-import com.github.sparkzxl.core.util.StrPool;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 
@@ -84,14 +83,10 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @param transformTask 数据转换任务配置，包含目标应用ID、目标模型编码等信息
      * @return 构建完成的任务请求数据对象
      */
-    protected TaskRequest buildBaseTaskRequestData(ServerApiDataExchange exchange, TransformTask transformTask) {
-        // 获取请求数据
-        Request request = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
-        ArgumentAssert.notNull(request, "API请求数据不能为空");
-
+    protected TaskRpcRequest buildBaseTaskRequestData(ServerApiDataExchange exchange, TransformTask transformTask) {
         // 构建基础任务请求数据
-        TaskRequest taskRequestData = new TaskRequest();
-        taskRequestData.setTransformTask(transformTask);
+        TaskRpcRequest taskRpcRequest = new TaskRpcRequest();
+        taskRpcRequest.setTransformTask(transformTask);
 
         // 获取目标API信息
         String targetAppId = transformTask.getTargetAppId();
@@ -104,15 +99,15 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         ArgumentAssert.notNull(targetApiData, "目标API信息不存在，appId: {}, modelCode: {}", targetAppId, targetModelCode);
 
         // 设置API请求信息
-        taskRequestData.setTargetApiData(targetApiData);
-        taskRequestData.setTargetApplicationData(targetApplicationData);
-        taskRequestData.setUrl(buildApiUrl(targetApplicationData.getEndpoint(), targetApiData.getApiPath()));
-        taskRequestData.setMethod(HttpMethod.valueOf(targetApiData.getRequestMethod()));
+        taskRpcRequest.setTargetApiData(targetApiData);
+        taskRpcRequest.setTargetApplicationData(targetApplicationData);
+        taskRpcRequest.setUrl(buildApiUrl(targetApplicationData.getEndpoint(), targetApiData.getApiPath()));
+        taskRpcRequest.setMethod(HttpMethod.valueOf(targetApiData.getRequestMethod()));
 
         // 设置请求头
-        taskRequestData.addHeader(AppConstant.APP_ID, targetAppId);
-        addApiHeaders(taskRequestData, targetApiData.getHeaders());
-        return taskRequestData;
+        taskRpcRequest.addHeader(AppConstant.APP_ID, targetAppId);
+        addApiHeaders(taskRpcRequest, targetApiData.getHeaders());
+        return taskRpcRequest;
     }
 
     /**
@@ -184,7 +179,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @param requestData 任务请求数据对象
      * @param headers     API请求头定义集合，包含请求头键值对
      */
-    protected void addApiHeaders(TaskRequest requestData, List<HeaderData> headers) {
+    protected void addApiHeaders(TaskRpcRequest requestData, List<HeaderData> headers) {
         if (CollectionUtils.isNotEmpty(headers)) {
             for (HeaderData apiHeader : headers) {
                 requestData.addHeader(apiHeader.getHeaderKey(), apiHeader.getHeaderValue());
@@ -193,63 +188,26 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     }
 
     /**
-     * 设置请求体的不同角色格式，包括原始加密参数、解密后请求体、业务请求体和重新加密请求体。
-     * <p>
-     * 在透传模式下，所有角色格式使用相同的原始数据。如果转换任务配置了重新加密，
-     * 则会额外生成RE_ENCRYPT角色的请求体。
-     *
-     * @param taskRequestData 任务请求数据对象，用于存储各角色格式的请求体
-     * @param exchange        服务端API数据交换对象，包含源请求参数和解密后的请求体
-     * @param transformTask   数据转换任务配置，包含是否需要重新加密等设置
-     */
-    protected void setupRequestBodyFormats(TaskRequest taskRequestData,
-                                           ServerApiDataExchange exchange,
-                                           TransformTask transformTask) {
-        RequestBodyData sourceBody = getSourceRequestBody(exchange);
-        RequestBodyData sourceDecryptBody = getSourceDecryptRequestBody(exchange, sourceBody);
-        SchemaFieldTypeEnum bodyType = sourceBody.getBodyType();
-        String encryptedParam = exchange.getRequestDataParam().getParam();
-        Object decryptedBody = sourceBody.getBody();
-
-        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL, encryptedParam, SchemaFieldTypeEnum.STRING);
-        setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL_DECRYPT,
-                sourceDecryptBody.getBody(), sourceDecryptBody.getBodyType());
-        setRequestBody(taskRequestData, TaskBodyRoleEnum.BODY, decryptedBody, bodyType);
-        if (Boolean.TRUE.equals(transformTask.getRequestShouldReEncrypt())) {
-            String encryptedData = encryptBody(decryptedBody, taskRequestData.getTargetApplicationData());
-            setRequestBody(taskRequestData, TaskBodyRoleEnum.RE_ENCRYPT, encryptedData, SchemaFieldTypeEnum.STRING);
-        }
-    }
-
-    /**
-     * 从exchange中获取源请求体数据。
-     * <p>
-     * 从exchange属性中获取源请求数据，并校验请求和请求体不为空。
-     *
-     * @param exchange 服务端API数据交换对象
-     * @return 源请求体数据
-     */
-    protected RequestBodyData getSourceRequestBody(ServerApiDataExchange exchange) {
-        Request request = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
-        ArgumentAssert.notNull(request, "API请求数据不能为空");
-        RequestBodyData requestBody = request.getBody();
-        ArgumentAssert.notNull(requestBody, "请求体不能为空");
-        return requestBody;
-    }
-
-    /**
      * 获取源请求解密后的完整请求体。
      * <p>
-     * RequestDataMappingApiFilter 会把完整解密请求体放入 exchange attribute；
+     * RequestDataDecryptApiFilter 会把完整解密请求体放入 exchange attribute；
      * 当前 Request.body 可能已经被 Schema REQUEST_DATA 字段裁剪成业务 body。
      */
-    protected RequestBodyData getSourceDecryptRequestBody(ServerApiDataExchange exchange, RequestBodyData fallbackBody) {
-        Object decryptBody = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY);
-        if (decryptBody == null) {
-            return fallbackBody;
-        }
-        SchemaFieldTypeEnum fallbackType = fallbackBody != null ? fallbackBody.getBodyType() : SchemaFieldTypeEnum.JSON;
-        return RequestBodyDataResolver.normalizeBody(decryptBody, fallbackType);
+    protected RequestBodyData getSourceDecryptRequestBody(ServerApiDataExchange exchange) {
+        RequestBodyData decryptBody = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY);
+        ArgumentAssert.notNull(decryptBody, "请求体数据不能为空");
+        return decryptBody;
+    }
+
+    /**
+     * 获取请求结构包装后的完整请求体。
+     * <p>
+     * RequestDataMappingApiFilter 会把完整解密请求体转化包装之后放入 exchange attribute；
+     */
+    protected RequestBodyData getRequestSchemaBody(ServerApiDataExchange exchange) {
+        RequestBodyData requestBodyData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY);
+        ArgumentAssert.notNull(requestBodyData, "请求包装数据不能为空");
+        return requestBodyData;
     }
 
     /**
@@ -260,7 +218,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * @param body            请求体数据内容
      * @param bodyType        请求体的数据类型（如JSON、STRING等）
      */
-    protected void setRequestBody(TaskRequest taskRequestData,
+    protected void setRequestBody(TaskRpcRequest taskRequestData,
                                   TaskBodyRoleEnum role,
                                   Object body,
                                   SchemaFieldTypeEnum bodyType) {

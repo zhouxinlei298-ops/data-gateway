@@ -185,7 +185,7 @@ graph LR
 
 ```mermaid
 flowchart LR
-    subgraph request ["　请求处理阶段　"]
+    subgraph rpcRequest ["　请求处理阶段　"]
         direction TB
         A([用户发起请求]) --> B[网关接收请求]
         B --> C[解析转换任务配置]
@@ -227,7 +227,7 @@ flowchart LR
         M --> S
     end
 
-    request -->|目标系统调用| response
+    rpcRequest -->|目标系统调用| response
 
     style A fill:#e8f4fd
     style S fill:#d4edda
@@ -246,7 +246,7 @@ flowchart LR
     style O fill:#e1ffe1
     style P fill:#e1ffe1
     style R fill:#e1ffe1
-    style request fill:#f8f9fa,stroke:#dee2e6,stroke-width:2px
+    style rpcRequest fill:#f8f9fa,stroke:#dee2e6,stroke-width:2px
     style response fill:#f8f9fa,stroke:#dee2e6,stroke-width:2px
 ```
 
@@ -665,7 +665,7 @@ Map<String, TaskResponseData> responseMap = mapResponseDataById(responses);
 
 // 2. 处理每个任务
 return requests.stream()
-    .map(request -> processTask(exchange, request, responseMap))
+    .map(rpcRequest -> processTask(exchange, rpcRequest, responseMap))
     .filter(Objects::nonNull)
     .collect(Collectors.toList());
 
@@ -673,7 +673,7 @@ return requests.stream()
 if (responseTransform) {
     // 解密 -> 字段映射 -> 加密
     if (targetApiData.getResponseIsEncrypted()) {
-        decryptResponseData(request, response);
+        decryptResponseData(rpcRequest, response);
     }
     Object transformed = executor.transformResponse(exchange, response, responseFields);
     if (responseShouldReEncrypt) {
@@ -782,7 +782,7 @@ DataTransformDefaultExecutor (默认执行器)
 
 ```mermaid
 graph LR
-    subgraph request ["请求阶段"]
+    subgraph rpcRequest ["请求阶段"]
         A1[F1应用验证] -->|API_DATA| A2[F2数据解密]
         A2 -->|REQ_DATA| A3[F3 Schema映射]
         A3 -->|DECRYPT_BODY| A4[F4订单匹配]

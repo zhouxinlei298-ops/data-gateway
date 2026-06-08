@@ -3,13 +3,13 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import cn.hutool.core.convert.Convert;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.decrypt.ApiDataDecryptExecutor;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
@@ -68,7 +68,7 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
         return ApiFilterExecutionSupport.callBlocking(() -> {
             // 从上下文获取响应数据和请求数据
             List<TaskResponseData> responses = getResponseDataList(exchange);
-            List<TaskRequest> requests = getRequestDataList(exchange);
+            List<TaskRpcRequest> requests = getRequestDataList(exchange);
 
             ArgumentAssert.notEmpty(responses, "任务响应数据不能为空");
             ArgumentAssert.notEmpty(requests, "数据转换任务不能为空");
@@ -100,7 +100,7 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
      * @param exchange 请求上下文
      * @return 请求数据列表
      */
-    private List<TaskRequest> getRequestDataList(ServerApiDataExchange exchange) {
+    private List<TaskRpcRequest> getRequestDataList(ServerApiDataExchange exchange) {
         return exchange.getAttribute(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
     }
 
@@ -122,12 +122,12 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
      * 处理单个任务的响应转换
      *
      * @param exchange    请求上下文
-     * @param request     任务请求数据
+     * @param request     任务RPC请求数据
      * @param responseMap 响应数据Map（按taskId索引）
      * @return 转换后的响应数据，如果响应数据为空则返回null
      */
     private Object processTask(ServerApiDataExchange exchange,
-                               TaskRequest request,
+                               TaskRpcRequest request,
                                Map<String, TaskResponseData> responseMap) {
         TransformTask task = request.getTransformTask();
         TaskResponseData response = responseMap.get(task.getTaskId());
@@ -154,13 +154,13 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
      * 流程：解密（如果需要） -> 字段映射转换 -> 加密（如果需要）
      *
      * @param exchange 请求上下文
-     * @param request  任务请求数据
+     * @param request  任务RPC请求数据
      * @param response 任务响应数据
      * @param executor 数据转换执行器
      * @return 转换并加密后的响应数据
      */
     private Object processTransformedResponse(ServerApiDataExchange exchange,
-                                              TaskRequest request,
+                                              TaskRpcRequest request,
                                               TaskResponseData response,
                                               DataTransformExecutor executor) {
         ApiData targetApiData = request.getTargetApiData();
@@ -194,11 +194,11 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
     /**
      * 解密响应数据，返回解密后的副本，不修改原始对象
      *
-     * @param request  任务请求数据
+     * @param request  任务RPC请求数据
      * @param response 任务响应数据
      * @return 解密后的 TaskResponseData 副本
      */
-    private TaskResponseData decryptResponseData(TaskRequest request, TaskResponseData response) {
+    private TaskResponseData decryptResponseData(TaskRpcRequest request, TaskResponseData response) {
         Object data = response.getData();
         if (data instanceof String) {
             String decrypted = apiDataDecryptExecutor.decryptData(
@@ -225,11 +225,11 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
      *   <li>原始响应未加密 + 不需要重新加密 -> 直接返回明文</li>
      * </ul>
      *
-     * @param request             任务请求数据
+     * @param request             任务RPC请求数据
      * @param transformedResponse 转换后的响应数据
      * @return 最终响应数据（可能是明文或密文）
      */
-    private Object buildFinalResponse(TaskRequest request, Object transformedResponse) {
+    private Object buildFinalResponse(TaskRpcRequest request, Object transformedResponse) {
         ApiData targetApiData = request.getTargetApiData();
         TransformTask task = request.getTransformTask();
 

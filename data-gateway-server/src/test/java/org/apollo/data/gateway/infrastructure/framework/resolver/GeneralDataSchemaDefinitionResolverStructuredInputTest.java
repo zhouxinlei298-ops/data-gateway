@@ -5,7 +5,7 @@ import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVari
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.junit.jupiter.api.Test;
@@ -49,7 +49,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
                 .setCode("customer.create")
                 .setParam("{\"id\":\"u-1\"}");
         TransformTask transformTask = new TransformTask().setTargetAppId("target-app");
-        TaskRequest taskRequest = new TaskRequest();
+        TaskRpcRequest taskRequest = new TaskRpcRequest();
         taskRequest.setTransformTask(transformTask);
 
         Map<String, Object> result = resolver.resolver2RequestStructureData(schema(), requestDataParam, taskRequest);
@@ -73,7 +73,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
         resolver.init();
 
         RequestDataParam requestDataParam = new RequestDataParam();
-        TaskRequest taskRequest = new TaskRequest();
+        TaskRpcRequest taskRequest = new TaskRpcRequest();
         taskRequest.setTransformTask(new TransformTask().setTargetAppId("target-app"));
         DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(requestDataParam, null, null);
 

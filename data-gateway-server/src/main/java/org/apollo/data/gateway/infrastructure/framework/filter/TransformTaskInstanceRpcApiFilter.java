@@ -1,13 +1,11 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.context.ReactorRequestContextHolder;
-import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRequest;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.service.BatchTaskExecutionService;
 import org.apollo.data.gateway.infrastructure.framework.service.TransformTaskDailyStatsAsyncService;
@@ -73,7 +71,7 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
                 })
                 .flatMap(batchResult -> Mono.deferContextual(contextView -> {
                     String tenantId = ReactorRequestContextHolder.getTenantId(contextView);
-                    List<TaskRequest> taskRequests = exchange.getAttribute(
+                    List<TaskRpcRequest> taskRequests = exchange.getAttribute(
                             GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
                     ArgumentAssert.notEmpty(taskRequests, "目标请求数据不能为空");
                     dailyStatsAsyncService.recordStatsAsync(tenantId, taskRequests, batchResult);

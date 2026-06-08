@@ -6,7 +6,6 @@ import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant
 import org.apollo.data.gateway.infrastructure.framework.decrypt.ApiDataDecryptExecutor;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
-import org.apollo.data.gateway.infrastructure.framework.entity.Request;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
@@ -24,7 +23,6 @@ import reactor.core.publisher.Mono;
  * ({@link RequestApplicationApiFilter}) 存入的应用API数据，判断API是否配置了请求加密。
  * 若请求需要解密，则通过 {@link ApiDataDecryptExecutor} 对原始加密参数执行解密操作；
  * 解密后的数据经过 {@link RequestBodyDataResolver} 规范化处理为 {@link RequestBodyData}，
- * 封装为 {@link Request} 对象并存入交换上下文，供后续 {@link RequestDataMappingApiFilter} 使用。
  * <p>
  * 由于解密操作为同步CPU密集型任务，本过滤器通过 {@link ApiFilterExecutionSupport#runBlocking}
  * 切换到 {@code boundedElastic} 线程池执行。
@@ -67,16 +65,12 @@ public class RequestDataDecryptApiFilter implements ApiFilter, Ordered {
             ArgumentAssert.notNull(applicationApiData, "API请求上下文数据不能为空");
             Api api = applicationApiData.getApi();
 
-            // 构建请求数据对象
-            Request request = new Request();
-
             // 根据配置进行数据解密
             String decryptBody = apiDataDecryptExecutor.decryptData(api.getRequestIsEncrypted(), applicationApiData.getApplicationData(), param);
 
-            // 设置解密后的请求体并继续过滤器链
-            RequestBodyData bodyData = RequestBodyDataResolver.normalizeBody(decryptBody, SchemaFieldTypeEnum.STRING);
-            request.setBody(bodyData);
-            exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA, request);
+            // 设置解密后的完整源请求体并继续过滤器链
+            RequestBodyData requestBodyData = RequestBodyDataResolver.normalizeBody(decryptBody, SchemaFieldTypeEnum.STRING);
+            exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, requestBodyData);
 
         }).then(Mono.defer(() -> chain.filter(exchange)));
     }
