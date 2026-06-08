@@ -8,8 +8,19 @@ import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyData
 import java.util.Map;
 
 /**
- * description: 字段获取处理器
+ * 字段值获取处理器接口。
+ * <p>
+ * 根据字段名称从不同数据源中获取对应的字段值。每个处理器绑定一个泛型数据源类型，
+ * 用于在请求结构构建阶段从环境变量、转换任务上下文或请求参数中提取字段值。
+ * <p>
+ * 内置处理器实例：
+ * <ul>
+ *   <li>{@link #ENVIRONMENT_VARIABLE_PROCESSOR} - 从环境变量Map中获取字段值</li>
+ *   <li>{@link #TRANSFORM_TASK_VALUE_PROCESSOR} - 从转换任务请求中获取有效的请求体</li>
+ *   <li>{@link #REQUEST_PARAM_VALUE_PROCESSOR} - 从请求参数Map中获取字段值</li>
+ * </ul>
  *
+ * @param <T> 数据源类型
  * @author zhouxinlei
  * @since 2025-06-22 15:05:14
  */

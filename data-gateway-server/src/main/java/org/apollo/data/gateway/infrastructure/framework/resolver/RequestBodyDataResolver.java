@@ -16,23 +16,35 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * RequestBodyData 数据解析器
+ * RequestBodyData 数据解析器。
  * <p>
  * 提供统一的 RequestBodyData 创建、归一化、类型判断和转换方法，
  * 消除各 Filter/Executor/Processor 中重复的类型判断逻辑。
+ * <p>
+ * 核心能力：
+ * <ul>
+ *   <li>创建和归一化RequestBodyData对象</li>
+ *   <li>根据声明类型和运行时推断类型解析Body形态（SCALAR/OBJECT/ARRAY）</li>
+ *   <li>将Body转换为字符串、Map或Map列表</li>
+ *   <li>支持JSON字符串自动反序列化归一化</li>
+ * </ul>
  *
  * @author zhouxinlei
  * @since 2026-04-18
  */
 public class RequestBodyDataResolver {
 
+    /** 全局共享的Jackson ObjectMapper实例 */
     private static final ObjectMapper OBJECT_MAPPER = new JacksonImpl().objectMapper;
+    /** Map类型的JSON反序列化TypeReference */
     private static final TypeReference<Map<String, Object>> MAP_TYPE_REFERENCE =
             new TypeReference<>() {
             };
+    /** Map列表类型的JSON反序列化TypeReference */
     private static final TypeReference<List<Map<String, Object>>> LIST_MAP_TYPE_REFERENCE =
             new TypeReference<>() {
             };
+    /** SchemaFieldTypeEnum到BodyTypeHandler的映射注册表 */
     private static final Map<SchemaFieldTypeEnum, BodyTypeHandler> BODY_TYPE_HANDLERS = new EnumMap<>(SchemaFieldTypeEnum.class);
 
     static {
@@ -46,6 +58,13 @@ public class RequestBodyDataResolver {
         register(SchemaFieldTypeEnum.BOOLEAN, BodyTypeHandler.scalar());
     }
 
+    /**
+     * 创建RequestBodyData实例
+     *
+     * @param body     请求体内容对象
+     * @param bodyType 请求体类型枚举
+     * @return 新建的RequestBodyData对象
+     */
     public static RequestBodyData of(Object body, SchemaFieldTypeEnum bodyType) {
         RequestBodyData bodyData = new RequestBodyData();
         bodyData.setBody(body);
@@ -57,6 +76,14 @@ public class RequestBodyDataResolver {
         BODY_TYPE_HANDLERS.put(type, handler.withType(type));
     }
 
+    /**
+     * 归一化已有的RequestBodyData对象
+     * <p>
+     * 对body进行反序列化归一化，并重新推断bodyType
+     *
+     * @param bodyData 原始RequestBodyData对象
+     * @return 归一化后的RequestBodyData对象；入参为null时返回null
+     */
     public static RequestBodyData normalizeBody(RequestBodyData bodyData) {
         if (bodyData == null) {
             return null;
@@ -64,6 +91,15 @@ public class RequestBodyDataResolver {
         return normalizeBody(bodyData.getBody(), bodyData.getBodyType());
     }
 
+    /**
+     * 归一化Body对象并推断类型
+     * <p>
+     * 如果body是String类型，尝试反序列化为JSON对象/数组；然后根据运行时类型推断bodyType
+     *
+     * @param body         原始body对象
+     * @param fallbackType 推断失败时的兜底类型
+     * @return 归一化后的RequestBodyData对象
+     */
     public static RequestBodyData normalizeBody(Object body, SchemaFieldTypeEnum fallbackType) {
         Object normalizedBody = normalizeBodyValue(body);
         return of(normalizedBody, inferBodyType(normalizedBody, fallbackType));
@@ -183,6 +219,16 @@ public class RequestBodyDataResolver {
         return Collections.emptyList();
     }
 
+    /**
+     * 根据运行时对象类型推断Body的SchemaFieldTypeEnum类型
+     * <p>
+     * 支持Map、List、JsonNode、String、Boolean、Number等类型的自动推断。
+     * String类型会尝试解析为JSON后递归推断。
+     *
+     * @param body         body对象
+     * @param fallbackType 推断失败时的兜底类型
+     * @return 推断出的SchemaFieldTypeEnum；body为null时返回fallbackType
+     */
     public static SchemaFieldTypeEnum inferBodyType(Object body, SchemaFieldTypeEnum fallbackType) {
         if (body == null) {
             return fallbackType;
@@ -265,6 +311,9 @@ public class RequestBodyDataResolver {
         }
     }
 
+    /**
+     * Body形态枚举，表示解析后的body结构类型
+     */
     public enum BodyShape {
         SCALAR,
         OBJECT,
@@ -272,6 +321,15 @@ public class RequestBodyDataResolver {
         UNKNOWN
     }
 
+    /**
+     * Body解析结果记录，包含声明类型、推断类型、有效类型和形态
+     *
+     * @param body          原始body对象
+     * @param declaredType  声明的body类型
+     * @param inferredType  运行时推断的body类型
+     * @param effectiveType 最终生效的body类型
+     * @param shape         body形态（SCALAR/OBJECT/ARRAY/UNKNOWN）
+     */
     public record BodyResolution(Object body,
                                  SchemaFieldTypeEnum declaredType,
                                  SchemaFieldTypeEnum inferredType,

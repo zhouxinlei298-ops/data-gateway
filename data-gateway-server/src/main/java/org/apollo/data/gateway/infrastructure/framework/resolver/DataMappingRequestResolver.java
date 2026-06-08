@@ -17,16 +17,40 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
- * JSON数据解析工具类，用于根据RequestFieldMapping定义解析JSON数据
+ * JSON数据映射解析工具类。
+ * <p>
+ * 根据DataFieldMapping字段映射定义，将JSON原始数据解析并映射为符合目标API要求的数据结构。
+ * 支持普通字段提取、嵌套对象处理、集合（数组）类型字段的批量映射，以及必填字段校验、
+ * 默认值填充和值映射转换等功能。
+ * <p>
+ * 核心能力：
+ * <ul>
+ *   <li>JSON字符串/JsonNode/Map列表到目标Map结构的解析</li>
+ *   <li>基于paramPath的路径导航提取字段值</li>
+ *   <li>ARRAY类型集合字段的自动拆分与重组</li>
+ *   <li>必填字段缺失时抛出ArgumentException</li>
+ *   <li>默认值按字段类型（BOOLEAN/NUMBER/BIG_DECIMAL/LOCAL_DATE等）自动类型推断</li>
+ *   <li>值映射（valueMapping）将源值转换为目标值</li>
+ * </ul>
  *
  * @author zhouxinlei
  * @since 2025-06-05 09:17:47
  */
 public class DataMappingRequestResolver {
 
+    /**
+     * 全局共享的Jackson ObjectMapper实例
+     */
     public final static ObjectMapper OBJECT_MAPPER = new JacksonImpl().objectMapper;
 
 
+    /**
+     * 将JSON字符串解析为符合字段映射定义的Map列表
+     *
+     * @param jsonData      JSON数据字符串
+     * @param requestFields API请求字段映射定义列表
+     * @return 解析后的Map列表，每个Map对应一条数据记录；参数无效时返回空列表
+     */
     public static List<Map<String, Object>> parseJsonToList(String jsonData, List<DataFieldMapping> requestFields) {
         // 参数有效性验证
         if (jsonData == null || requestFields == null || requestFields.isEmpty()) {
@@ -36,6 +60,13 @@ public class DataMappingRequestResolver {
         return parseJsonToList(parseJson(jsonData), requestFields);
     }
 
+    /**
+     * 将Map列表解析为符合字段映射定义的Map列表
+     *
+     * @param dataList      原始数据Map列表
+     * @param requestFields API请求字段映射定义列表
+     * @return 解析后的Map列表；参数无效时返回空列表
+     */
     public static List<Map<String, Object>> parseJsonToList(List<Map<String, Object>> dataList,
                                                             List<DataFieldMapping> requestFields) {
         if (dataList == null || requestFields == null || requestFields.isEmpty()) {
@@ -45,6 +76,15 @@ public class DataMappingRequestResolver {
         return parseJsonToList(rootNode, requestFields);
     }
 
+    /**
+     * 将JsonNode解析为符合字段映射定义的Map列表
+     * <p>
+     * 支持数组类型和对象类型的JsonNode：数组类型逐条解析，对象类型包装为单元素列表。
+     *
+     * @param rootNode       JsonNode根节点
+     * @param requestFields  API请求字段映射定义列表
+     * @return 解析后的Map列表；参数无效时返回空列表
+     */
     public static List<Map<String, Object>> parseJsonToList(JsonNode rootNode, List<DataFieldMapping> requestFields) {
         if (rootNode == null || rootNode.isNull() || requestFields == null || requestFields.isEmpty()) {
             return Collections.emptyList();
@@ -100,6 +140,13 @@ public class DataMappingRequestResolver {
         return parseJsonToMap(parseJson(jsonData), requestFields);
     }
 
+    /**
+     * 将Map数据解析为符合字段映射定义的Map对象
+     *
+     * @param data          原始数据Map
+     * @param requestFields API请求字段映射定义列表
+     * @return 解析后的映射对象；参数无效时返回空Map
+     */
     public static Map<String, Object> parseJsonToMap(Map<String, Object> data, List<DataFieldMapping> requestFields) {
         if (data == null || requestFields == null || requestFields.isEmpty()) {
             return Collections.emptyMap();
@@ -108,6 +155,16 @@ public class DataMappingRequestResolver {
         return parseJsonToMap(rootNode, requestFields);
     }
 
+    /**
+     * 将JsonNode解析为符合字段映射定义的Map对象
+     * <p>
+     * 遍历字段映射定义，按paramPath路径从JsonNode中提取值，支持普通字段和集合字段，
+     * 并执行必填校验和默认值填充。
+     *
+     * @param rootNode       JsonNode根节点
+     * @param requestFields  API请求字段映射定义列表
+     * @return 解析后的映射对象；参数无效时返回空Map
+     */
     public static Map<String, Object> parseJsonToMap(JsonNode rootNode, List<DataFieldMapping> requestFields) {
         if (rootNode == null || rootNode.isNull() || requestFields == null || requestFields.isEmpty()) {
             return Collections.emptyMap();
@@ -609,11 +666,11 @@ public class DataMappingRequestResolver {
      * @since 2025-06-22 14:28:41
      */
     private static class CollectionData {
-        // 集合数据
+        /** 集合名称到集合数据项列表的映射 */
         Map<String, List<Map<String, Object>>> collectionItems = new HashMap<>();
-        // 集合参数代码
+        /** 集合前缀到该集合下所有参数代码集合的映射 */
         Map<String, Set<String>> collectionParamCodes = new HashMap<>();
-        // 参数代码到短名称的映射
+        /** 参数代码（含前缀）到短名称（去除前缀）的映射 */
         Map<String, String> paramCodeToShortName = new HashMap<>();
     }
 }

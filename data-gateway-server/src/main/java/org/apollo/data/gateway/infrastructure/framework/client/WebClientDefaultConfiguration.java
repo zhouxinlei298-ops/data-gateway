@@ -23,6 +23,17 @@ import reactor.netty.http.client.HttpClient;
 @Configuration(proxyBeanMethods = false)
 public class WebClientDefaultConfiguration {
 
+    /**
+     * 创建并配置默认的 WebClient Bean 实例
+     * <p>
+     * 基于配置属性构建 HttpClient（设置连接超时、读写超时），
+     * 并配置 ExchangeStrategies（设置最大内存缓冲区为 16MB），
+     * 最终组装为可复用的 WebClient 实例。
+     * </p>
+     *
+     * @param properties WebClient 配置属性，包含连接超时、响应超时等参数
+     * @return 配置完成的 WebClient 实例
+     */
     @Bean
     public WebClient getWebClient(WebClientConfigurationProperties properties) {
 

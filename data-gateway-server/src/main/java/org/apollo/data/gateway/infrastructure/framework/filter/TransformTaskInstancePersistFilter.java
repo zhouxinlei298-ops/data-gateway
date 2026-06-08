@@ -18,12 +18,18 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 数据转换任务实例持久化过滤器
+ * 数据转换任务实例持久化过滤器，链路中第七个执行的过滤器，负责通过消息队列异步持久化运行时数据（任务实例和日志）。
  * <p>
- * 从 TransformTaskInstanceRpcApiFilter 中拆分出的持久化职责，
- * 负责将 RPC 执行结果（任务实例、日志）持久化到 MongoDB。
+ * 本过滤器从 TransformTaskInstanceRpcApiFilter 中拆分而来，遵循单一职责原则，专注于运行时数据的持久化。
+ * 主要完成以下工作：
+ * <ul>
+ *   <li>从 ServerApiDataExchange 上下文中获取任务实例列表（TransformTaskInstanceDocument）和任务日志列表（TransformTaskLogDocument）</li>
+ *   <li>通过 {@link org.apollo.data.gateway.infrastructure.framework.message.TaskRuntimeDataProducer} 将数据异步投递到 RabbitMQ 消息队列</li>
+ *   <li>消息发送采用 fire-and-forget 模式，发送失败仅记录日志不影响主请求链路的响应返回</li>
+ * </ul>
  * <p>
- * 执行顺序：在 RPC 执行之后、响应处理之前
+ * 设计意图：将持久化操作从主请求链路中剥离，通过消息队列异步化，避免 MongoDB 写入延迟影响接口响应时间。
+ * 执行顺序位于 RPC 执行之后、响应处理之前，确保持久化失败不会阻断响应数据的返回。
  *
  * @author zhouxinlei
  * @since 2026-04-17
@@ -35,6 +41,15 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
     @Autowired
     private TaskRuntimeDataProducer taskRuntimeDataProducer;
 
+    /**
+     * 执行过滤器核心逻辑：从上下文中获取任务实例和任务日志，通过消息队列异步投递到后端进行持久化。
+     * <p>
+     * 持久化操作采用异步非阻塞模式，发送失败仅记录错误日志，不会阻断过滤器链的执行。
+     *
+     * @param exchange 服务端API数据交换上下文，包含任务实例列表和任务日志列表
+     * @param chain    过滤器链，用于继续执行后续过滤器
+     * @return {@link Mono}&lt;Object&gt; 异步执行结果，由下游过滤器链决定最终返回值
+     */
     @Override
     public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         return Mono.deferContextual(contextView -> {
@@ -51,6 +66,14 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
         });
     }
 
+    /**
+     * 获取过滤器的执行顺序。
+     * <p>
+     * 返回 {@link SortedApiEnum#TRANSFORM_TASK_INSTANCE_PERSIST_FILTER} 对应的排序值，
+     * 确保本过滤器在过滤器链中按第七个顺序执行，位于 RPC 执行之后、响应处理之前。
+     *
+     * @return 过滤器的排序值
+     */
     @Override
     public int getOrder() {
         return SortedApiEnum.TRANSFORM_TASK_INSTANCE_PERSIST_FILTER.getOrder();

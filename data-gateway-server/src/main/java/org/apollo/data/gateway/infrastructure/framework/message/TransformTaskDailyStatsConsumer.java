@@ -10,18 +10,40 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.function.Consumer;
 
+/**
+ * 转换任务每日统计消息消费者
+ * <p>
+ * 消费 RabbitMQ 中由 {@link TransformTaskDailyStatsProducer} 投递的每日统计消息，
+ * 逐条调用 {@link TransformTaskDailyStatsMapper#upsertDailyStats} 将统计数据原子递增写入 MySQL。
+ * 消费失败时会抛出异常触发消息重试，达到最大重试次数后进入死信队列。
+ * </p>
+ *
+ * @author zhouxinlei
+ * @since 2025-06-10
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class TransformTaskDailyStatsConsumer implements Consumer<TransformTaskDailyStatsMessage> {
 
+    /** 转换任务每日统计 MyBatis Mapper */
     private final TransformTaskDailyStatsMapper statsMapper;
 
+    /**
+     * Spring Cloud Stream 函数式消费者入口
+     *
+     * @param message 每日统计消息
+     */
     @Override
     public void accept(TransformTaskDailyStatsMessage message) {
         consume(message);
     }
 
+    /**
+     * 消费每日统计消息，恢复上下文后逐条 upsert 到 MySQL
+     *
+     * @param message 包含统计列表和请求上下文的消息对象
+     */
     public void consume(TransformTaskDailyStatsMessage message) {
         List<TransformTaskDailyStats> statsList = message.getStatsList();
         log.info("消费任务每日统计消息开始，binding=transformTaskDailyStatsConsumer-in-0, statsCount={}",

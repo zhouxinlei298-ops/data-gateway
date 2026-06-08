@@ -20,15 +20,40 @@ import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Servlet环境下的ServerHttpRequest适配器。
+ * <p>
+ * 将Jakarta Servlet的HttpServletRequest适配为Spring WebFlux的ServerHttpRequest接口，
+ * 使得基于ServerHttpRequest抽象的组件（如ServerRequestUtils、ApiFilter链路）可以
+ * 在MVC/Servlet环境下正常工作，而无需依赖完整的WebFlux运行时。
+ * <p>
+ * 注意：getBody()返回空Flux，因为请求体读取由Servlet容器管理。
+ *
+ * @author zhouxinlei
+ * @since 2025-06-09
+ */
 public class ServletServerHttpRequestAdapter implements ServerHttpRequest {
 
+    /** 被适配的Servlet原始请求 */
     private final HttpServletRequest request;
+    /** 从Servlet请求中提取的HTTP头 */
     private final HttpHeaders headers;
+    /** 从Servlet请求中构建的URI */
     private final URI uri;
+    /** 从Servlet请求中解析的查询参数 */
     private final MultiValueMap<String, String> queryParams;
+    /** 从Servlet请求中解析的Cookie */
     private final MultiValueMap<String, HttpCookie> cookies;
+    /** 请求属性Map，用于存储附加数据 */
     private final Map<String, Object> attributes;
 
+    /**
+     * 构造ServletServerHttpRequestAdapter实例
+     * <p>
+     * 从HttpServletRequest中提取并缓存headers、URI、queryParams和cookies
+     *
+     * @param request Jakarta Servlet原始请求对象
+     */
     public ServletServerHttpRequestAdapter(HttpServletRequest request) {
         this.request = request;
         this.headers = initHeaders(request);

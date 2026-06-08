@@ -12,13 +12,17 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * description: SortUtils
+ * 参数排序工具类。
+ * <p>
+ * 提供Map参数按字母升序排序并拼接为字符串的能力，用于签名计算等场景。
+ * 支持嵌套Map和List的递归排序处理。
  *
  * @author zhouxinlei
  * @since 2025-06-11 14:09:28
  */
 public class SortUtils {
 
+    /** Java基础类型名称数组，用于类型判断 */
     private static final String[] BASE_TYPES = {
             StrPool.INTEGER_TYPE_NAME, StrPool.BYTE_TYPE_NAME, StrPool.LONG_TYPE_NAME, StrPool.DOUBLE_TYPE_NAME,
             StrPool.FLOAT_TYPE_NAME, StrPool.CHARACTER_TYPE_NAME, StrPool.SHORT_TYPE_NAME, StrPool.BOOLEAN_TYPE_NAME, StrPool.STRING_TYPE_NAME

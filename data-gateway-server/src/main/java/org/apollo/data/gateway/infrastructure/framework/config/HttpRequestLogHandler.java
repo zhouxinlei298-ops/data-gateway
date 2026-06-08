@@ -16,7 +16,11 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
- * description:
+ * description: HTTP 请求日志处理器，负责记录接口请求信息并发送耗时告警
+ * <p>
+ * 通过 {@link com.github.sparkzxl.log.event.HttpRequestLogListener} 接收请求日志事件，
+ * 当接口耗时超过阈值（默认 5 秒）时，通过告警客户端发送 Markdown 格式的耗时告警通知。
+ * </p>
  *
  * @author zhouxinlei
  * @since 2025-07-30 09:37:50
@@ -25,12 +29,15 @@ import java.util.function.Consumer;
 @Component
 public class HttpRequestLogHandler {
 
+    /** 告警客户端，用于发送接口耗时告警消息，可选依赖 */
     @Autowired(required = false)
     private AlarmClient alarmClient;
 
+    /** 当前应用名称，从配置 spring.application.name 读取，用于告警通知 */
     @Value("${spring.application.name}")
     private String applicationName;
 
+    /** 当前运行环境（如 dev、test、prod），从配置 spring.profiles.active 读取，用于告警通知 */
     @Value("${spring.profiles.active}")
     private String environment;
 

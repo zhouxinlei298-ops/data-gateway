@@ -12,13 +12,31 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 转换任务每日统计消息生产者
+ * <p>
+ * 负责将任务每日统计数据（成功次数、失败次数、耗时等）通过 Spring Cloud Stream（RabbitMQ）异步投递，
+ * 由 {@link TransformTaskDailyStatsConsumer} 消费后 upsert 到 MySQL 的 sys_transform_task_daily_stats 表。
+ * </p>
+ *
+ * @author zhouxinlei
+ * @since 2025-06-10
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class TransformTaskDailyStatsProducer {
 
+    /** Spring Cloud Stream 桥接器，用于向 binding 发送消息 */
     private final StreamBridge streamBridge;
 
+    /**
+     * 异步发送每日统计数据，在 boundedElastic 调度器上执行发送操作
+     *
+     * @param statsList       每日统计实体列表
+     * @param localContextMap 请求上下文信息（租户ID等），不能为 null
+     * @return {@link Mono}，发送完成时_complete_，发送失败时_onError_
+     */
     public Mono<Void> sendAsync(List<TransformTaskDailyStats> statsList,
                                 Map<String, Object> localContextMap) {
         return Mono.fromRunnable(() -> send(statsList, localContextMap))
@@ -26,6 +44,12 @@ public class TransformTaskDailyStatsProducer {
                 .then();
     }
 
+    /**
+     * 同步发送每日统计数据到消息队列
+     *
+     * @param statsList       每日统计实体列表
+     * @param localContextMap 请求上下文信息（租户ID等），为 null 时使用空 Map
+     */
     public void send(List<TransformTaskDailyStats> statsList,
                      Map<String, Object> localContextMap) {
         TransformTaskDailyStatsMessage message = new TransformTaskDailyStatsMessage()

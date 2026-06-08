@@ -28,10 +28,20 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * description: 数据转换任务实例响应转换过滤器
- * 责任：处理API响应数据的转换、解密和加密逻辑
+ * 数据转换任务实例RPC响应处理过滤器，链路中最后执行的过滤器，负责处理API响应数据的转换、解密和加密逻辑。
  * <p>
- * 执行顺序：Integer.MAX_VALUE（最后一个执行，作为责任链的终端）
+ * 本过滤器是 ApiFilterChain 中数据转换阶段的终端节点，主要完成以下职责：
+ * <ul>
+ *   <li>从上下文中获取RPC响应数据列表和任务请求数据列表，按taskId进行匹配</li>
+ *   <li>对每个任务的响应数据执行字段映射转换（如配置了 responseTransform）</li>
+ *   <li>处理响应数据的解密逻辑：当目标API响应为加密数据时，先解密再进行字段映射</li>
+ *   <li>处理响应数据的加密逻辑：当配置了 responseShouldReEncrypt 时，将转换后的数据重新加密</li>
+ *   <li>不调用 chain.filter()，直接返回转换后的响应数据列表，作为过滤器链的终止节点</li>
+ * </ul>
+ * <p>
+ * 设计意图：作为过滤器链的终端节点，集中处理所有与响应数据相关的转换和安全操作。
+ * 通过 {@link ApiFilterExecutionSupport#callBlocking} 调度到 boundedElastic 线程池执行，
+ * 确保解密、加密和字段映射等 CPU 密集型操作不阻塞 Netty EventLoop 线程。
  *
  * @author zhouxinlei
  * @since 2025-07-13 17:33:28
@@ -45,6 +55,14 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
     @Autowired
     private ApiDataDecryptExecutor apiDataDecryptExecutor;
 
+    /**
+     * 执行过滤器核心逻辑：从上下文中获取响应数据和请求数据，对每个任务的响应执行转换、解密和加密处理，
+     * 直接返回转换后的结果列表，不再调用下游过滤器链。
+     *
+     * @param exchange 服务端API数据交换上下文，包含响应数据列表和请求数据列表
+     * @param chain    过滤器链（本过滤器为终端节点，不会调用 chain.filter）
+     * @return {@link Mono}&lt;Object&gt; 异步执行结果，包含转换后的响应数据列表
+     */
     @Override
     public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         return ApiFilterExecutionSupport.callBlocking(() -> {
@@ -230,6 +248,14 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
         return transformedResponse;
     }
 
+    /**
+     * 获取过滤器的执行顺序。
+     * <p>
+     * 返回 {@link SortedApiEnum#TRANSFORM_TASK_INSTANCE_RPC_RESPONSE_HANDLE_FILTER} 对应的排序值，
+     * 确保本过滤器作为过滤器链中最后执行的终端节点。
+     *
+     * @return 过滤器的排序值
+     */
     @Override
     public int getOrder() {
         return SortedApiEnum.TRANSFORM_TASK_INSTANCE_RPC_RESPONSE_HANDLE_FILTER.getOrder();

@@ -45,7 +45,17 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * description: 抽象数据转换执行器
+ * 数据转换执行器抽象基类，提供字段映射、加密解密、Schema处理等通用能力的模板方法。
+ * <p>
+ * 该抽象类定义了数据转换执行过程中的公共逻辑，包括：
+ * <ul>
+ *     <li>构建基础任务请求数据（目标应用、目标API、请求头、URL等）</li>
+ *     <li>设置请求体的不同格式（原始、解密、映射后、重新加密）</li>
+ *     <li>基于字段映射关系的请求体转换（JSON对象/数组）</li>
+ *     <li>加密处理及响应字段转换</li>
+ *     <li>请求级别的缓存管理（避免重复查询应用和API数据）</li>
+ * </ul>
+ * 子类只需实现 {@link DataTransformExecutor} 接口定义的转换逻辑即可。
  *
  * @author zhouxinlei
  * @since 2025-06-21 16:56:07
@@ -65,11 +75,14 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     private EncryptAlgorithmFactory encryptAlgorithmFactory;
 
     /**
-     * 构建基础请求数据，包含通用逻辑
+     * 构建基础任务请求数据，包含目标应用查询、目标API查询、URL构建、请求头设置等通用逻辑。
+     * <p>
+     * 从exchange中获取源请求参数，结合转换任务配置查询目标应用和API信息，
+     * 构建包含目标URL、HTTP方法、请求头等完整信息的任务请求数据对象。
      *
-     * @param exchange      exchange
-     * @param transformTask 数据转换任务表
-     * @return TaskRequestData
+     * @param exchange      服务端API数据交换对象，包含源请求参数
+     * @param transformTask 数据转换任务配置，包含目标应用ID、目标模型编码等信息
+     * @return 构建完成的任务请求数据对象
      */
     protected TaskRequest buildBaseTaskRequestData(ServerApiDataExchange exchange, TransformTask transformTask) {
         // 获取请求数据
@@ -103,11 +116,12 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     }
 
     /**
-     * 构建API请求URL
+     * 构建API请求URL。如果API路径已经是完整URL（以http或https开头），则直接返回；
+     * 否则将服务端点与API路径拼接成完整URL。
      *
-     * @param endpoint 服务端点URL
-     * @param apiPath  API路径
-     * @return String
+     * @param endpoint 目标服务端点URL
+     * @param apiPath  API路径，可能是相对路径或完整URL
+     * @return 拼接后的完整API请求URL
      */
     protected String buildApiUrl(String endpoint, String apiPath) {
         if (Strings.CS.startsWithAny(apiPath, StrPool.HTTP, StrPool.HTTPS)) {
@@ -118,6 +132,13 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
                 .build();
     }
 
+    /**
+     * 获取或加载目标应用数据，优先从请求级缓存中获取，缓存未命中则查询仓储并写入缓存。
+     *
+     * @param exchange    服务端API数据交换对象，用于获取请求级缓存
+     * @param targetAppId 目标应用ID
+     * @return 目标应用数据信息
+     */
     protected ApplicationData getOrLoadTargetApplicationData(ServerApiDataExchange exchange, String targetAppId) {
         Map<String, ApplicationData> cache = getRequestScopedCache(
                 exchange,
@@ -125,6 +146,15 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         return cache.computeIfAbsent(targetAppId, applicationRepository::getApplicationDataByAppId);
     }
 
+    /**
+     * 获取或加载目标API数据，优先从请求级缓存中获取，缓存未命中则查询仓储并写入缓存。
+     * 缓存键格式为 appId:modelCode。
+     *
+     * @param exchange        服务端API数据交换对象，用于获取请求级缓存
+     * @param targetAppId     目标应用ID
+     * @param targetModelCode 目标API模型编码
+     * @return 目标API数据信息
+     */
     protected ApiData getOrLoadTargetApiData(ServerApiDataExchange exchange, String targetAppId, String targetModelCode) {
         Map<String, ApiData> cache = getRequestScopedCache(
                 exchange,
@@ -133,6 +163,15 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         return cache.computeIfAbsent(cacheKey, key -> apiRepository.getApiDataByModelCode(targetAppId, targetModelCode));
     }
 
+    /**
+     * 获取请求级别的缓存Map，用于在同一次请求中避免重复查询数据。
+     * 如果指定属性名的缓存不存在，则自动创建并存储到exchange属性中。
+     *
+     * @param exchange      服务端API数据交换对象
+     * @param attributeName 缓存属性名称
+     * @param <T>           缓存值的类型
+     * @return 请求级缓存Map
+     */
     @SuppressWarnings("unchecked")
     protected <T> Map<String, T> getRequestScopedCache(ServerApiDataExchange exchange, String attributeName) {
         return (Map<String, T>) exchange.getAttributes()
@@ -140,10 +179,10 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     }
 
     /**
-     * 添加API定义的请求头
+     * 将API定义的请求头批量添加到任务请求数据中。
      *
-     * @param requestData 请求数据
-     * @param headers     API请求头定义集合
+     * @param requestData 任务请求数据对象
+     * @param headers     API请求头定义集合，包含请求头键值对
      */
     protected void addApiHeaders(TaskRequest requestData, List<HeaderData> headers) {
         if (CollectionUtils.isNotEmpty(headers)) {
@@ -154,10 +193,14 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     }
 
     /**
-     * 设置请求体的不同格式（透传模式，original/decrypt/body/encrypt 使用相同数据）
+     * 设置请求体的不同角色格式，包括原始加密参数、解密后请求体、业务请求体和重新加密请求体。
+     * <p>
+     * 在透传模式下，所有角色格式使用相同的原始数据。如果转换任务配置了重新加密，
+     * 则会额外生成RE_ENCRYPT角色的请求体。
      *
-     * @param taskRequestData 任务请求数据
-     * @param exchange        exchange
+     * @param taskRequestData 任务请求数据对象，用于存储各角色格式的请求体
+     * @param exchange        服务端API数据交换对象，包含源请求参数和解密后的请求体
+     * @param transformTask   数据转换任务配置，包含是否需要重新加密等设置
      */
     protected void setupRequestBodyFormats(TaskRequest taskRequestData,
                                            ServerApiDataExchange exchange,
@@ -179,7 +222,12 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     }
 
     /**
-     * 从 exchange 获取源请求体数据
+     * 从exchange中获取源请求体数据。
+     * <p>
+     * 从exchange属性中获取源请求数据，并校验请求和请求体不为空。
+     *
+     * @param exchange 服务端API数据交换对象
+     * @return 源请求体数据
      */
     protected RequestBodyData getSourceRequestBody(ServerApiDataExchange exchange) {
         Request request = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA);
@@ -205,12 +253,12 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     }
 
     /**
-     * 设置请求body
+     * 设置任务请求中指定角色的请求体数据。
      *
-     * @param taskRequestData 任务请求数据
-     * @param role            请求体角色
-     * @param body            body数据
-     * @param bodyType        body类型枚举类
+     * @param taskRequestData 任务请求数据对象
+     * @param role            请求体角色枚举（如原始、解密、业务体、重新加密等）
+     * @param body            请求体数据内容
+     * @param bodyType        请求体的数据类型（如JSON、STRING等）
      */
     protected void setRequestBody(TaskRequest taskRequestData,
                                   TaskBodyRoleEnum role,
@@ -220,13 +268,15 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     }
 
     /**
-     * 转换请求体数据，根据字段映射和Schema定义进行数据转换
+     * 转换请求体数据，根据字段映射关系和Schema定义进行数据转换。
+     * <p>
+     * 当bodyType为null时返回空Map；否则委托给 {@link #transformJsonBody} 处理JSON类型数据。
      *
-     * @param body             body 数据
-     * @param bodyType         body类型枚举类
-     * @param fieldMappingList 字段映射关系集合
-     * @param requestDataSchemaDefinition 请求数据Schema定义
-     * @return Object
+     * @param body                         原始请求体数据
+     * @param bodyType                     请求体的数据类型枚举
+     * @param fieldMappingList             字段映射关系集合，定义源字段到目标字段的映射规则
+     * @param requestDataSchemaDefinition  请求数据的Schema定义，用于对转换后的数据进行Schema处理
+     * @return 转换后的请求体数据对象
      */
     protected Object transformRequestBody(Object body,
                                         SchemaFieldTypeEnum bodyType,
@@ -239,13 +289,21 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     }
 
     /**
-     * 转换JSON类型的请求体数据
+     * 转换JSON类型的请求体数据，支持JSON对象和JSON数组两种格式。
+     * <p>
+     * 处理流程：
+     * <ol>
+     *     <li>校验bodyType是否为JSON对象或数组类型，不支持则抛出异常</li>
+     *     <li>将字段映射关系转换为数据字段映射列表</li>
+     *     <li>根据是否有字段映射分别处理：无映射直接提取数据，有映射则按映射规则转换</li>
+     *     <li>如果存在Schema定义，对转换后的数据进行Schema处理</li>
+     * </ol>
      *
-     * @param body             body 数据
-     * @param bodyType         body类型枚举类
-     * @param fieldMappingList 字段映射关系集合
-     * @param requestDataSchemaDefinition 请求数据Schema定义
-     * @return Object
+     * @param body                         原始请求体数据
+     * @param bodyType                     请求体的数据类型枚举
+     * @param fieldMappingList             字段映射关系集合
+     * @param requestDataSchemaDefinition  请求数据的Schema定义
+     * @return 转换后的请求体数据对象
      */
     private Object transformJsonBody(Object body, SchemaFieldTypeEnum bodyType, List<FieldMapping> fieldMappingList, String requestDataSchemaDefinition) {
         if (!bodyType.isJsonObject() && !bodyType.isJsonArray()) {
@@ -305,10 +363,12 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
     }
 
     /**
-     * 对请求体进行加密处理
+     * 对请求体数据进行加密处理。
+     * <p>
+     * 根据目标应用配置的加密类型获取对应的加密算法，校验加密参数后执行加密操作。
      *
-     * @param bodyData              body数据
-     * @param targetApplicationData 目标应用数据信息
+     * @param bodyData              待加密的请求体数据
+     * @param targetApplicationData 目标应用数据信息，包含加密密钥、加密类型等配置
      * @return 加密后的字符串
      */
     protected String encryptBody(Object bodyData, ApplicationData targetApplicationData) {
@@ -320,10 +380,13 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
 
 
     /**
-     * 响应字段转换RequestFieldMapping
+     * 将API响应字段定义列表转换为数据字段映射列表。
+     * <p>
+     * 遍历响应字段定义集合，将每个字段的编码、类型、路径、是否必填、默认值等信息
+     * 映射为统一的 {@link DataFieldMapping} 对象。
      *
      * @param responseFieldList API响应字段定义集合
-     * @return List<RequestFieldMapping>
+     * @return 转换后的数据字段映射列表
      */
     protected List<DataFieldMapping> responseFieldToDataFieldMappingList(List<ResponseFieldData> responseFieldList) {
         List<DataFieldMapping> dataFieldMappingList = Lists.newArrayList();

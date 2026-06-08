@@ -10,8 +10,16 @@ import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExt
 import org.springframework.stereotype.Component;
 
 /**
- * 告警内容提取工具
- * 基于 phoenix-alarm 框架，使用策略模式提取内容
+ * 告警内容提取工具。
+ * <p>
+ * 基于phoenix-alarm框架，使用策略模式根据消息类型（文本、Markdown等）和渠道（钉钉、企业微信等）
+ * 从告警消息对象中提取纯文本内容、标题和消息类型。
+ * <p>
+ * 支持两种输入形式：
+ * <ul>
+ *   <li>MsgType对象 - 从框架标准的消息类型中提取</li>
+ *   <li>JSONObject - 兼容AlarmController的原始JSON参数</li>
+ * </ul>
  *
  * @author zhouxinlei
  * @since 2026-03-24
@@ -21,6 +29,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class AlarmContentExtractor {
 
+    /** 告警内容提取策略工厂，根据渠道和消息类型获取对应的提取策略 */
     private final AlarmContentExtractStrategyFactory strategyFactory;
 
     /**

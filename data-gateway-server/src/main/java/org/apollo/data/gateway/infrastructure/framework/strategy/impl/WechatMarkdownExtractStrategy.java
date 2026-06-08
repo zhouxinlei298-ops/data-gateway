@@ -11,6 +11,12 @@ import org.springframework.stereotype.Component;
 
 /**
  * 企业微信 Markdown 消息提取策略
+ * <p>
+ * 针对企业微信（WETALK）markdown 类型消息提取纯文本和标题。
+ * 支持从 {@link WeMarkdown} 对象或 {@link JSONObject} 两种数据源提取内容，
+ * 纯文本提取时会移除 Markdown 语法标记（标题、粗体、斜体、链接、代码块、引用、列表等），
+ * 标题提取优先取首个 Markdown 标题行，否则截取前50个字符。
+ * </p>
  *
  * @author zhouxinlei
  * @since 2026-03-24

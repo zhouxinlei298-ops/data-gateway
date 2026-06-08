@@ -38,11 +38,18 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * 数据转换任务准备过滤器
+ * 数据转换任务准备过滤器，链路中第五个执行的过滤器，负责查询转换任务配置、执行请求转换、创建任务实例。
  * <p>
- * 职责：
- * 1. 查询 TransformTask 配置并执行请求转换
- * 2. 将 TaskRequest 转换为 TransformTaskInstanceDocument
+ * 本过滤器是 ApiFilterChain 中数据转换阶段的核心入口，主要完成以下职责：
+ * <ol>
+ *   <li>根据当前请求的 appId 和 modelCode 查询关联的 TransformTask 配置列表</li>
+ *   <li>通过 DataTransformExecutorFactory 获取对应的转换执行器，对每个任务执行请求转换，生成 TaskRequest</li>
+ *   <li>将 TaskRequest 列表转换为 TransformTaskInstanceDocument 列表，包含完整的任务实例元信息（请求头、响应结构定义、源数据、目标数据等）</li>
+ *   <li>将任务实例列表和目标请求数据列表存入 ServerApiDataExchange 上下文，供后续过滤器（RPC执行、持久化、响应处理）使用</li>
+ * </ol>
+ * <p>
+ * 设计意图：将任务查询、请求转换、实例构建等 CPU 密集型操作集中在同一个过滤器中，
+ * 通过 {@link ApiFilterExecutionSupport#runBlocking} 调度到 boundedElastic 线程池执行，避免阻塞 Netty EventLoop 线程。
  *
  * @author zhouxinlei
  * @since 2025-06-10 16:46:18
@@ -59,6 +66,16 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
+    /**
+     * 执行过滤器核心逻辑：查询转换任务配置、执行请求转换、创建任务实例并存入上下文。
+     * <p>
+     * 整个操作通过 {@link ApiFilterExecutionSupport#runBlocking} 调度到 boundedElastic 线程池，
+     * 执行完毕后继续调用下游过滤器链。
+     *
+     * @param exchange 服务端API数据交换上下文，包含请求参数和属性存储
+     * @param chain    过滤器链，用于继续执行后续过滤器
+     * @return {@link Mono}&lt;Object&gt; 异步执行结果，由下游过滤器链决定最终返回值
+     */
     @Override
     public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         return ApiFilterExecutionSupport.runBlocking(() -> {
@@ -243,6 +260,14 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
         instance.setStatus(TaskStatusEnum.IN_HAND.getCode());
     }
 
+    /**
+     * 获取过滤器的执行顺序。
+     * <p>
+     * 返回 {@link SortedApiEnum#TRANSFORM_TASK_INSTANCE_CREATE_FILTER} 对应的排序值，
+     * 确保本过滤器在过滤器链中按第五个顺序执行。
+     *
+     * @return 过滤器的排序值
+     */
     @Override
     public int getOrder() {
         return SortedApiEnum.TRANSFORM_TASK_INSTANCE_CREATE_FILTER.getOrder();

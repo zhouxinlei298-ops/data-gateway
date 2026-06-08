@@ -14,6 +14,11 @@ import java.util.stream.Collectors;
 
 /**
  * 企业微信文本消息提取策略
+ * <p>
+ * 针对企业微信（WETALK）text 类型消息提取纯文本和标题。
+ * 支持从 {@link WeText} 对象或 {@link JSONObject} 两种数据源提取内容，
+ * 处理 @ 提醒列表和手机号提醒，标题截取前50个字符。
+ * </p>
  *
  * @author zhouxinlei
  * @since 2026-03-24

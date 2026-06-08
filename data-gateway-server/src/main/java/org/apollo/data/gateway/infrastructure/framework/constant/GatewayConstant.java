@@ -1,34 +1,123 @@
 package org.apollo.data.gateway.infrastructure.framework.constant;
 
 /**
- * description: gateway constant
+ * description: 数据网关核心常量定义类，用于 ApiFilter 链路中的上下文属性键和缓存键
+ * <p>
+ * 这些常量在 ApiFilterChain 的 Mono 管道中作为属性键使用，
+ * 用于在多个 ApiFilter 之间传递和共享运行时数据。
+ * 也用于 Redis/Memory 缓存的键命名。
+ * </p>
  *
  * @author zhouxinlei
  * @since 2025-06-11 13:47:07
  */
 public class GatewayConstant {
 
+    /**
+     * 源应用 API 数据的上下文属性键。
+     * <p>
+     * 用于存储经过应用认证后解析出的源 API 定义数据，
+     * 包含源 API 的字段结构、请求方式等信息。
+     * </p>
+     */
     public static final String GATEWAY_SOURCE_APPLICATION_API_DATA = "gateway_source_application_api_data";
 
+    /**
+     * 源请求原始数据的上下文属性键。
+     * <p>
+     * 用于存储原始请求数据，对应 TaskRequest Body Role 中的 ORIGINAL 角色，
+     * 即未经解密的原始加密请求参数字符串。
+     * </p>
+     */
     public static final String GATEWAY_SOURCE_REQUEST_DATA = "gateway_source_request_data";
 
+    /**
+     * 源请求解密后 Body 的上下文属性键。
+     * <p>
+     * 用于存储经过解密处理后的完整源请求体数据，
+     * 对应 TaskRequest Body Role 中的 ORIGINAL_DECRYPT 角色。
+     * </p>
+     */
     public static final String GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY = "gateway_source_request_data_decrypt_body";
 
+    /**
+     * 目标请求数据列表的上下文属性键。
+     * <p>
+     * 用于存储经过字段映射和数据转换后，准备发送给目标应用的请求体列表，
+     * 对应 TaskRequest Body Role 中的 BODY 角色。
+     * </p>
+     */
     public static final String GATEWAY_TARGET_REQUEST_DATA_LIST = "gateway_target_request_data_list";
 
+    /**
+     * 当前转换任务实例列表的上下文属性键。
+     * <p>
+     * 用于存储当前请求关联的转换任务实例集合，
+     * 每个实例代表一次数据转换任务的运行时状态。
+     * </p>
+     */
     public static final String GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST = "gateway_current_transform_task_instance_list";
 
+    /**
+     * 当前客户端响应属性的上下文属性键。
+     * <p>
+     * 用于存储调用目标应用后返回的原始响应属性信息，
+     * 如 HTTP 状态码、响应头等元数据。
+     * </p>
+     */
     public static final String GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR = "gateway_current_client_response_attr";
 
+    /**
+     * 当前客户端响应数据列表的上下文属性键。
+     * <p>
+     * 用于存储调用目标应用后返回的响应体数据列表，
+     * 供后续 ApiFilter 进行响应解析和处理。
+     * </p>
+     */
     public static final String GATEWAY_CURRENT_CLIENT_RESPONSE_DATA_LIST = "gateway_current_client_response_data_list";
 
+    /**
+     * 当前任务日志列表的上下文属性键。
+     * <p>
+     * 用于收集 ApiFilter 链路执行过程中产生的任务运行日志，
+     * 最终通过 RabbitMQ 异步投递进行持久化存储。
+     * </p>
+     */
     public static final String GATEWAY_CURRENT_TASK_LOG_LIST = "gateway_current_task_log_list";
 
+    /**
+     * 目标应用数据缓存键。
+     * <p>
+     * 用于缓存目标应用的配置信息（如认证方式、接口列表等），
+     * 避免每次请求都查询数据库，提升热点链路性能。
+     * </p>
+     */
     public static final String GATEWAY_TARGET_APPLICATION_DATA_CACHE = "gateway_target_application_data_cache";
 
+    /**
+     * 目标 API 数据缓存键。
+     * <p>
+     * 用于缓存目标 API 的定义数据（如请求/响应字段结构、映射规则等），
+     * 避免每次请求都查询数据库，提升热点链路性能。
+     * </p>
+     */
     public static final String GATEWAY_TARGET_API_DATA_CACHE = "gateway_target_api_data_cache";
 
+    /**
+     * 字段映射配置缓存键。
+     * <p>
+     * 用于缓存源 API 字段到目标 API 字段的映射关系，
+     * 支持不同数据格式间的字段级转换。
+     * </p>
+     */
     public static final String GATEWAY_FIELD_MAPPING_CACHE = "gateway_field_mapping_cache";
 
+    /**
+     * 目标环境变量缓存键。
+     * <p>
+     * 用于缓存目标应用的环境变量配置，
+     * 如目标服务地址、端口、认证凭证等环境相关参数。
+     * </p>
+     */
     public static final String GATEWAY_TARGET_ENVIRONMENT_VARIABLE_CACHE = "gateway_target_environment_variable_cache";
 }

@@ -22,20 +22,26 @@ import reactor.core.publisher.Mono;
 import java.util.Map;
 
 /**
- * description: 请求数据映射过滤器
+ * 请求数据映射过滤器，链路中第四个执行的过滤器，负责应用Schema验证和转换请求数据。
  * <p>
- * 责任：应用 Schema 定义验证和转换请求数据
+ * 该过滤器从 {@link ServerApiDataExchange} 属性上下文中获取前置过滤器存入的
+ * 应用API数据和已解密的请求体，执行以下处理流程：
+ * <ol>
+ *   <li>获取并验证应用API数据和请求数据是否完整</li>
+ *   <li>将请求体JSON解析为 {@code Map<String, Object>} 结构</li>
+ *   <li>将解析后的原始数据存入上下文供后续日志或回溯使用</li>
+ *   <li>根据API配置的Schema定义通过 {@link DataSchemaDefinitionResolver} 验证字段类型和格式</li>
+ *   <li>将经过Schema验证和转换后的数据更新到交换上下文</li>
+ * </ol>
  * <p>
- * 主要功能：
- * <ul>
- *   <li>获取并验证API请求数据</li>
- *   <li>根据Schema定义解析JSON请求数据</li>
-   *   <li>应用Schema定义验证和转换请求数据</li>
- *   <li>将处理后的数据存入上下文供后续过滤器使用</li>
- * </ul>
+ * 由于Schema解析和验证为同步CPU密集型操作，本过滤器通过 {@link ApiFilterExecutionSupport#runBlocking}
+ * 切换到 {@code boundedElastic} 线程池执行。
  *
  * @author zhouxinlei
  * @since 2025-06-10 16:46:18
+ * @see DataSchemaDefinitionResolver
+ * @see RequestBodyDataResolver
+ * @see org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum#REQUEST_DATA_MAPPING_FILTER
  */
 @Slf4j
 @Component
@@ -44,6 +50,14 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
+    /**
+     * 执行请求数据映射逻辑：获取已解密的请求体，应用Schema定义进行字段验证和类型转换，
+     * 将处理后的数据更新到交换上下文，然后继续执行后续过滤器。
+     *
+     * @param exchange 服务端API数据交换对象，包含前置过滤器存入的应用API数据和请求数据
+     * @param chain    过滤器链，用于将请求传递给下一个过滤器
+     * @return {@code Mono<Object>} Schema验证和转换完成后继续链路执行的结果
+     */
     @Override
     public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         return ApiFilterExecutionSupport.runBlocking(() -> applySchemaValidationAndConversion(exchange))
@@ -51,9 +65,12 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
     }
 
     /**
-     * 应用Schema验证和转换请求数据
+     * 应用Schema验证和转换请求数据。
+     * <p>
+     * 从交换上下文中获取应用API数据和请求体，解析JSON为Map结构，
+     * 然后通过Schema定义进行字段验证和类型转换，最后更新交换上下文中的请求体。
      *
-     * @param exchange 请求上下文
+     * @param exchange 服务端API数据交换对象，包含请求参数和属性上下文
      */
     private void applySchemaValidationAndConversion(ServerApiDataExchange exchange) {
         // 获取并验证请求数据
@@ -84,10 +101,14 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
     }
 
     /**
-     * 解析请求体JSON字符串为Map
+     * 解析请求体JSON字符串为Map。
+     * <p>
+     * 将 {@link RequestBodyData} 中的JSON字符串解析为 {@code Map<String, Object>} 结构，
+     * 解析失败时抛出 {@link ArgumentException}。
      *
-     * @param requestBodyData 请求Body数据
-     * @return Map<String, Object>
+     * @param requestBodyData 请求Body数据，包含待解析的JSON字符串
+     * @return 解析后的键值对Map结构
+     * @throws ArgumentException 当JSON解析失败时抛出
      */
     private Map<String, Object> parseRequestBody(RequestBodyData requestBodyData) {
         try {
@@ -98,11 +119,14 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
     }
 
     /**
-     * 处理请求体数据，应用Schema定义并验证
+     * 处理请求体数据，应用Schema定义并验证。
+     * <p>
+     * 通过 {@link DataSchemaDefinitionResolver} 根据Schema定义对请求数据进行字段验证和类型转换，
+     * 返回处理后的 {@link RequestBodyData}。
      *
-     * @param requestDataSchemaDefinition 请求数据Schema定义
-     * @param data                  请求数据
-     * @return RequestBodyData
+     * @param requestDataSchemaDefinition 请求数据的Schema定义字符串，描述字段类型和格式约束
+     * @param data                        待处理的请求数据键值对
+     * @return 经过Schema验证和类型转换后的请求Body数据
      */
     private RequestBodyData processRequestBody(String requestDataSchemaDefinition, Map<String, Object> data) {
         RequestBodyData bodyData = dataSchemaDefinitionResolver.resolver2RequestData(requestDataSchemaDefinition, data);
@@ -112,6 +136,14 @@ public class RequestDataMappingApiFilter implements ApiFilter, Ordered {
         return bodyData;
     }
 
+    /**
+     * 获取过滤器的执行顺序值。
+     * <p>
+     * 返回 {@link SortedApiEnum#REQUEST_DATA_MAPPING_FILTER} 对应的顺序值，
+     * 确保本过滤器在请求数据解密之后执行。
+     *
+     * @return 过滤器执行顺序值
+     */
     @Override
     public int getOrder() {
         return SortedApiEnum.REQUEST_DATA_MAPPING_FILTER.getOrder();

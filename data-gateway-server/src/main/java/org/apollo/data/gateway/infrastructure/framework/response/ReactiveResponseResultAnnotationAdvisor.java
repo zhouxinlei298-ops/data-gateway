@@ -14,10 +14,18 @@ import org.springframework.beans.factory.BeanFactoryAware;
 import java.lang.reflect.Method;
 
 /**
- * WebFlux response result advisor for {@link ResponseResult}.
+ * Reactive 环境下基于 {@link ResponseResult} 注解的 AOP 切面顾问
+ * <p>
+ * 匹配标注了 {@code @ResponseResult} 的类或方法（排除标注了 {@code @IgnoreResponseWrap} 的），
+ * 通过 {@link ReactiveResponseResultInterceptor} 对返回值进行自动包装。
+ * </p>
+ *
+ * @author zhouxinlei
+ * @since 2025-06-10
  */
 public class ReactiveResponseResultAnnotationAdvisor extends AbstractPointcutAdvisor implements BeanFactoryAware {
 
+    /** 拦截器通知，负责实际的返回值包装逻辑 */
     private final Advice advice;
 
     private final Pointcut pointcut = new StaticMethodMatcherPointcut() {
@@ -27,21 +35,43 @@ public class ReactiveResponseResultAnnotationAdvisor extends AbstractPointcutAdv
         }
     };
 
+    /**
+     * 构造切面顾问
+     *
+     * @param interceptor 响应结果拦截器
+     * @param order       切面优先级，数值越小优先级越高
+     */
     public ReactiveResponseResultAnnotationAdvisor(@NonNull ReactiveResponseResultInterceptor interceptor, int order) {
         this.advice = interceptor;
         setOrder(order);
     }
 
+    /**
+     * 获取切点
+     *
+     * @return 静态方法匹配切点，匹配标注了 {@code @ResponseResult} 的类或方法
+     */
     @Override
     public Pointcut getPointcut() {
         return pointcut;
     }
 
+    /**
+     * 获取通知（拦截器）
+     *
+     * @return 响应结果拦截器实例
+     */
     @Override
     public Advice getAdvice() {
         return advice;
     }
 
+    /**
+     * 感知 BeanFactory，传递给实现了 {@link BeanFactoryAware} 的拦截器
+     *
+     * @param beanFactory Spring Bean 工厂
+     * @throws BeansException Bean 工厂异常
+     */
     @Override
     public void setBeanFactory(BeanFactory beanFactory) throws BeansException {
         if (this.advice instanceof BeanFactoryAware beanFactoryAware) {

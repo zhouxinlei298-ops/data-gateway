@@ -72,6 +72,9 @@ import java.util.stream.Collectors;
 @Component
 public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinitionResolver {
 
+    /**
+     * Map类型的JSON反序列化TypeReference常量
+     */
     private static final TypeReference<Map<String, Object>> MAP_TYPE_REFERENCE = new TypeReference<>() {
     };
 
@@ -95,6 +98,9 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      */
     private final Map<String, ResponseSchemaDefinition> responseSchemaCache = new ConcurrentHashMap<>();
 
+    /**
+     * 环境变量仓储，用于根据目标应用appId获取环境变量配置
+     */
     @Autowired
     private EnvironmentVariableRepository environmentVariableRepository;
 
@@ -119,11 +125,34 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
         fieldGetValueProcessorMap.put(RequestSchemaDatasourceEnum.REQUEST_PARAM.getCode(), FieldGetValueProcessor.REQUEST_PARAM_VALUE_PROCESSOR);
     }
 
+    /**
+     * 解析请求Body数据至请求结构（不带ServerApiDataExchange上下文）
+     * <p>
+     * 委托给带exchange参数的重载方法，exchange传入null
+     *
+     * @param requestStructureSchemaDefinition 请求结构Schema定义JSON字符串
+     * @param requestDataParam                 请求数据参数实体类
+     * @param targetRequestData                任务请求数据
+     * @return 解析后的请求结构Map
+     */
     @Override
     public Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition, RequestDataParam requestDataParam, TaskRequest targetRequestData) {
         return resolver2RequestStructureData(requestStructureSchemaDefinition, requestDataParam, targetRequestData, null);
     }
 
+    /**
+     * 解析请求Body数据至请求结构（带ServerApiDataExchange上下文）
+     * <p>
+     * 解析请求结构Schema，根据字段定义的数据源类型（环境变量、转换任务、请求参数等）
+     * 从不同来源获取字段值，支持嵌套对象递归处理。
+     * 当exchange不为null时，利用其属性缓存环境变量Map以避免同一请求内重复查询。
+     *
+     * @param requestStructureSchemaDefinition 请求结构Schema定义JSON字符串
+     * @param requestDataParam                 请求数据参数实体类
+     * @param targetRequestData                任务请求数据
+     * @param exchange                         服务端API数据交换上下文，用于请求级缓存；可为null
+     * @return 解析后的请求结构Map
+     */
     @Override
     public Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition,
                                                              RequestDataParam requestDataParam,
@@ -174,6 +203,16 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
                 .collect(Collectors.toMap(EnvironmentVariable::getVariableKey, Function.identity(), (k1, k2) -> k2));
     }
 
+    /**
+     * 解析请求参数至请求Body数据
+     * <p>
+     * 根据请求数据Schema定义，从数据Map中提取REQUEST_DATA角色的字段值，
+     * 校验必填字段，并根据字段类型归一化为RequestBodyData对象。
+     *
+     * @param requestDataDefinition 请求数据Schema定义JSON字符串
+     * @param data                  已解析的请求数据Map
+     * @return 请求Body数据对象，包含body内容和类型信息
+     */
     @Override
     public RequestBodyData resolver2RequestData(String requestDataDefinition, Map<String, Object> data) {
         if (StringUtils.isBlank(requestDataDefinition)) {
@@ -299,6 +338,16 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
         return nestedObject;
     }
 
+    /**
+     * 处理JSON Schema定义并将数据放入指定字段
+     * <p>
+     * 解析Schema定义，将数据直接映射到REQUEST_DATA角色对应的字段中，
+     * 其余字段设置为null，用于构建完整的请求结构。
+     *
+     * @param requestDataSchemaDefinition 请求数据Schema定义JSON字符串
+     * @param data                        要放入的原始数据对象
+     * @return 按Schema定义构建的Map，数据字段包含实际值，其余字段为null
+     */
     @Override
     public Map<String, Object> processJsonData(String requestDataSchemaDefinition, Object data) {
         // 处理JSON数据，将数据映射到指定的Schema结构

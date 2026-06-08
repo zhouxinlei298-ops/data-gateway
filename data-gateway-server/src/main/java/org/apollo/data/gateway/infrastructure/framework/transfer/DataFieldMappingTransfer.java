@@ -10,9 +10,20 @@ import java.util.List;
 import java.util.Optional;
 
 /**
+ * 数据字段映射转换器。
  * <p>
- * 数据字段映射Transfer
- * </p>
+ * 将FieldMapping字段映射关系（包含源字段和目标字段定义）转换为DataFieldMapping数据字段映射对象，
+ * 用于在数据解析阶段按paramPath从源数据中提取值并映射到目标paramCode字段。
+ * <p>
+ * 转换规则：
+ * <ul>
+ *   <li>目标字段编码(paramCode) ← 目标字段的fieldCode</li>
+ *   <li>字段类型(paramType) ← 目标字段的fieldType</li>
+ *   <li>是否必填(required) ← 目标字段的required</li>
+ *   <li>字段路径(paramPath) ← 源字段的fieldPath</li>
+ *   <li>默认值(defaultValue) ← 目标字段的defaultValue</li>
+ *   <li>值映射(valueMapping) ← 目标字段的valueMapping</li>
+ * </ul>
  *
  * @author zhouxinlei
  * @version 1.0

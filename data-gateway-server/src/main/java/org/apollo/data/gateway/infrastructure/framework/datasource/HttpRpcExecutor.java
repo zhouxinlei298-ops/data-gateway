@@ -32,7 +32,11 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
- * description: HTTP请求执行器
+ * description: 基于WebClient的HTTP RPC请求执行器，负责向目标应用发起HTTP请求并处理响应。
+ * <p>
+ * 支持GET/POST/PUT/PATCH/DELETE等HTTP方法，集成熔断器保护，自动处理查询参数拼接、
+ * 请求头设置、302重定向处理及错误响应解析。通过 {@link WebClientNamedContextFactory} 管理
+ * 不同目标地址的WebClient实例，实现连接池隔离。
  *
  * @author zhouxinlei
  * @since 2025-06-16 15:07:24
@@ -46,17 +50,44 @@ public class HttpRpcExecutor implements RpcExecutor {
     private final WebClientNamedContextFactory webClientNamedContextFactory;
     private final ReactiveCircuitBreakerFactory reactiveCircuitBreakerFactory;
 
+    /**
+     * 构造函数，注入WebClient工厂和熔断器工厂。
+     *
+     * @param webClientNamedContextFactory   按目标地址管理WebClient实例的工厂
+     * @param reactiveCircuitBreakerFactory  响应式熔断器工厂，用于为每个请求创建熔断器
+     */
     public HttpRpcExecutor(WebClientNamedContextFactory webClientNamedContextFactory,
                            ReactiveCircuitBreakerFactory reactiveCircuitBreakerFactory) {
         this.webClientNamedContextFactory = webClientNamedContextFactory;
         this.reactiveCircuitBreakerFactory = reactiveCircuitBreakerFactory;
     }
 
+    /**
+     * 执行HTTP RPC请求（Map参数版本），将参数Map委托给通用执行方法。
+     *
+     * @param appName       目标应用名称，用于熔断器命名和日志标识
+     * @param httpStatement HTTP请求映射信息，包含URI、请求方法等
+     * @param headerMap     自定义请求头键值对
+     * @param paramMap      请求参数键值对，GET请求将拼接为查询参数，POST等请求将作为请求体
+     * @return 响应体字符串的Mono
+     */
     @Override
     public Mono<String> exec(String appName, HttpStatement httpStatement, Map<String, String> headerMap, Map<String, Object> paramMap) {
         return exec(appName, httpStatement, headerMap, (Object) paramMap);
     }
 
+    /**
+     * 执行HTTP RPC请求（通用Object请求体版本），核心执行逻辑。
+     * <p>
+     * 根据请求方法自动决定参数传递方式：GET/DELETE拼接查询参数，POST/PUT/PATCH使用请求体。
+     * 请求经过熔断器保护，失败时触发降级处理。
+     *
+     * @param appName       目标应用名称，用于熔断器命名和日志标识
+     * @param httpStatement HTTP请求映射信息，包含URI、请求方法等
+     * @param headerMap     自定义请求头键值对
+     * @param payload       请求体对象，可以是Map或任意POJO
+     * @return 响应体字符串的Mono
+     */
     @Override
     public Mono<String> exec(String appName, HttpStatement httpStatement, Map<String, String> headerMap, Object payload) {
         String baseUri = httpStatement.uri();
@@ -202,6 +233,11 @@ public class HttpRpcExecutor implements RpcExecutor {
         return ENCODED_PERCENT_PATTERN.matcher(encoded).replaceAll("%$1");
     }
 
+    /**
+     * 获取当前执行器支持的RPC类型。
+     *
+     * @return 固定返回 {@link RpcTypeEnum#HTTP}
+     */
     @Override
     public RpcTypeEnum getType() {
         return RpcTypeEnum.HTTP;

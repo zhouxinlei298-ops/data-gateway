@@ -24,8 +24,13 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * description: 批量任务执行服务
- * 负责并行调度、超时控制、结果聚合（响应式实现）
+ * 批量任务执行服务
+ * <p>
+ * 负责并行调度多个转换任务实例的 RPC 执行，提供超时控制和结果聚合能力。
+ * 基于 Reactor 响应式实现，使用 {@link Flux#flatMap} 进行并发调度（最大并发数 {@value #MAX_CONCURRENT_REQUESTS}），
+ * 整体批次超时为 {@value #BATCH_TIMEOUT_SECONDS} 秒（略大于单请求 30 秒超时，作为兜底保护）。
+ * 执行完成后聚合所有成功/失败结果，返回 {@link BatchTaskExecutionResult}。
+ * </p>
  *
  * @author zhouxinlei
  * @since 2025-06-10 16:46:18
@@ -118,6 +123,12 @@ public class BatchTaskExecutionService {
                 });
     }
 
+    /**
+     * 校验任务实例列表中的 taskId 唯一性
+     *
+     * @param instances 任务实例列表
+     * @throws IllegalArgumentException 如果存在重复的 taskId
+     */
     void validateUniqueTaskIds(List<TransformTaskInstanceDocument> instances) {
         Set<String> taskIds = new HashSet<>();
         for (TransformTaskInstanceDocument instance : instances) {

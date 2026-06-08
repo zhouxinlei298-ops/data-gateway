@@ -12,7 +12,19 @@ import com.github.sparkzxl.core.util.ArgumentAssert;
 import java.util.Map;
 
 /**
- * description: 字段处理器
+ * 响应字段处理器接口。
+ * <p>
+ * 用于在响应解析阶段根据Schema定义中的字段角色（状态码、状态消息、错误码、
+ * 错误消息、结果数据）从目标API的响应数据中提取对应字段值，并填充到统一的R结果对象中。
+ * <p>
+ * 内置处理器实例：
+ * <ul>
+ *   <li>{@link #STATUS_CODE_PROCESSOR} - 处理状态码字段，判断请求成功/失败</li>
+ *   <li>{@link #STATUS_MESSAGE_PROCESSOR} - 处理状态消息字段</li>
+ *   <li>{@link #ERROR_CODE_PROCESSOR} - 处理错误码字段，支持匹配值判断成功/失败</li>
+ *   <li>{@link #ERROR_MESSAGE_PROCESSOR} - 处理错误消息字段</li>
+ *   <li>{@link #RESULT_DATA_PROCESSOR} - 处理结果数据字段</li>
+ * </ul>
  *
  * @author zhouxinlei
  * @since 2025-06-22 15:05:14

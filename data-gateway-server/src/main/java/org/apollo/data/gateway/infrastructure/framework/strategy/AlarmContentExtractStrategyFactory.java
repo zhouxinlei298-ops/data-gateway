@@ -9,7 +9,11 @@ import java.util.List;
 
 /**
  * 告警内容提取策略工厂
- * 根据消息类型自动选择对应的提取策略
+ * <p>
+ * 根据告警渠道（钉钉/企业微信）和消息类型（text/markdown）自动选择对应的
+ * {@link AlarmContentExtractStrategy} 实现进行内容提取。如果没有匹配的策略，
+ * 则回退到 {@link DefaultExtractStrategy} 兜底策略。
+ * </p>
  *
  * @author zhouxinlei
  * @since 2026-03-24

@@ -11,6 +11,11 @@ import org.springframework.stereotype.Component;
 
 /**
  * 钉钉文本消息提取策略
+ * <p>
+ * 针对钉钉（DINGTALK）text 类型消息提取纯文本和标题。
+ * 支持从 {@link DingTalkText} 对象或 {@link JSONObject} 两种数据源提取内容，
+ * 标题截取前50个字符。
+ * </p>
  *
  * @author zhouxinlei
  * @since 2026-03-24

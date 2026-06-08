@@ -14,6 +14,15 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class Resilience4JAutoConfig {
 
+    /**
+     * 配置响应式 Resilience4J 断路器工厂的自定义器。
+     * <p>
+     * 为名为 "backendB" 的断路器实例配置时间限制器和断路器规则。
+     * 优先使用 "backendB" 的专属配置，若不存在则回退到默认配置。
+     * </p>
+     *
+     * @return 断路器工厂自定义器，用于注册 "backendB" 实例的配置
+     */
     @Bean
     public Customizer<ReactiveResilience4JCircuitBreakerFactory> customizerReactiveCircuitBreakerFactory() {
         return reactiveCircuitBreakerFactory -> reactiveCircuitBreakerFactory.configure(

@@ -12,7 +12,10 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * description: RsaUtils
+ * RSA签名与验签工具类。
+ * <p>
+ * 提供基于SHA256withRSA算法的签名生成和签名验证能力，用于API请求的数字签名校验。
+ * 签名流程：将请求参数按字母升序拼接后去除连接符，再通过私钥生成签名。
  *
  * @author zhouxinlei
  * @since 2025-06-11 14:02:52
@@ -21,9 +24,12 @@ public class RsaUtils {
 
     /**
      * 生成签名sign参数数据
+     * <p>
+     * 将请求参数按字母升序拼接为key=value形式，去除连接符后再追加密钥secret
      *
-     * @param params 请求参数 。注意请求参数中不能包含key
-     * @return String
+     * @param params 请求参数Map，注意参数中不能包含sign本身
+     * @param secret 密钥，可为null
+     * @return 拼接后的待签名字符串
      */
     private static String generateSignData(Map<String, Object> params, String secret) {
         // 第1步: 将所有参数（注意是所有参数，包括appKey,timestamp,nonce），除去sign本身,拼接成字符串

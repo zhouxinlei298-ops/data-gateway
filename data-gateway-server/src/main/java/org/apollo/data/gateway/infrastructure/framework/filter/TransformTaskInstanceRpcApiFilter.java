@@ -23,8 +23,19 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * description: 数据转换任务实例RPC请求过滤器
- * 薄编排器 — 委托 BatchTaskExecutionService 执行并行 RPC 调用
+ * 数据转换任务实例RPC请求过滤器，链路中第六个执行的过滤器，负责并行执行RPC请求到目标应用。
+ * <p>
+ * 本过滤器作为薄编排器（Thin Orchestrator），不直接执行RPC调用，而是委托
+ * {@link org.apollo.data.gateway.infrastructure.framework.service.BatchTaskExecutionService}
+ * 对上下文中的任务实例列表进行并行RPC请求调度。执行完成后：
+ * <ul>
+ *   <li>将批量执行结果（BatchTaskExecutionResult）存入上下文，供后续持久化和响应处理过滤器使用</li>
+ *   <li>将任务日志列表存入上下文，供持久化过滤器异步写入</li>
+ *   <li>通过 {@link org.apollo.data.gateway.infrastructure.framework.service.TransformTaskDailyStatsAsyncService} 异步记录每日统计信息</li>
+ * </ul>
+ * <p>
+ * 设计意图：将RPC执行与任务实例创建、持久化、响应处理解耦，通过过滤器链顺序编排实现职责单一化。
+ * 本过滤器运行在 Reactor 线程上，所有RPC调用均为非阻塞式。
  *
  * @author zhouxinlei
  * @since 2025-06-10 16:46:18
@@ -38,6 +49,14 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
     @Autowired
     private TransformTaskDailyStatsAsyncService dailyStatsAsyncService;
 
+    /**
+     * 执行过滤器核心逻辑：从上下文中获取任务实例列表，并行发起RPC请求到目标应用，
+     * 并将执行结果和任务日志存入上下文，然后异步记录每日统计信息。
+     *
+     * @param exchange 服务端API数据交换上下文，包含任务实例列表和目标请求数据列表
+     * @param chain    过滤器链，用于继续执行后续过滤器
+     * @return {@link Mono}&lt;Object&gt; 异步执行结果，由下游过滤器链决定最终返回值
+     */
     @Override
     public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
         String clientIp = ServerRequestUtils.getClientIp(exchange.getRequest());
@@ -62,6 +81,14 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
                 }));
     }
 
+    /**
+     * 获取过滤器的执行顺序。
+     * <p>
+     * 返回 {@link SortedApiEnum#TRANSFORM_TASK_INSTANCE_RPC_FILTER} 对应的排序值，
+     * 确保本过滤器在过滤器链中按第六个顺序执行。
+     *
+     * @return 过滤器的排序值
+     */
     @Override
     public int getOrder() {
         return SortedApiEnum.TRANSFORM_TASK_INSTANCE_RPC_FILTER.getOrder();

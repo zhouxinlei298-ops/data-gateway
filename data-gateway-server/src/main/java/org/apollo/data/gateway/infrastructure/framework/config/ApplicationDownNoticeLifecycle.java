@@ -27,18 +27,34 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Component
 @RequiredArgsConstructor
 public class ApplicationDownNoticeLifecycle implements SmartLifecycle {
+
+    /** 服务运行状态标志，true 表示正在运行，false 表示已停止 */
     private final AtomicBoolean running = new AtomicBoolean(false);
+
+    /** 告警客户端，用于发送上下线通知消息，可选依赖 */
     @Autowired(required = false)
     private final AlarmClient alarmClient;
+
+    /** 当前应用名称，从配置 spring.application.name 读取 */
     @Value("${spring.application.name}")
     private String applicationName;
 
+    /** 当前运行环境（如 dev、test、prod），从配置 spring.profiles.active 读取 */
     @Value("${spring.profiles.active}")
     private String environment;
 
+    /** 当前服务端口，用于拼接健康检查地址 */
     @Value("${server.port}")
     private int port;
 
+    /**
+     * 启动生命周期，发送服务上线通知。
+     * <p>
+     * 当服务启动完成时，通过告警客户端发送包含应用名称、环境、启动时间、
+     * 健康检查地址和服务状态的 Markdown 格式上线通知。
+     * 使用 CAS 操作确保只会触发一次上线通知。
+     * </p>
+     */
     @Override
     public void start() {
         if (this.running.compareAndSet(false, true)) {
@@ -67,6 +83,14 @@ public class ApplicationDownNoticeLifecycle implements SmartLifecycle {
         }
     }
 
+    /**
+     * 停止生命周期，发送服务下线通知。
+     * <p>
+     * 当服务即将关闭时，通过告警客户端发送包含应用名称、环境和服务状态的
+     * Markdown 格式下线通知，并 @all 相关人员。
+     * 使用 CAS 操作确保只会触发一次下线通知。
+     * </p>
+     */
     @Override
     public void stop() {
         if (this.running.compareAndSet(true, false)) {
@@ -89,11 +113,25 @@ public class ApplicationDownNoticeLifecycle implements SmartLifecycle {
         }
     }
 
+    /**
+     * 判断服务是否正在运行。
+     *
+     * @return true 表示服务正在运行，false 表示已停止
+     */
     @Override
     public boolean isRunning() {
         return this.running.get();
     }
 
+    /**
+     * 获取生命周期阶段值。
+     * <p>
+     * 设置为 {@link SmartLifecycle#DEFAULT_PHASE} - 1，确保在 WebServerGracefulShutdownLifecycle
+     * 那一组之后执行，即先完成优雅停机再触发下线通知。
+     * </p>
+     *
+     * @return 生命周期阶段值，值越小越晚执行
+     */
     @Override
     public int getPhase() {
         //在 WebServerGracefulShutdownLifecycle 那一组之后

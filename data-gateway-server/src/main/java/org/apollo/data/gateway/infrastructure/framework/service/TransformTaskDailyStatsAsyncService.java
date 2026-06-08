@@ -22,9 +22,15 @@ import java.util.stream.Collectors;
 
 /**
  * 异步写入每日统计服务
- * 在批量 RPC 执行完成后，异步将统计数据原子递增到 sys_transform_task_daily_stats 表
+ * <p>
+ * 在批量 RPC 执行完成后，将统计数据（成功次数、失败次数、耗时等）通过
+ * {@link TransformTaskDailyStatsProducer} 异步投递到消息队列，
+ * 最终由消费者原子递增写入 sys_transform_task_daily_stats 表。
+ * 统计消息发送失败不影响主响应返回。
+ * </p>
  *
  * @author zhouxinlei
+ * @since 2025-06-10
  */
 @Slf4j
 @Component

@@ -6,7 +6,10 @@ import com.github.sparkzxl.alarm.enums.AlarmChannel;
 
 /**
  * 告警内容提取策略接口
- * 基于 phoenix-alarm 框架，针对不同渠道和消息类型提取内容
+ * <p>
+ * 基于 phoenix-alarm 框架，针对不同告警渠道（钉钉/企业微信）和消息类型（text/markdown）提取内容。
+ * 每种渠道+消息类型组合对应一个实现，由 {@link AlarmContentExtractStrategyFactory} 统一分发。
+ * </p>
  *
  * @author zhouxinlei
  * @since 2026-03-24
