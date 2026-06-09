@@ -60,11 +60,11 @@ public interface DataSchemaDefinitionResolver {
     /**
      * 处理JSON Schema定义并将数据放入指定字段
      *
-     * @param requestDataSchemaDefinition 请求数据Schema定义
+     * @param requestDataDefinition 请求数据定义
      * @param data             要放入的数据
      * @return Map<String, Object>
      */
-    Map<String, Object> processJsonData(String requestDataSchemaDefinition, Object data);
+    Map<String, Object> handleRequestDataDefinitionResult(String requestDataDefinition, Object data);
 
     /**
      * 解析响应体至响应数据对象

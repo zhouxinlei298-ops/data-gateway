@@ -286,12 +286,12 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
                     : listBodyWithFields(body, dataFieldMappingList);
         }
 
-        return applyRequestDataSchema(requestDataSchemaDefinition, resultData);
+        return applyRequestDataDefinition(requestDataSchemaDefinition, resultData);
     }
 
-    protected Object applyRequestDataSchema(String requestDataSchemaDefinition, Object resultData) {
-        if (StringUtils.isNotEmpty(requestDataSchemaDefinition)) {
-            return dataSchemaDefinitionResolver.processJsonData(requestDataSchemaDefinition, resultData);
+    protected Object applyRequestDataDefinition(String requestDataDefinition, Object resultData) {
+        if (StringUtils.isNotEmpty(requestDataDefinition)) {
+            return dataSchemaDefinitionResolver.handleRequestDataDefinitionResult(requestDataDefinition, resultData);
         }
         return resultData;
     }

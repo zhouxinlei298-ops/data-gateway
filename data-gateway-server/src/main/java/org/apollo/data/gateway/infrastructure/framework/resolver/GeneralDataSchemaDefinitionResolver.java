@@ -25,11 +25,7 @@ import org.springframework.stereotype.Component;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -344,14 +340,14 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      * 解析Schema定义，将数据直接映射到REQUEST_DATA角色对应的字段中，
      * 其余字段设置为null，用于构建完整的请求结构。
      *
-     * @param requestDataSchemaDefinition 请求数据Schema定义JSON字符串
+     * @param requestDataDefinition 请求数据定义JSON字符串
      * @param data                        要放入的原始数据对象
      * @return 按Schema定义构建的Map，数据字段包含实际值，其余字段为null
      */
     @Override
-    public Map<String, Object> processJsonData(String requestDataSchemaDefinition, Object data) {
+    public Map<String, Object> handleRequestDataDefinitionResult(String requestDataDefinition, Object data) {
         // 处理JSON数据，将数据映射到指定的Schema结构
-        RequestSchemaDefinition schema = parseRequestSchema(requestDataSchemaDefinition);
+        RequestSchemaDefinition schema = parseRequestSchema(requestDataDefinition);
         Map<String, Object> result = new HashMap<>();
 
         for (Map.Entry<String, RequestSchemaDefinition> entry : schema.getProperties().entrySet()) {

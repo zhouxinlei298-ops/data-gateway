@@ -90,13 +90,13 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
         Object requestSchemaBody = requestSchemaBodyData.getBody();
 
         ApiData targetApiData = invocation.getTargetApiData();
-        String requestDataSchemaDefinition = Opt.ofNullable(targetApiData).map(ApiData::getRequestDataDefinition).orElse("");
+        String requestDataDefinition = Opt.ofNullable(targetApiData).map(ApiData::getRequestDataDefinition).orElse("");
         CompiledMappingPlan mappingPlan = getOrCompileMappingPlan(
                 exchange,
                 transformTask.getRequestMappingId(),
                 fieldMappingList);
         Object mappedBody = mappingPlanExecutor.execute(requestSchemaBody, schemaBodyType, mappingPlan);
-        Object transformBodyData = applyRequestDataSchema(requestDataSchemaDefinition, mappedBody);
+        Object transformBodyData = applyRequestDataDefinition(requestDataDefinition, mappedBody);
 
         // 步骤5: 设置各种格式的请求体
         String encryptedParam = exchange.getRequestDataParam().getParam();
