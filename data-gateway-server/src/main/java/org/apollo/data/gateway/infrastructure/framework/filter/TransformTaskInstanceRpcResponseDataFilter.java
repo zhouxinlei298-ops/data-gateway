@@ -9,7 +9,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResu
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
-import org.apollo.data.gateway.infrastructure.support.DataResponseException;
+import org.apollo.data.gateway.infrastructure.support.RpcResponseException;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
@@ -44,7 +44,7 @@ public class TransformTaskInstanceRpcResponseDataFilter implements ApiFilter, Or
     /**
      * 执行过滤器核心逻辑：从批量执行结果中提取成功的任务响应数据，校验后写入上下文。
      * <p>
-     * 如果任何任务执行失败，将立即抛出 {@link org.apollo.data.gateway.infrastructure.support.DataResponseException} 终止链路。
+     * 如果任何任务执行失败，将立即抛出 {@link RpcResponseException} 终止链路。
      *
      * @param exchange 服务端API数据交换上下文，包含批量执行结果
      * @param chain    过滤器链，用于继续执行后续过滤器
@@ -60,14 +60,14 @@ public class TransformTaskInstanceRpcResponseDataFilter implements ApiFilter, Or
             // 检查所有任务是否成功并收集数据
             Map<String, TaskExecutionResult> results = batchResult.getResults();
             if (MapUtils.isEmpty(results)) {
-                throw new DataResponseException("批量执行结果中没有任务数据");
+                throw new RpcResponseException("批量执行结果中没有任务数据");
             }
             // 收集成功任务的数据，同时检查是否有失败任务
             List<TaskResponseData> dataList = results.values().stream()
                     .map(taskResult -> {
                         if (!taskResult.isSuccess()) {
                             // 遇到失败任务，立即抛出异常
-                            throw new DataResponseException(taskResult.getErrorMessage());
+                            throw new RpcResponseException(taskResult.getErrorMessage());
                         }
                         // 成功任务且有数据，转换为响应数据
                         TaskResponseData responseData = new TaskResponseData();

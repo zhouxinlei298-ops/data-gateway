@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.datasource;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Map;
@@ -27,5 +28,23 @@ class HttpRpcExecutorTest {
                 .contains("keyword=a%20b")
                 .contains("encoded=a%20b")
                 .doesNotContain("%25");
+    }
+
+    @Test
+    void buildFallbackLogMessageIncludesRequestContextAndThrowableSummary() {
+        String message = HttpRpcExecutor.buildFallbackLogMessage(
+                "target-app",
+                HttpMethod.POST,
+                "https://target.example/users",
+                "target-app:POST",
+                new IllegalStateException("connection timeout"));
+
+        assertThat(message)
+                .contains("target-app")
+                .contains("POST")
+                .contains("https://target.example/users")
+                .contains("target-app:POST")
+                .contains("IllegalStateException")
+                .contains("connection timeout");
     }
 }

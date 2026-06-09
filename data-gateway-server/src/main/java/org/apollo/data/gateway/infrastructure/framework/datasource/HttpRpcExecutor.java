@@ -10,7 +10,7 @@ import org.apollo.data.gateway.infrastructure.framework.client.WebClientNamedCon
 import org.apollo.data.gateway.infrastructure.framework.datasource.mapping.HttpStatement;
 import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
-import org.apollo.data.gateway.infrastructure.support.DataResponseException;
+import org.apollo.data.gateway.infrastructure.support.RpcResponseException;
 import org.springframework.cloud.client.circuitbreaker.ReactiveCircuitBreaker;
 import org.springframework.cloud.client.circuitbreaker.ReactiveCircuitBreakerFactory;
 import org.springframework.http.HttpHeaders;
@@ -111,7 +111,7 @@ public class HttpRpcExecutor implements RpcExecutor {
             requestSpec = ((WebClient.RequestBodySpec) requestSpec).body(BodyInserters.fromValue(payload));
         }
         return circuitBreaker.run(requestSpec.exchangeToMono(this::handleResponse),
-                handleFallback(appName));
+                handleFallback(appName, method, uri, circuitBreakerName));
     }
 
     private String resolveWebClientName(String baseUri) {
@@ -138,17 +138,37 @@ public class HttpRpcExecutor implements RpcExecutor {
     /**
      * 降级处理
      *
-     * @param appName 应用名称
+     * @param appName            应用名称
+     * @param method             HTTP 方法
+     * @param uri                请求 URI
+     * @param circuitBreakerName 熔断器名称
      * @return Function<Throwable, Mono<String>>
      */
-    private static Function<Throwable, Mono<String>> handleFallback(String appName) {
+    private static Function<Throwable, Mono<String>> handleFallback(String appName,
+                                                                    HttpMethod method,
+                                                                    String uri,
+                                                                    String circuitBreakerName) {
         return throwable -> {
             // 熔断器的fallback逻辑，当请求失败或熔断时执行
-            log.error("请求处理异常，触发熔断保护", throwable);
+            log.error(buildFallbackLogMessage(appName, method, uri, circuitBreakerName, throwable));
+            log.debug("HTTP RPC熔断异常堆栈: appName={}, method={}, uri={}, circuitBreaker={}",
+                    appName, method, uri, circuitBreakerName, throwable);
             // 根据实际需求返回默认响应或错误信息
             String errorMsg = StrFormatter.format("抱歉，{}接口调用失败，请稍后重试，感谢您的理解与耐心。", appName);
-            return Mono.error(new DataResponseException(errorMsg));
+            return Mono.error(new RpcResponseException(errorMsg));
         };
+    }
+
+    static String buildFallbackLogMessage(String appName,
+                                          HttpMethod method,
+                                          String uri,
+                                          String circuitBreakerName,
+                                          Throwable throwable) {
+        String exceptionName = throwable == null ? "unknown" : throwable.getClass().getSimpleName();
+        String exceptionMessage = throwable == null ? "" : StringUtils.defaultString(throwable.getMessage());
+        return StrFormatter.format(
+                "HTTP RPC调用异常，触发熔断保护: appName={}, method={}, uri={}, circuitBreaker={}, exception={}, message={}",
+                appName, method, uri, circuitBreakerName, exceptionName, exceptionMessage);
     }
 
     private HttpMethod getHttpMethod(HttpStatement httpStatement) {
@@ -181,17 +201,17 @@ public class HttpRpcExecutor implements RpcExecutor {
             // 处理302重定向
             String location = response.headers().header("Location").stream()
                     .findFirst()
-                    .orElseThrow(() -> new DataResponseException("302重定向但缺少Location头"));
+                    .orElseThrow(() -> new RpcResponseException("302重定向但缺少Location头"));
 
             String errorMessage = StrFormatter.format("检测到302重定向，新URL: {}", location);
             log.info(errorMessage);
-            return Mono.error(new DataResponseException(String.format("HTTP请求失败，状态码: %d，详情: %s", status.value(), errorMessage)));
+            return Mono.error(new RpcResponseException(String.format("HTTP请求失败，状态码: %d，详情: %s", status.value(), errorMessage)));
         } else {
             return response.bodyToMono(String.class).flatMap(body -> {
                 String errorMsg = String.format("HTTP请求失败，状态码: %d",
                         response.statusCode().value());
                 log.error(errorMsg);
-                return Mono.error(new DataResponseException(String.format("HTTP请求失败，状态码: %d，详情: %s", status.value(), body)));
+                return Mono.error(new RpcResponseException(String.format("HTTP请求失败，状态码: %d，详情: %s", status.value(), body)));
             });
         }
     }
