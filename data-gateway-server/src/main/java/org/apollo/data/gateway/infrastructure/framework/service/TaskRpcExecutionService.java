@@ -220,9 +220,7 @@ public class TaskRpcExecutionService {
                                                           String requestUrl,
                                                           LocalDateTime startTime,
                                                           Exception e) {
-        log.error("执行HTTP请求时发生异常: {} {} {}", instance.getRequestMethod(), requestUrl, e.getMessage());
         long duration = ChronoUnit.MILLIS.between(startTime, LocalDateTime.now());
-
         TaskExecutionResult result = new TaskExecutionResult(
                 instance.getTaskId(),
                 instance.getTargetModelCode(),
