@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Map;
 
@@ -31,6 +32,7 @@ import java.util.Map;
 @Schema(description = "API字段映射")
 public class DataFieldMapping implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 4118640620830402005L;
     @Schema(description = "参数编码")
     private String paramCode;

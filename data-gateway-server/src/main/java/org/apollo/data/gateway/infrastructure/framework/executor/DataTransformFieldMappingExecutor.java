@@ -12,6 +12,9 @@ import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.mapping.CompiledMappingPlan;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanCompiler;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanExecutor;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApiData;
@@ -54,6 +57,10 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
 
     @Autowired
     private FieldMappingRepository fieldMappingRepository;
+    @Autowired
+    private MappingPlanCompiler mappingPlanCompiler;
+    @Autowired
+    private MappingPlanExecutor mappingPlanExecutor;
 
     /**
      * 转换请求数据
@@ -84,7 +91,12 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
 
         ApiData targetApiData = invocation.getTargetApiData();
         String requestDataSchemaDefinition = Opt.ofNullable(targetApiData).map(ApiData::getRequestDataDefinition).orElse("");
-        Object transformBodyData = transformRequestBody(requestSchemaBody, schemaBodyType, fieldMappingList, requestDataSchemaDefinition);
+        CompiledMappingPlan mappingPlan = getOrCompileMappingPlan(
+                exchange,
+                transformTask.getRequestMappingId(),
+                fieldMappingList);
+        Object mappedBody = mappingPlanExecutor.execute(requestSchemaBody, schemaBodyType, mappingPlan);
+        Object transformBodyData = applyRequestDataSchema(requestDataSchemaDefinition, mappedBody);
 
         // 步骤5: 设置各种格式的请求体
         String encryptedParam = exchange.getRequestDataParam().getParam();
@@ -143,6 +155,16 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
                 GatewayConstant.GATEWAY_FIELD_MAPPING_CACHE);
         String cacheKey = String.valueOf(mappingId);
         return cache.computeIfAbsent(cacheKey, key -> fieldMappingRepository.listByMappingId(mappingId));
+    }
+
+    private CompiledMappingPlan getOrCompileMappingPlan(ServerApiDataExchange exchange,
+                                                        Long mappingId,
+                                                        List<FieldMapping> fieldMappingList) {
+        Map<String, CompiledMappingPlan> cache = getRequestScopedCache(
+                exchange,
+                GatewayConstant.GATEWAY_COMPILED_MAPPING_PLAN_CACHE);
+        String cacheKey = String.valueOf(mappingId);
+        return cache.computeIfAbsent(cacheKey, key -> mappingPlanCompiler.compile(mappingId, fieldMappingList));
     }
 
     @SuppressWarnings("unchecked")

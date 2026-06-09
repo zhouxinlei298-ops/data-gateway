@@ -114,6 +114,15 @@ public class GatewayConstant {
     public static final String GATEWAY_FIELD_MAPPING_CACHE = "gateway_field_mapping_cache";
 
     /**
+     * 编译后字段映射计划缓存键。
+     * <p>
+     * 用于在同一次请求中缓存 {@code CompiledMappingPlan}，
+     * 避免同一个 mappingId 重复编译字段映射计划。
+     * </p>
+     */
+    public static final String GATEWAY_COMPILED_MAPPING_PLAN_CACHE = "gateway_compiled_mapping_plan_cache";
+
+    /**
      * 目标环境变量缓存键。
      * <p>
      * 用于缓存目标应用的环境变量配置，

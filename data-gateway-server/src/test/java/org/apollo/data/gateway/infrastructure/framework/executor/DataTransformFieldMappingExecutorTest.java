@@ -10,6 +10,8 @@ import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanCompiler;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanExecutor;
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApiData;
@@ -21,7 +23,12 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class DataTransformFieldMappingExecutorTest {
@@ -53,7 +60,30 @@ class DataTransformFieldMappingExecutorTest {
         assertThat(taskRequest.getBody(TaskBodyRoleEnum.RE_ENCRYPT)).isNull();
     }
 
+    @Test
+    void transformRequestCachesCompiledMappingPlanWithinSameExchange() {
+        DataTransformFieldMappingExecutor executor = new DataTransformFieldMappingExecutor();
+        MappingPlanCompiler compiler = spy(new MappingPlanCompiler());
+        mockRepositories(executor, compiler);
+
+        DefaultServerApiDataExchange exchange = exchangeWithMappedBodyAndFullDecryptBody();
+        TransformTask transformTask = new TransformTask()
+                .setTargetAppId("target-app")
+                .setTargetModelCode("target-model")
+                .setRequestMappingId(10L)
+                .setRequestShouldReEncrypt(false);
+
+        executor.transformRequest(exchange, new ApplicationAPIData(), transformTask);
+        executor.transformRequest(exchange, new ApplicationAPIData(), transformTask);
+
+        verify(compiler, times(1)).compile(eq(10L), anyList());
+    }
+
     private static void mockRepositories(DataTransformFieldMappingExecutor executor) {
+        mockRepositories(executor, new MappingPlanCompiler());
+    }
+
+    private static void mockRepositories(DataTransformFieldMappingExecutor executor, MappingPlanCompiler mappingPlanCompiler) {
         ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
         ApiRepository apiRepository = mock(ApiRepository.class);
         FieldMappingRepository fieldMappingRepository = mock(FieldMappingRepository.class);
@@ -72,6 +102,8 @@ class DataTransformFieldMappingExecutorTest {
         ReflectionTestUtils.setField(executor, "applicationRepository", applicationRepository);
         ReflectionTestUtils.setField(executor, "apiRepository", apiRepository);
         ReflectionTestUtils.setField(executor, "fieldMappingRepository", fieldMappingRepository);
+        ReflectionTestUtils.setField(executor, "mappingPlanCompiler", mappingPlanCompiler);
+        ReflectionTestUtils.setField(executor, "mappingPlanExecutor", new MappingPlanExecutor());
     }
 
     private static FieldMapping fieldMapping(String sourcePath, String targetCode) {

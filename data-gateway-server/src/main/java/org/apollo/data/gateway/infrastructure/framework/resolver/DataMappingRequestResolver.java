@@ -4,6 +4,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.github.sparkzxl.core.json.JsonUtils;
+import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.framework.entity.DataFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
 import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
@@ -36,6 +38,7 @@ import java.util.*;
  * @author zhouxinlei
  * @since 2025-06-05 09:17:47
  */
+@Slf4j
 public class DataMappingRequestResolver {
 
     /**
@@ -166,6 +169,7 @@ public class DataMappingRequestResolver {
      * @return 解析后的映射对象；参数无效时返回空Map
      */
     public static Map<String, Object> parseJsonToMap(JsonNode rootNode, List<DataFieldMapping> requestFields) {
+        log.info("requestFields:{}", JsonUtils.getJson().toJsonPretty(requestFields));
         if (rootNode == null || rootNode.isNull() || requestFields == null || requestFields.isEmpty()) {
             return Collections.emptyMap();
         }
