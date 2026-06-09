@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 import com.github.sparkzxl.mongodb.entity.Entity;
+import org.springframework.data.annotation.Transient;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
@@ -107,26 +108,26 @@ public class TransformTaskInstanceDocument extends Entity<Long> implements Seria
     // ========== 非持久化字段（查询辅助） ==========
 
     @Schema(description = "源API模型编码")
-    @org.springframework.data.annotation.Transient
+    @Transient
     private String sourceModelCode;
 
     @Schema(description = "源API模型名称")
-    @org.springframework.data.annotation.Transient
+    @Transient
     private String sourceModelName;
 
     @Schema(description = "目标应用名称")
-    @org.springframework.data.annotation.Transient
+    @Transient
     private String targetAppName;
 
     @Schema(description = "目标API模型编码")
-    @org.springframework.data.annotation.Transient
+    @Transient
     private String targetModelCode;
 
     @Schema(description = "目标API模型名称")
-    @org.springframework.data.annotation.Transient
+    @Transient
     private String targetModelName;
 
     @Schema(description = "目标API响应Schema定义")
-    @org.springframework.data.annotation.Transient
+    @Transient
     private String targetResponseStructureDefinition;
 }
