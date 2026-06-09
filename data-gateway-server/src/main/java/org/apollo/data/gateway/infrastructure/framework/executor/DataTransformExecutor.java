@@ -2,8 +2,8 @@ package org.apollo.data.gateway.infrastructure.framework.executor;
 
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.enums.DataTransformEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ResponseFieldData;
@@ -26,7 +26,9 @@ public interface DataTransformExecutor {
      * @param transformTask      转换任务
      * @return TaskRpcInvocation
      */
-    TaskRpcInvocation transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask);
+    TaskRpcInvocation transformRequest(ServerApiDataExchange exchange,
+                                       ApplicationAPIData applicationApiData,
+                                       TransformTask transformTask);
 
     /**
      * 转换响应结果

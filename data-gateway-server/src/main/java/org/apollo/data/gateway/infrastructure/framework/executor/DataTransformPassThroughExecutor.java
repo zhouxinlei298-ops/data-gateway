@@ -34,7 +34,9 @@ public class DataTransformPassThroughExecutor extends AbstractDataTransformExecu
      * @return 构建完成的任务 RPC 调用上下文，包含原始数据透传的请求体
      */
     @Override
-    public TaskRpcInvocation transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
+    public TaskRpcInvocation transformRequest(ServerApiDataExchange exchange,
+                                              ApplicationAPIData applicationApiData,
+                                              TransformTask transformTask) {
         // 构建基础请求数据
         TaskRpcInvocation invocation = buildBaseTaskRpcInvocation(exchange, transformTask);
         // 设置请求体的不同格式

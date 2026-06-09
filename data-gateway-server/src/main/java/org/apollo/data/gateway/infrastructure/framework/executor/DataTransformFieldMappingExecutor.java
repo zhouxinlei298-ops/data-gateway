@@ -73,7 +73,9 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
      * @return 转换后的任务 RPC 调用上下文
      */
     @Override
-    public TaskRpcInvocation transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
+    public TaskRpcInvocation transformRequest(ServerApiDataExchange exchange,
+                                              ApplicationAPIData applicationApiData,
+                                              TransformTask transformTask) {
         // 步骤1: 构建基础请求数据（目标API信息、URL、请求头等）
         TaskRpcInvocation invocation = buildBaseTaskRpcInvocation(exchange, transformTask);
         TaskRpcRequest taskRequestData = invocation.getRpcRequest();
