@@ -38,8 +38,12 @@ class DataTransformFieldMappingExecutorTest {
                 .setRequestMappingId(10L)
                 .setRequestShouldReEncrypt(false);
 
-        TaskRpcRequest taskRequest = executor.transformRequest(exchange, new ApplicationAPIData(), transformTask);
+        TaskRpcInvocation invocation = executor.transformRequest(exchange, new ApplicationAPIData(), transformTask);
+        TaskRpcRequest taskRequest = invocation.getRpcRequest();
 
+        assertThat(invocation.getTransformTask()).isSameAs(transformTask);
+        assertThat(invocation.getTargetApplicationData().getAppId()).isEqualTo("target-app");
+        assertThat(invocation.getTargetApiData().getApiPath()).isEqualTo("/users");
         assertThat(taskRequest.getBody(TaskBodyRoleEnum.ORIGINAL).getBody())
                 .isEqualTo("raw-encrypted-param");
         assertThat(taskRequest.getBody(TaskBodyRoleEnum.ORIGINAL_DECRYPT).getBody())
@@ -81,14 +85,14 @@ class DataTransformFieldMappingExecutorTest {
 
     private static DefaultServerApiDataExchange exchangeWithMappedBodyAndFullDecryptBody() {
         RequestBodyData sourceBody = RequestBodyDataResolver.of(Map.of("id", "u-1"), SchemaFieldTypeEnum.JSON);
-        RpcRequest sourceRpcRequest = new RpcRequest();
-        sourceRpcRequest.setBody(sourceBody);
 
         DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(
                 new RequestDataParam().setParam("raw-encrypted-param"), null, null);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY, sourceRpcRequest);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY, sourceBody);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY,
-                Map.of("dataInfo", Map.of("id", "u-1"), "timestamp", "2026-05-30"));
+                RequestBodyDataResolver.of(
+                        Map.of("dataInfo", Map.of("id", "u-1"), "timestamp", "2026-05-30"),
+                        SchemaFieldTypeEnum.JSON));
         return exchange;
     }
 }

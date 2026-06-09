@@ -31,15 +31,15 @@ public class DataTransformPassThroughExecutor extends AbstractDataTransformExecu
      * @param exchange           服务端API数据交换对象
      * @param applicationApiData 源应用API数据信息
      * @param transformTask      数据转换任务配置
-     * @return 构建完成的任务请求数据，包含原始数据透传的请求体
+     * @return 构建完成的任务 RPC 调用上下文，包含原始数据透传的请求体
      */
     @Override
-    public TaskRpcRequest transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
+    public TaskRpcInvocation transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
         // 构建基础请求数据
-        TaskRpcRequest taskRequestData = buildBaseTaskRequestData(exchange, transformTask);
+        TaskRpcInvocation invocation = buildBaseTaskRpcInvocation(exchange, transformTask);
         // 设置请求体的不同格式
-        setupRequestBodyFormats(taskRequestData, exchange, transformTask);
-        return taskRequestData;
+        setupRequestBodyFormats(invocation, exchange);
+        return invocation;
     }
 
     /**
@@ -48,13 +48,13 @@ public class DataTransformPassThroughExecutor extends AbstractDataTransformExecu
      * 在透传模式下，所有角色格式使用相同的原始数据。如果转换任务配置了重新加密，
      * 则会额外生成RE_ENCRYPT角色的请求体。
      *
-     * @param taskRequestData 任务请求数据对象，用于存储各角色格式的请求体
-     * @param exchange        服务端API数据交换对象，包含源请求参数和解密后的请求体
-     * @param transformTask   数据转换任务配置，包含是否需要重新加密等设置
+     * @param invocation 任务 RPC 调用上下文，用于存储各角色格式的请求体并读取目标配置
+     * @param exchange   服务端API数据交换对象，包含源请求参数和解密后的请求体
      */
-    protected void setupRequestBodyFormats(TaskRpcRequest taskRequestData,
-                                           ServerApiDataExchange exchange,
-                                           TransformTask transformTask) {
+    protected void setupRequestBodyFormats(TaskRpcInvocation invocation,
+                                           ServerApiDataExchange exchange) {
+        TaskRpcRequest taskRequestData = invocation.getRpcRequest();
+        TransformTask transformTask = invocation.getTransformTask();
         RequestBodyData wrapperRequestBody = getRequestSchemaBody(exchange);
         RequestBodyData sourceDecryptBody = getSourceDecryptRequestBody(exchange);
         String encryptedParam = exchange.getRequestDataParam().getParam();
@@ -68,7 +68,7 @@ public class DataTransformPassThroughExecutor extends AbstractDataTransformExecu
         setRequestBody(taskRequestData, TaskBodyRoleEnum.BODY, wrapperBody, wrapperBodyType);
         // 判断是否重新加密
         if (Boolean.TRUE.equals(transformTask.getRequestShouldReEncrypt())) {
-            String encryptedData = encryptBody(wrapperBody, taskRequestData.getTargetApplicationData());
+            String encryptedData = encryptBody(wrapperBody, invocation.getTargetApplicationData());
             setRequestBody(taskRequestData, TaskBodyRoleEnum.RE_ENCRYPT, encryptedData, SchemaFieldTypeEnum.STRING);
         }
     }

@@ -44,12 +44,11 @@ public class GatewayConstant {
      * 当前任务 RPC 请求列表的上下文属性键。
      * <p>
      * 用于存储 {@code TransformTaskInstanceCreateApiFilter} 生成的
-     * {@code List<TaskRpcRequest>}。列表元素包含转换任务元数据、目标应用/API 信息，
-     * 以及 ORIGINAL、ORIGINAL_DECRYPT、BODY、RE_ENCRYPT 等请求体角色数据，
-     * 供后续 RPC 执行统计和响应处理过滤器复用。
+     * {@code List<TaskRpcInvocation>}。列表元素包含转换任务元数据、目标应用/API 信息，
+     * 以及实际的 {@code TaskRpcRequest}，供后续 RPC 执行统计和响应处理过滤器复用。
      * </p>
      */
-    public static final String GATEWAY_TASK_RPC_REQUEST_LIST = "gateway_current_task_rpc_request_list";
+    public static final String GATEWAY_CURRENT_TASK_RPC_INVOCATION_LIST = "gateway_current_task_rpc_invocation_list";
 
     /**
      * 当前转换任务实例列表的上下文属性键。

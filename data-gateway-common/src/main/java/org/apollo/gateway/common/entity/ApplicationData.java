@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
+import java.io.Serial;
 import java.io.Serializable;
 
 /**
@@ -21,6 +22,7 @@ import java.io.Serializable;
 @Schema(description = "应用数据信息")
 public class ApplicationData implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 7473064255037053876L;
     @Schema(description = "租户ID")
     private String tenantId;

@@ -5,6 +5,7 @@ import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVari
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
@@ -48,11 +49,11 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
                 .setAppId("source-app")
                 .setCode("customer.create")
                 .setParam("{\"id\":\"u-1\"}");
-        TransformTask transformTask = new TransformTask().setTargetAppId("target-app");
-        TaskRpcRequest taskRequest = new TaskRpcRequest();
-        taskRequest.setTransformTask(transformTask);
+        TaskRpcInvocation invocation = new TaskRpcInvocation()
+                .setTransformTask(new TransformTask().setTargetAppId("target-app"))
+                .setRpcRequest(new TaskRpcRequest());
 
-        Map<String, Object> result = resolver.resolver2RequestStructureData(schema(), requestDataParam, taskRequest);
+        Map<String, Object> result = resolver.resolver2RequestStructureData(schema(), requestDataParam, invocation);
 
         assertThat(result).containsEntry("appId", "source-app")
                 .containsEntry("code", "customer.create")
@@ -73,12 +74,13 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
         resolver.init();
 
         RequestDataParam requestDataParam = new RequestDataParam();
-        TaskRpcRequest taskRequest = new TaskRpcRequest();
-        taskRequest.setTransformTask(new TransformTask().setTargetAppId("target-app"));
+        TaskRpcInvocation invocation = new TaskRpcInvocation()
+                .setTransformTask(new TransformTask().setTargetAppId("target-app"))
+                .setRpcRequest(new TaskRpcRequest());
         DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(requestDataParam, null, null);
 
-        Map<String, Object> first = resolver.resolver2RequestStructureData(environmentSchema(), requestDataParam, taskRequest, exchange);
-        Map<String, Object> second = resolver.resolver2RequestStructureData(environmentSchema(), requestDataParam, taskRequest, exchange);
+        Map<String, Object> first = resolver.resolver2RequestStructureData(environmentSchema(), requestDataParam, invocation, exchange);
+        Map<String, Object> second = resolver.resolver2RequestStructureData(environmentSchema(), requestDataParam, invocation, exchange);
 
         assertThat(first).containsEntry("appKey", "key-1");
         assertThat(second).containsEntry("appKey", "key-1");

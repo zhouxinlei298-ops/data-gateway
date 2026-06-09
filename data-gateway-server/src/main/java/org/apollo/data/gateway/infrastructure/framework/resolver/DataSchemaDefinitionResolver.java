@@ -3,7 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.resolver;
 import com.github.sparkzxl.core.base.result.R;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 
 import java.util.Map;
@@ -25,10 +25,10 @@ public interface DataSchemaDefinitionResolver {
      *
      * @param requestStructureSchemaDefinition 请求结构Schema定义
      * @param requestDataParam                 请求数据参数实体类
-     * @param taskRpcRequest                任务RPC请求数据
+     * @param invocation                    任务RPC调用上下文
      * @return Map<String, Object>
      */
-    Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition, RequestDataParam requestDataParam, TaskRpcRequest taskRpcRequest);
+    Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition, RequestDataParam requestDataParam, TaskRpcInvocation invocation);
 
     /**
      * 解析请求Body数据至请求结构（带ServerApiDataExchange上下文）
@@ -38,15 +38,15 @@ public interface DataSchemaDefinitionResolver {
      *
      * @param requestStructureSchemaDefinition 请求结构Schema定义JSON字符串
      * @param requestDataParam                 请求数据参数实体类
-     * @param taskRpcRequest                任务RPC请求数据
+     * @param invocation                    任务RPC调用上下文
      * @param exchange                         服务端API数据交换上下文，用于请求级缓存；可为null
      * @return 解析后的请求结构Map
      */
     default Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition,
                                                               RequestDataParam requestDataParam,
-                                                              TaskRpcRequest taskRpcRequest,
+                                                              TaskRpcInvocation invocation,
                                                               ServerApiDataExchange exchange) {
-        return resolver2RequestStructureData(requestStructureSchemaDefinition, requestDataParam, taskRpcRequest);
+        return resolver2RequestStructureData(requestStructureSchemaDefinition, requestDataParam, invocation);
     }
 
     /**

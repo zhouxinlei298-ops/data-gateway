@@ -63,12 +63,13 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
      * @param exchange           请求上下文
      * @param applicationApiData 应用API数据（包含应用和API信息）
      * @param transformTask      数据转换任务配置
-     * @return 转换后的任务请求数据
+     * @return 转换后的任务 RPC 调用上下文
      */
     @Override
-    public TaskRpcRequest transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
+    public TaskRpcInvocation transformRequest(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData, TransformTask transformTask) {
         // 步骤1: 构建基础请求数据（目标API信息、URL、请求头等）
-        TaskRpcRequest taskRequestData = buildBaseTaskRequestData(exchange, transformTask);
+        TaskRpcInvocation invocation = buildBaseTaskRpcInvocation(exchange, transformTask);
+        TaskRpcRequest taskRequestData = invocation.getRpcRequest();
 
         // 步骤2: 获取字段映射配置
         List<FieldMapping> fieldMappingList = getOrLoadFieldMappingList(exchange, transformTask.getRequestMappingId());
@@ -81,7 +82,7 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
         SchemaFieldTypeEnum schemaBodyType = requestSchemaBodyData.getBodyType();
         Object requestSchemaBody = requestSchemaBodyData.getBody();
 
-        ApiData targetApiData = taskRequestData.getTargetApiData();
+        ApiData targetApiData = invocation.getTargetApiData();
         String requestDataSchemaDefinition = Opt.ofNullable(targetApiData).map(ApiData::getRequestDataDefinition).orElse("");
         Object transformBodyData = transformRequestBody(requestSchemaBody, schemaBodyType, fieldMappingList, requestDataSchemaDefinition);
 
@@ -96,11 +97,11 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
 
         // 步骤6: 根据配置决定是否加密
         if (Boolean.TRUE.equals(transformTask.getRequestShouldReEncrypt())) {
-            ApplicationData targetApplicationData = taskRequestData.getTargetApplicationData();
+            ApplicationData targetApplicationData = invocation.getTargetApplicationData();
             String encryptedData = encryptBody(transformBodyData, targetApplicationData);
             setRequestBody(taskRequestData, TaskBodyRoleEnum.RE_ENCRYPT, encryptedData, SchemaFieldTypeEnum.STRING);
         }
-        return taskRequestData;
+        return invocation;
     }
 
     /**

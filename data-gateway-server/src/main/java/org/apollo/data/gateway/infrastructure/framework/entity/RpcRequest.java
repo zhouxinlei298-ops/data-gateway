@@ -18,7 +18,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RpcRequest implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 3224679805882321758L;
+    private static final long serialVersionUID = 2449405899970804577L;
+
     private Map<String, String> headers = new ConcurrentHashMap<>();
 
     private String url;

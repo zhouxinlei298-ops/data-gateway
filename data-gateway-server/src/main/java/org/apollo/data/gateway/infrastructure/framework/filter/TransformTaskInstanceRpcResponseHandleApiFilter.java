@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import cn.hutool.core.convert.Convert;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.gateway.common.entity.ApiData;
@@ -68,17 +69,17 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
         return ApiFilterExecutionSupport.callBlocking(() -> {
             // 从上下文获取响应数据和请求数据
             List<TaskResponseData> responses = getResponseDataList(exchange);
-            List<TaskRpcRequest> requests = getRequestDataList(exchange);
+            List<TaskRpcInvocation> taskRpcInvocationList = getInvocationList(exchange);
 
             ArgumentAssert.notEmpty(responses, "任务响应数据不能为空");
-            ArgumentAssert.notEmpty(requests, "数据转换任务不能为空");
+            ArgumentAssert.notEmpty(taskRpcInvocationList, "数据转换任务不能为空");
 
             // 构建响应数据Map（按taskId索引），便于快速查找
             Map<String, TaskResponseData> responseMap = mapResponseDataById(responses);
 
             // 处理每个任务的响应转换。外层 callBlocking 已经负责阻塞边界和上下文恢复。
-            return requests.stream()
-                    .map(request -> processTask(exchange, request, responseMap))
+            return taskRpcInvocationList.stream()
+                    .map(invocation -> processTaskRpcInvocation(exchange, invocation, responseMap))
                     .filter(Objects::nonNull)
                     .collect(Collectors.toList());
         });
@@ -95,13 +96,13 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
     }
 
     /**
-     * 从上下文获取请求数据列表
+     * 从上下文获取任务 RPC 调用上下文列表
      *
      * @param exchange 请求上下文
-     * @return 请求数据列表
+     * @return 任务 RPC 调用上下文列表
      */
-    private List<TaskRpcRequest> getRequestDataList(ServerApiDataExchange exchange) {
-        return exchange.getAttribute(GatewayConstant.GATEWAY_TASK_RPC_REQUEST_LIST);
+    private List<TaskRpcInvocation> getInvocationList(ServerApiDataExchange exchange) {
+        return exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TASK_RPC_INVOCATION_LIST);
     }
 
     /**
@@ -122,14 +123,14 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
      * 处理单个任务的响应转换
      *
      * @param exchange    请求上下文
-     * @param request     任务RPC请求数据
+     * @param invocation  任务RPC调用上下文
      * @param responseMap 响应数据Map（按taskId索引）
      * @return 转换后的响应数据，如果响应数据为空则返回null
      */
-    private Object processTask(ServerApiDataExchange exchange,
-                               TaskRpcRequest request,
+    private Object processTaskRpcInvocation(ServerApiDataExchange exchange,
+                               TaskRpcInvocation invocation,
                                Map<String, TaskResponseData> responseMap) {
-        TransformTask task = request.getTransformTask();
+        TransformTask task = invocation.getTransformTask();
         TaskResponseData response = responseMap.get(task.getTaskId());
 
         ArgumentAssert.notNull(response, "任务响应数据丢失,无法进行响应数据映射. TaskId: {}", task.getTaskId());
@@ -141,10 +142,10 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
 
         // 根据是否需要字段映射转换，选择不同的处理路径
         if (task.getResponseTransform()) {
-            return processTransformedResponse(exchange, request, response, executor);
+            return processTransformedResponse(exchange, invocation, response, executor);
         } else {
             Object transformed = executor.transformResponse(exchange, response, null);
-            return buildFinalResponse(request, transformed);
+            return buildFinalResponse(invocation, transformed);
         }
     }
 
@@ -154,21 +155,21 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
      * 流程：解密（如果需要） -> 字段映射转换 -> 加密（如果需要）
      *
      * @param exchange 请求上下文
-     * @param request  任务RPC请求数据
+     * @param invocation  任务RPC调用上下文
      * @param response 任务响应数据
      * @param executor 数据转换执行器
      * @return 转换并加密后的响应数据
      */
     private Object processTransformedResponse(ServerApiDataExchange exchange,
-                                              TaskRpcRequest request,
+                                              TaskRpcInvocation invocation,
                                               TaskResponseData response,
                                               DataTransformExecutor executor) {
-        ApiData targetApiData = request.getTargetApiData();
+        ApiData targetApiData = invocation.getTargetApiData();
 
         // 步骤1: 如果响应是加密的，先解密（使用副本，不修改原始对象）
         TaskResponseData responseData = response;
         if (targetApiData.getResponseIsEncrypted()) {
-            responseData = decryptResponseData(request, response);
+            responseData = decryptResponseData(invocation, response);
         }
 
         // 步骤2: 执行字段映射转换
@@ -181,9 +182,9 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
         }
 
         // 步骤3: 根据配置决定是否重新加密
-        if (request.getTransformTask().getResponseShouldReEncrypt()) {
+        if (invocation.getTransformTask().getResponseShouldReEncrypt()) {
             return apiDataDecryptExecutor.encryptData(
-                    request.getTargetApplicationData(),
+                    invocation.getTargetApplicationData(),
                     transformed);
         } else {
             // 不需要加密，则返回转换后的数据
@@ -194,16 +195,16 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
     /**
      * 解密响应数据，返回解密后的副本，不修改原始对象
      *
-     * @param request  任务RPC请求数据
+     * @param invocation  任务RPC调用上下文
      * @param response 任务响应数据
      * @return 解密后的 TaskResponseData 副本
      */
-    private TaskResponseData decryptResponseData(TaskRpcRequest request, TaskResponseData response) {
+    private TaskResponseData decryptResponseData(TaskRpcInvocation invocation, TaskResponseData response) {
         Object data = response.getData();
         if (data instanceof String) {
             String decrypted = apiDataDecryptExecutor.decryptData(
                     true,
-                    request.getTargetApplicationData(),
+                    invocation.getTargetApplicationData(),
                     Convert.toStr(data)
             );
             TaskResponseData decryptedResponse = new TaskResponseData();
@@ -225,13 +226,13 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
      *   <li>原始响应未加密 + 不需要重新加密 -> 直接返回明文</li>
      * </ul>
      *
-     * @param request             任务RPC请求数据
+     * @param invocation          任务RPC调用上下文
      * @param transformedResponse 转换后的响应数据
      * @return 最终响应数据（可能是明文或密文）
      */
-    private Object buildFinalResponse(TaskRpcRequest request, Object transformedResponse) {
-        ApiData targetApiData = request.getTargetApiData();
-        TransformTask task = request.getTransformTask();
+    private Object buildFinalResponse(TaskRpcInvocation invocation, Object transformedResponse) {
+        ApiData targetApiData = invocation.getTargetApiData();
+        TransformTask task = invocation.getTransformTask();
 
         // 场景1: 原始响应是加密的 -> 直接返回密文
         if (targetApiData.getResponseIsEncrypted()) {
@@ -242,7 +243,7 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
         // 场景2: 原始响应未加密的情况
         if (task.getResponseShouldReEncrypt()) {
             // 需要重新加密
-            return apiDataDecryptExecutor.encryptData(request.getTargetApplicationData(), transformedResponse);
+            return apiDataDecryptExecutor.encryptData(invocation.getTargetApplicationData(), transformedResponse);
         }
         // 不需要加密，直接返回明文
         return transformedResponse;

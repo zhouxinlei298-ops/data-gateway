@@ -14,6 +14,7 @@ import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
@@ -87,7 +88,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
             List<TransformTask> transformTaskList = transformTaskRepository.listByAppIdAndModelCode(applicationData.getAppId(), modelCode);
             ArgumentAssert.notNull(transformTaskList, "抱歉，该功能暂时还不能使用。请联系管理员了解详情，谢谢！");
 
-            List<TaskRpcRequest> taskRpcRequestList = transformTaskList.stream()
+            List<TaskRpcInvocation> taskRpcInvocationList = transformTaskList.stream()
                     .map(transformTask -> {
                         DataTransformExecutor executor = dataTransformExecutorFactory.getRequestExecutor(transformTask);
                         return executor.transformRequest(exchange, applicationApiData, transformTask);
@@ -95,16 +96,16 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
                     .collect(Collectors.toList());
 
             // ===== 2. 将 TaskRequest 转换为 TransformTaskInstanceDocument =====
-            log.info("开始构建任务实例列表，任务请求数量: {}", taskRpcRequestList.size());
-            List<TransformTaskInstanceDocument> transformTaskInstanceList = taskRpcRequestList.stream()
-                    .map(taskRpcRequest -> buildTransformTaskInstance(exchange, taskRpcRequest))
+            log.info("开始构建任务实例列表，任务请求数量: {}", taskRpcInvocationList.size());
+            List<TransformTaskInstanceDocument> transformTaskInstanceList = taskRpcInvocationList.stream()
+                    .map(invocation -> buildTransformTaskInstance(exchange, invocation))
                     .collect(Collectors.toList());
             log.info("任务实例列表构建完成，任务实例数量: {}", transformTaskInstanceList.size());
 
             // 将任务实例列表存入上下文，供后续过滤器使用
             exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST, transformTaskInstanceList);
-            // 保留 TaskRequest 列表，供响应处理过滤器使用
-            exchange.getAttributes().put(GatewayConstant.GATEWAY_TASK_RPC_REQUEST_LIST, taskRpcRequestList);
+            // 保留 TaskRpcInvocation 列表，供响应处理和统计过滤器使用
+            exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TASK_RPC_INVOCATION_LIST, taskRpcInvocationList);
         }).then(Mono.defer(() -> chain.filter(exchange)));
     }
 
@@ -113,24 +114,25 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      * 将TaskRequest转换为TransformTaskInstance，包含任务的完整信息
      *
      * @param exchange          请求上下文
-     * @param taskRpcRequest 目标请求数据
+     * @param invocation 任务RPC调用上下文
      * @return 数据转换任务实例
      */
-    private TransformTaskInstanceDocument buildTransformTaskInstance(ServerApiDataExchange exchange, TaskRpcRequest taskRpcRequest) {
+    private TransformTaskInstanceDocument buildTransformTaskInstance(ServerApiDataExchange exchange, TaskRpcInvocation invocation) {
         // 创建实例并生成唯一ID
         TransformTaskInstanceDocument transformTaskInstance = new TransformTaskInstanceDocument();
         transformTaskInstance.setId(IdUtil.getSnowflakeNextId());
         transformTaskInstance.setTenantId(RequestLocalContextHolder.getTenantId());
 
         // 提取任务和API信息
-        TransformTask transformTask = taskRpcRequest.getTransformTask();
-        ApiData targetApiData = taskRpcRequest.getTargetApiData();
+        TransformTask transformTask = invocation.getTransformTask();
+        ApiData targetApiData = invocation.getTargetApiData();
+        TaskRpcRequest taskRpcRequest = invocation.getRpcRequest();
 
         // 分步设置实例属性
         setBasicInfo(transformTaskInstance, transformTask, targetApiData, taskRpcRequest);
         setRequestHeaders(transformTaskInstance, taskRpcRequest, exchange);
         setResponseDefinition(transformTaskInstance, targetApiData);
-        setSourceAndTargetData(transformTaskInstance, exchange, taskRpcRequest, targetApiData);
+        setSourceAndTargetData(transformTaskInstance, exchange, invocation, targetApiData);
         setStatus(transformTaskInstance);
 
         return transformTaskInstance;
@@ -223,14 +225,15 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      *
      * @param instance 任务实例
      * @param exchange 请求上下文
-     * @param taskRpcRequest  任务RPC请求数据
+     * @param invocation 任务RPC调用上下文
      * @param apiData  目标API数据
      */
     private void setSourceAndTargetData(TransformTaskInstanceDocument instance,
                                         ServerApiDataExchange exchange,
-                                        TaskRpcRequest taskRpcRequest,
+                                        TaskRpcInvocation invocation,
                                         ApiData apiData) {
         RequestDataParam requestDataParam = exchange.getRequestDataParam();
+        TaskRpcRequest taskRpcRequest = invocation.getRpcRequest();
 
         // 设置原始请求数据（JSON格式）
         instance.setSourceData(RuntimeDataMasker.sanitizeForStorage(requestDataParam));
@@ -247,7 +250,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
         String requestStructureDefinition = apiData.getRequestStructureDefinition();
         ArgumentAssert.notEmpty(requestStructureDefinition, "API接口【{}】请求结构定义不能为空", apiData.getApiName());
         Object requestStructureData = dataSchemaDefinitionResolver.resolver2RequestStructureData(
-                requestStructureDefinition, requestDataParam, taskRpcRequest, exchange);
+                requestStructureDefinition, requestDataParam, invocation, exchange);
         instance.setTargetData(RuntimeDataMasker.sanitizeForStorage(requestStructureData));
     }
 

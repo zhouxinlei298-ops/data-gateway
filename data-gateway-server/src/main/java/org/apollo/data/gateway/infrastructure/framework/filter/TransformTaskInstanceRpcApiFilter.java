@@ -1,17 +1,17 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.context.ReactorRequestContextHolder;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.service.BatchTaskExecutionService;
 import org.apollo.data.gateway.infrastructure.framework.service.TransformTaskDailyStatsAsyncService;
 import org.apollo.data.gateway.infrastructure.framework.utils.ServerRequestUtils;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
@@ -66,15 +66,14 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
                 .doOnNext(batchResult -> {
                     Objects.requireNonNull(batchResult, "批量任务执行服务结果为空");
                     exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR, batchResult);
-                    exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TASK_LOG_LIST,
-                            batchResult.getTaskLogs());
+                    exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TASK_LOG_LIST, batchResult.getTaskLogs());
                 })
                 .flatMap(batchResult -> Mono.deferContextual(contextView -> {
                     String tenantId = ReactorRequestContextHolder.getTenantId(contextView);
-                    List<TaskRpcRequest> taskRpcRequestList = exchange.getAttribute(
-                            GatewayConstant.GATEWAY_TASK_RPC_REQUEST_LIST);
-                    ArgumentAssert.notEmpty(taskRpcRequestList, "目标请求数据不能为空");
-                    dailyStatsAsyncService.recordStatsAsync(tenantId, taskRpcRequestList, batchResult);
+                    List<TaskRpcInvocation> taskRpcInvocationList = exchange.getAttribute(
+                            GatewayConstant.GATEWAY_CURRENT_TASK_RPC_INVOCATION_LIST);
+                    ArgumentAssert.notEmpty(taskRpcInvocationList, "目标请求数据不能为空");
+                    dailyStatsAsyncService.recordStatsAsync(tenantId, taskRpcInvocationList, batchResult);
                     return chain.filter(exchange);
                 }));
     }

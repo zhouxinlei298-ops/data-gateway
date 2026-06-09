@@ -22,6 +22,7 @@ import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithm
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithmFactory;
 import org.apollo.data.gateway.infrastructure.framework.entity.DataFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
@@ -81,12 +82,11 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      *
      * @param exchange      服务端API数据交换对象，包含源请求参数
      * @param transformTask 数据转换任务配置，包含目标应用ID、目标模型编码等信息
-     * @return 构建完成的任务请求数据对象
+     * @return 构建完成的任务 RPC 调用上下文
      */
-    protected TaskRpcRequest buildBaseTaskRequestData(ServerApiDataExchange exchange, TransformTask transformTask) {
+    protected TaskRpcInvocation buildBaseTaskRpcInvocation(ServerApiDataExchange exchange, TransformTask transformTask) {
         // 构建基础任务请求数据
         TaskRpcRequest taskRpcRequest = new TaskRpcRequest();
-        taskRpcRequest.setTransformTask(transformTask);
 
         // 获取目标API信息
         String targetAppId = transformTask.getTargetAppId();
@@ -99,15 +99,17 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         ArgumentAssert.notNull(targetApiData, "目标API信息不存在，appId: {}, modelCode: {}", targetAppId, targetModelCode);
 
         // 设置API请求信息
-        taskRpcRequest.setTargetApiData(targetApiData);
-        taskRpcRequest.setTargetApplicationData(targetApplicationData);
         taskRpcRequest.setUrl(buildApiUrl(targetApplicationData.getEndpoint(), targetApiData.getApiPath()));
         taskRpcRequest.setMethod(HttpMethod.valueOf(targetApiData.getRequestMethod()));
 
         // 设置请求头
         taskRpcRequest.addHeader(AppConstant.APP_ID, targetAppId);
         addApiHeaders(taskRpcRequest, targetApiData.getHeaders());
-        return taskRpcRequest;
+        return new TaskRpcInvocation()
+                .setTransformTask(transformTask)
+                .setTargetApplicationData(targetApplicationData)
+                .setTargetApiData(targetApiData)
+                .setRpcRequest(taskRpcRequest);
     }
 
     /**
