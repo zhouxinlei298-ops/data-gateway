@@ -71,10 +71,10 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
                 })
                 .flatMap(batchResult -> Mono.deferContextual(contextView -> {
                     String tenantId = ReactorRequestContextHolder.getTenantId(contextView);
-                    List<TaskRpcRequest> taskRequests = exchange.getAttribute(
-                            GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
-                    ArgumentAssert.notEmpty(taskRequests, "目标请求数据不能为空");
-                    dailyStatsAsyncService.recordStatsAsync(tenantId, taskRequests, batchResult);
+                    List<TaskRpcRequest> taskRpcRequestList = exchange.getAttribute(
+                            GatewayConstant.GATEWAY_TASK_RPC_REQUEST_LIST);
+                    ArgumentAssert.notEmpty(taskRpcRequestList, "目标请求数据不能为空");
+                    dailyStatsAsyncService.recordStatsAsync(tenantId, taskRpcRequestList, batchResult);
                     return chain.filter(exchange);
                 }));
     }

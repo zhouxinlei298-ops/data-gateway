@@ -38,7 +38,7 @@ class TransformTaskInstanceRpcResponseHandleApiFilterTest {
         TaskResponseData firstResponse = response("task-1", "response-1");
 
         DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(new RequestDataParam(), null, null);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST,
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_TASK_RPC_REQUEST_LIST,
                 List.of(firstRequest, secondRequest));
         exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_DATA_LIST,
                 List.of(secondResponse, firstResponse));

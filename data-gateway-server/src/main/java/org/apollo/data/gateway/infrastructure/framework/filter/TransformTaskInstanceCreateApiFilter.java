@@ -87,7 +87,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
             List<TransformTask> transformTaskList = transformTaskRepository.listByAppIdAndModelCode(applicationData.getAppId(), modelCode);
             ArgumentAssert.notNull(transformTaskList, "抱歉，该功能暂时还不能使用。请联系管理员了解详情，谢谢！");
 
-            List<TaskRpcRequest> targetRequestDataList = transformTaskList.stream()
+            List<TaskRpcRequest> taskRpcRequestList = transformTaskList.stream()
                     .map(transformTask -> {
                         DataTransformExecutor executor = dataTransformExecutorFactory.getRequestExecutor(transformTask);
                         return executor.transformRequest(exchange, applicationApiData, transformTask);
@@ -95,16 +95,16 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
                     .collect(Collectors.toList());
 
             // ===== 2. 将 TaskRequest 转换为 TransformTaskInstanceDocument =====
-            log.info("开始构建任务实例列表，任务数量: {}", targetRequestDataList.size());
-            List<TransformTaskInstanceDocument> transformTaskInstanceList = targetRequestDataList.stream()
+            log.info("开始构建任务实例列表，任务请求数量: {}", taskRpcRequestList.size());
+            List<TransformTaskInstanceDocument> transformTaskInstanceList = taskRpcRequestList.stream()
                     .map(taskRpcRequest -> buildTransformTaskInstance(exchange, taskRpcRequest))
                     .collect(Collectors.toList());
-            log.info("任务实例列表构建完成，实例数量: {}", transformTaskInstanceList.size());
+            log.info("任务实例列表构建完成，任务实例数量: {}", transformTaskInstanceList.size());
 
             // 将任务实例列表存入上下文，供后续过滤器使用
             exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST, transformTaskInstanceList);
             // 保留 TaskRequest 列表，供响应处理过滤器使用
-            exchange.getAttributes().put(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST, targetRequestDataList);
+            exchange.getAttributes().put(GatewayConstant.GATEWAY_TASK_RPC_REQUEST_LIST, taskRpcRequestList);
         }).then(Mono.defer(() -> chain.filter(exchange)));
     }
 

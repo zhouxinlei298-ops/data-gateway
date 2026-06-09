@@ -101,7 +101,7 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
      * @return 请求数据列表
      */
     private List<TaskRpcRequest> getRequestDataList(ServerApiDataExchange exchange) {
-        return exchange.getAttribute(GatewayConstant.GATEWAY_TARGET_REQUEST_DATA_LIST);
+        return exchange.getAttribute(GatewayConstant.GATEWAY_TASK_RPC_REQUEST_LIST);
     }
 
     /**

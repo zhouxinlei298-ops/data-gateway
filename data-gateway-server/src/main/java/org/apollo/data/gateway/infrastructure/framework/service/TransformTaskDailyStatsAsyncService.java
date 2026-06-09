@@ -43,18 +43,18 @@ public class TransformTaskDailyStatsAsyncService {
      * 异步记录每日统计
      *
      * @param tenantId     租户ID（提前从调用线程提取，避免异步线程 ThreadLocal 丢失）
-     * @param taskRequests TaskRequest 列表（含 TransformTask 引用，提供元数据）
+     * @param taskRpcRequestList TaskRpcRequest 列表（含 TransformTask 引用，提供元数据）
      * @param batchResult  批量执行结果（含成功/失败/耗时）
      */
     public void recordStatsAsync(String tenantId,
-                                 List<TaskRpcRequest> taskRequests,
+                                 List<TaskRpcRequest> taskRpcRequestList,
                                  BatchTaskExecutionResult batchResult) {
         if (batchResult == null || batchResult.getResults() == null
                 || batchResult.getResults().isEmpty()) {
             return;
         }
 
-        Map<String, TransformTask> taskMap = taskRequests.stream()
+        Map<String, TransformTask> taskMap = taskRpcRequestList.stream()
                 .map(TaskRpcRequest::getTransformTask)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toMap(
