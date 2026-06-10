@@ -2,6 +2,7 @@ package org.apollo.data.gateway.domain.service.task;
 
 import org.apollo.data.gateway.domain.model.dto.task.TaskFieldMappingDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.task.TransformTaskUpdateDTO;
 import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
@@ -12,6 +13,7 @@ import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
+import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -28,6 +30,56 @@ class TransformTaskServiceImplFieldMappingTest {
 
     @Test
     void saveCopiesMappingConfigFromTaskFieldMappingToFieldMapping() {
+        ServiceFixture fixture = fixture();
+
+        TaskFieldMappingDTO fieldMappingDTO = fieldMappingDTO();
+        TransformTaskSaveDTO saveDTO = new TransformTaskSaveDTO()
+                .setTaskName("用户同步")
+                .setSourceAppId("source-app")
+                .setTargetAppId("target-app")
+                .setModelCode("USER")
+                .setRequestTransform(true)
+                .setRequestShouldReEncrypt(false)
+                .setResponseShouldReEncrypt(false)
+                .setResponseTransform(false)
+                .setRequestFieldMappingList(List.of(fieldMappingDTO))
+                .setStatus(true)
+                .setMaxRetries(3);
+
+        fixture.service.save(saveDTO);
+
+        assertSavedFieldMappingConfig(fixture.fieldMappingRepository);
+    }
+
+    @Test
+    void updateCopiesMappingConfigFromTaskFieldMappingToFieldMapping() {
+        ServiceFixture fixture = fixture();
+        when(fixture.transformTaskRepository.getById(1L)).thenReturn(new TransformTask()
+                .setId(1L)
+                .setSourceAppId("source-app")
+                .setSourceModelCode("USER"));
+        when(fixture.transformTaskRepository.update(any(), any())).thenReturn(true);
+
+        TransformTaskUpdateDTO updateDTO = new TransformTaskUpdateDTO()
+                .setId(1L)
+                .setTaskName("用户同步")
+                .setSourceAppId("source-app")
+                .setTargetAppId("target-app")
+                .setModelCode("USER")
+                .setRequestTransform(true)
+                .setRequestShouldReEncrypt(false)
+                .setResponseShouldReEncrypt(false)
+                .setResponseTransform(false)
+                .setRequestFieldMappingList(List.of(fieldMappingDTO()))
+                .setStatus(true)
+                .setMaxRetries(3);
+
+        fixture.service.updateById(updateDTO);
+
+        assertSavedFieldMappingConfig(fixture.fieldMappingRepository);
+    }
+
+    private static ServiceFixture fixture() {
         TransformTaskRepository transformTaskRepository = mock(TransformTaskRepository.class);
         DataMappingRepository dataMappingRepository = mock(DataMappingRepository.class);
         FieldMappingRepository fieldMappingRepository = mock(FieldMappingRepository.class);
@@ -61,29 +113,20 @@ class TransformTaskServiceImplFieldMappingTest {
         when(dataMappingRepository.saveBatch(any(Collection.class))).thenReturn(true);
         when(fieldMappingRepository.saveBatch(any(Collection.class))).thenReturn(true);
         when(transformTaskRepository.save(any())).thenReturn(true);
+        return new ServiceFixture(service, transformTaskRepository, fieldMappingRepository);
+    }
 
-        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+    private static TaskFieldMappingDTO fieldMappingDTO() {
+        return new TaskFieldMappingDTO()
                 .setSourceFieldId(10L)
                 .setTargetFieldId(20L)
                 .setMappingMode("VALUE_MAPPING")
                 .setStaticValue("ERP")
                 .setTransformExpr("{\"pluginMappingEnabled\":true}")
                 .setValueMappingId(99L);
-        TransformTaskSaveDTO saveDTO = new TransformTaskSaveDTO()
-                .setTaskName("用户同步")
-                .setSourceAppId("source-app")
-                .setTargetAppId("target-app")
-                .setModelCode("USER")
-                .setRequestTransform(true)
-                .setRequestShouldReEncrypt(false)
-                .setResponseShouldReEncrypt(false)
-                .setResponseTransform(false)
-                .setRequestFieldMappingList(List.of(fieldMappingDTO))
-                .setStatus(true)
-                .setMaxRetries(3);
+    }
 
-        service.save(saveDTO);
-
+    private static void assertSavedFieldMappingConfig(FieldMappingRepository fieldMappingRepository) {
         ArgumentCaptor<Collection<FieldMapping>> captor = ArgumentCaptor.forClass(Collection.class);
         verify(fieldMappingRepository).saveBatch(captor.capture());
         assertThat(captor.getValue())
@@ -94,5 +137,10 @@ class TransformTaskServiceImplFieldMappingTest {
                     assertThat(fieldMapping.getTransformExpr()).isEqualTo("{\"pluginMappingEnabled\":true}");
                     assertThat(fieldMapping.getValueMappingId()).isEqualTo(99L);
                 });
+    }
+
+    private record ServiceFixture(TransformTaskServiceImpl service,
+                                  TransformTaskRepository transformTaskRepository,
+                                  FieldMappingRepository fieldMappingRepository) {
     }
 }

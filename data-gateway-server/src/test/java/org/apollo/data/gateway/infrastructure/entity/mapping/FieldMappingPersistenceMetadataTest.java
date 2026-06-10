@@ -11,7 +11,10 @@ import org.apollo.data.gateway.domain.model.vo.mapping.FieldMappingVO;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -52,6 +55,13 @@ class FieldMappingPersistenceMetadataTest {
         assertNoDeclaredField(FieldMappingSaveDTO.class, "mappingType");
         assertNoDeclaredField(FieldMappingUpdateDTO.class, "mappingType");
         assertNoDeclaredField(FieldMappingVO.class, "mappingType");
+    }
+
+    @Test
+    void valueMappingMigrationSetsMappingMode() throws IOException {
+        String sql = Files.readString(Path.of("../docs/sql/2026-06-10-field-mapping-mode.sql"));
+
+        assertThat(sql).contains("fm.mapping_mode = 'VALUE_MAPPING'");
     }
 
     private static void assertPersistentColumn(String fieldName, String columnName) throws NoSuchFieldException {
