@@ -12,10 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.mapping.FieldMappingService;
 import org.apollo.data.gateway.domain.model.dto.mapping.FieldMappingDTO;
-import org.apollo.data.gateway.domain.model.dto.mapping.FieldMappingSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.mapping.FieldMappingUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.FieldMappingVO;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -85,34 +82,6 @@ public class FieldMappingController {
     public FieldMappingVO getFieldMappingById(@RequestParam(value = "id") Long id) {
         return fieldMappingService.getById(id);
     }
-
-    /**
-     * 字段映射关系表新增
-     *
-     * @param fieldMappingSaveDTO: 字段映射关系表新增DTO
-     * @return boolean
-     */
-    @Operation(summary = "字段映射关系表新增", method="POST")
-    @HttpRequestLog(value = "字段映射关系表新增")
-    @PostMapping("/save")
-    public boolean saveFieldMapping(@Validated @RequestBody FieldMappingSaveDTO fieldMappingSaveDTO) {
-        return fieldMappingService.save(fieldMappingSaveDTO);
-    }
-
-
-    /**
-     * 字段映射关系表修改
-     *
-     * @param fieldMappingUpdateDTO: 字段映射关系表修改DTO
-     * @return boolean
-     */
-    @Operation(summary = "字段映射关系表修改", method="POST")
-    @HttpRequestLog(value = "字段映射关系表修改")
-    @PostMapping("/update")
-    public boolean updateFieldMapping(@Validated @RequestBody FieldMappingUpdateDTO fieldMappingUpdateDTO) {
-        return fieldMappingService.updateById(fieldMappingUpdateDTO);
-    }
-
 
     /**
      * 字段映射关系表删除
