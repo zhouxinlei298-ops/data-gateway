@@ -303,6 +303,10 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         List<FieldMapping> fieldMappingList = fieldMappingRepository.listByMappingId(mappingId);
         for (FieldMapping fieldMapping : fieldMappingList) {
             TaskFieldMappingVO taskFieldMappingVo = new TaskFieldMappingVO();
+            taskFieldMappingVo.setMappingMode(fieldMapping.getMappingMode());
+            taskFieldMappingVo.setStaticValue(fieldMapping.getStaticValue());
+            taskFieldMappingVo.setValueMappingId(fieldMapping.getValueMappingId());
+            taskFieldMappingVo.setTransformExpr(fieldMapping.getTransformExpr());
             ApiRequestField sourceField = fieldMapping.getSourceField();
             if (ObjectUtils.isNotEmpty(sourceField)) {
                 taskFieldMappingVo.setSourceFieldId(sourceField.getId());
@@ -374,6 +378,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 fieldMapping.setMappingId(requestMappingId);
                 fieldMapping.setSourceFieldId(taskFieldMappingDto.getSourceFieldId());
                 fieldMapping.setTargetFieldId(taskFieldMappingDto.getTargetFieldId());
+                fillFieldMappingConfig(fieldMapping, taskFieldMappingDto);
                 fieldMappingList.add(fieldMapping);
             }
         }
@@ -394,6 +399,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 fieldMapping.setMappingId(requestMappingId);
                 fieldMapping.setSourceFieldId(taskFieldMappingDto.getSourceFieldId());
                 fieldMapping.setTargetFieldId(taskFieldMappingDto.getTargetFieldId());
+                fillFieldMappingConfig(fieldMapping, taskFieldMappingDto);
                 fieldMappingList.add(fieldMapping);
             }
         }
@@ -487,6 +493,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 fieldMapping.setMappingId(requestMappingId);
                 fieldMapping.setSourceFieldId(taskFieldMappingDto.getSourceFieldId());
                 fieldMapping.setTargetFieldId(taskFieldMappingDto.getTargetFieldId());
+                fillFieldMappingConfig(fieldMapping, taskFieldMappingDto);
                 fieldMappingList.add(fieldMapping);
             }
         }
@@ -507,6 +514,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 fieldMapping.setMappingId(requestMappingId);
                 fieldMapping.setSourceFieldId(taskFieldMappingDto.getSourceFieldId());
                 fieldMapping.setTargetFieldId(taskFieldMappingDto.getTargetFieldId());
+                fillFieldMappingConfig(fieldMapping, taskFieldMappingDto);
                 fieldMappingList.add(fieldMapping);
             }
         }
@@ -523,6 +531,16 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         // 清除原始缓存
         transformTaskRepository.clearTransformTaskListCache(originalTransformTask.getSourceAppId(), originalTransformTask.getSourceModelCode());
         return transformTaskRepository.update(transformTask, lambdaUpdateWrapper);
+    }
+
+    /**
+     * 填充任务字段映射中的 FieldMapping 级配置。
+     */
+    private void fillFieldMappingConfig(FieldMapping fieldMapping, TaskFieldMappingDTO taskFieldMappingDto) {
+        fieldMapping.setMappingMode(taskFieldMappingDto.getMappingMode());
+        fieldMapping.setStaticValue(taskFieldMappingDto.getStaticValue());
+        fieldMapping.setValueMappingId(taskFieldMappingDto.getValueMappingId());
+        fieldMapping.setTransformExpr(taskFieldMappingDto.getTransformExpr());
     }
 
     /**
@@ -813,4 +831,3 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         }
     }
 }
-

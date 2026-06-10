@@ -37,6 +37,18 @@ public class TaskFieldMappingDTO implements Serializable {
     @Schema(description = "目标API请求字段定义ID")
     private Long targetFieldId;
 
+    @Schema(description = "字段映射取值模式：SOURCE_VALUE、STATIC_VALUE、VALUE_MAPPING、ADVANCED")
+    private String mappingMode;
+
+    @Schema(description = "固定值映射取值")
+    private String staticValue;
+
+    @Schema(description = "值映射规则ID")
+    private Long valueMappingId;
+
+    @Schema(description = "转换表达式/扩展映射规则JSON")
+    private String transformExpr;
+
     @Schema(description = "目标API请求字段编码")
     private String targetFieldCode;
 
