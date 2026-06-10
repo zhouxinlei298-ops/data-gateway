@@ -16,6 +16,7 @@ import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import com.github.sparkzxl.core.util.ArgumentAssert;
+import org.apollo.data.gateway.infrastructure.utils.FieldDefinitionValidator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -265,6 +266,10 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
      * @since 2025-06-09
      */
     private void saveCheck(ApiResponseFieldSaveDTO apiResponseFieldSaveDto) {
+        FieldDefinitionValidator.validate(
+                apiResponseFieldSaveDto.getFieldCode(),
+                apiResponseFieldSaveDto.getFieldPath(),
+                apiResponseFieldSaveDto.getFieldType());
         Long apiId = apiResponseFieldSaveDto.getApiId();
         long count = apiResponseFieldRepository.count(new LambdaQueryWrapper<ApiResponseField>()
                 .eq(ApiResponseField::getApiId, apiId)
@@ -311,6 +316,10 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
      * @since 2025-06-09
      */
     private void updateCheck(ApiResponseFieldUpdateDTO apiResponseFieldUpdateDto) {
+        FieldDefinitionValidator.validate(
+                apiResponseFieldUpdateDto.getFieldCode(),
+                apiResponseFieldUpdateDto.getFieldPath(),
+                apiResponseFieldUpdateDto.getFieldType());
         Long apiId = apiResponseFieldUpdateDto.getApiId();
         long count = apiResponseFieldRepository.count(new LambdaQueryWrapper<ApiResponseField>()
                 .ne(ApiResponseField::getId, apiResponseFieldUpdateDto.getId())
@@ -388,4 +397,3 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
 
     }
 }
-

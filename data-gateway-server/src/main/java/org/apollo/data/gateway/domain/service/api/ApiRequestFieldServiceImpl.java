@@ -18,6 +18,7 @@ import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import com.github.sparkzxl.core.util.ArgumentAssert;
+import org.apollo.data.gateway.infrastructure.utils.FieldDefinitionValidator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -269,6 +270,10 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
      * @since 2025-06-09
      */
     private void saveCheck(ApiRequestFieldSaveDTO apiRequestFieldSaveDto) {
+        FieldDefinitionValidator.validate(
+                apiRequestFieldSaveDto.getFieldCode(),
+                apiRequestFieldSaveDto.getFieldPath(),
+                apiRequestFieldSaveDto.getFieldType());
         long count = apiRequestFieldRepository.count(new LambdaQueryWrapper<ApiRequestField>()
                 .eq(ApiRequestField::getApiId, apiRequestFieldSaveDto.getApiId())
                 .eq(ApiRequestField::getFieldCode, apiRequestFieldSaveDto.getFieldCode())
@@ -311,7 +316,7 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
                     .eq(FieldMapping::getSourceFieldId, apiRequestField.getId())
                     .or()
                     .eq(FieldMapping::getTargetFieldId, apiRequestField.getId()));
-            List<Long> mappingIdList = fieldMappingList.stream().map(FieldMapping::getMappingId).distinct().collect(Collectors.toList());
+            List<Long> mappingIdList = fieldMappingList.stream().map(FieldMapping::getMappingId).distinct().toList();
             for (Long mappingId : mappingIdList) {
                 fieldMappingRepository.clearFieldMappingCache(mappingId);
             }
@@ -327,6 +332,10 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
      * @since 2025-06-09
      */
     private void updateCheck(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto) {
+        FieldDefinitionValidator.validate(
+                apiRequestFieldUpdateDto.getFieldCode(),
+                apiRequestFieldUpdateDto.getFieldPath(),
+                apiRequestFieldUpdateDto.getFieldType());
         Long apiId = apiRequestFieldUpdateDto.getApiId();
         long count = apiRequestFieldRepository.count(new LambdaQueryWrapper<ApiRequestField>()
                 .ne(ApiRequestField::getId, apiRequestFieldUpdateDto.getId())
@@ -405,4 +414,3 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
 
     }
 }
-

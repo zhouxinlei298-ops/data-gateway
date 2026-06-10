@@ -19,6 +19,7 @@ import org.apollo.data.gateway.infrastructure.entity.api.ApiModelData;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
 import com.github.sparkzxl.core.util.ArgumentAssert;
+import org.apollo.data.gateway.infrastructure.utils.FieldDefinitionValidator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -320,6 +321,10 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
      * @since 2025-06-09
      */
     private void saveCheck(ApiModelDataSaveDTO apiModelDataSaveDto) {
+        FieldDefinitionValidator.validate(
+                apiModelDataSaveDto.getFieldCode(),
+                apiModelDataSaveDto.getFieldPath(),
+                apiModelDataSaveDto.getFieldType());
         Long modelId = apiModelDataSaveDto.getModelId();
         long count = apiModelDataRepository.count(new LambdaQueryWrapper<ApiModelData>().eq(ApiModelData::getModelId, modelId).eq(ApiModelData::getFieldCode, apiModelDataSaveDto.getFieldCode()));
         ArgumentAssert.isTrue(count == 0, "API模型字段重复");
@@ -364,6 +369,10 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
      * @since 2025-06-09
      */
     private void updateCheck(ApiModelDataUpdateDTO apiModelDataUpdateDto) {
+        FieldDefinitionValidator.validate(
+                apiModelDataUpdateDto.getFieldCode(),
+                apiModelDataUpdateDto.getFieldPath(),
+                apiModelDataUpdateDto.getFieldType());
         Long modelId = apiModelDataUpdateDto.getModelId();
         long count = apiModelDataRepository.count(new LambdaQueryWrapper<ApiModelData>().ne(ApiModelData::getId, apiModelDataUpdateDto.getId()).eq(ApiModelData::getModelId, modelId).eq(ApiModelData::getFieldCode, apiModelDataUpdateDto.getFieldCode()));
         ArgumentAssert.isTrue(count == 0, "API模型字段重复");
@@ -435,4 +444,3 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
 
     }
 }
-
