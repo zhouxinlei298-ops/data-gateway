@@ -39,9 +39,9 @@ class MappingPluginPipelineTest {
 
         MappingPluginResult result = pipeline.execute(context, step);
 
-        assertThat(result.getFinalValue()).isEqualTo("UNKNOWN");
+        assertThat(result.getFinalValue()).isEqualTo("1");
         assertThat(result.isDefaultApplied()).isTrue();
-        assertThat(result.isValueMappingApplied()).isTrue();
+        assertThat(result.isValueMappingApplied()).isFalse();
     }
 
     @Test
@@ -67,7 +67,88 @@ class MappingPluginPipelineTest {
     }
 
     @Test
-    void executeAppliesConditionDefaultValueMappingAndTypeConversionInOrder() {
+    void executeSourceValueModeDoesNotApplyValueMapping() {
+        MappingPluginPipeline pipeline = new MappingPluginPipeline();
+        MappingExecutionContext context = MappingExecutionContext.from(
+                Map.of("status", "1"),
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+        MappingFieldStep step = MappingFieldStep.builder()
+                .sourceFieldPath("/status")
+                .targetCode("status")
+                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .required(false)
+                .mappingMode(MappingModeEnum.SOURCE_VALUE.getCode())
+                .valueMapping(Map.of("1", "PAID"))
+                .build();
+
+        MappingPluginResult result = pipeline.execute(context, step);
+
+        assertThat(result.getFinalValue()).isEqualTo("1");
+        assertThat(result.isValueMappingApplied()).isFalse();
+    }
+
+    @Test
+    void executeStaticValueModeIgnoresSourceAndDefaultButAllowsTypeConversion() {
+        MappingPluginPipeline pipeline = new MappingPluginPipeline(
+                List.of(),
+                List.of(new StaticDefaultValueProvider()),
+                List.of(),
+                List.of(new LowerCaseTypeConversionPlugin()),
+                valueReader);
+        MappingExecutionContext context = MappingExecutionContext.from(
+                Map.of("status", "SOURCE"),
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+        MappingFieldStep step = MappingFieldStep.builder()
+                .sourceFieldPath("/status")
+                .targetCode("status")
+                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .required(false)
+                .mappingMode(MappingModeEnum.STATIC_VALUE.getCode())
+                .staticValue("FIXED")
+                .defaultValueRule(DefaultValueRule.staticValue("DEFAULT"))
+                .typeConversionRule(TypeConversionRule.builder()
+                        .type(TypeConversionType.STRING_LOWER_CASE)
+                        .build())
+                .build();
+
+        MappingPluginResult result = pipeline.execute(context, step);
+
+        assertThat(result.getSourceValue()).isEqualTo("SOURCE");
+        assertThat(result.getFinalValue()).isEqualTo("fixed");
+        assertThat(result.isDefaultApplied()).isFalse();
+        assertThat(result.isTypeConversionApplied()).isTrue();
+    }
+
+    @Test
+    void executeValueMappingModeUsesMappedValueWithoutOriginalFallback() {
+        MappingPluginPipeline pipeline = new MappingPluginPipeline();
+        MappingExecutionContext context = MappingExecutionContext.from(
+                Map.of("status", "UNKNOWN"),
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+        MappingFieldStep step = MappingFieldStep.builder()
+                .sourceFieldPath("/status")
+                .targetCode("status")
+                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .required(false)
+                .mappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
+                .valueMapping(Map.of("1", "PAID"))
+                .build();
+
+        MappingPluginResult result = pipeline.execute(context, step);
+
+        assertThat(result.getSourceValue()).isEqualTo("UNKNOWN");
+        assertThat(result.getFinalValue()).isNull();
+        assertThat(result.isValueMappingApplied()).isFalse();
+    }
+
+    @Test
+    void executeAdvancedModeAppliesConditionDefaultValueAndTypeConversionInOrder() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline(
                 List.of(new EqualsConditionEvaluator(valueReader)),
                 List.of(new StaticDefaultValueProvider()),
@@ -84,13 +165,13 @@ class MappingPluginPipelineTest {
                 .targetCode("statusText")
                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                 .required(false)
-                .valueMapping(Map.of("1", "PAID"))
+                .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
                         .leftPath("/status")
                         .operator(MappingConditionOperator.EQ)
                         .rightValue("PAID")
                         .build())
-                .defaultValueRule(DefaultValueRule.staticValue("1"))
+                .defaultValueRule(DefaultValueRule.staticValue("PAID"))
                 .typeConversionRule(TypeConversionRule.builder()
                         .type(TypeConversionType.STRING_LOWER_CASE)
                         .build())
@@ -102,7 +183,7 @@ class MappingPluginPipelineTest {
         assertThat(result.getSourceValue()).isNull();
         assertThat(result.getFinalValue()).isEqualTo("paid");
         assertThat(result.isDefaultApplied()).isTrue();
-        assertThat(result.isValueMappingApplied()).isTrue();
+        assertThat(result.isValueMappingApplied()).isFalse();
         assertThat(result.isTypeConversionApplied()).isTrue();
     }
 
@@ -127,6 +208,7 @@ class MappingPluginPipelineTest {
                 .targetCode("defaultLimit")
                 .targetTypeCode(FieldTypeEnum.NUMBER.getCode())
                 .required(false)
+                .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .defaultValueRule(DefaultValueRule.configValue("defaultLimit"))
                 .build();
 
@@ -134,6 +216,36 @@ class MappingPluginPipelineTest {
 
         assertThat(result.getFinalValue()).isEqualTo(1001);
         assertThat(result.isDefaultApplied()).isTrue();
+    }
+
+    @Test
+    void executeSourceValueModeIgnoresConfigDefaultValueRule() {
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("gateway.mapping.defaults.defaultLimit", "1001");
+        MappingPluginPipeline pipeline = new MappingPluginPipeline(
+                List.of(),
+                List.of(new StaticDefaultValueProvider(), new ConfigDefaultValueProvider(environment)),
+                List.of(),
+                List.of(),
+                valueReader);
+        MappingExecutionContext context = MappingExecutionContext.from(
+                Map.of(),
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+        MappingFieldStep step = MappingFieldStep.builder()
+                .sourceFieldPath("/defaultLimit")
+                .targetCode("defaultLimit")
+                .targetTypeCode(FieldTypeEnum.NUMBER.getCode())
+                .required(false)
+                .mappingMode(MappingModeEnum.SOURCE_VALUE.getCode())
+                .defaultValueRule(DefaultValueRule.configValue("defaultLimit"))
+                .build();
+
+        MappingPluginResult result = pipeline.execute(context, step);
+
+        assertThat(result.getFinalValue()).isNull();
+        assertThat(result.isDefaultApplied()).isFalse();
     }
 
     @Test
@@ -171,6 +283,7 @@ class MappingPluginPipelineTest {
                 .targetCode("paymentTime")
                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                 .required(false)
+                .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
                         .leftPath("/status")
                         .operator(MappingConditionOperator.EQ)
@@ -197,6 +310,7 @@ class MappingPluginPipelineTest {
                 .targetCode("paymentTime")
                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                 .required(false)
+                .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
                         .leftPath("/status")
                         .operator(MappingConditionOperator.EQ)
@@ -224,6 +338,7 @@ class MappingPluginPipelineTest {
                 .targetCode("paymentTime")
                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                 .required(false)
+                .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
                         .leftPath("/status")
                         .operator(MappingConditionOperator.NE)
@@ -250,6 +365,7 @@ class MappingPluginPipelineTest {
                 .targetCode("paymentTime")
                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                 .required(false)
+                .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .defaultValue("2026-06-09 10:30:00")
                 .conditionRule(MappingConditionRule.builder()
                         .leftPath("/paymentTime")
@@ -261,6 +377,7 @@ class MappingPluginPipelineTest {
                 .targetCode("status")
                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                 .required(false)
+                .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
                         .leftPath("/status")
                         .operator(MappingConditionOperator.NOT_EMPTY)
@@ -290,6 +407,7 @@ class MappingPluginPipelineTest {
                 .targetCode("fullName")
                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                 .required(false)
+                .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .composeRule(ComposeRule.builder()
                         .type(ComposeRuleType.TEMPLATE)
                         .template("${firstName} ${lastName}")
@@ -315,6 +433,7 @@ class MappingPluginPipelineTest {
                 .targetCode("fullName")
                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                 .required(false)
+                .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .composeRule(ComposeRule.builder()
                         .type(ComposeRuleType.TEMPLATE)
                         .template("${firstName} ${T(java.lang.Runtime).getRuntime().exec('whoami')}")
@@ -343,6 +462,7 @@ class MappingPluginPipelineTest {
                 .targetCode("fullName")
                 .targetTypeCode(FieldTypeEnum.ARRAY_STRING.getCode())
                 .required(false)
+                .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .composeRule(ComposeRule.builder()
                         .type(ComposeRuleType.TEMPLATE)
                         .template("${firstName} ${lastName}")
@@ -373,6 +493,7 @@ class MappingPluginPipelineTest {
                 .targetCode("paymentTime")
                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                 .required(false)
+                .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
                         .leftPath("/status")
                         .operator(MappingConditionOperator.EQ)

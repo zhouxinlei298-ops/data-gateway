@@ -16,11 +16,9 @@ import java.util.Map;
  * <p>
  * 执行顺序：
  * <ol>
- *   <li>条件映射：当 {@link MappingConditionRule} 不满足时直接跳过字段。</li>
- *   <li>源值读取：按当前 slash path 规则读取源字段值。</li>
- *   <li>默认值：优先使用 {@link DefaultValueRule}，其次兼容 {@link MappingFieldStep#getDefaultValue()}。</li>
- *   <li>多源合成：当 {@link ComposeRule} 存在时由合成插件生成字段值。</li>
- *   <li>值映射：保留现有 valueMapping 语义，将源值或默认值映射为目标值。</li>
+ *   <li>高级条件映射：仅 {@link MappingModeEnum#ADVANCED} 下条件不满足时跳过字段。</li>
+ *   <li>按映射模式取候选值：源值、固定值、值映射或高级合成。</li>
+ *   <li>默认值：仅源值/高级模式在候选值缺失时兜底。</li>
  *   <li>类型转换：最后执行类型转换插件，保证转换看到的是最终候选值。</li>
  * </ol>
  */
@@ -58,7 +56,8 @@ public class MappingPluginPipeline {
     }
 
     public MappingPluginResult execute(MappingExecutionContext context, MappingFieldStep step) {
-        if (!shouldMap(context, step)) {
+        MappingModeEnum mappingMode = MappingModeEnum.getOrDefault(step.getMappingMode());
+        if (mappingMode == MappingModeEnum.ADVANCED && !shouldMap(context, step)) {
             return MappingPluginResult.builder()
                     .skipped(true)
                     .skipReason("CONDITION_NOT_MATCHED")
@@ -66,37 +65,34 @@ public class MappingPluginPipeline {
         }
 
         Object sourceValue = valueReader.readSourceValue(context, step.getSourceFieldPath());
-        MappingModeEnum mappingMode = MappingModeEnum.getOrDefault(step.getMappingMode());
-        Object currentValue = mappingMode == MappingModeEnum.STATIC_VALUE ? step.getStaticValue() : sourceValue;
+        ValueMappingResult valueMappingResult = mappingMode == MappingModeEnum.VALUE_MAPPING
+                ? applyValueMapping(sourceValue, step.getValueMapping())
+                : null;
+        Object currentValue = valueMappingResult == null
+                ? initialValue(mappingMode, sourceValue, context, step)
+                : valueMappingResult.value();
         boolean defaultApplied = false;
-        boolean composeApplied = false;
-        boolean valueMappingApplied = false;
+        boolean composeApplied = mappingMode == MappingModeEnum.ADVANCED && step.getComposeRule() != null;
+        boolean valueMappingApplied = valueMappingResult != null && valueMappingResult.applied();
         boolean typeConversionApplied = false;
 
-        DefaultValueRule defaultValueRule = resolveDefaultValueRule(step);
+        DefaultValueRule defaultValueRule = resolveDefaultValueRule(mappingMode, step);
         if (step.isRequired() && shouldValidateSourceBeforeDefault(mappingMode, step) && isRequiredSourceMissing(sourceValue)) {
             throw new ArgumentException("缺少必填字段: " + formatMissingRequiredFields(step, sourceValue));
         }
-        if (mappingMode != MappingModeEnum.STATIC_VALUE && isMissing(currentValue) && defaultValueRule != null) {
+        if (canApplyDefault(mappingMode) && isMissing(currentValue) && defaultValueRule != null) {
             currentValue = findDefaultValueProvider(defaultValueRule).provide(context, step);
             defaultApplied = true;
-        } else if (mappingMode != MappingModeEnum.STATIC_VALUE && currentValue instanceof List<?> values && containsMissing(values) && defaultValueRule != null) {
+        } else if (canApplyDefault(mappingMode) && currentValue instanceof List<?> values && containsMissing(values) && defaultValueRule != null) {
             Object defaultValue = findDefaultValueProvider(defaultValueRule).provide(context, step);
             currentValue = values.stream()
                     .map(value -> isMissing(value) ? defaultValue : value)
                     .toList();
             defaultApplied = true;
         }
-        if (step.getComposeRule() != null) {
-            currentValue = findValueComposer(step.getComposeRule()).compose(context, step);
-            composeApplied = true;
-        }
         if (step.isRequired() && isRequiredMissing(currentValue)) {
             throw new ArgumentException("缺少必填字段: " + formatMissingRequiredFields(step, currentValue));
         }
-        ValueMappingResult valueMappingResult = applyValueMapping(currentValue, step.getValueMapping());
-        currentValue = valueMappingResult.value();
-        valueMappingApplied = valueMappingResult.applied();
 
         if (step.getTypeConversionRule() != null && currentValue != null) {
             currentValue = findTypeConversionPlugin(step.getTypeConversionRule()).convert(currentValue, context, step);
@@ -122,6 +118,20 @@ public class MappingPluginPipeline {
         return findConditionEvaluator(rule).shouldMap(context, step);
     }
 
+    private Object initialValue(MappingModeEnum mappingMode,
+                                Object sourceValue,
+                                MappingExecutionContext context,
+                                MappingFieldStep step) {
+        return switch (mappingMode) {
+            case STATIC_VALUE -> step.getStaticValue();
+            case VALUE_MAPPING -> sourceValue;
+            case ADVANCED -> step.getComposeRule() == null
+                    ? sourceValue
+                    : findValueComposer(step.getComposeRule()).compose(context, step);
+            case SOURCE_VALUE -> sourceValue;
+        };
+    }
+
     private MappingConditionEvaluator findConditionEvaluator(MappingConditionRule rule) {
         return conditionEvaluators.stream()
                 .filter(evaluator -> evaluator.supports(rule))
@@ -136,14 +146,21 @@ public class MappingPluginPipeline {
                 .orElseThrow(() -> new IllegalArgumentException("未找到默认值插件: " + rule.getType()));
     }
 
-    private DefaultValueRule resolveDefaultValueRule(MappingFieldStep step) {
+    private DefaultValueRule resolveDefaultValueRule(MappingModeEnum mappingMode, MappingFieldStep step) {
         if (step.getDefaultValueRule() != null) {
-            return step.getDefaultValueRule();
+            return supportsDefaultValueRule(mappingMode, step.getDefaultValueRule()) ? step.getDefaultValueRule() : null;
         }
         if (step.getDefaultValue() == null || step.getDefaultValue().isEmpty()) {
             return null;
         }
         return DefaultValueRule.fieldMappingValue(step.getDefaultValue());
+    }
+
+    private boolean supportsDefaultValueRule(MappingModeEnum mappingMode, DefaultValueRule rule) {
+        if (mappingMode == MappingModeEnum.ADVANCED) {
+            return true;
+        }
+        return rule.getType() == DefaultValueType.FIELD_MAPPING || rule.getType() == DefaultValueType.STATIC;
     }
 
     private ValueComposer findValueComposer(ComposeRule rule) {
@@ -162,19 +179,23 @@ public class MappingPluginPipeline {
 
     private ValueMappingResult applyValueMapping(Object value, Map<String, String> valueMapping) {
         if (valueMapping == null || valueMapping.isEmpty() || value == null) {
-            return new ValueMappingResult(value, false);
+            return new ValueMappingResult(null, false);
         }
         if (value instanceof List<?> values) {
             List<Object> mappedValues = values.stream()
-                    .map(item -> valueMapping.getOrDefault(String.valueOf(item), item == null ? null : String.valueOf(item)))
+                    .map(item -> item == null ? null : valueMapping.get(String.valueOf(item)))
                     .map(Object.class::cast)
                     .toList();
-            return new ValueMappingResult(mappedValues, true);
+            return new ValueMappingResult(mappedValues, mappedValues.stream().anyMatch(item -> item != null));
         }
         String mappedValue = valueMapping.get(String.valueOf(value));
         return mappedValue == null
-                ? new ValueMappingResult(value, false)
+                ? new ValueMappingResult(null, false)
                 : new ValueMappingResult(mappedValue, true);
+    }
+
+    private boolean canApplyDefault(MappingModeEnum mappingMode) {
+        return mappingMode == MappingModeEnum.SOURCE_VALUE || mappingMode == MappingModeEnum.ADVANCED;
     }
 
     private boolean isMissing(Object value) {
@@ -188,7 +209,8 @@ public class MappingPluginPipeline {
     }
 
     private boolean shouldValidateSourceBeforeDefault(MappingModeEnum mappingMode, MappingFieldStep step) {
-        return mappingMode != MappingModeEnum.STATIC_VALUE && step.getComposeRule() == null;
+        return mappingMode == MappingModeEnum.SOURCE_VALUE
+                || (mappingMode == MappingModeEnum.ADVANCED && step.getComposeRule() == null);
     }
 
     private boolean isRequiredSourceMissing(Object value) {

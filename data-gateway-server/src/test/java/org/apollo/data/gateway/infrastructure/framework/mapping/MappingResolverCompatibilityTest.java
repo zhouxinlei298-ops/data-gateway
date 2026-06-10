@@ -180,7 +180,7 @@ class MappingResolverCompatibilityTest {
     }
 
     @Test
-    void pluginMappingMatchesResolverForJsonArrayFlatRows() {
+    void pluginMappingValueMappingModeDoesNotFallbackToOriginalValueForJsonArrayRows() {
         List<DataFieldMapping> mappings = List.of(
                 field("id", "/id", FieldTypeEnum.NUMBER),
                 DataFieldMapping.builder()
@@ -194,7 +194,14 @@ class MappingResolverCompatibilityTest {
                 Map.of("id", 1001, "status", "1"),
                 Map.of("id", 1002, "status", "2"));
 
-        assertCompatibleArrayMapping(sourceBody, mappings);
+        Object pluginResult = executor.execute(sourceBody, SchemaFieldTypeEnum.JSON_ARRAY, pluginPlan(mappings));
+
+        assertThat(pluginResult).isEqualTo(List.of(
+                Map.of("id", 1001, "status", "DONE"),
+                Map.of("id", 1002)));
+        assertThat(DataMappingRequestResolver.parseJsonToList(sourceBody, mappings))
+                .as("VALUE_MAPPING 新语义不再复用旧 resolver 未命中时回退原值的行为")
+                .isNotEqualTo(pluginResult);
     }
 
     @Test
@@ -258,6 +265,9 @@ class MappingResolverCompatibilityTest {
                 .targetCode(mapping.getParamCode())
                 .targetTypeCode(mapping.getParamType())
                 .required(Boolean.TRUE.equals(mapping.getRequired()))
+                .mappingMode(mapping.getValueMapping() == null || mapping.getValueMapping().isEmpty()
+                        ? MappingModeEnum.SOURCE_VALUE.getCode()
+                        : MappingModeEnum.VALUE_MAPPING.getCode())
                 .defaultValue(mapping.getDefaultValue())
                 .valueMapping(mapping.getValueMapping())
                 .build();

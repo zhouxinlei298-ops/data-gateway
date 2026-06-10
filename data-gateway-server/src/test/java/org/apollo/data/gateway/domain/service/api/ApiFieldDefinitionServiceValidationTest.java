@@ -14,7 +14,6 @@ import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
-import org.apollo.data.gateway.infrastructure.utils.FieldDefinitionValidator;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -24,16 +23,13 @@ import static org.mockito.Mockito.verify;
 
 class ApiFieldDefinitionServiceValidationTest {
 
-    private final FieldDefinitionValidator validator = new FieldDefinitionValidator();
-
     @Test
     void requestFieldSaveValidatesFieldPath() {
         ApiRequestFieldRepository requestFieldRepository = mock(ApiRequestFieldRepository.class);
         ApiRequestFieldServiceImpl service = new ApiRequestFieldServiceImpl(
                 requestFieldRepository,
                 mock(ApiRepository.class),
-                mock(FieldMappingRepository.class),
-                validator);
+                mock(FieldMappingRepository.class));
 
         assertThatThrownBy(() -> service.save(requestSaveDto("userCode", "userCode", FieldTypeEnum.STRING.getCode())))
                 .isInstanceOf(ArgumentException.class)
@@ -48,8 +44,7 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiRequestFieldServiceImpl service = new ApiRequestFieldServiceImpl(
                 requestFieldRepository,
                 mock(ApiRepository.class),
-                mock(FieldMappingRepository.class),
-                validator);
+                mock(FieldMappingRepository.class));
 
         assertThatThrownBy(() -> service.updateById(requestUpdateDto(
                         "id",
@@ -68,8 +63,7 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiResponseFieldRepository responseFieldRepository = mock(ApiResponseFieldRepository.class);
         ApiResponseFieldServiceImpl service = new ApiResponseFieldServiceImpl(
                 responseFieldRepository,
-                mock(ApiRepository.class),
-                validator);
+                mock(ApiRepository.class));
 
         assertThatThrownBy(() -> service.save(responseSaveDto(
                         "files.meta.name",
@@ -86,8 +80,7 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiResponseFieldRepository responseFieldRepository = mock(ApiResponseFieldRepository.class);
         ApiResponseFieldServiceImpl service = new ApiResponseFieldServiceImpl(
                 responseFieldRepository,
-                mock(ApiRepository.class),
-                validator);
+                mock(ApiRepository.class));
 
         assertThatThrownBy(() -> service.updateById(responseUpdateDto(
                         "organizationList.id",
@@ -106,8 +99,7 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiModelDataRepository modelDataRepository = mock(ApiModelDataRepository.class);
         ApiModelDataServiceImpl service = new ApiModelDataServiceImpl(
                 modelDataRepository,
-                mock(ApiModelRepository.class),
-                validator);
+                mock(ApiModelRepository.class));
 
         assertThatThrownBy(() -> service.save(modelDataSaveDto(
                         "userCode",
@@ -124,8 +116,7 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiModelDataRepository modelDataRepository = mock(ApiModelDataRepository.class);
         ApiModelDataServiceImpl service = new ApiModelDataServiceImpl(
                 modelDataRepository,
-                mock(ApiModelRepository.class),
-                validator);
+                mock(ApiModelRepository.class));
 
         assertThatThrownBy(() -> service.updateById(modelDataUpdateDto(
                         "dataInfo.id",

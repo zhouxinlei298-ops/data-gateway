@@ -6,6 +6,7 @@ import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -28,6 +29,7 @@ class MappingPlanExecutorTest {
                                 .targetCode("subjectType")
                                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                                 .required(false)
+                                .mappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
                                 .valueMapping(Map.of("1", "ENTERPRISE"))
                                 .build(),
                         step("/finishDateTime", "finishDateTime", FieldTypeEnum.LOCAL_DATE_TIME)))
@@ -104,6 +106,7 @@ class MappingPlanExecutorTest {
                                 .targetCode("subjectType")
                                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                                 .required(false)
+                                .mappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
                                 .valueMapping(Map.of("1", "ENTERPRISE"))
                                 .build()))
                 .build();
@@ -133,6 +136,7 @@ class MappingPlanExecutorTest {
                                 .targetCode("subjectType")
                                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                                 .required(false)
+                                .mappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
                                 .valueMapping(Map.of("1", "ENTERPRISE"))
                                 .build(),
                         MappingFieldStep.builder()
@@ -181,6 +185,7 @@ class MappingPlanExecutorTest {
                                 .targetCode("status")
                                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                                 .required(false)
+                                .mappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
                                 .valueMapping(Map.of("1", "DONE"))
                                 .build()))
                 .build();
@@ -202,7 +207,7 @@ class MappingPlanExecutorTest {
                         MappingTrace::isMapped)
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple(List.of(1001, 1002), List.of(1001, 1002), false, true),
-                        org.assertj.core.groups.Tuple.tuple(List.of("1", "2"), List.of("DONE", "2"), true, true));
+                        org.assertj.core.groups.Tuple.tuple(List.of("1", "2"), Arrays.asList("DONE", null), true, true));
     }
 
     @Test
@@ -239,6 +244,7 @@ class MappingPlanExecutorTest {
                         .targetCode("paymentTime")
                         .targetTypeCode(FieldTypeEnum.STRING.getCode())
                         .required(false)
+                        .mappingMode(MappingModeEnum.ADVANCED.getCode())
                         .conditionRule(MappingConditionRule.builder()
                                 .leftPath("/status")
                                 .operator(MappingConditionOperator.EQ)
@@ -272,6 +278,7 @@ class MappingPlanExecutorTest {
                         .targetCode("fullName")
                         .targetTypeCode(FieldTypeEnum.STRING.getCode())
                         .required(false)
+                        .mappingMode(MappingModeEnum.ADVANCED.getCode())
                         .composeRule(ComposeRule.builder()
                                 .type(ComposeRuleType.TEMPLATE)
                                 .template("${firstName} ${lastName}")
@@ -338,6 +345,7 @@ class MappingPlanExecutorTest {
                                 .targetCode("fullName")
                                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                                 .required(false)
+                                .mappingMode(MappingModeEnum.ADVANCED.getCode())
                                 .composeRule(ComposeRule.builder()
                                         .type(ComposeRuleType.TEMPLATE)
                                         .template("${firstName} ${lastName}")
@@ -428,6 +436,7 @@ class MappingPlanExecutorTest {
                         .targetCode("fullName")
                         .targetTypeCode(FieldTypeEnum.STRING.getCode())
                         .required(true)
+                        .mappingMode(MappingModeEnum.ADVANCED.getCode())
                         .composeRule(ComposeRule.builder()
                                 .type(ComposeRuleType.TEMPLATE)
                                 .template("${firstName} ${lastName}")
@@ -709,6 +718,7 @@ class MappingPlanExecutorTest {
                                 .targetCode("status")
                                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                                 .required(false)
+                                .mappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
                                 .valueMapping(Map.of("1", "DONE"))
                                 .build()))
                 .build();
@@ -722,7 +732,7 @@ class MappingPlanExecutorTest {
 
         assertThat(result).isEqualTo(List.of(
                 Map.of("id", 1001, "status", "DONE"),
-                Map.of("id", 1002, "status", "2")));
+                Map.of("id", 1002)));
     }
 
     @Test
@@ -763,6 +773,7 @@ class MappingPlanExecutorTest {
     void executeWithTraceUsesRulesCompiledFromTransformExpr() {
         MappingPlanCompiler compiler = new MappingPlanCompiler();
         FieldMapping mapping = new FieldMapping()
+                .setMappingMode(MappingModeEnum.ADVANCED.getCode())
                 .setTransformExpr("""
                         {
                           "sourceFieldPaths": ["/firstName", "/lastName"],
