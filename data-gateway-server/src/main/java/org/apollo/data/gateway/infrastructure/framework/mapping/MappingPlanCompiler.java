@@ -33,7 +33,11 @@ public class MappingPlanCompiler {
         return CompiledMappingPlan.builder()
                 .mappingId(mappingId)
                 .pluginMappingEnabled(ruleConfigs.stream()
-                        .anyMatch(ruleConfig -> Boolean.TRUE.equals(ruleConfig.getPluginMappingEnabled())))
+                        .anyMatch(ruleConfig -> Boolean.TRUE.equals(ruleConfig.getPluginMappingEnabled()))
+                        || mappings.stream()
+                        .map(FieldMapping::getMappingMode)
+                        .map(MappingModeEnum::getOrDefault)
+                        .anyMatch(MappingModeEnum::requiresPluginMapping))
                 .steps(steps)
                 .build();
     }
@@ -47,6 +51,8 @@ public class MappingPlanCompiler {
                 .targetCode(target == null ? null : target.getFieldCode())
                 .targetTypeCode(target == null ? null : target.getFieldType())
                 .required(Boolean.TRUE.equals(target != null ? target.getRequired() : null))
+                .mappingMode(MappingModeEnum.getOrDefault(mapping.getMappingMode()).getCode())
+                .staticValue(mapping.getStaticValue())
                 .defaultValue(target == null ? null : target.getDefaultValue())
                 .valueMapping(target == null ? null : target.getValueMapping())
                 .conditionRule(ruleConfig.getConditionRule())

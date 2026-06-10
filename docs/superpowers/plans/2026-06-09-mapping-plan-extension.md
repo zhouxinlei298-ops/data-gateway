@@ -1502,14 +1502,17 @@ MappingPlanExecutor.execute(...) -> MappingPluginPipeline -> MappingPluginBodyAs
 }
 ```
 
-`MappingPlanCompiler` aggregates the switch across field mappings. If any mapping has `"pluginMappingEnabled": true`, the compiled plan is enabled:
+`MappingPlanCompiler` aggregates the switch across field mappings. The compiled plan is enabled when either condition is true:
+
+- Any mapping has `"pluginMappingEnabled": true` in `transformExpr`.
+- Any mapping configures `mappingMode`. Empty values are treated as `SOURCE_VALUE`.
 
 ```java
 CompiledMappingPlan plan = MappingPlanCompiler.compile(mappingId, mappings);
-plan.isPluginMappingEnabled(); // true only after explicit opt-in
+plan.isPluginMappingEnabled(); // true after transformExpr switch or mappingMode default/explicit value
 ```
 
-This is a temporary field-carried switch. A later configuration model can move it to mapping-level metadata without changing executor semantics.
+The migration sets existing empty `mapping_mode` values to `SOURCE_VALUE`, and the database default keeps new rows aligned. A later configuration model can move the switch to mapping-level metadata without changing executor semantics.
 
 ### Supported Output Shapes
 
@@ -1557,6 +1560,74 @@ Top-level JSON array aggregation:
 The plugin output path does not implement arbitrary JSONPath, deep nested objects, nested arrays, or SpEL.
 
 When enabled, plugin execution errors fail fast instead of silently falling back to resolver output. This keeps misconfigured plugin rules visible during rollout.
+
+---
+
+## Phase 10A - Basic Field Mapping Modes
+
+### Goal
+
+Represent the common business mapping cases without requiring users to edit JSON:
+
+```text
+SOURCE_VALUE   Read the source field value. This is the default and preserves existing behavior.
+STATIC_VALUE   Always write a configured fixed value.
+VALUE_MAPPING  Read the source value and apply the existing valueMapping dictionary.
+ADVANCED       Reserve for transformExpr / reusable rule table behavior.
+```
+
+### Runtime Model
+
+`FieldMapping` now carries runtime mode fields:
+
+```text
+mappingMode
+staticValue
+```
+
+These fields are persisted on `sys_field_mapping` together with `transformExpr`:
+
+```text
+mapping_mode
+static_value
+transform_expr
+```
+
+Apply the migration in `docs/sql/2026-06-10-field-mapping-mode.sql` before deploying this code. Without the migration, MyBatis Plus will select/insert/update columns that do not exist in the database.
+
+### Compatibility Rules
+
+Empty `mappingMode` is compiled as `SOURCE_VALUE`, and the migration stores old empty rows as `SOURCE_VALUE`.
+
+`SOURCE_VALUE`, `STATIC_VALUE`, `VALUE_MAPPING`, and `ADVANCED` all enable plugin output. The old resolver-backed branch is retained only as a compatibility fallback for plans that are explicitly compiled with plugin mapping disabled, such as legacy hand-built tests or empty mapping plans.
+
+`STATIC_VALUE` enables plugin output because default-value fallback cannot express "always use this fixed value".
+
+### Example
+
+Static value field mapping:
+
+```java
+new FieldMapping()
+    .setMappingMode(MappingModeEnum.STATIC_VALUE.getCode())
+    .setStaticValue("ERP")
+```
+
+Input:
+
+```json
+{
+  "sourceSystem": "CRM"
+}
+```
+
+Output:
+
+```json
+{
+  "sourceSystem": "ERP"
+}
+```
 
 ---
 

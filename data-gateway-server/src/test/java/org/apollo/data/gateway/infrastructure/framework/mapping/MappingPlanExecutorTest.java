@@ -375,6 +375,29 @@ class MappingPlanExecutorTest {
     }
 
     @Test
+    void executeStaticValueMappingModeAlwaysUsesConfiguredValue() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(MappingFieldStep.builder()
+                        .sourceFieldPath("/sourceSystem")
+                        .targetCode("sourceSystem")
+                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .mappingMode(MappingModeEnum.STATIC_VALUE.getCode())
+                        .staticValue("ERP")
+                        .required(false)
+                        .build()))
+                .build();
+
+        Object result = executor.execute(
+                Map.of("sourceSystem", "CRM"),
+                SchemaFieldTypeEnum.JSON,
+                plan);
+
+        assertThat(result).isEqualTo(Map.of("sourceSystem", "ERP"));
+    }
+
+    @Test
     void executeUsesPluginMappingForOneLevelArrayChildrenWhenExplicitlyEnabled() {
         CompiledMappingPlan plan = CompiledMappingPlan.builder()
                 .mappingId(10L)
@@ -460,7 +483,7 @@ class MappingPlanExecutorTest {
                 SchemaFieldTypeEnum.JSON,
                 plan);
 
-        assertThat(result.body()).isEqualTo(Map.of("fullName", "Ada"));
+        assertThat(result.body()).isEqualTo(Map.of("fullName", "Ada Lovelace"));
         assertThat(result.traces())
                 .extracting(MappingTrace::isConditionMatched,
                         MappingTrace::isComposeApplied,

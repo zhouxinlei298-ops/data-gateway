@@ -23,6 +23,8 @@ public class MappingFieldStep implements Serializable {
     private final String targetCode;
     private final String targetTypeCode;
     private final boolean required;
+    private final String mappingMode;
+    private final String staticValue;
     private final String defaultValue;
     private final Map<String, String> valueMapping;
     private final MappingConditionRule conditionRule;

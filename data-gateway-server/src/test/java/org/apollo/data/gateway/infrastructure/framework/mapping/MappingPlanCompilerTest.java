@@ -109,7 +109,7 @@ class MappingPlanCompilerTest {
     }
 
     @Test
-    void compileKeepsPluginMappingDisabledByDefault() {
+    void compileTreatsMissingMappingModeAsSourceValueAndEnablesPluginMapping() {
         MappingPlanCompiler compiler = new MappingPlanCompiler();
         FieldMapping mapping = new FieldMapping()
                 .setSourceField(new ApiRequestField().setFieldPath("/id"))
@@ -120,6 +120,61 @@ class MappingPlanCompilerTest {
 
         CompiledMappingPlan plan = compiler.compile(10L, List.of(mapping));
 
-        assertThat(plan.isPluginMappingEnabled()).isFalse();
+        assertThat(plan.isPluginMappingEnabled()).isTrue();
+        assertThat(plan.getSteps().getFirst().getMappingMode()).isEqualTo(MappingModeEnum.SOURCE_VALUE.getCode());
+    }
+
+    @Test
+    void compileStaticValueModeEnablesPluginMapping() {
+        MappingPlanCompiler compiler = new MappingPlanCompiler();
+        FieldMapping mapping = new FieldMapping()
+                .setMappingMode(MappingModeEnum.STATIC_VALUE.getCode())
+                .setStaticValue("ERP")
+                .setTargetField(new ApiRequestField()
+                        .setFieldCode("sourceSystem")
+                        .setFieldType(FieldTypeEnum.STRING.getCode())
+                        .setRequired(false));
+
+        CompiledMappingPlan plan = compiler.compile(10L, List.of(mapping));
+
+        assertThat(plan.isPluginMappingEnabled()).isTrue();
+        MappingFieldStep step = plan.getSteps().getFirst();
+        assertThat(step.getMappingMode()).isEqualTo(MappingModeEnum.STATIC_VALUE.getCode());
+        assertThat(step.getStaticValue()).isEqualTo("ERP");
+    }
+
+    @Test
+    void compileExplicitSourceValueModeEnablesPluginMapping() {
+        MappingPlanCompiler compiler = new MappingPlanCompiler();
+        FieldMapping mapping = new FieldMapping()
+                .setMappingMode(MappingModeEnum.SOURCE_VALUE.getCode())
+                .setSourceField(new ApiRequestField().setFieldPath("/id"))
+                .setTargetField(new ApiRequestField()
+                        .setFieldCode("id")
+                        .setFieldType(FieldTypeEnum.STRING.getCode())
+                        .setRequired(false));
+
+        CompiledMappingPlan plan = compiler.compile(10L, List.of(mapping));
+
+        assertThat(plan.isPluginMappingEnabled()).isTrue();
+        assertThat(plan.getSteps().getFirst().getMappingMode()).isEqualTo(MappingModeEnum.SOURCE_VALUE.getCode());
+    }
+
+    @Test
+    void compileExplicitValueMappingModeEnablesPluginMapping() {
+        MappingPlanCompiler compiler = new MappingPlanCompiler();
+        FieldMapping mapping = new FieldMapping()
+                .setMappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
+                .setSourceField(new ApiRequestField().setFieldPath("/status"))
+                .setTargetField(new ApiRequestField()
+                        .setFieldCode("status")
+                        .setFieldType(FieldTypeEnum.STRING.getCode())
+                        .setRequired(false)
+                        .setValueMapping(Map.of("1", "PAID")));
+
+        CompiledMappingPlan plan = compiler.compile(10L, List.of(mapping));
+
+        assertThat(plan.isPluginMappingEnabled()).isTrue();
+        assertThat(plan.getSteps().getFirst().getMappingMode()).isEqualTo(MappingModeEnum.VALUE_MAPPING.getCode());
     }
 }

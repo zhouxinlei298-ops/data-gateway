@@ -10,7 +10,7 @@ import java.util.Map;
 /**
  * 字段级映射插件管线。
  * <p>
- * 当前仅用于插件能力预执行，不接管 resolver-backed 的生产映射结果。
+ * 当编译计划启用插件映射时，本管线接管字段取值、默认值、值映射和扩展转换处理。
  * <p>
  * 执行顺序：
  * <ol>
@@ -64,14 +64,15 @@ public class MappingPluginPipeline {
         }
 
         Object sourceValue = valueReader.readSourceValue(context, step.getSourceFieldPath());
-        Object currentValue = sourceValue;
+        MappingModeEnum mappingMode = MappingModeEnum.getOrDefault(step.getMappingMode());
+        Object currentValue = mappingMode == MappingModeEnum.STATIC_VALUE ? step.getStaticValue() : sourceValue;
         boolean defaultApplied = false;
         boolean composeApplied = false;
         boolean valueMappingApplied = false;
         boolean typeConversionApplied = false;
 
         DefaultValueRule defaultValueRule = resolveDefaultValueRule(step);
-        if (isMissing(currentValue) && defaultValueRule != null) {
+        if (mappingMode != MappingModeEnum.STATIC_VALUE && isMissing(currentValue) && defaultValueRule != null) {
             currentValue = findDefaultValueProvider(defaultValueRule).provide(context, step);
             defaultApplied = true;
         }

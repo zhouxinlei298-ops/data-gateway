@@ -36,8 +36,11 @@ public class FieldMappingSaveDTO implements Serializable {
     @Schema(description = "目标API请求字段定义ID")
     private Long targetFieldId;
 
-    @Schema(description = "映射类型（1-普通字段，2-集合字段）")
-    private String mappingType;
+    @Schema(description = "字段映射取值模式：SOURCE_VALUE、STATIC_VALUE、VALUE_MAPPING、ADVANCED")
+    private String mappingMode;
+
+    @Schema(description = "固定值映射取值")
+    private String staticValue;
 
     @Schema(description = "转换表达式（如：UPPER、TO_DATE等）")
     private String transformExpr;
