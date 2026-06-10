@@ -22,7 +22,6 @@ import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformEx
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
-import org.apollo.data.gateway.infrastructure.framework.utils.RuntimeDataMasker;
 import org.apollo.data.gateway.infrastructure.framework.utils.ServerRequestUtils;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApiData;
@@ -236,22 +235,20 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
         TaskRpcRequest taskRpcRequest = invocation.getRpcRequest();
 
         // 设置原始请求数据（JSON格式）
-        instance.setSourceData(RuntimeDataMasker.sanitizeForStorage(requestDataParam));
+        instance.setSourceData(JsonUtils.getJson().toJson(requestDataParam));
 
         // 设置源解密数据（原始请求体解密后的数据）
-        instance.setSourceDecryptData(RuntimeDataMasker.sanitizeForStorage(
-                RequestBodyDataResolver.convertBodyToString(taskRpcRequest.getBody(TaskBodyRoleEnum.ORIGINAL_DECRYPT))));
+        instance.setSourceDecryptData(RequestBodyDataResolver.convertBodyToString(taskRpcRequest.getBody(TaskBodyRoleEnum.ORIGINAL_DECRYPT)));
 
         // 设置目标解密数据（转换后请求体的数据）
-        instance.setTargetDecryptData(RuntimeDataMasker.sanitizeForStorage(
-                RequestBodyDataResolver.convertBodyToString(taskRpcRequest.getBody())));
+        instance.setTargetDecryptData(RequestBodyDataResolver.convertBodyToString(taskRpcRequest.getBody()));
 
         // 解析并设置目标数据（根据目标API的请求结构定义解析）
         String requestStructureDefinition = apiData.getRequestStructureDefinition();
         ArgumentAssert.notEmpty(requestStructureDefinition, "API接口【{}】请求结构定义不能为空", apiData.getApiName());
-        Object requestStructureData = dataSchemaDefinitionResolver.resolver2RequestStructureData(
+        Map<String, Object> requestStructureData = dataSchemaDefinitionResolver.resolver2RequestStructureData(
                 requestStructureDefinition, requestDataParam, invocation, exchange);
-        instance.setTargetData(RuntimeDataMasker.sanitizeForStorage(requestStructureData));
+        instance.setTargetData(JsonUtils.getJson().toJson(requestStructureData));
     }
 
     /**
