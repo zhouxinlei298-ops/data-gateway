@@ -70,8 +70,8 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
                 fieldMapping.setSourceField(requestFieldMap.get(fieldMapping.getSourceFieldId()));
                 fieldMapping.setTargetField(requestFieldMap.get(fieldMapping.getTargetFieldId()));
             });
-            // 加载字段上的值映射规则
-            loadFieldValueMappings(requestFieldList);
+            // 加载字段映射关系上的值映射规则
+            loadFieldValueMappings(fieldMappingList);
             return fieldMappingList;
         };
         return cacheService.get(fieldMappingCacheId, loader);
@@ -96,11 +96,11 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
     }
 
     /**
-     * 加载 ApiRequestField 上的值映射规则到 transient valueMapping 字段
+     * 加载 FieldMapping 上的值映射规则到 transient valueMapping 字段
      */
-    private void loadFieldValueMappings(List<ApiRequestField> requestFieldList) {
-        List<Long> valueMappingIds = requestFieldList.stream()
-                .map(ApiRequestField::getValueMappingId)
+    private void loadFieldValueMappings(List<FieldMapping> fieldMappingList) {
+        List<Long> valueMappingIds = fieldMappingList.stream()
+                .map(FieldMapping::getValueMappingId)
                 .filter(Objects::nonNull)
                 .distinct()
                 .collect(Collectors.toList());
@@ -116,9 +116,9 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
                         (k1, k2) -> k1
                 ));
 
-        requestFieldList.forEach(field -> {
-            if (field.getValueMappingId() != null) {
-                field.setValueMapping(valueMappingCache.get(field.getValueMappingId()));
+        fieldMappingList.forEach(fieldMapping -> {
+            if (fieldMapping.getValueMappingId() != null) {
+                fieldMapping.setValueMapping(valueMappingCache.get(fieldMapping.getValueMappingId()));
             }
         });
     }

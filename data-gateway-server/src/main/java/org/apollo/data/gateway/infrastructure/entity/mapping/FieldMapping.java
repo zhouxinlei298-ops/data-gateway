@@ -12,6 +12,7 @@ import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 /**
  * <p>
@@ -64,6 +65,14 @@ public class FieldMapping implements Serializable {
     @Schema(description = "固定值映射取值")
     @TableField("static_value")
     private String staticValue;
+
+    @Schema(description = "值映射规则ID")
+    @TableField("value_mapping_id")
+    private Long valueMappingId;
+
+    @Schema(description = "值映射规则（sourceValue → targetValue）")
+    @TableField(exist = false)
+    private Map<String, String> valueMapping;
 
     @Schema(description = "转换表达式/扩展映射规则JSON")
     @TableField("transform_expr")

@@ -90,9 +90,6 @@ public class ApiRequestFieldUpdateDTO implements Serializable {
     @Schema(description = "参数描述")
     private String description;
 
-    @Schema(description = "值映射规则ID")
-    private Long valueMappingId;
-
     @Schema(description = "版本号")
     @NotEmpty(message = "版本号不能为空")
     private String version;

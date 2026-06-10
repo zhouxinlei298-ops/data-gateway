@@ -54,7 +54,7 @@ public class MappingPlanCompiler {
                 .mappingMode(MappingModeEnum.getOrDefault(mapping.getMappingMode()).getCode())
                 .staticValue(mapping.getStaticValue())
                 .defaultValue(target == null ? null : target.getDefaultValue())
-                .valueMapping(target == null ? null : target.getValueMapping())
+                .valueMapping(mapping.getValueMapping())
                 .conditionRule(ruleConfig.getConditionRule())
                 .defaultValueRule(ruleConfig.getDefaultValueRule())
                 .composeRule(ruleConfig.getComposeRule())

@@ -1,10 +1,14 @@
 package org.apollo.data.gateway.infrastructure.entity.mapping;
 
 import com.baomidou.mybatisplus.annotation.TableField;
+import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldUpdateDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.FieldMappingDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.FieldMappingSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.FieldMappingUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.api.ApiRequestFieldVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.FieldMappingVO;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
@@ -19,6 +23,26 @@ class FieldMappingPersistenceMetadataTest {
         assertPersistentColumn("mappingMode", "mapping_mode");
         assertPersistentColumn("staticValue", "static_value");
         assertPersistentColumn("transformExpr", "transform_expr");
+    }
+
+    @Test
+    void valueMappingBelongsToFieldMapping() throws Exception {
+        assertPersistentColumn("valueMappingId", "value_mapping_id");
+        assertTransientField("valueMapping");
+
+        assertDeclaredField(FieldMappingDTO.class, "valueMappingId");
+        assertDeclaredField(FieldMappingSaveDTO.class, "valueMappingId");
+        assertDeclaredField(FieldMappingUpdateDTO.class, "valueMappingId");
+        assertDeclaredField(FieldMappingVO.class, "valueMappingId");
+    }
+
+    @Test
+    void apiRequestFieldModelsDoNotExposeValueMapping() {
+        assertNoDeclaredField(ApiRequestField.class, "valueMappingId");
+        assertNoDeclaredField(ApiRequestField.class, "valueMapping");
+        assertNoDeclaredField(ApiRequestFieldSaveDTO.class, "valueMappingId");
+        assertNoDeclaredField(ApiRequestFieldUpdateDTO.class, "valueMappingId");
+        assertNoDeclaredField(ApiRequestFieldVO.class, "valueMappingId");
     }
 
     @Test
@@ -37,6 +61,20 @@ class FieldMappingPersistenceMetadataTest {
         assertThat(tableField).isNotNull();
         assertThat(tableField.exist()).isTrue();
         assertThat(tableField.value()).isEqualTo(columnName);
+    }
+
+    private static void assertTransientField(String fieldName) throws NoSuchFieldException {
+        Field field = FieldMapping.class.getDeclaredField(fieldName);
+        TableField tableField = field.getAnnotation(TableField.class);
+
+        assertThat(tableField).isNotNull();
+        assertThat(tableField.exist()).isFalse();
+    }
+
+    private static void assertDeclaredField(Class<?> modelType, String fieldName) {
+        assertThat(Arrays.stream(modelType.getDeclaredFields())
+                .anyMatch(field -> field.getName().equals(fieldName)))
+                .isTrue();
     }
 
     private static void assertNoDeclaredField(Class<?> modelType, String fieldName) {

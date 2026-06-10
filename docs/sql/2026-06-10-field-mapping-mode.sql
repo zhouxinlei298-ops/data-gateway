@@ -6,3 +6,14 @@ ALTER TABLE sys_field_mapping
 UPDATE sys_field_mapping
 SET mapping_mode = 'SOURCE_VALUE'
 WHERE mapping_mode IS NULL OR mapping_mode = '';
+
+ALTER TABLE sys_field_mapping
+    ADD COLUMN value_mapping_id bigint NULL COMMENT '值映射规则ID' AFTER static_value;
+
+UPDATE sys_field_mapping fm
+    JOIN sys_api_request_field arf ON arf.id = fm.target_field_id
+SET fm.value_mapping_id = arf.value_mapping_id
+WHERE arf.value_mapping_id IS NOT NULL;
+
+ALTER TABLE sys_api_request_field
+    DROP COLUMN value_mapping_id;

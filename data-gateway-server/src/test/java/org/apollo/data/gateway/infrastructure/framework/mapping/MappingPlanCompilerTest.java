@@ -16,13 +16,13 @@ class MappingPlanCompilerTest {
     void compilePreservesCurrentFieldPathAndTargetFieldMetadata() {
         MappingPlanCompiler compiler = new MappingPlanCompiler();
         FieldMapping mapping = new FieldMapping()
+                .setValueMapping(Map.of("1", "FILE_ONE"))
                 .setSourceField(new ApiRequestField().setFieldPath("/files/fileId"))
                 .setTargetField(new ApiRequestField()
                         .setFieldCode("files.fileId")
                         .setFieldType(FieldTypeEnum.ARRAY_STRING.getCode())
                         .setRequired(false)
-                        .setDefaultValue("UNKNOWN")
-                        .setValueMapping(Map.of("1", "FILE_ONE")));
+                        .setDefaultValue("UNKNOWN"));
 
         CompiledMappingPlan plan = compiler.compile(10L, List.of(mapping));
 
@@ -165,12 +165,12 @@ class MappingPlanCompilerTest {
         MappingPlanCompiler compiler = new MappingPlanCompiler();
         FieldMapping mapping = new FieldMapping()
                 .setMappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
+                .setValueMapping(Map.of("1", "PAID"))
                 .setSourceField(new ApiRequestField().setFieldPath("/status"))
                 .setTargetField(new ApiRequestField()
                         .setFieldCode("status")
                         .setFieldType(FieldTypeEnum.STRING.getCode())
-                        .setRequired(false)
-                        .setValueMapping(Map.of("1", "PAID")));
+                        .setRequired(false));
 
         CompiledMappingPlan plan = compiler.compile(10L, List.of(mapping));
 

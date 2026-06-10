@@ -45,6 +45,9 @@ public class FieldMappingDTO implements Serializable {
     @Schema(description = "固定值映射取值")
     private String staticValue;
 
+    @Schema(description = "值映射规则ID")
+    private Long valueMappingId;
+
     @Schema(description = "转换表达式（如：UPPER、TO_DATE等）")
     private String transformExpr;
 

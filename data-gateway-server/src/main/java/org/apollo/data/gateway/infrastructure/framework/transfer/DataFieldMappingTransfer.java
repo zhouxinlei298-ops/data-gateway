@@ -22,7 +22,7 @@ import java.util.Optional;
  *   <li>是否必填(required) ← 目标字段的required</li>
  *   <li>字段路径(paramPath) ← 源字段的fieldPath</li>
  *   <li>默认值(defaultValue) ← 目标字段的defaultValue</li>
- *   <li>值映射(valueMapping) ← 目标字段的valueMapping</li>
+ *   <li>值映射(valueMapping) ← FieldMapping 的valueMapping</li>
  * </ul>
  * <p>
  * 配置约定：
@@ -64,7 +64,7 @@ public enum DataFieldMappingTransfer {
                     .required(targetField.getRequired())
                     .paramPath(sourceField.getFieldPath())
                     .defaultValue(targetField.getDefaultValue())
-                    .valueMapping(targetField.getValueMapping())
+                    .valueMapping(fieldMapping.getValueMapping())
                     .build());
         }
         return dataFieldMappingList;

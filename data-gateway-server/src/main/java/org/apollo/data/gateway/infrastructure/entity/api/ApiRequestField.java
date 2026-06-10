@@ -14,7 +14,6 @@ import org.apollo.gateway.common.constant.EchoConstant;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Map;
 
 /**
  * <p>
@@ -118,14 +117,6 @@ public class ApiRequestField implements Serializable {
     @Schema(description = "参数描述")
     @TableField("description")
     private String description;
-
-    @Schema(description = "值映射规则ID")
-    @TableField("value_mapping_id")
-    private Long valueMappingId;
-
-    @Schema(description = "值映射规则（sourceValue → targetValue）")
-    @TableField(exist = false)
-    private Map<String, String> valueMapping;
 
     @Schema(description = "版本号")
     @TableField("version")
