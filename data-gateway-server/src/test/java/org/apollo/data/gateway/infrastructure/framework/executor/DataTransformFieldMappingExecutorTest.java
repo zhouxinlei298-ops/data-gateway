@@ -12,6 +12,7 @@ import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnu
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanCompiler;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanExecutor;
+import org.apollo.data.gateway.infrastructure.framework.resolver.GeneralDataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApiData;
@@ -19,6 +20,7 @@ import org.apollo.gateway.common.entity.ApplicationData;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -79,11 +81,56 @@ class DataTransformFieldMappingExecutorTest {
         verify(compiler, times(1)).compile(eq(10L), anyList());
     }
 
+    @Test
+    void transformRequestMapsCollectionObjectIdToTargetIdAndWrapsTargetSchema() {
+        DataTransformFieldMappingExecutor executor = new DataTransformFieldMappingExecutor();
+        mockRepositories(
+                executor,
+                new MappingPlanCompiler(),
+                requestDataSchema(),
+                List.of(
+                        fieldMapping("/organizationList", "organizationList", SchemaFieldTypeEnum.ARRAY),
+                        fieldMapping("/organizationList/objectId", "organizationList.id", SchemaFieldTypeEnum.STRING),
+                        fieldMapping("/organizationList/type", "organizationList.type", SchemaFieldTypeEnum.STRING),
+                        fieldMapping("/organizationList/typeName", "organizationList.typeName", SchemaFieldTypeEnum.STRING),
+                        fieldMapping("/organizationList/name", "organizationList.name", SchemaFieldTypeEnum.STRING)));
+
+        TransformTask transformTask = new TransformTask()
+                .setTargetAppId("target-app")
+                .setTargetModelCode("target-model")
+                .setRequestMappingId(10L)
+                .setRequestShouldReEncrypt(false);
+
+        TaskRpcRequest taskRequest = executor.transformRequest(
+                        exchangeWithUserDataInfoBody(),
+                        new ApplicationAPIData(),
+                        transformTask)
+                .getRpcRequest();
+
+        assertThat(taskRequest.getBody(TaskBodyRoleEnum.BODY).getBody())
+                .isEqualTo(Map.of(
+                        "dataInfo", Map.of(
+                                "organizationList", List.of(Map.of(
+                                        "id", "2061388105713852418",
+                                        "type", "proprietor_unit",
+                                        "typeName", "业主单位",
+                                        "name", "乐清经济开发区投资发展有限公司")))));
+        assertThat(taskRequest.getBody(TaskBodyRoleEnum.ORIGINAL_DECRYPT).getBody())
+                .isEqualTo(fullUserDataInfoBody());
+    }
+
     private static void mockRepositories(DataTransformFieldMappingExecutor executor) {
         mockRepositories(executor, new MappingPlanCompiler());
     }
 
     private static void mockRepositories(DataTransformFieldMappingExecutor executor, MappingPlanCompiler mappingPlanCompiler) {
+        mockRepositories(executor, mappingPlanCompiler, null, List.of(fieldMapping("id", "targetId")));
+    }
+
+    private static void mockRepositories(DataTransformFieldMappingExecutor executor,
+                                         MappingPlanCompiler mappingPlanCompiler,
+                                         String requestDataDefinition,
+                                         List<FieldMapping> fieldMappings) {
         ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
         ApiRepository apiRepository = mock(ApiRepository.class);
         FieldMappingRepository fieldMappingRepository = mock(FieldMappingRepository.class);
@@ -95,23 +142,29 @@ class DataTransformFieldMappingExecutorTest {
         when(apiRepository.getApiDataByModelCode("target-app", "target-model"))
                 .thenReturn(new ApiData()
                         .setApiPath("/users")
-                        .setRequestMethod("POST"));
+                        .setRequestMethod("POST")
+                        .setRequestDataDefinition(requestDataDefinition));
         when(fieldMappingRepository.listByMappingId(10L))
-                .thenReturn(List.of(fieldMapping("id", "targetId")));
+                .thenReturn(fieldMappings);
 
         ReflectionTestUtils.setField(executor, "applicationRepository", applicationRepository);
         ReflectionTestUtils.setField(executor, "apiRepository", apiRepository);
         ReflectionTestUtils.setField(executor, "fieldMappingRepository", fieldMappingRepository);
         ReflectionTestUtils.setField(executor, "mappingPlanCompiler", mappingPlanCompiler);
         ReflectionTestUtils.setField(executor, "mappingPlanExecutor", new MappingPlanExecutor());
+        ReflectionTestUtils.setField(executor, "dataSchemaDefinitionResolver", new GeneralDataSchemaDefinitionResolver());
     }
 
     private static FieldMapping fieldMapping(String sourcePath, String targetCode) {
+        return fieldMapping(sourcePath, targetCode, SchemaFieldTypeEnum.STRING);
+    }
+
+    private static FieldMapping fieldMapping(String sourcePath, String targetCode, SchemaFieldTypeEnum targetType) {
         return new FieldMapping()
                 .setSourceField(new ApiRequestField().setFieldPath(sourcePath))
                 .setTargetField(new ApiRequestField()
                         .setFieldCode(targetCode)
-                        .setFieldType(SchemaFieldTypeEnum.STRING.getCode())
+                        .setFieldType(targetType.getCode())
                         .setRequired(true));
     }
 
@@ -126,5 +179,51 @@ class DataTransformFieldMappingExecutorTest {
                         Map.of("dataInfo", Map.of("id", "u-1"), "timestamp", "2026-05-30"),
                         SchemaFieldTypeEnum.JSON));
         return exchange;
+    }
+
+    private static DefaultServerApiDataExchange exchangeWithUserDataInfoBody() {
+        DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(
+                new RequestDataParam().setParam("raw-encrypted-param"), null, null);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY,
+                RequestBodyDataResolver.of(userDataInfo(), SchemaFieldTypeEnum.JSON));
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY,
+                RequestBodyDataResolver.of(fullUserDataInfoBody(), SchemaFieldTypeEnum.JSON));
+        return exchange;
+    }
+
+    private static Map<String, Object> fullUserDataInfoBody() {
+        return Map.of("dataInfo", userDataInfo());
+    }
+
+    private static Map<String, Object> userDataInfo() {
+        Map<String, Object> dataInfo = new LinkedHashMap<>();
+        dataInfo.put("id", "2061388366171742209");
+        dataInfo.put("userCode", "62a7a9c42d5f4d9fa562cba4ebefc12a");
+        dataInfo.put("username", "18358157307");
+        dataInfo.put("name", "黄旭磊");
+        dataInfo.put("phoneNumber", "******");
+        dataInfo.put("status", true);
+        dataInfo.put("organizationList", List.of(Map.of(
+                "id", "913303827420145833",
+                "type", "proprietor_unit",
+                "typeName", "业主单位",
+                "name", "乐清经济开发区投资发展有限公司",
+                "objectId", "2061388105713852418")));
+        return dataInfo;
+    }
+
+    private static String requestDataSchema() {
+        return """
+                {
+                  "type": "OBJECT",
+                  "properties": {
+                    "dataInfo": {
+                      "type": "JSON",
+                      "required": true,
+                      "x-role": "request_data"
+                    }
+                  }
+                }
+                """;
     }
 }

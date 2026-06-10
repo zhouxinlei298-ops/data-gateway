@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.mapping;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.github.sparkzxl.core.support.ArgumentException;
 import com.github.sparkzxl.core.support.ExceptionAssert;
 import org.apollo.data.gateway.infrastructure.framework.entity.DataFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
@@ -8,6 +9,7 @@ import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequ
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -102,10 +104,36 @@ public class MappingPlanExecutor {
 
     private Object executePluginMapping(Object sourceBody, SchemaFieldTypeEnum sourceBodyType, CompiledMappingPlan plan) {
         MappingExecutionContext context = MappingExecutionContext.from(sourceBody, sourceBodyType, null, plan);
-        List<MappingPluginResult> pluginResults = plan.getSteps().stream()
-                .map(step -> pluginPipeline.execute(context, step))
-                .toList();
+        List<MappingPluginResult> pluginResults = new ArrayList<>(plan.getSteps().size());
+        List<String> missingRequiredFields = new ArrayList<>();
+        for (MappingFieldStep step : plan.getSteps()) {
+            try {
+                pluginResults.add(pluginPipeline.execute(context, step));
+            } catch (ArgumentException ex) {
+                String missingRequiredField = resolveMissingRequiredField(ex);
+                if (missingRequiredField == null) {
+                    throw ex;
+                }
+                missingRequiredFields.add(missingRequiredField);
+                pluginResults.add(MappingPluginResult.builder()
+                        .skipped(true)
+                        .skipReason("REQUIRED_FIELD_MISSING")
+                        .build());
+            }
+        }
+        if (!missingRequiredFields.isEmpty()) {
+            throw new ArgumentException("缺少必填字段: " + String.join(", ", missingRequiredFields));
+        }
         return pluginBodyAssembler.assemble(context, plan.getSteps(), pluginResults);
+    }
+
+    private String resolveMissingRequiredField(ArgumentException ex) {
+        String message = ex.getMessage();
+        String prefix = "缺少必填字段: ";
+        if (message == null || !message.startsWith(prefix)) {
+            return null;
+        }
+        return message.substring(prefix.length());
     }
 
     private List<DataFieldMapping> toDataFieldMappings(CompiledMappingPlan plan) {

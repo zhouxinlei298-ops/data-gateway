@@ -24,6 +24,18 @@ import java.util.Optional;
  *   <li>默认值(defaultValue) ← 目标字段的defaultValue</li>
  *   <li>值映射(valueMapping) ← 目标字段的valueMapping</li>
  * </ul>
+ * <p>
+ * 配置约定：
+ * <ul>
+ *   <li>{@code sourceField.fieldPath} 表示从 Schema 抽取后的业务请求体读取源值，例如 {@code /userCode}、
+ *   {@code /organizationList/objectId}</li>
+ *   <li>{@code targetField.fieldCode} 表示写入目标请求体的字段编码，集合子字段使用点号表达，
+ *   例如 {@code organizationList.id}</li>
+ *   <li>源路径和目标编码可以不同，用于字段重命名；例如
+ *   {@code /organizationList/objectId -> organizationList.id}</li>
+ *   <li>外层请求包裹字段（如 {@code dataInfo}）由请求 Schema 的 {@code x-role=request_data}
+ *   负责抽取和回填，字段映射中不要写成 {@code /dataInfo/organizationList/objectId}</li>
+ * </ul>
  *
  * @author zhouxinlei
  * @version 1.0

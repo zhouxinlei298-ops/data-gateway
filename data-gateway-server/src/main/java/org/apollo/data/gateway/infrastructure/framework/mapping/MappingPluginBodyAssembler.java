@@ -61,21 +61,26 @@ public class MappingPluginBodyAssembler {
                                                                 List<MappingPluginResult> pluginResults) {
         List<Map<String, Object>> rows = new ArrayList<>(rowCount);
         for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
-            rows.add(new LinkedHashMap<>());
-        }
-        for (int index = 0; index < steps.size(); index++) {
-            MappingFieldStep step = steps.get(index);
-            MappingPluginResult result = pluginResults.get(index);
-            if (shouldSkip(step, result)) {
-                continue;
-            }
-            String targetCode = step.getTargetCode();
-            Object finalValue = result.getFinalValue();
-            for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
-                rows.get(rowIndex).put(targetCode, resolveRowValue(finalValue, rowIndex, rowCount));
-            }
+            rows.add(assembleObjectBody(steps, resolveRowResults(pluginResults, rowIndex, rowCount)));
         }
         return rows;
+    }
+
+    private List<MappingPluginResult> resolveRowResults(List<MappingPluginResult> pluginResults,
+                                                        int rowIndex,
+                                                        int rowCount) {
+        return pluginResults.stream()
+                .map(result -> result == null ? null : MappingPluginResult.builder()
+                        .sourceValue(resolveRowValue(result.getSourceValue(), rowIndex, rowCount))
+                        .finalValue(resolveRowValue(result.getFinalValue(), rowIndex, rowCount))
+                        .skipped(result.isSkipped())
+                        .skipReason(result.getSkipReason())
+                        .defaultApplied(result.isDefaultApplied())
+                        .valueMappingApplied(result.isValueMappingApplied())
+                        .composeApplied(result.isComposeApplied())
+                        .typeConversionApplied(result.isTypeConversionApplied())
+                        .build())
+                .toList();
     }
 
     private Set<String> resolveArrayParentsWithChildren(List<MappingFieldStep> steps) {

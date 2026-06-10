@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.mapping;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.github.sparkzxl.core.support.ArgumentException;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 
@@ -31,8 +32,8 @@ public record MappingExecutionContext(JsonNode sourceNode,
         if (sourceBody instanceof String str) {
             try {
                 return DataMappingRequestResolver.OBJECT_MAPPER.readTree(str);
-            } catch (Exception ignored) {
-                return null;
+            } catch (Exception ex) {
+                throw new ArgumentException("解析JSON数据失败: " + ex.getMessage());
             }
         }
         return DataMappingRequestResolver.OBJECT_MAPPER.valueToTree(sourceBody);

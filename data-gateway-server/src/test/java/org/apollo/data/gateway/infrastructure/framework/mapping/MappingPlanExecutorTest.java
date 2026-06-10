@@ -559,6 +559,48 @@ class MappingPlanExecutorTest {
     }
 
     @Test
+    void executePluginMappingAggregatesMissingRequiredFieldsLikeResolver() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(
+                        MappingFieldStep.builder()
+                                .sourceFieldPath("/objectId")
+                                .targetCode("objectId")
+                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .required(true)
+                                .build(),
+                        MappingFieldStep.builder()
+                                .sourceFieldPath("/projectCode")
+                                .targetCode("projectCode")
+                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .required(true)
+                                .build()))
+                .build();
+
+        assertThatThrownBy(() -> executor.execute(Map.of(), SchemaFieldTypeEnum.JSON, plan))
+                .hasMessageContaining("缺少必填字段: objectId, projectCode");
+    }
+
+    @Test
+    void executePluginMappingKeepsRequiredEmptyStringWithoutDefaultLikeResolver() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(MappingFieldStep.builder()
+                        .sourceFieldPath("/objectId")
+                        .targetCode("objectId")
+                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .required(true)
+                        .build()))
+                .build();
+
+        Object result = executor.execute(Map.of("objectId", ""), SchemaFieldTypeEnum.JSON, plan);
+
+        assertThat(result).isEqualTo(Map.of("objectId", ""));
+    }
+
+    @Test
     void executePluginMappingRejectsMissingRequiredCollectionChildField() {
         CompiledMappingPlan plan = CompiledMappingPlan.builder()
                 .mappingId(10L)
@@ -577,7 +619,41 @@ class MappingPlanExecutorTest {
                         Map.of("fileId", "f-2", "fileName", "apply.pdf"))),
                 SchemaFieldTypeEnum.JSON,
                 plan))
-                .hasMessageContaining("缺少必填字段: files.fileName");
+                .hasMessageContaining("缺少必填字段: files.fileName (item 0)");
+    }
+
+    @Test
+    void executePluginMappingAggregatesMissingRequiredCollectionChildFieldsLikeResolver() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(MappingFieldStep.builder()
+                        .sourceFieldPath("/files/fileName")
+                        .targetCode("files.fileName")
+                        .targetTypeCode(FieldTypeEnum.ARRAY_STRING.getCode())
+                        .required(true)
+                        .build()))
+                .build();
+
+        assertThatThrownBy(() -> executor.execute(
+                Map.of("files", List.of(
+                        Map.of("fileId", "f-1"),
+                        Map.of("fileId", "f-2"))),
+                SchemaFieldTypeEnum.JSON,
+                plan))
+                .hasMessageContaining("缺少必填字段: files.fileName (item 0), files.fileName (item 1)");
+    }
+
+    @Test
+    void executePluginMappingRejectsInvalidJsonStringLikeResolver() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(step("/objectId", "objectId", FieldTypeEnum.STRING)))
+                .build();
+
+        assertThatThrownBy(() -> executor.execute("{invalid", SchemaFieldTypeEnum.JSON, plan))
+                .hasMessageContaining("解析JSON数据失败");
     }
 
     @Test
@@ -647,6 +723,40 @@ class MappingPlanExecutorTest {
         assertThat(result).isEqualTo(List.of(
                 Map.of("id", 1001, "status", "DONE"),
                 Map.of("id", 1002, "status", "2")));
+    }
+
+    @Test
+    void executePluginMappingRebuildsNestedCollectionForJsonArrayRowsLikeResolver() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(
+                        step("/id", "id", FieldTypeEnum.NUMBER),
+                        step("/files", "files", FieldTypeEnum.ARRAY),
+                        step("/files/fileId", "files.fileId", FieldTypeEnum.ARRAY_STRING),
+                        step("/files/fileName", "files.fileName", FieldTypeEnum.ARRAY_STRING)))
+                .build();
+
+        Object result = executor.execute(
+                List.of(
+                        Map.of("id", 1001, "files", List.of(
+                                Map.of("fileId", "f-1", "fileName", "license.pdf"),
+                                Map.of("fileId", "f-2", "fileName", "apply.pdf"))),
+                        Map.of("id", 1002, "files", List.of(
+                                Map.of("fileId", "f-3", "fileName", "archive.pdf")))),
+                SchemaFieldTypeEnum.JSON_ARRAY,
+                plan);
+
+        assertThat(result).isEqualTo(List.of(
+                Map.of(
+                        "id", 1001,
+                        "files", List.of(
+                                Map.of("fileId", "f-1", "fileName", "license.pdf"),
+                                Map.of("fileId", "f-2", "fileName", "apply.pdf"))),
+                Map.of(
+                        "id", 1002,
+                        "files", List.of(
+                                Map.of("fileId", "f-3", "fileName", "archive.pdf")))));
     }
 
     @Test

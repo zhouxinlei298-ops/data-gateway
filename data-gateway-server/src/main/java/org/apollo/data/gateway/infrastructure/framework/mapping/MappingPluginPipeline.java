@@ -4,6 +4,7 @@ import com.github.sparkzxl.core.support.ArgumentException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -74,7 +75,7 @@ public class MappingPluginPipeline {
 
         DefaultValueRule defaultValueRule = resolveDefaultValueRule(step);
         if (step.isRequired() && shouldValidateSourceBeforeDefault(mappingMode, step) && isRequiredSourceMissing(sourceValue)) {
-            throw new ArgumentException("缺少必填字段: " + step.getTargetCode());
+            throw new ArgumentException("缺少必填字段: " + formatMissingRequiredFields(step, sourceValue));
         }
         if (mappingMode != MappingModeEnum.STATIC_VALUE && isMissing(currentValue) && defaultValueRule != null) {
             currentValue = findDefaultValueProvider(defaultValueRule).provide(context, step);
@@ -91,7 +92,7 @@ public class MappingPluginPipeline {
             composeApplied = true;
         }
         if (step.isRequired() && isRequiredMissing(currentValue)) {
-            throw new ArgumentException("缺少必填字段: " + step.getTargetCode());
+            throw new ArgumentException("缺少必填字段: " + formatMissingRequiredFields(step, currentValue));
         }
         ValueMappingResult valueMappingResult = applyValueMapping(currentValue, step.getValueMapping());
         currentValue = valueMappingResult.value();
@@ -195,7 +196,22 @@ public class MappingPluginPipeline {
     }
 
     private boolean isRequiredMissing(Object value) {
-        return isMissing(value) || (value instanceof List<?> values && values.stream().anyMatch(item -> item == null));
+        return value == null || (value instanceof List<?> values && values.stream().anyMatch(item -> item == null));
+    }
+
+    private String formatMissingRequiredFields(MappingFieldStep step, Object value) {
+        if (value instanceof List<?> values) {
+            List<String> missingItems = new ArrayList<>();
+            for (int index = 0; index < values.size(); index++) {
+                if (values.get(index) == null) {
+                    missingItems.add(step.getTargetCode() + " (item " + index + ")");
+                }
+            }
+            if (!missingItems.isEmpty()) {
+                return String.join(", ", missingItems);
+            }
+        }
+        return step.getTargetCode();
     }
 
     private record ValueMappingResult(Object value, boolean applied) {
