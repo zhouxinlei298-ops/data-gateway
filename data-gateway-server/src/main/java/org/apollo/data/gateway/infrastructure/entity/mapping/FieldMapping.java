@@ -57,6 +57,14 @@ public class FieldMapping implements Serializable {
     @TableField(exist = false)
     private ApiRequestField targetField;
 
+    @Schema(description = "映射类型（1-普通字段，2-集合字段）")
+    @TableField(exist = false)
+    private String mappingType;
+
+    @Schema(description = "转换表达式/扩展映射规则JSON")
+    @TableField(exist = false)
+    private String transformExpr;
+
     @Schema(description = "创建人")
     @TableField(value = "created_by", fill = FieldFill.INSERT)
     private String createdBy;

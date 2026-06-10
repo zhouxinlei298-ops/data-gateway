@@ -82,7 +82,7 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
 
         // 步骤2: 获取字段映射配置
         List<FieldMapping> fieldMappingList = getOrLoadFieldMappingList(exchange, transformTask.getRequestMappingId());
-        ArgumentAssert.notEmpty(fieldMappingList, "字段映射关系为空，请联系管理员");
+        ArgumentAssert.notEmpty(fieldMappingList, "{}请求数据转换已开启，缺失字段映射关系，请检查配置", transformTask.getTaskName());
 
         // 步骤3: 获取源API的请求数据
         RequestBodyData requestSchemaBodyData = getRequestSchemaBody(exchange);

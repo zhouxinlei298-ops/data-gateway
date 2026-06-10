@@ -2,6 +2,8 @@ package org.apollo.data.gateway.infrastructure.framework.mapping;
 
 import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
+import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -226,6 +228,140 @@ class MappingPlanExecutorTest {
                         MappingTrace::getErrorMessage)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple(
                         null, null, false, false, false, "SOURCE_VALUE_EMPTY", null));
+    }
+
+    @Test
+    void executeWithTraceRecordsConditionSkipWithoutChangingResolverBackedBody() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .steps(List.of(MappingFieldStep.builder()
+                        .sourceFieldPath("/paymentTime")
+                        .targetCode("paymentTime")
+                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .required(false)
+                        .conditionRule(MappingConditionRule.builder()
+                                .leftPath("/status")
+                                .operator(MappingConditionOperator.EQ)
+                                .rightValue("PAID")
+                                .build())
+                        .build()))
+                .build();
+
+        MappingExecutionResult result = executor.executeWithTrace(
+                Map.of("status", "PENDING", "paymentTime", "2026-06-10 08:30:00"),
+                SchemaFieldTypeEnum.JSON,
+                plan);
+
+        assertThat(result.body()).isEqualTo(Map.of("paymentTime", "2026-06-10 08:30:00"));
+        assertThat(result.traces())
+                .extracting(MappingTrace::isConditionMatched,
+                        MappingTrace::isMapped,
+                        MappingTrace::getSkipReason,
+                        MappingTrace::getFinalValue)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(
+                        false, false, "CONDITION_NOT_MATCHED", null));
+    }
+
+    @Test
+    void executeWithTraceRecordsComposePluginResultWithoutChangingResolverBackedBody() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .steps(List.of(MappingFieldStep.builder()
+                        .sourceFieldPath("/firstName")
+                        .sourceFieldPaths(List.of("/firstName", "/lastName"))
+                        .targetCode("fullName")
+                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .required(false)
+                        .composeRule(ComposeRule.builder()
+                                .type(ComposeRuleType.TEMPLATE)
+                                .template("${firstName} ${lastName}")
+                                .build())
+                        .build()))
+                .build();
+
+        MappingExecutionResult result = executor.executeWithTrace(
+                Map.of("firstName", "Ada", "lastName", "Lovelace"),
+                SchemaFieldTypeEnum.JSON,
+                plan);
+
+        assertThat(result.body()).isEqualTo(Map.of("fullName", "Ada"));
+        assertThat(result.traces())
+                .extracting(MappingTrace::isComposeApplied,
+                        MappingTrace::getSourceValue,
+                        MappingTrace::getFinalValue,
+                        MappingTrace::isMapped)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(
+                        true, "Ada", "Ada Lovelace", true));
+    }
+
+    @Test
+    void executeWithTraceRecordsTypeConversionPluginResultWithoutChangingResolverBackedBody() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .steps(List.of(MappingFieldStep.builder()
+                        .sourceFieldPath("/businessDate")
+                        .targetCode("businessDate")
+                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .required(false)
+                        .typeConversionRule(TypeConversionRule.builder()
+                                .type(TypeConversionType.DATE_FORMAT)
+                                .sourcePattern("yyyyMMdd")
+                                .targetPattern("yyyy-MM-dd")
+                                .build())
+                        .build()))
+                .build();
+
+        MappingExecutionResult result = executor.executeWithTrace(
+                Map.of("businessDate", "20260610"),
+                SchemaFieldTypeEnum.JSON,
+                plan);
+
+        assertThat(result.body()).isEqualTo(Map.of("businessDate", "20260610"));
+        assertThat(result.traces())
+                .extracting(MappingTrace::isTypeConversionApplied,
+                        MappingTrace::getSourceValue,
+                        MappingTrace::getFinalValue,
+                        MappingTrace::isMapped)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(
+                        true, "20260610", "2026-06-10", true));
+    }
+
+    @Test
+    void executeWithTraceUsesRulesCompiledFromTransformExpr() {
+        MappingPlanCompiler compiler = new MappingPlanCompiler();
+        FieldMapping mapping = new FieldMapping()
+                .setTransformExpr("""
+                        {
+                          "sourceFieldPaths": ["/firstName", "/lastName"],
+                          "conditionRule": {
+                            "leftPath": "/status",
+                            "operator": "EQ",
+                            "rightValue": "PAID"
+                          },
+                          "composeRule": {
+                            "type": "TEMPLATE",
+                            "template": "${firstName} ${lastName}"
+                          }
+                        }
+                        """)
+                .setSourceField(new ApiRequestField().setFieldPath("/firstName"))
+                .setTargetField(new ApiRequestField()
+                        .setFieldCode("fullName")
+                        .setFieldType(FieldTypeEnum.STRING.getCode())
+                        .setRequired(false));
+        CompiledMappingPlan plan = compiler.compile(10L, List.of(mapping));
+
+        MappingExecutionResult result = executor.executeWithTrace(
+                Map.of("status", "PAID", "firstName", "Ada", "lastName", "Lovelace"),
+                SchemaFieldTypeEnum.JSON,
+                plan);
+
+        assertThat(result.body()).isEqualTo(Map.of("fullName", "Ada"));
+        assertThat(result.traces())
+                .extracting(MappingTrace::isConditionMatched,
+                        MappingTrace::isComposeApplied,
+                        MappingTrace::getFinalValue)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(true, true, "Ada Lovelace"));
     }
 
     private static MappingFieldStep step(String sourcePath, String targetCode, FieldTypeEnum type) {

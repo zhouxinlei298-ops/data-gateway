@@ -14,8 +14,11 @@ public class MappingTrace {
     private final String targetCode;
     private final Object sourceValue;
     private final Object finalValue;
+    private final boolean conditionMatched;
     private final boolean defaultApplied;
+    private final boolean composeApplied;
     private final boolean valueMappingApplied;
+    private final boolean typeConversionApplied;
     private final boolean mapped;
     private final String skipReason;
     private final String errorMessage;

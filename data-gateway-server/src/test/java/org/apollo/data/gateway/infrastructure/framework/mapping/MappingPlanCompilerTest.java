@@ -36,4 +36,73 @@ class MappingPlanCompilerTest {
         assertThat(step.getDefaultValue()).isEqualTo("UNKNOWN");
         assertThat(step.getValueMapping()).containsEntry("1", "FILE_ONE");
     }
+
+    @Test
+    void compileParsesMappingRulesFromTransformExpr() {
+        MappingPlanCompiler compiler = new MappingPlanCompiler();
+        FieldMapping mapping = new FieldMapping()
+                .setTransformExpr("""
+                        {
+                          "sourceFieldPaths": ["/firstName", "/lastName"],
+                          "conditionRule": {
+                            "leftPath": "/status",
+                            "operator": "EQ",
+                            "rightValue": "PAID"
+                          },
+                          "defaultValueRule": {
+                            "type": "STATIC",
+                            "value": "UNKNOWN"
+                          },
+                          "composeRule": {
+                            "type": "TEMPLATE",
+                            "template": "${firstName} ${lastName}"
+                          },
+                          "typeConversionRule": {
+                            "type": "DATE_FORMAT",
+                            "sourcePattern": "yyyyMMdd",
+                            "targetPattern": "yyyy-MM-dd"
+                          }
+                        }
+                        """)
+                .setSourceField(new ApiRequestField().setFieldPath("/firstName"))
+                .setTargetField(new ApiRequestField()
+                        .setFieldCode("fullName")
+                        .setFieldType(FieldTypeEnum.STRING.getCode())
+                        .setRequired(false));
+
+        CompiledMappingPlan plan = compiler.compile(10L, List.of(mapping));
+
+        MappingFieldStep step = plan.getSteps().getFirst();
+        assertThat(step.getSourceFieldPaths()).containsExactly("/firstName", "/lastName");
+        assertThat(step.getConditionRule().getLeftPath()).isEqualTo("/status");
+        assertThat(step.getConditionRule().getOperator()).isEqualTo(MappingConditionOperator.EQ);
+        assertThat(step.getConditionRule().getRightValue()).isEqualTo("PAID");
+        assertThat(step.getDefaultValueRule().getType()).isEqualTo(DefaultValueType.STATIC);
+        assertThat(step.getDefaultValueRule().getValue()).isEqualTo("UNKNOWN");
+        assertThat(step.getComposeRule().getType()).isEqualTo(ComposeRuleType.TEMPLATE);
+        assertThat(step.getComposeRule().getTemplate()).isEqualTo("${firstName} ${lastName}");
+        assertThat(step.getTypeConversionRule().getType()).isEqualTo(TypeConversionType.DATE_FORMAT);
+        assertThat(step.getTypeConversionRule().getSourcePattern()).isEqualTo("yyyyMMdd");
+        assertThat(step.getTypeConversionRule().getTargetPattern()).isEqualTo("yyyy-MM-dd");
+    }
+
+    @Test
+    void compileRejectsUnknownMappingRuleConfigField() {
+        MappingPlanCompiler compiler = new MappingPlanCompiler();
+        FieldMapping mapping = new FieldMapping()
+                .setTransformExpr("""
+                        {
+                          "spel": "T(java.lang.Runtime).getRuntime().exec('whoami')"
+                        }
+                        """)
+                .setSourceField(new ApiRequestField().setFieldPath("/id"))
+                .setTargetField(new ApiRequestField()
+                        .setFieldCode("id")
+                        .setFieldType(FieldTypeEnum.STRING.getCode())
+                        .setRequired(false));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> compiler.compile(10L, List.of(mapping)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("非法映射规则配置");
+    }
 }

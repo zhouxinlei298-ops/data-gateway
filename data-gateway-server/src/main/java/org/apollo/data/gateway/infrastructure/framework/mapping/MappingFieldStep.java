@@ -5,6 +5,7 @@ import lombok.Getter;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -18,9 +19,14 @@ public class MappingFieldStep implements Serializable {
     private static final long serialVersionUID = 610508020041493414L;
 
     private final String sourceFieldPath;
+    private final List<String> sourceFieldPaths;
     private final String targetCode;
     private final String targetTypeCode;
     private final boolean required;
     private final String defaultValue;
     private final Map<String, String> valueMapping;
+    private final MappingConditionRule conditionRule;
+    private final DefaultValueRule defaultValueRule;
+    private final ComposeRule composeRule;
+    private final TypeConversionRule typeConversionRule;
 }

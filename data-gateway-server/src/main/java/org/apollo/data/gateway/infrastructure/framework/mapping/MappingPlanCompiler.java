@@ -12,6 +12,16 @@ import java.util.List;
 @Component
 public class MappingPlanCompiler {
 
+    private final MappingRuleConfigParser ruleConfigParser;
+
+    public MappingPlanCompiler() {
+        this(new MappingRuleConfigParser());
+    }
+
+    public MappingPlanCompiler(MappingRuleConfigParser ruleConfigParser) {
+        this.ruleConfigParser = ruleConfigParser;
+    }
+
     public CompiledMappingPlan compile(Long mappingId, List<FieldMapping> mappings) {
         List<MappingFieldStep> steps = mappings.stream()
                 .map(this::compileStep)
@@ -25,13 +35,19 @@ public class MappingPlanCompiler {
     private MappingFieldStep compileStep(FieldMapping mapping) {
         ApiRequestField source = mapping.getSourceField();
         ApiRequestField target = mapping.getTargetField();
+        MappingRuleConfig ruleConfig = ruleConfigParser.parse(mapping.getTransformExpr());
         return MappingFieldStep.builder()
                 .sourceFieldPath(source == null ? null : source.getFieldPath())
+                .sourceFieldPaths(ruleConfig.getSourceFieldPaths())
                 .targetCode(target == null ? null : target.getFieldCode())
                 .targetTypeCode(target == null ? null : target.getFieldType())
                 .required(Boolean.TRUE.equals(target != null ? target.getRequired() : null))
                 .defaultValue(target == null ? null : target.getDefaultValue())
                 .valueMapping(target == null ? null : target.getValueMapping())
+                .conditionRule(ruleConfig.getConditionRule())
+                .defaultValueRule(ruleConfig.getDefaultValueRule())
+                .composeRule(ruleConfig.getComposeRule())
+                .typeConversionRule(ruleConfig.getTypeConversionRule())
                 .build();
     }
 }

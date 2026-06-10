@@ -528,7 +528,7 @@ public class DataMappingRequestResolver {
      * @param paramType    参数类型
      * @return Object
      */
-    private static Object parseDefaultValue(String defaultValue, String paramType) {
+    public static Object parseDefaultValue(String defaultValue, String paramType) {
         if (defaultValue == null || defaultValue.isEmpty()) {
             return null;
         }
