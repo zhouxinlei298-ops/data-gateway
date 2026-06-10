@@ -5,6 +5,7 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * 将数据库字段映射关系编译为请求运行期计划。
@@ -23,19 +24,23 @@ public class MappingPlanCompiler {
     }
 
     public CompiledMappingPlan compile(Long mappingId, List<FieldMapping> mappings) {
-        List<MappingFieldStep> steps = mappings.stream()
-                .map(this::compileStep)
+        List<MappingRuleConfig> ruleConfigs = mappings.stream()
+                .map(mapping -> ruleConfigParser.parse(mapping.getTransformExpr()))
+                .toList();
+        List<MappingFieldStep> steps = IntStream.range(0, mappings.size())
+                .mapToObj(index -> compileStep(mappings.get(index), ruleConfigs.get(index)))
                 .toList();
         return CompiledMappingPlan.builder()
                 .mappingId(mappingId)
+                .pluginMappingEnabled(ruleConfigs.stream()
+                        .anyMatch(ruleConfig -> Boolean.TRUE.equals(ruleConfig.getPluginMappingEnabled())))
                 .steps(steps)
                 .build();
     }
 
-    private MappingFieldStep compileStep(FieldMapping mapping) {
+    private MappingFieldStep compileStep(FieldMapping mapping, MappingRuleConfig ruleConfig) {
         ApiRequestField source = mapping.getSourceField();
         ApiRequestField target = mapping.getTargetField();
-        MappingRuleConfig ruleConfig = ruleConfigParser.parse(mapping.getTransformExpr());
         return MappingFieldStep.builder()
                 .sourceFieldPath(source == null ? null : source.getFieldPath())
                 .sourceFieldPaths(ruleConfig.getSourceFieldPaths())

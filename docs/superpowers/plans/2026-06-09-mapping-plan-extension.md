@@ -1390,6 +1390,7 @@ This phase does not add or require a database column. It only enables DTO/runtim
 `MappingRuleConfigParser` uses a whitelist model:
 
 ```text
+pluginMappingEnabled
 sourceFieldPaths
 conditionRule
 defaultValueRule
@@ -1465,6 +1466,97 @@ Trace preview:
 ### Compatibility Rule
 
 Phase 8 still does not replace production mapping output. `MappingPlanExecutor.execute(...)` remains resolver-backed. Rule JSON only affects compiled metadata and `executeWithTrace(...)` preview output.
+
+---
+
+## Phase 9 - Explicit Plugin Mapping Output
+
+### Goal
+
+Allow the plugin pipeline to produce the final mapped request body only when explicitly enabled.
+
+Default behavior remains compatible:
+
+```text
+MappingPlanExecutor.execute(...) -> DataMappingRequestResolver
+```
+
+Explicit enabled behavior:
+
+```text
+MappingPlanExecutor.execute(...) -> MappingPluginPipeline -> MappingPluginBodyAssembler
+```
+
+### Opt-In Switch
+
+`MappingRuleConfig` supports a plan-level switch carried by `FieldMapping.transformExpr`:
+
+```json
+{
+  "pluginMappingEnabled": true,
+  "sourceFieldPaths": ["/firstName", "/lastName"],
+  "composeRule": {
+    "type": "TEMPLATE",
+    "template": "${firstName} ${lastName}"
+  }
+}
+```
+
+`MappingPlanCompiler` aggregates the switch across field mappings. If any mapping has `"pluginMappingEnabled": true`, the compiled plan is enabled:
+
+```java
+CompiledMappingPlan plan = MappingPlanCompiler.compile(mappingId, mappings);
+plan.isPluginMappingEnabled(); // true only after explicit opt-in
+```
+
+This is a temporary field-carried switch. A later configuration model can move it to mapping-level metadata without changing executor semantics.
+
+### Supported Output Shapes
+
+`MappingPluginBodyAssembler` intentionally supports only the current mapping structures:
+
+Flat object fields:
+
+```json
+{
+  "objectId": 1001,
+  "projectCode": "P-001"
+}
+```
+
+One-level array object fields:
+
+```json
+{
+  "files": [
+    {
+      "fileId": "f-1",
+      "fileName": "license.pdf"
+    }
+  ]
+}
+```
+
+Top-level JSON array aggregation:
+
+```json
+[
+  {
+    "id": 1001,
+    "status": "DONE"
+  },
+  {
+    "id": 1002,
+    "status": "2"
+  }
+]
+```
+
+### Compatibility Boundary
+
+The plugin output path does not implement arbitrary JSONPath, deep nested objects, nested arrays, or SpEL.
+
+When enabled, plugin execution errors fail fast instead of silently falling back to resolver output. This keeps misconfigured plugin rules visible during rollout.
 
 ---
 

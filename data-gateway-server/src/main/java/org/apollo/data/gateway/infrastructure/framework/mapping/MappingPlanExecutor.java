@@ -23,18 +23,21 @@ public class MappingPlanExecutor {
     private final MappingValueReader valueReader;
     private final MappingTargetReader targetReader;
     private final MappingPluginPipeline pluginPipeline;
+    private final MappingPluginBodyAssembler pluginBodyAssembler;
 
     public MappingPlanExecutor() {
-        this(new MappingValueReader(), new MappingTargetReader(), new MappingPluginPipeline());
+        this(new MappingValueReader(), new MappingTargetReader(), new MappingPluginPipeline(), new MappingPluginBodyAssembler());
     }
 
     @Autowired
     public MappingPlanExecutor(MappingValueReader valueReader,
                                MappingTargetReader targetReader,
-                               MappingPluginPipeline pluginPipeline) {
+                               MappingPluginPipeline pluginPipeline,
+                               MappingPluginBodyAssembler pluginBodyAssembler) {
         this.valueReader = valueReader;
         this.targetReader = targetReader;
         this.pluginPipeline = pluginPipeline;
+        this.pluginBodyAssembler = pluginBodyAssembler;
     }
 
     public Object execute(Object sourceBody, SchemaFieldTypeEnum sourceBodyType, CompiledMappingPlan plan) {
@@ -44,6 +47,9 @@ public class MappingPlanExecutor {
         if (!sourceBodyType.isJsonObject() && !sourceBodyType.isJsonArray()) {
             ExceptionAssert.argumentError("暂时不支持的请求体类型: " + sourceBodyType);
             return Collections.emptyMap();
+        }
+        if (plan.isPluginMappingEnabled()) {
+            return executePluginMapping(sourceBody, sourceBodyType, plan);
         }
         List<DataFieldMapping> requestFields = toDataFieldMappings(plan);
         if (sourceBodyType.isJsonArray()) {
@@ -91,6 +97,14 @@ public class MappingPlanExecutor {
         }
         JsonNode jsonNode = DataMappingRequestResolver.OBJECT_MAPPER.valueToTree(sourceBody);
         return DataMappingRequestResolver.parseJsonToList(jsonNode, requestFields);
+    }
+
+    private Object executePluginMapping(Object sourceBody, SchemaFieldTypeEnum sourceBodyType, CompiledMappingPlan plan) {
+        MappingExecutionContext context = MappingExecutionContext.from(sourceBody, sourceBodyType, null, plan);
+        List<MappingPluginResult> pluginResults = plan.getSteps().stream()
+                .map(step -> pluginPipeline.execute(context, step))
+                .toList();
+        return pluginBodyAssembler.assemble(context, plan.getSteps(), pluginResults);
     }
 
     private List<DataFieldMapping> toDataFieldMappings(CompiledMappingPlan plan) {

@@ -14,6 +14,10 @@ import java.util.List;
 @Accessors(chain = true)
 public class MappingRuleConfig {
 
+    /**
+     * 显式开启后，插件管线结果才会作为最终映射 body；默认保持 resolver-backed 兼容路径。
+     */
+    private Boolean pluginMappingEnabled;
     private List<String> sourceFieldPaths;
     private MappingConditionRule conditionRule;
     private DefaultValueRule defaultValueRule;

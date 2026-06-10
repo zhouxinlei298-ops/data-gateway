@@ -327,6 +327,110 @@ class MappingPlanExecutorTest {
     }
 
     @Test
+    void executeUsesPluginMappingWhenExplicitlyEnabled() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(
+                        MappingFieldStep.builder()
+                                .sourceFieldPath("/firstName")
+                                .sourceFieldPaths(List.of("/firstName", "/lastName"))
+                                .targetCode("fullName")
+                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .required(false)
+                                .composeRule(ComposeRule.builder()
+                                        .type(ComposeRuleType.TEMPLATE)
+                                        .template("${firstName} ${lastName}")
+                                        .build())
+                                .build(),
+                        MappingFieldStep.builder()
+                                .sourceFieldPath("/businessDate")
+                                .targetCode("businessDate")
+                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .required(false)
+                                .typeConversionRule(TypeConversionRule.builder()
+                                        .type(TypeConversionType.DATE_FORMAT)
+                                        .sourcePattern("yyyyMMdd")
+                                        .targetPattern("yyyy-MM-dd")
+                                        .build())
+                                .build(),
+                        MappingFieldStep.builder()
+                                .sourceFieldPath("/sourceSystem")
+                                .targetCode("sourceSystem")
+                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .required(false)
+                                .defaultValue("UNKNOWN")
+                                .build()))
+                .build();
+
+        Object result = executor.execute(
+                Map.of("firstName", "Ada", "lastName", "Lovelace", "businessDate", "20260610"),
+                SchemaFieldTypeEnum.JSON,
+                plan);
+
+        assertThat(result).isEqualTo(Map.of(
+                "fullName", "Ada Lovelace",
+                "businessDate", "2026-06-10",
+                "sourceSystem", "UNKNOWN"));
+    }
+
+    @Test
+    void executeUsesPluginMappingForOneLevelArrayChildrenWhenExplicitlyEnabled() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(
+                        step("/id", "id", FieldTypeEnum.NUMBER),
+                        step("/files", "files", FieldTypeEnum.ARRAY),
+                        step("/files/fileId", "files.fileId", FieldTypeEnum.ARRAY_STRING),
+                        step("/files/fileName", "files.fileName", FieldTypeEnum.ARRAY_STRING)))
+                .build();
+
+        Object result = executor.execute(
+                Map.of(
+                        "id", 1001,
+                        "files", List.of(
+                                Map.of("fileId", "f-1", "fileName", "license.pdf", "fileUrl", "https://example.com/1.pdf"),
+                                Map.of("fileId", "f-2", "fileName", "apply.pdf", "fileUrl", "https://example.com/2.pdf"))),
+                SchemaFieldTypeEnum.JSON,
+                plan);
+
+        assertThat(result).isEqualTo(Map.of(
+                "id", 1001,
+                "files", List.of(
+                        Map.of("fileId", "f-1", "fileName", "license.pdf"),
+                        Map.of("fileId", "f-2", "fileName", "apply.pdf"))));
+    }
+
+    @Test
+    void executeUsesPluginMappingForJsonArrayBodyWhenExplicitlyEnabled() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(
+                        step("/id", "id", FieldTypeEnum.NUMBER),
+                        MappingFieldStep.builder()
+                                .sourceFieldPath("/status")
+                                .targetCode("status")
+                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .required(false)
+                                .valueMapping(Map.of("1", "DONE"))
+                                .build()))
+                .build();
+
+        Object result = executor.execute(
+                List.of(
+                        Map.of("id", 1001, "status", "1"),
+                        Map.of("id", 1002, "status", "2")),
+                SchemaFieldTypeEnum.JSON_ARRAY,
+                plan);
+
+        assertThat(result).isEqualTo(List.of(
+                Map.of("id", 1001, "status", "DONE"),
+                Map.of("id", 1002, "status", "2")));
+    }
+
+    @Test
     void executeWithTraceUsesRulesCompiledFromTransformExpr() {
         MappingPlanCompiler compiler = new MappingPlanCompiler();
         FieldMapping mapping = new FieldMapping()

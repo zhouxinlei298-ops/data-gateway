@@ -43,6 +43,7 @@ class MappingPlanCompilerTest {
         FieldMapping mapping = new FieldMapping()
                 .setTransformExpr("""
                         {
+                          "pluginMappingEnabled": true,
                           "sourceFieldPaths": ["/firstName", "/lastName"],
                           "conditionRule": {
                             "leftPath": "/status",
@@ -72,6 +73,7 @@ class MappingPlanCompilerTest {
 
         CompiledMappingPlan plan = compiler.compile(10L, List.of(mapping));
 
+        assertThat(plan.isPluginMappingEnabled()).isTrue();
         MappingFieldStep step = plan.getSteps().getFirst();
         assertThat(step.getSourceFieldPaths()).containsExactly("/firstName", "/lastName");
         assertThat(step.getConditionRule().getLeftPath()).isEqualTo("/status");
@@ -104,5 +106,20 @@ class MappingPlanCompilerTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> compiler.compile(10L, List.of(mapping)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("非法映射规则配置");
+    }
+
+    @Test
+    void compileKeepsPluginMappingDisabledByDefault() {
+        MappingPlanCompiler compiler = new MappingPlanCompiler();
+        FieldMapping mapping = new FieldMapping()
+                .setSourceField(new ApiRequestField().setFieldPath("/id"))
+                .setTargetField(new ApiRequestField()
+                        .setFieldCode("id")
+                        .setFieldType(FieldTypeEnum.STRING.getCode())
+                        .setRequired(false));
+
+        CompiledMappingPlan plan = compiler.compile(10L, List.of(mapping));
+
+        assertThat(plan.isPluginMappingEnabled()).isFalse();
     }
 }

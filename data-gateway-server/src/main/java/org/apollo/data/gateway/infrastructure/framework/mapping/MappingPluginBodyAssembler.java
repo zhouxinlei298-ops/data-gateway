@@ -1,0 +1,142 @@
+package org.apollo.data.gateway.infrastructure.framework.mapping;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * 将字段插件管线结果组装为目标请求体。
+ * <p>
+ * 仅支持当前字段映射结构：平铺字段、JSON_ARRAY 平铺聚合、一层数组对象子字段（如 files.fileId）。
+ */
+@Component
+public class MappingPluginBodyAssembler {
+
+    public Object assemble(MappingExecutionContext context,
+                           List<MappingFieldStep> steps,
+                           List<MappingPluginResult> pluginResults) {
+        JsonNode sourceNode = context.sourceNode();
+        if (sourceNode != null && sourceNode.isArray()) {
+            return assembleTopLevelArrayBody(sourceNode.size(), steps, pluginResults);
+        }
+        return assembleObjectBody(steps, pluginResults);
+    }
+
+    private Map<String, Object> assembleObjectBody(List<MappingFieldStep> steps,
+                                                   List<MappingPluginResult> pluginResults) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        Map<String, List<Map<String, Object>>> arrayBodies = new LinkedHashMap<>();
+        Set<String> arrayParentsWithChildren = resolveArrayParentsWithChildren(steps);
+        for (int index = 0; index < steps.size(); index++) {
+            MappingFieldStep step = steps.get(index);
+            MappingPluginResult result = pluginResults.get(index);
+            if (shouldSkip(step, result)) {
+                continue;
+            }
+            String targetCode = step.getTargetCode();
+            Object finalValue = result.getFinalValue();
+            String[] targetParts = splitOneLevelTarget(targetCode);
+            if (targetParts.length == 2) {
+                mergeArrayChild(arrayBodies, targetParts[0], targetParts[1], finalValue);
+                continue;
+            }
+            if (arrayParentsWithChildren.contains(targetCode) && isArrayType(step)) {
+                continue;
+            }
+            body.put(targetCode, finalValue);
+        }
+        body.putAll(arrayBodies);
+        return body;
+    }
+
+    private List<Map<String, Object>> assembleTopLevelArrayBody(int rowCount,
+                                                                List<MappingFieldStep> steps,
+                                                                List<MappingPluginResult> pluginResults) {
+        List<Map<String, Object>> rows = new ArrayList<>(rowCount);
+        for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+            rows.add(new LinkedHashMap<>());
+        }
+        for (int index = 0; index < steps.size(); index++) {
+            MappingFieldStep step = steps.get(index);
+            MappingPluginResult result = pluginResults.get(index);
+            if (shouldSkip(step, result)) {
+                continue;
+            }
+            String targetCode = step.getTargetCode();
+            Object finalValue = result.getFinalValue();
+            for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+                rows.get(rowIndex).put(targetCode, resolveRowValue(finalValue, rowIndex, rowCount));
+            }
+        }
+        return rows;
+    }
+
+    private Set<String> resolveArrayParentsWithChildren(List<MappingFieldStep> steps) {
+        Set<String> parents = new LinkedHashSet<>();
+        for (MappingFieldStep step : steps) {
+            String[] targetParts = splitOneLevelTarget(step.getTargetCode());
+            if (targetParts.length == 2) {
+                parents.add(targetParts[0]);
+            }
+        }
+        return parents;
+    }
+
+    private void mergeArrayChild(Map<String, List<Map<String, Object>>> arrayBodies,
+                                 String parentCode,
+                                 String childCode,
+                                 Object finalValue) {
+        if (!(finalValue instanceof List<?> values)) {
+            return;
+        }
+        List<Map<String, Object>> rows = arrayBodies.computeIfAbsent(parentCode, key -> new ArrayList<>());
+        ensureRows(rows, values.size());
+        for (int index = 0; index < values.size(); index++) {
+            rows.get(index).put(childCode, values.get(index));
+        }
+    }
+
+    private void ensureRows(List<Map<String, Object>> rows, int size) {
+        while (rows.size() < size) {
+            rows.add(new LinkedHashMap<>());
+        }
+    }
+
+    private Object resolveRowValue(Object value, int rowIndex, int rowCount) {
+        if (value instanceof List<?> values && values.size() == rowCount) {
+            return values.get(rowIndex);
+        }
+        return value;
+    }
+
+    private boolean shouldSkip(MappingFieldStep step, MappingPluginResult result) {
+        return result == null
+                || result.isSkipped()
+                || result.getFinalValue() == null
+                || step.getTargetCode() == null
+                || step.getTargetCode().isBlank();
+    }
+
+    private String[] splitOneLevelTarget(String targetCode) {
+        if (targetCode == null || targetCode.isBlank() || !targetCode.contains(".")) {
+            return new String[] {targetCode};
+        }
+        String[] parts = targetCode.split("\\.", 2);
+        if (parts[0].isBlank() || parts[1].isBlank() || parts[1].contains(".")) {
+            return new String[] {targetCode};
+        }
+        return parts;
+    }
+
+    private boolean isArrayType(MappingFieldStep step) {
+        FieldTypeEnum fieldType = FieldTypeEnum.get(step.getTargetTypeCode());
+        return fieldType != null && fieldType.name().startsWith("ARRAY");
+    }
+}

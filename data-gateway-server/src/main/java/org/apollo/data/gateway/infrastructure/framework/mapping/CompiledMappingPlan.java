@@ -18,5 +18,6 @@ public class CompiledMappingPlan implements Serializable {
     private static final long serialVersionUID = -4434533911547115377L;
 
     private final Long mappingId;
+    private final boolean pluginMappingEnabled;
     private final List<MappingFieldStep> steps;
 }
