@@ -24,8 +24,7 @@ public class MappingValueReader {
             for (JsonNode itemNode : sourceNode) {
                 values.add(readSourceObjectValue(itemNode, sourceFieldPath));
             }
-            List<Object> nonNullValues = values.stream().filter(Objects::nonNull).toList();
-            return nonNullValues.isEmpty() ? null : nonNullValues;
+            return values.stream().allMatch(Objects::isNull) ? null : values;
         }
         return readSourceObjectValue(sourceNode, sourceFieldPath);
     }
@@ -48,7 +47,7 @@ public class MappingValueReader {
             for (JsonNode itemNode : arrayNode) {
                 itemValues.add(convertJsonNodeToValue(itemNode.get(pathParts[1])));
             }
-            return itemValues.stream().filter(Objects::nonNull).toList();
+            return itemValues;
         }
         return null;
     }

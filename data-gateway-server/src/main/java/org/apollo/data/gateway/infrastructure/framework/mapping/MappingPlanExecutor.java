@@ -15,7 +15,8 @@ import java.util.Map;
 /**
  * 执行编译后的字段映射计划。
  * <p>
- * 兼容阶段仍委托 {@link DataMappingRequestResolver}，避免改变斜杠路径和集合重组语义。
+ * 启用插件映射时由 {@link MappingPluginPipeline} 和 {@link MappingPluginBodyAssembler} 接管输出；
+ * 未启用时仍委托 {@link DataMappingRequestResolver} 作为兼容路径。
  */
 @Component
 public class MappingPlanExecutor {

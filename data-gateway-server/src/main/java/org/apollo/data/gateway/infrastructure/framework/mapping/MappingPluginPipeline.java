@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.mapping;
 
+import com.github.sparkzxl.core.support.ArgumentException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -72,13 +73,25 @@ public class MappingPluginPipeline {
         boolean typeConversionApplied = false;
 
         DefaultValueRule defaultValueRule = resolveDefaultValueRule(step);
+        if (step.isRequired() && shouldValidateSourceBeforeDefault(mappingMode, step) && isRequiredSourceMissing(sourceValue)) {
+            throw new ArgumentException("缺少必填字段: " + step.getTargetCode());
+        }
         if (mappingMode != MappingModeEnum.STATIC_VALUE && isMissing(currentValue) && defaultValueRule != null) {
             currentValue = findDefaultValueProvider(defaultValueRule).provide(context, step);
+            defaultApplied = true;
+        } else if (mappingMode != MappingModeEnum.STATIC_VALUE && currentValue instanceof List<?> values && containsMissing(values) && defaultValueRule != null) {
+            Object defaultValue = findDefaultValueProvider(defaultValueRule).provide(context, step);
+            currentValue = values.stream()
+                    .map(value -> isMissing(value) ? defaultValue : value)
+                    .toList();
             defaultApplied = true;
         }
         if (step.getComposeRule() != null) {
             currentValue = findValueComposer(step.getComposeRule()).compose(context, step);
             composeApplied = true;
+        }
+        if (step.isRequired() && isRequiredMissing(currentValue)) {
+            throw new ArgumentException("缺少必填字段: " + step.getTargetCode());
         }
         ValueMappingResult valueMappingResult = applyValueMapping(currentValue, step.getValueMapping());
         currentValue = valueMappingResult.value();
@@ -167,6 +180,22 @@ public class MappingPluginPipeline {
         return value == null
                 || (value instanceof String str && str.isEmpty())
                 || (value instanceof List<?> list && list.isEmpty());
+    }
+
+    private boolean containsMissing(List<?> values) {
+        return values.stream().anyMatch(this::isMissing);
+    }
+
+    private boolean shouldValidateSourceBeforeDefault(MappingModeEnum mappingMode, MappingFieldStep step) {
+        return mappingMode != MappingModeEnum.STATIC_VALUE && step.getComposeRule() == null;
+    }
+
+    private boolean isRequiredSourceMissing(Object value) {
+        return value == null || (value instanceof List<?> values && values.stream().anyMatch(item -> item == null));
+    }
+
+    private boolean isRequiredMissing(Object value) {
+        return isMissing(value) || (value instanceof List<?> values && values.stream().anyMatch(item -> item == null));
     }
 
     private record ValueMappingResult(Object value, boolean applied) {

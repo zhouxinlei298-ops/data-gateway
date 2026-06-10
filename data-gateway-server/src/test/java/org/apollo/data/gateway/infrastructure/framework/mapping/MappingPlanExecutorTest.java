@@ -398,6 +398,52 @@ class MappingPlanExecutorTest {
     }
 
     @Test
+    void executeStaticValueMappingModeCanSatisfyRequiredFieldWithoutSourcePath() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(MappingFieldStep.builder()
+                        .sourceFieldPath("/sourceSystem")
+                        .targetCode("sourceSystem")
+                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .mappingMode(MappingModeEnum.STATIC_VALUE.getCode())
+                        .staticValue("ERP")
+                        .required(true)
+                        .build()))
+                .build();
+
+        Object result = executor.execute(Map.of(), SchemaFieldTypeEnum.JSON, plan);
+
+        assertThat(result).isEqualTo(Map.of("sourceSystem", "ERP"));
+    }
+
+    @Test
+    void executeComposeRuleCanSatisfyRequiredFieldBeforeFinalValidation() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(MappingFieldStep.builder()
+                        .sourceFieldPath("/missing")
+                        .sourceFieldPaths(List.of("/firstName", "/lastName"))
+                        .targetCode("fullName")
+                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .required(true)
+                        .composeRule(ComposeRule.builder()
+                                .type(ComposeRuleType.TEMPLATE)
+                                .template("${firstName} ${lastName}")
+                                .build())
+                        .build()))
+                .build();
+
+        Object result = executor.execute(
+                Map.of("firstName", "Ada", "lastName", "Lovelace"),
+                SchemaFieldTypeEnum.JSON,
+                plan);
+
+        assertThat(result).isEqualTo(Map.of("fullName", "Ada Lovelace"));
+    }
+
+    @Test
     void executeUsesPluginMappingForOneLevelArrayChildrenWhenExplicitlyEnabled() {
         CompiledMappingPlan plan = CompiledMappingPlan.builder()
                 .mappingId(10L)
@@ -423,6 +469,156 @@ class MappingPlanExecutorTest {
                 "files", List.of(
                         Map.of("fileId", "f-1", "fileName", "license.pdf"),
                         Map.of("fileId", "f-2", "fileName", "apply.pdf"))));
+    }
+
+    @Test
+    void executePluginMappingPreservesCollectionItemIndexesWhenChildFieldIsMissing() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(
+                        step("/files/fileId", "files.fileId", FieldTypeEnum.ARRAY_STRING),
+                        step("/files/fileName", "files.fileName", FieldTypeEnum.ARRAY_STRING)))
+                .build();
+
+        Object result = executor.execute(
+                Map.of("files", List.of(
+                        Map.of("fileId", "f-1"),
+                        Map.of("fileId", "f-2", "fileName", "apply.pdf"))),
+                SchemaFieldTypeEnum.JSON,
+                plan);
+
+        assertThat(result).isEqualTo(Map.of(
+                "files", List.of(
+                        Map.of("fileId", "f-1"),
+                        Map.of("fileId", "f-2", "fileName", "apply.pdf"))));
+    }
+
+    @Test
+    void executePluginMappingAppliesCollectionChildDefaultByItemIndex() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(
+                        step("/files/fileId", "files.fileId", FieldTypeEnum.ARRAY_STRING),
+                        MappingFieldStep.builder()
+                                .sourceFieldPath("/files/fileName")
+                                .targetCode("files.fileName")
+                                .targetTypeCode(FieldTypeEnum.ARRAY_STRING.getCode())
+                                .required(false)
+                                .defaultValue("UNKNOWN")
+                                .build()))
+                .build();
+
+        Object result = executor.execute(
+                Map.of("files", List.of(
+                        Map.of("fileId", "f-1", "fileName", ""),
+                        Map.of("fileId", "f-2", "fileName", "apply.pdf"))),
+                SchemaFieldTypeEnum.JSON,
+                plan);
+
+        assertThat(result).isEqualTo(Map.of(
+                "files", List.of(
+                        Map.of("fileId", "f-1", "fileName", "UNKNOWN"),
+                        Map.of("fileId", "f-2", "fileName", "apply.pdf"))));
+    }
+
+    @Test
+    void executePluginMappingRejectsMissingRequiredField() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(MappingFieldStep.builder()
+                        .sourceFieldPath("/objectId")
+                        .targetCode("objectId")
+                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .required(true)
+                        .build()))
+                .build();
+
+        assertThatThrownBy(() -> executor.execute(Map.of(), SchemaFieldTypeEnum.JSON, plan))
+                .hasMessageContaining("缺少必填字段: objectId");
+    }
+
+    @Test
+    void executePluginMappingRejectsMissingRequiredFieldBeforeDefaultValue() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(MappingFieldStep.builder()
+                        .sourceFieldPath("/objectId")
+                        .targetCode("objectId")
+                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .required(true)
+                        .defaultValue("UNKNOWN")
+                        .build()))
+                .build();
+
+        assertThatThrownBy(() -> executor.execute(Map.of(), SchemaFieldTypeEnum.JSON, plan))
+                .hasMessageContaining("缺少必填字段: objectId");
+    }
+
+    @Test
+    void executePluginMappingRejectsMissingRequiredCollectionChildField() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(MappingFieldStep.builder()
+                        .sourceFieldPath("/files/fileName")
+                        .targetCode("files.fileName")
+                        .targetTypeCode(FieldTypeEnum.ARRAY_STRING.getCode())
+                        .required(true)
+                        .build()))
+                .build();
+
+        assertThatThrownBy(() -> executor.execute(
+                Map.of("files", List.of(
+                        Map.of("fileId", "f-1"),
+                        Map.of("fileId", "f-2", "fileName", "apply.pdf"))),
+                SchemaFieldTypeEnum.JSON,
+                plan))
+                .hasMessageContaining("缺少必填字段: files.fileName");
+    }
+
+    @Test
+    void executePluginMappingBuildsDefaultCollectionItemWhenCollectionIsMissing() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(
+                        step("/files", "files", FieldTypeEnum.ARRAY),
+                        MappingFieldStep.builder()
+                                .sourceFieldPath("/files/fileName")
+                                .targetCode("files.fileName")
+                                .targetTypeCode(FieldTypeEnum.ARRAY_STRING.getCode())
+                                .required(false)
+                                .defaultValue("UNKNOWN")
+                                .build()))
+                .build();
+
+        Object result = executor.execute(Map.of(), SchemaFieldTypeEnum.JSON, plan);
+
+        assertThat(result).isEqualTo(Map.of(
+                "files", List.of(Map.of("fileName", "UNKNOWN"))));
+    }
+
+    @Test
+    void executePluginMappingClearsCollectionItemWhenIdChildIsMappedAfterOtherChildren() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(
+                        step("/files/fileName", "files.fileName", FieldTypeEnum.ARRAY_STRING),
+                        step("/files/id", "files.id", FieldTypeEnum.ARRAY_STRING)))
+                .build();
+
+        Object result = executor.execute(
+                Map.of("files", List.of(Map.of("id", "f-1", "fileName", "license.pdf"))),
+                SchemaFieldTypeEnum.JSON,
+                plan);
+
+        assertThat(result).isEqualTo(Map.of(
+                "files", List.of(Map.of("id", "f-1"))));
     }
 
     @Test

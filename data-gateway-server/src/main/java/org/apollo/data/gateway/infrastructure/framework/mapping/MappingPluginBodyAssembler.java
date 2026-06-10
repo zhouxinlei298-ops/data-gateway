@@ -44,7 +44,7 @@ public class MappingPluginBodyAssembler {
             Object finalValue = result.getFinalValue();
             String[] targetParts = splitOneLevelTarget(targetCode);
             if (targetParts.length == 2) {
-                mergeArrayChild(arrayBodies, targetParts[0], targetParts[1], finalValue);
+                mergeArrayChild(arrayBodies, targetParts[0], targetParts[1], step, finalValue);
                 continue;
             }
             if (arrayParentsWithChildren.contains(targetCode) && isArrayType(step)) {
@@ -92,15 +92,33 @@ public class MappingPluginBodyAssembler {
     private void mergeArrayChild(Map<String, List<Map<String, Object>>> arrayBodies,
                                  String parentCode,
                                  String childCode,
+                                 MappingFieldStep step,
                                  Object finalValue) {
-        if (!(finalValue instanceof List<?> values)) {
+        List<?> values = resolveArrayChildValues(step, finalValue);
+        if (values == null) {
             return;
         }
         List<Map<String, Object>> rows = arrayBodies.computeIfAbsent(parentCode, key -> new ArrayList<>());
         ensureRows(rows, values.size());
         for (int index = 0; index < values.size(); index++) {
-            rows.get(index).put(childCode, values.get(index));
+            Object value = values.get(index);
+            if (value != null) {
+                if ("id".equals(childCode)) {
+                    rows.get(index).clear();
+                }
+                rows.get(index).put(childCode, value);
+            }
         }
+    }
+
+    private List<?> resolveArrayChildValues(MappingFieldStep step, Object finalValue) {
+        if (finalValue instanceof List<?> values) {
+            return values;
+        }
+        if (isArrayType(step)) {
+            return List.of(finalValue);
+        }
+        return null;
     }
 
     private void ensureRows(List<Map<String, Object>> rows, int size) {
