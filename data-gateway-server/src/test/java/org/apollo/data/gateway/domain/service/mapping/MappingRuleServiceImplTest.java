@@ -311,4 +311,47 @@ class MappingRuleServiceImplTest {
 
         verify(mappingRuleRepository, never()).save(org.mockito.ArgumentMatchers.any());
     }
+
+    @Test
+    void saveRejectsTemplateParamsThatAreNotArray() {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        MappingRuleServiceImpl service = new MappingRuleServiceImpl(
+                mappingRuleRepository,
+                mock(FieldMappingRepository.class),
+                new MappingRuleConfigParser(),
+                new MappingRuleTemplateParamResolver());
+
+        MappingRuleSaveDTO dto = new MappingRuleSaveDTO()
+                .setRuleCode("CONDITION_SOURCE_EQ")
+                .setRuleName("条件-源字段等于指定值")
+                .setRuleType(MappingRuleType.CONDITION.name())
+                .setRuleConfig("{\"leftPath\":\"${sourceFieldPath}\",\"operator\":\"EQ\",\"rightValue\":\"PAID\"}")
+                .setTemplateParams("{\"name\":\"sourceFieldPath\"}")
+                .setStatus(true);
+
+        assertThatThrownBy(() -> service.save(dto))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("模板参数配置必须是数组JSON");
+
+        verify(mappingRuleRepository, never()).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void deleteRejectsBuiltinRule() {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        when(mappingRuleRepository.getById(30001L)).thenReturn(new MappingRule()
+                .setId(30001L)
+                .setRuleCode("COMPOSE_SEPARATOR_VALUE"));
+        MappingRuleServiceImpl service = new MappingRuleServiceImpl(
+                mappingRuleRepository,
+                mock(FieldMappingRepository.class),
+                new MappingRuleConfigParser(),
+                new MappingRuleTemplateParamResolver());
+
+        assertThatThrownBy(() -> service.deleteById(30001L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("系统内置映射规则不允许删除");
+
+        verify(mappingRuleRepository, never()).removeById(30001L);
+    }
 }

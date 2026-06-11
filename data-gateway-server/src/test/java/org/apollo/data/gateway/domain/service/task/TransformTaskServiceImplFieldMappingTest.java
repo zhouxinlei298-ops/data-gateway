@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.github.sparkzxl.core.support.ArgumentException;
 
 import java.util.Collection;
 import java.util.List;
@@ -151,6 +152,93 @@ class TransformTaskServiceImplFieldMappingTest {
                     assertThat(fieldMapping.getMappingMode()).isEqualTo("VALUE_MAPPING");
                     assertThat(fieldMapping.getValueMappingId()).isEqualTo(99L);
                 });
+    }
+
+    @Test
+    void saveKeepsOnlySourceValueSupportedRules() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("SOURCE_VALUE")
+                .setStaticValue("ERP")
+                .setValueMappingId(99L)
+                .setDefaultRuleId(101L)
+                .setConditionRuleId(102L)
+                .setComposeRuleId(103L)
+                .setTypeConversionRuleId(104L);
+
+        fixture.service.save(saveDTO(fieldMappingDTO));
+
+        ArgumentCaptor<Collection<FieldMapping>> captor = ArgumentCaptor.forClass(Collection.class);
+        verify(fixture.fieldMappingRepository).saveBatch(captor.capture());
+        assertThat(captor.getValue())
+                .singleElement()
+                .satisfies(fieldMapping -> {
+                    assertThat(fieldMapping.getMappingMode()).isEqualTo("SOURCE_VALUE");
+                    assertThat(fieldMapping.getStaticValue()).isNull();
+                    assertThat(fieldMapping.getValueMappingId()).isNull();
+                    assertThat(fieldMapping.getDefaultRuleId()).isEqualTo(101L);
+                    assertThat(fieldMapping.getConditionRuleId()).isNull();
+                    assertThat(fieldMapping.getComposeRuleId()).isNull();
+                    assertThat(fieldMapping.getTypeConversionRuleId()).isEqualTo(104L);
+                    JsonNode jsonNode = readJson(fieldMapping.getTransformExpr());
+                    assertThat(jsonNode.has("defaultValueRule")).isTrue();
+                    assertThat(jsonNode.has("conditionRule")).isFalse();
+                    assertThat(jsonNode.has("composeRule")).isFalse();
+                    assertThat(jsonNode.has("typeConversionRule")).isTrue();
+                });
+    }
+
+    @Test
+    void saveKeepsOnlyStaticValueSupportedRules() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("STATIC_VALUE")
+                .setStaticValue("ERP")
+                .setValueMappingId(99L)
+                .setDefaultRuleId(101L)
+                .setConditionRuleId(102L)
+                .setComposeRuleId(103L)
+                .setTypeConversionRuleId(104L);
+
+        fixture.service.save(saveDTO(fieldMappingDTO));
+
+        ArgumentCaptor<Collection<FieldMapping>> captor = ArgumentCaptor.forClass(Collection.class);
+        verify(fixture.fieldMappingRepository).saveBatch(captor.capture());
+        assertThat(captor.getValue())
+                .singleElement()
+                .satisfies(fieldMapping -> {
+                    assertThat(fieldMapping.getMappingMode()).isEqualTo("STATIC_VALUE");
+                    assertThat(fieldMapping.getStaticValue()).isEqualTo("ERP");
+                    assertThat(fieldMapping.getValueMappingId()).isNull();
+                    assertThat(fieldMapping.getDefaultRuleId()).isNull();
+                    assertThat(fieldMapping.getConditionRuleId()).isNull();
+                    assertThat(fieldMapping.getComposeRuleId()).isNull();
+                    assertThat(fieldMapping.getTypeConversionRuleId()).isEqualTo(104L);
+                    JsonNode jsonNode = readJson(fieldMapping.getTransformExpr());
+                    assertThat(jsonNode.has("defaultValueRule")).isFalse();
+                    assertThat(jsonNode.has("conditionRule")).isFalse();
+                    assertThat(jsonNode.has("composeRule")).isFalse();
+                    assertThat(jsonNode.has("typeConversionRule")).isTrue();
+                });
+    }
+
+    @Test
+    void saveRejectsStaticValueMappingWithoutStaticValue() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("STATIC_VALUE");
+
+        assertThatThrownBy(() -> fixture.service.save(saveDTO(fieldMappingDTO)))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("固定值不能为空");
+
+        verify(fixture.fieldMappingRepository, never()).saveBatch(any(Collection.class));
     }
 
     @Test
@@ -446,6 +534,21 @@ class TransformTaskServiceImplFieldMappingTest {
                 .setTypeConversionRuleId(104L);
     }
 
+    private static TransformTaskSaveDTO saveDTO(TaskFieldMappingDTO fieldMappingDTO) {
+        return new TransformTaskSaveDTO()
+                .setTaskName("用户同步")
+                .setSourceAppId("source-app")
+                .setTargetAppId("target-app")
+                .setModelCode("USER")
+                .setRequestTransform(true)
+                .setRequestShouldReEncrypt(false)
+                .setResponseShouldReEncrypt(false)
+                .setResponseTransform(false)
+                .setRequestFieldMappingList(List.of(fieldMappingDTO))
+                .setStatus(true)
+                .setMaxRetries(3);
+    }
+
     private static void assertSavedFieldMappingConfig(FieldMappingRepository fieldMappingRepository) {
         ArgumentCaptor<Collection<FieldMapping>> captor = ArgumentCaptor.forClass(Collection.class);
         verify(fieldMappingRepository).saveBatch(captor.capture());
@@ -453,7 +556,7 @@ class TransformTaskServiceImplFieldMappingTest {
                 .singleElement()
                 .satisfies(fieldMapping -> {
                     assertThat(fieldMapping.getMappingMode()).isEqualTo("ADVANCED");
-                    assertThat(fieldMapping.getStaticValue()).isEqualTo("ERP");
+                    assertThat(fieldMapping.getStaticValue()).isNull();
                     assertMappingRuleSnapshot(fieldMapping.getTransformExpr());
                     assertThat(fieldMapping.getValueMappingId()).isNull();
                     assertThat(fieldMapping.getDefaultRuleId()).isEqualTo(101L);

@@ -42,6 +42,9 @@ public class MappingRuleTemplateParamResolver {
             return writeTemplateParams(defaultTemplateParams(ruleType, ruleConfig, placeholders));
         }
         JsonNode paramsNode = parseTemplateParams(templateParams);
+        if (!paramsNode.isArray()) {
+            throw new IllegalArgumentException("模板参数配置必须是数组JSON");
+        }
         validatePlaceholderParams(placeholders, paramsNode);
         return templateParams;
     }

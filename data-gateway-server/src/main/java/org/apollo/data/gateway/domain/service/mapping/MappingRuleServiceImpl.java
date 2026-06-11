@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * 映射通用规则服务实现。
@@ -33,6 +34,19 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class MappingRuleServiceImpl implements MappingRuleService {
+
+    private static final Set<String> BUILTIN_RULE_CODES = Set.of(
+            "DEFAULT_STATIC_VALUE",
+            "DEFAULT_CONFIG_VALUE",
+            "DEFAULT_EXPRESSION_VALUE",
+            "CONDITION_SOURCE_EQ_VALUE",
+            "CONDITION_SOURCE_NOT_EMPTY",
+            "COMPOSE_SEPARATOR_VALUE",
+            "TYPE_DATE_FORMAT_VALUE",
+            "TYPE_DECIMAL_SCALE_VALUE",
+            "TYPE_BOOLEAN_NORMALIZE_VALUE",
+            "TYPE_NUMBER_NORMALIZE_VALUE"
+    );
 
     private final MappingRuleRepository mappingRuleRepository;
     private final FieldMappingRepository fieldMappingRepository;
@@ -89,6 +103,10 @@ public class MappingRuleServiceImpl implements MappingRuleService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         ArgumentAssert.notNull(id, "id不能为空");
+        MappingRule mappingRule = mappingRuleRepository.getById(id);
+        if (mappingRule != null && BUILTIN_RULE_CODES.contains(mappingRule.getRuleCode())) {
+            throw new IllegalArgumentException("系统内置映射规则不允许删除");
+        }
         clearAffectedFieldMappingCache(id);
         return mappingRuleRepository.removeById(id);
     }

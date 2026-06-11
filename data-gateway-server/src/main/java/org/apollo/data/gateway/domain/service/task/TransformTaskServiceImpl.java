@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
@@ -573,34 +574,74 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      */
     private void fillFieldMappingConfig(FieldMapping fieldMapping, TaskFieldMappingDTO taskFieldMappingDto) {
         MappingModeEnum mappingMode = MappingModeEnum.getOrDefault(taskFieldMappingDto.getMappingMode());
+        Long defaultRuleId = supportsDefaultRule(mappingMode) ? taskFieldMappingDto.getDefaultRuleId() : null;
+        Long conditionRuleId = supportsAdvancedRule(mappingMode) ? taskFieldMappingDto.getConditionRuleId() : null;
+        Long composeRuleId = supportsAdvancedRule(mappingMode) ? taskFieldMappingDto.getComposeRuleId() : null;
+        Long typeConversionRuleId = taskFieldMappingDto.getTypeConversionRuleId();
         fieldMapping.setMappingMode(mappingMode.getCode());
-        fieldMapping.setStaticValue(taskFieldMappingDto.getStaticValue());
+        if (mappingMode == MappingModeEnum.STATIC_VALUE) {
+            ArgumentAssert.notEmpty(taskFieldMappingDto.getStaticValue(), "固定值不能为空");
+            fieldMapping.setStaticValue(taskFieldMappingDto.getStaticValue());
+        } else {
+            fieldMapping.setStaticValue(null);
+        }
         if (mappingMode == MappingModeEnum.VALUE_MAPPING) {
             ArgumentAssert.notNull(taskFieldMappingDto.getValueMappingId(), "值映射规则ID不能为空");
             fieldMapping.setValueMappingId(taskFieldMappingDto.getValueMappingId());
         } else {
             fieldMapping.setValueMappingId(null);
         }
-        fieldMapping.setDefaultRuleId(taskFieldMappingDto.getDefaultRuleId());
-        fieldMapping.setConditionRuleId(taskFieldMappingDto.getConditionRuleId());
-        fieldMapping.setComposeRuleId(taskFieldMappingDto.getComposeRuleId());
-        fieldMapping.setTypeConversionRuleId(taskFieldMappingDto.getTypeConversionRuleId());
-        fieldMapping.setTransformExpr(buildMappingRuleSnapshot(taskFieldMappingDto));
+        fieldMapping.setDefaultRuleId(defaultRuleId);
+        fieldMapping.setConditionRuleId(conditionRuleId);
+        fieldMapping.setComposeRuleId(composeRuleId);
+        fieldMapping.setTypeConversionRuleId(typeConversionRuleId);
+        fieldMapping.setTransformExpr(buildMappingRuleSnapshot(
+                taskFieldMappingDto,
+                mappingMode,
+                defaultRuleId,
+                conditionRuleId,
+                composeRuleId,
+                typeConversionRuleId));
     }
 
-    private String buildMappingRuleSnapshot(TaskFieldMappingDTO taskFieldMappingDto) {
+    private boolean supportsDefaultRule(MappingModeEnum mappingMode) {
+        return mappingMode == MappingModeEnum.SOURCE_VALUE || mappingMode == MappingModeEnum.ADVANCED;
+    }
+
+    private boolean supportsAdvancedRule(MappingModeEnum mappingMode) {
+        return mappingMode == MappingModeEnum.ADVANCED;
+    }
+
+    private String buildMappingRuleSnapshot(TaskFieldMappingDTO taskFieldMappingDto,
+                                            MappingModeEnum mappingMode,
+                                            Long defaultRuleId,
+                                            Long conditionRuleId,
+                                            Long composeRuleId,
+                                            Long typeConversionRuleId) {
         MappingRuleConfig ruleConfig = mappingRuleConfigParser.parse(taskFieldMappingDto.getTransformExpr());
+        if (defaultRuleId == null) {
+            ruleConfig.setDefaultValueRule(null);
+        }
+        if (conditionRuleId == null) {
+            ruleConfig.setConditionRule(null);
+        }
+        if (composeRuleId == null) {
+            ruleConfig.setComposeRule(null);
+        }
+        if (typeConversionRuleId == null) {
+            ruleConfig.setTypeConversionRule(null);
+        }
         boolean ruleSnapshotApplied = false;
-        if (taskFieldMappingDto.getDefaultRuleId() != null) {
-            MappingRule defaultRule = getMappingRule(taskFieldMappingDto.getDefaultRuleId());
+        if (defaultRuleId != null) {
+            MappingRule defaultRule = getMappingRule(defaultRuleId);
             ruleConfig.setDefaultValueRule(mergeDefaultValueRule(
                     ruleConfig.getDefaultValueRule(),
                     parseDefaultRule(defaultRule)));
             validateRuleTemplateParams(defaultRule, ruleConfig);
             ruleSnapshotApplied = true;
         }
-        if (taskFieldMappingDto.getConditionRuleId() != null) {
-            MappingRule conditionRule = getMappingRule(taskFieldMappingDto.getConditionRuleId());
+        if (conditionRuleId != null) {
+            MappingRule conditionRule = getMappingRule(conditionRuleId);
             ruleConfig.setConditionRule(mergeConditionRule(
                     ruleConfig.getConditionRule(),
                     parseConditionRule(conditionRule),
@@ -608,8 +649,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             validateRuleTemplateParams(conditionRule, ruleConfig);
             ruleSnapshotApplied = true;
         }
-        if (taskFieldMappingDto.getComposeRuleId() != null) {
-            MappingRule composeRule = getMappingRule(taskFieldMappingDto.getComposeRuleId());
+        if (composeRuleId != null) {
+            MappingRule composeRule = getMappingRule(composeRuleId);
             ruleConfig.setComposeRule(mergeComposeRule(
                     ruleConfig.getComposeRule(),
                     parseComposeRule(composeRule),
@@ -617,8 +658,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             validateRuleTemplateParams(composeRule, ruleConfig);
             ruleSnapshotApplied = true;
         }
-        if (taskFieldMappingDto.getTypeConversionRuleId() != null) {
-            MappingRule typeConversionRule = getMappingRule(taskFieldMappingDto.getTypeConversionRuleId());
+        if (typeConversionRuleId != null) {
+            MappingRule typeConversionRule = getMappingRule(typeConversionRuleId);
             ruleConfig.setTypeConversionRule(mergeTypeConversionRule(
                     ruleConfig.getTypeConversionRule(),
                     parseTypeConversionRule(typeConversionRule),
@@ -626,10 +667,17 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             validateRuleTemplateParams(typeConversionRule, ruleConfig);
             ruleSnapshotApplied = true;
         }
-        if (!ruleSnapshotApplied) {
+        if (!ruleSnapshotApplied && !hasSanitizedRuleConfig(mappingMode, taskFieldMappingDto)) {
             return taskFieldMappingDto.getTransformExpr();
         }
         return writeRuleConfig(ruleConfig);
+    }
+
+    private boolean hasSanitizedRuleConfig(MappingModeEnum mappingMode, TaskFieldMappingDTO taskFieldMappingDto) {
+        return !supportsDefaultRule(mappingMode) && taskFieldMappingDto.getDefaultRuleId() != null
+                || !supportsAdvancedRule(mappingMode) && taskFieldMappingDto.getConditionRuleId() != null
+                || !supportsAdvancedRule(mappingMode) && taskFieldMappingDto.getComposeRuleId() != null
+                || taskFieldMappingDto.getTypeConversionRuleId() == null && hasText(taskFieldMappingDto.getTransformExpr());
     }
 
     private DefaultValueRule parseDefaultRule(MappingRule rule) {
@@ -949,7 +997,9 @@ public class TransformTaskServiceImpl implements TransformTaskService {
 
     private String writeRuleConfig(MappingRuleConfig ruleConfig) {
         try {
-            return DataMappingRequestResolver.OBJECT_MAPPER.writeValueAsString(ruleConfig);
+            return DataMappingRequestResolver.OBJECT_MAPPER.copy()
+                    .setDefaultPropertyInclusion(JsonInclude.Include.NON_NULL)
+                    .writeValueAsString(ruleConfig);
         } catch (Exception ex) {
             throw new IllegalArgumentException("生成映射规则快照失败", ex);
         }
