@@ -39,6 +39,9 @@ public class MappingRuleUpdateDTO implements Serializable {
     @Schema(description = "规则配置JSON")
     private String ruleConfig;
 
+    @Schema(description = "规则模板参数JSON")
+    private String templateParams;
+
     @Schema(description = "状态：0-禁用，1-启用")
     private Boolean status;
 }

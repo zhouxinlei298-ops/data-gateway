@@ -45,6 +45,10 @@ public class MappingRule implements Serializable {
     @TableField("rule_config")
     private String ruleConfig;
 
+    @Schema(description = "规则模板参数JSON")
+    @TableField("template_params")
+    private String templateParams;
+
     @Schema(description = "状态：0-禁用，1-启用")
     @TableField("status")
     private Boolean status;

@@ -63,12 +63,18 @@ class FieldMappingPersistenceMetadataTest {
     }
 
     @Test
-    void reusableMappingRuleModelsExposeRuleConfig() {
+    void reusableMappingRuleModelsExposeRuleConfigAndTemplateParams() throws Exception {
+        assertPersistentColumn(MappingRule.class, "templateParams", "template_params");
         assertDeclaredField(MappingRule.class, "ruleConfig");
+        assertDeclaredField(MappingRule.class, "templateParams");
         assertDeclaredField(MappingRuleDTO.class, "ruleConfig");
+        assertDeclaredField(MappingRuleDTO.class, "templateParams");
         assertDeclaredField(MappingRuleSaveDTO.class, "ruleConfig");
+        assertDeclaredField(MappingRuleSaveDTO.class, "templateParams");
         assertDeclaredField(MappingRuleUpdateDTO.class, "ruleConfig");
+        assertDeclaredField(MappingRuleUpdateDTO.class, "templateParams");
         assertDeclaredField(MappingRuleVO.class, "ruleConfig");
+        assertDeclaredField(MappingRuleVO.class, "templateParams");
     }
 
     @Test
@@ -79,6 +85,7 @@ class FieldMappingPersistenceMetadataTest {
         assertNoDeclaredField(MappingRule.class, "tenantId");
         assertNoDeclaredField(MappingRuleVO.class, "tenantId");
         assertThat(sql).doesNotContain("tenant_id");
+        assertThat(sql).contains("template_params");
         assertThat(interceptorIgnore).isNotNull();
         assertThat(interceptorIgnore.tenantLine()).isEqualTo("true");
     }
@@ -109,7 +116,11 @@ class FieldMappingPersistenceMetadataTest {
     }
 
     private static void assertPersistentColumn(String fieldName, String columnName) throws NoSuchFieldException {
-        Field field = FieldMapping.class.getDeclaredField(fieldName);
+        assertPersistentColumn(FieldMapping.class, fieldName, columnName);
+    }
+
+    private static void assertPersistentColumn(Class<?> modelType, String fieldName, String columnName) throws NoSuchFieldException {
+        Field field = modelType.getDeclaredField(fieldName);
         TableField tableField = field.getAnnotation(TableField.class);
 
         assertThat(tableField).isNotNull();
