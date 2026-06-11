@@ -11,8 +11,10 @@ import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.ValueMappingRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
+import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
 import org.apollo.data.gateway.infrastructure.mapper.ApiRequestFieldMapper;
 import org.apollo.data.gateway.infrastructure.mapper.FieldMappingMapper;
+import org.apollo.data.gateway.infrastructure.mapper.MappingRuleMapper;
 import com.github.sparkzxl.cache.service.CacheService;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +46,8 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
     private CacheService cacheService;
     @Autowired
     private ValueMappingRepository valueMappingRepository;
+    @Autowired
+    private MappingRuleMapper mappingRuleMapper;
 
     @Override
     public List<FieldMapping> listByMappingId(Long mappingId) {
@@ -72,6 +76,7 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
             });
             // 加载字段映射关系上的值映射规则
             loadFieldValueMappings(fieldMappingList);
+            loadReusableMappingRules(fieldMappingList);
             return fieldMappingList;
         };
         return cacheService.get(fieldMappingCacheId, loader);
@@ -120,6 +125,35 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
             if (fieldMapping.getValueMappingId() != null) {
                 fieldMapping.setValueMapping(valueMappingCache.get(fieldMapping.getValueMappingId()));
             }
+        });
+    }
+
+    /**
+     * 加载 FieldMapping 上关联的通用规则对象。
+     */
+    private void loadReusableMappingRules(List<FieldMapping> fieldMappingList) {
+        List<Long> ruleIds = fieldMappingList.stream()
+                .flatMap(fieldMapping -> Stream.of(
+                        fieldMapping.getDefaultRuleId(),
+                        fieldMapping.getConditionRuleId(),
+                        fieldMapping.getComposeRuleId(),
+                        fieldMapping.getTypeConversionRuleId()
+                ))
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+
+        if (CollectionUtils.isEmpty(ruleIds)) {
+            return;
+        }
+
+        Map<Long, MappingRule> ruleMap = mappingRuleMapper.selectByIds(ruleIds).stream()
+                .collect(Collectors.toMap(MappingRule::getId, Function.identity(), (k1, k2) -> k2));
+        fieldMappingList.forEach(fieldMapping -> {
+            fieldMapping.setDefaultRule(ruleMap.get(fieldMapping.getDefaultRuleId()));
+            fieldMapping.setConditionRule(ruleMap.get(fieldMapping.getConditionRuleId()));
+            fieldMapping.setComposeRule(ruleMap.get(fieldMapping.getComposeRuleId()));
+            fieldMapping.setTypeConversionRule(ruleMap.get(fieldMapping.getTypeConversionRuleId()));
         });
     }
 }

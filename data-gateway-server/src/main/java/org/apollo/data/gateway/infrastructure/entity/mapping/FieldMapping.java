@@ -74,6 +74,38 @@ public class FieldMapping implements Serializable {
     @TableField(exist = false)
     private Map<String, String> valueMapping;
 
+    @Schema(description = "默认值规则ID")
+    @TableField("default_rule_id")
+    private Long defaultRuleId;
+
+    @Schema(description = "默认值规则对象")
+    @TableField(exist = false)
+    private MappingRule defaultRule;
+
+    @Schema(description = "条件映射规则ID")
+    @TableField("condition_rule_id")
+    private Long conditionRuleId;
+
+    @Schema(description = "条件映射规则对象")
+    @TableField(exist = false)
+    private MappingRule conditionRule;
+
+    @Schema(description = "字段合成规则ID")
+    @TableField("compose_rule_id")
+    private Long composeRuleId;
+
+    @Schema(description = "字段合成规则对象")
+    @TableField(exist = false)
+    private MappingRule composeRule;
+
+    @Schema(description = "类型转换规则ID")
+    @TableField("type_conversion_rule_id")
+    private Long typeConversionRuleId;
+
+    @Schema(description = "类型转换规则对象")
+    @TableField(exist = false)
+    private MappingRule typeConversionRule;
+
     @Schema(description = "转换表达式/扩展映射规则JSON")
     @TableField("transform_expr")
     private String transformExpr;

@@ -123,7 +123,11 @@ class TransformTaskServiceImplFieldMappingTest {
                 .setMappingMode("VALUE_MAPPING")
                 .setStaticValue("ERP")
                 .setTransformExpr("{\"pluginMappingEnabled\":true}")
-                .setValueMappingId(99L);
+                .setValueMappingId(99L)
+                .setDefaultRuleId(101L)
+                .setConditionRuleId(102L)
+                .setComposeRuleId(103L)
+                .setTypeConversionRuleId(104L);
     }
 
     private static void assertSavedFieldMappingConfig(FieldMappingRepository fieldMappingRepository) {
@@ -136,6 +140,10 @@ class TransformTaskServiceImplFieldMappingTest {
                     assertThat(fieldMapping.getStaticValue()).isEqualTo("ERP");
                     assertThat(fieldMapping.getTransformExpr()).isEqualTo("{\"pluginMappingEnabled\":true}");
                     assertThat(fieldMapping.getValueMappingId()).isEqualTo(99L);
+                    assertThat(fieldMapping.getDefaultRuleId()).isEqualTo(101L);
+                    assertThat(fieldMapping.getConditionRuleId()).isEqualTo(102L);
+                    assertThat(fieldMapping.getComposeRuleId()).isEqualTo(103L);
+                    assertThat(fieldMapping.getTypeConversionRuleId()).isEqualTo(104L);
                 });
     }
 

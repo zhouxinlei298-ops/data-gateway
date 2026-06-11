@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.mapping;
 
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
+import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
 import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
 import org.junit.jupiter.api.Test;
 
@@ -81,6 +82,44 @@ class MappingPlanCompilerTest {
         assertThat(step.getConditionRule().getRightValue()).isEqualTo("PAID");
         assertThat(step.getDefaultValueRule().getType()).isEqualTo(DefaultValueType.STATIC);
         assertThat(step.getDefaultValueRule().getValue()).isEqualTo("UNKNOWN");
+        assertThat(step.getComposeRule().getType()).isEqualTo(ComposeRuleType.TEMPLATE);
+        assertThat(step.getComposeRule().getTemplate()).isEqualTo("${firstName} ${lastName}");
+        assertThat(step.getTypeConversionRule().getType()).isEqualTo(TypeConversionType.DATE_FORMAT);
+        assertThat(step.getTypeConversionRule().getSourcePattern()).isEqualTo("yyyyMMdd");
+        assertThat(step.getTypeConversionRule().getTargetPattern()).isEqualTo("yyyy-MM-dd");
+    }
+
+    @Test
+    void compileMergesReusableMappingRulesFromFieldMapping() {
+        MappingPlanCompiler compiler = new MappingPlanCompiler();
+        FieldMapping mapping = new FieldMapping()
+                .setSourceField(new ApiRequestField().setFieldPath("/firstName"))
+                .setTargetField(new ApiRequestField()
+                        .setFieldCode("fullName")
+                        .setFieldType(FieldTypeEnum.STRING.getCode())
+                        .setRequired(false))
+                .setDefaultRule(mappingRule("DEFAULT", """
+                        {"type":"STATIC","value":"UNKNOWN"}
+                        """))
+                .setConditionRule(mappingRule("CONDITION", """
+                        {"leftPath":"/status","operator":"EQ","rightValue":"PAID"}
+                        """))
+                .setComposeRule(mappingRule("COMPOSE", """
+                        {"type":"TEMPLATE","template":"${firstName} ${lastName}"}
+                        """))
+                .setTypeConversionRule(mappingRule("TYPE_CONVERSION", """
+                        {"type":"DATE_FORMAT","sourcePattern":"yyyyMMdd","targetPattern":"yyyy-MM-dd"}
+                        """));
+
+        CompiledMappingPlan plan = compiler.compile(10L, List.of(mapping));
+
+        assertThat(plan.isPluginMappingEnabled()).isTrue();
+        MappingFieldStep step = plan.getSteps().getFirst();
+        assertThat(step.getDefaultValueRule().getType()).isEqualTo(DefaultValueType.STATIC);
+        assertThat(step.getDefaultValueRule().getValue()).isEqualTo("UNKNOWN");
+        assertThat(step.getConditionRule().getLeftPath()).isEqualTo("/status");
+        assertThat(step.getConditionRule().getOperator()).isEqualTo(MappingConditionOperator.EQ);
+        assertThat(step.getConditionRule().getRightValue()).isEqualTo("PAID");
         assertThat(step.getComposeRule().getType()).isEqualTo(ComposeRuleType.TEMPLATE);
         assertThat(step.getComposeRule().getTemplate()).isEqualTo("${firstName} ${lastName}");
         assertThat(step.getTypeConversionRule().getType()).isEqualTo(TypeConversionType.DATE_FORMAT);
@@ -176,5 +215,11 @@ class MappingPlanCompilerTest {
 
         assertThat(plan.isPluginMappingEnabled()).isTrue();
         assertThat(plan.getSteps().getFirst().getMappingMode()).isEqualTo(MappingModeEnum.VALUE_MAPPING.getCode());
+    }
+
+    private static MappingRule mappingRule(String ruleType, String ruleConfig) {
+        return new MappingRule()
+                .setRuleType(ruleType)
+                .setRuleConfig(ruleConfig);
     }
 }

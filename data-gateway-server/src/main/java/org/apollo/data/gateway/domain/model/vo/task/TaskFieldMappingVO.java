@@ -49,6 +49,18 @@ public class TaskFieldMappingVO implements Serializable {
     @Schema(description = "转换表达式/扩展映射规则JSON")
     private String transformExpr;
 
+    @Schema(description = "默认值规则ID")
+    private Long defaultRuleId;
+
+    @Schema(description = "条件映射规则ID")
+    private Long conditionRuleId;
+
+    @Schema(description = "字段合成规则ID")
+    private Long composeRuleId;
+
+    @Schema(description = "类型转换规则ID")
+    private Long typeConversionRuleId;
+
     @Schema(description = "目标API请求字段编码")
     private String targetFieldCode;
 

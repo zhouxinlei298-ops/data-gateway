@@ -307,6 +307,10 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             taskFieldMappingVo.setStaticValue(fieldMapping.getStaticValue());
             taskFieldMappingVo.setValueMappingId(fieldMapping.getValueMappingId());
             taskFieldMappingVo.setTransformExpr(fieldMapping.getTransformExpr());
+            taskFieldMappingVo.setDefaultRuleId(fieldMapping.getDefaultRuleId());
+            taskFieldMappingVo.setConditionRuleId(fieldMapping.getConditionRuleId());
+            taskFieldMappingVo.setComposeRuleId(fieldMapping.getComposeRuleId());
+            taskFieldMappingVo.setTypeConversionRuleId(fieldMapping.getTypeConversionRuleId());
             ApiRequestField sourceField = fieldMapping.getSourceField();
             if (ObjectUtils.isNotEmpty(sourceField)) {
                 taskFieldMappingVo.setSourceFieldId(sourceField.getId());
@@ -541,6 +545,10 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         fieldMapping.setStaticValue(taskFieldMappingDto.getStaticValue());
         fieldMapping.setValueMappingId(taskFieldMappingDto.getValueMappingId());
         fieldMapping.setTransformExpr(taskFieldMappingDto.getTransformExpr());
+        fieldMapping.setDefaultRuleId(taskFieldMappingDto.getDefaultRuleId());
+        fieldMapping.setConditionRuleId(taskFieldMappingDto.getConditionRuleId());
+        fieldMapping.setComposeRuleId(taskFieldMappingDto.getComposeRuleId());
+        fieldMapping.setTypeConversionRuleId(taskFieldMappingDto.getTypeConversionRuleId());
     }
 
     /**

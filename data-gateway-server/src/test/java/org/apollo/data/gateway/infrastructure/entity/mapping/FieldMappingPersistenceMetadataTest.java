@@ -1,14 +1,20 @@
 package org.apollo.data.gateway.infrastructure.entity.mapping;
 
+import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import com.baomidou.mybatisplus.annotation.TableField;
 import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldUpdateDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.FieldMappingDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.FieldMappingSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.FieldMappingUpdateDTO;
+import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleDTO;
+import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiRequestFieldVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.FieldMappingVO;
+import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleVO;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
+import org.apollo.data.gateway.infrastructure.mapper.MappingRuleMapper;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -37,6 +43,44 @@ class FieldMappingPersistenceMetadataTest {
         assertDeclaredField(FieldMappingSaveDTO.class, "valueMappingId");
         assertDeclaredField(FieldMappingUpdateDTO.class, "valueMappingId");
         assertDeclaredField(FieldMappingVO.class, "valueMappingId");
+    }
+
+    @Test
+    void reusableRuleIdsBelongToFieldMapping() throws Exception {
+        assertPersistentColumn("defaultRuleId", "default_rule_id");
+        assertPersistentColumn("conditionRuleId", "condition_rule_id");
+        assertPersistentColumn("composeRuleId", "compose_rule_id");
+        assertPersistentColumn("typeConversionRuleId", "type_conversion_rule_id");
+        assertTransientField("defaultRule");
+        assertTransientField("conditionRule");
+        assertTransientField("composeRule");
+        assertTransientField("typeConversionRule");
+
+        assertDeclaredField(FieldMappingDTO.class, "defaultRuleId");
+        assertDeclaredField(FieldMappingSaveDTO.class, "conditionRuleId");
+        assertDeclaredField(FieldMappingUpdateDTO.class, "composeRuleId");
+        assertDeclaredField(FieldMappingVO.class, "typeConversionRuleId");
+    }
+
+    @Test
+    void reusableMappingRuleModelsExposeRuleConfig() {
+        assertDeclaredField(MappingRule.class, "ruleConfig");
+        assertDeclaredField(MappingRuleDTO.class, "ruleConfig");
+        assertDeclaredField(MappingRuleSaveDTO.class, "ruleConfig");
+        assertDeclaredField(MappingRuleUpdateDTO.class, "ruleConfig");
+        assertDeclaredField(MappingRuleVO.class, "ruleConfig");
+    }
+
+    @Test
+    void reusableMappingRuleIsGlobalConfiguration() throws IOException {
+        String sql = Files.readString(Path.of("../docs/sql/2026-06-11-mapping-rule.sql"));
+        InterceptorIgnore interceptorIgnore = MappingRuleMapper.class.getAnnotation(InterceptorIgnore.class);
+
+        assertNoDeclaredField(MappingRule.class, "tenantId");
+        assertNoDeclaredField(MappingRuleVO.class, "tenantId");
+        assertThat(sql).doesNotContain("tenant_id");
+        assertThat(interceptorIgnore).isNotNull();
+        assertThat(interceptorIgnore.tenantLine()).isEqualTo("true");
     }
 
     @Test

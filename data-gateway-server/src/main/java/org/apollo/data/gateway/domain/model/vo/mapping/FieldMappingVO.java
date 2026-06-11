@@ -58,6 +58,18 @@ public class FieldMappingVO implements Serializable {
     @Schema(description = "值映射规则ID")
     private Long valueMappingId;
 
+    @Schema(description = "默认值规则ID")
+    private Long defaultRuleId;
+
+    @Schema(description = "条件映射规则ID")
+    private Long conditionRuleId;
+
+    @Schema(description = "字段合成规则ID")
+    private Long composeRuleId;
+
+    @Schema(description = "类型转换规则ID")
+    private Long typeConversionRuleId;
+
     @Schema(description = "转换表达式（如：UPPER、TO_DATE等）")
     private String transformExpr;
 
