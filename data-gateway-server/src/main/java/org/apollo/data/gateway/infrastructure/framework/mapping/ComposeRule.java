@@ -6,6 +6,7 @@ import lombok.extern.jackson.Jacksonized;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * 多源字段合成规则。
@@ -19,5 +20,6 @@ public class ComposeRule implements Serializable {
     private static final long serialVersionUID = 9132572206503494997L;
 
     private final ComposeRuleType type;
+    private final List<String> sourceFieldPaths;
     private final String template;
 }

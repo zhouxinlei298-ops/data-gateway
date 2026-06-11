@@ -403,13 +403,13 @@ class MappingPluginPipelineTest {
                 Map.of(),
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
-                .sourceFieldPaths(List.of("/firstName", "/lastName"))
                 .targetCode("fullName")
                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .composeRule(ComposeRule.builder()
                         .type(ComposeRuleType.TEMPLATE)
+                        .sourceFieldPaths(List.of("/firstName", "/lastName"))
                         .template("${firstName} ${lastName}")
                         .build())
                 .build();
@@ -429,13 +429,13 @@ class MappingPluginPipelineTest {
                 Map.of(),
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
-                .sourceFieldPaths(List.of("/firstName"))
                 .targetCode("fullName")
                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .composeRule(ComposeRule.builder()
                         .type(ComposeRuleType.TEMPLATE)
+                        .sourceFieldPaths(List.of("/firstName"))
                         .template("${firstName} ${T(java.lang.Runtime).getRuntime().exec('whoami')}")
                         .build())
                 .build();
@@ -458,13 +458,13 @@ class MappingPluginPipelineTest {
                 List.of(),
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
-                .sourceFieldPaths(List.of("/firstName", "/lastName"))
                 .targetCode("fullName")
                 .targetTypeCode(FieldTypeEnum.ARRAY_STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .composeRule(ComposeRule.builder()
                         .type(ComposeRuleType.TEMPLATE)
+                        .sourceFieldPaths(List.of("/firstName", "/lastName"))
                         .template("${firstName} ${lastName}")
                         .build())
                 .build();

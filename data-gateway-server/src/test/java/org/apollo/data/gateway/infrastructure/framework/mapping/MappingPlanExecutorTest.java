@@ -274,13 +274,13 @@ class MappingPlanExecutorTest {
                 .mappingId(10L)
                 .steps(List.of(MappingFieldStep.builder()
                         .sourceFieldPath("/firstName")
-                        .sourceFieldPaths(List.of("/firstName", "/lastName"))
                         .targetCode("fullName")
                         .targetTypeCode(FieldTypeEnum.STRING.getCode())
                         .required(false)
                         .mappingMode(MappingModeEnum.ADVANCED.getCode())
                         .composeRule(ComposeRule.builder()
                                 .type(ComposeRuleType.TEMPLATE)
+                                .sourceFieldPaths(List.of("/firstName", "/lastName"))
                                 .template("${firstName} ${lastName}")
                                 .build())
                         .build()))
@@ -341,13 +341,13 @@ class MappingPlanExecutorTest {
                 .steps(List.of(
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/firstName")
-                                .sourceFieldPaths(List.of("/firstName", "/lastName"))
                                 .targetCode("fullName")
                                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                                 .required(false)
                                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                                 .composeRule(ComposeRule.builder()
                                         .type(ComposeRuleType.TEMPLATE)
+                                        .sourceFieldPaths(List.of("/firstName", "/lastName"))
                                         .template("${firstName} ${lastName}")
                                         .build())
                                 .build(),
@@ -432,13 +432,13 @@ class MappingPlanExecutorTest {
                 .pluginMappingEnabled(true)
                 .steps(List.of(MappingFieldStep.builder()
                         .sourceFieldPath("/missing")
-                        .sourceFieldPaths(List.of("/firstName", "/lastName"))
                         .targetCode("fullName")
                         .targetTypeCode(FieldTypeEnum.STRING.getCode())
                         .required(true)
                         .mappingMode(MappingModeEnum.ADVANCED.getCode())
                         .composeRule(ComposeRule.builder()
                                 .type(ComposeRuleType.TEMPLATE)
+                                .sourceFieldPaths(List.of("/firstName", "/lastName"))
                                 .template("${firstName} ${lastName}")
                                 .build())
                         .build()))
@@ -776,7 +776,6 @@ class MappingPlanExecutorTest {
                 .setMappingMode(MappingModeEnum.ADVANCED.getCode())
                 .setTransformExpr("""
                         {
-                          "sourceFieldPaths": ["/firstName", "/lastName"],
                           "conditionRule": {
                             "leftPath": "/status",
                             "operator": "EQ",
@@ -784,6 +783,7 @@ class MappingPlanExecutorTest {
                           },
                           "composeRule": {
                             "type": "TEMPLATE",
+                            "sourceFieldPaths": ["/firstName", "/lastName"],
                             "template": "${firstName} ${lastName}"
                           }
                         }

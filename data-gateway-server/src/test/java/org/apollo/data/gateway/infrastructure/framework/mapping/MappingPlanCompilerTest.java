@@ -44,8 +44,6 @@ class MappingPlanCompilerTest {
         FieldMapping mapping = new FieldMapping()
                 .setTransformExpr("""
                         {
-                          "pluginMappingEnabled": true,
-                          "sourceFieldPaths": ["/firstName", "/lastName"],
                           "conditionRule": {
                             "leftPath": "/status",
                             "operator": "EQ",
@@ -57,6 +55,7 @@ class MappingPlanCompilerTest {
                           },
                           "composeRule": {
                             "type": "TEMPLATE",
+                            "sourceFieldPaths": ["/firstName", "/lastName"],
                             "template": "${firstName} ${lastName}"
                           },
                           "typeConversionRule": {
@@ -76,13 +75,13 @@ class MappingPlanCompilerTest {
 
         assertThat(plan.isPluginMappingEnabled()).isTrue();
         MappingFieldStep step = plan.getSteps().getFirst();
-        assertThat(step.getSourceFieldPaths()).containsExactly("/firstName", "/lastName");
         assertThat(step.getConditionRule().getLeftPath()).isEqualTo("/status");
         assertThat(step.getConditionRule().getOperator()).isEqualTo(MappingConditionOperator.EQ);
         assertThat(step.getConditionRule().getRightValue()).isEqualTo("PAID");
         assertThat(step.getDefaultValueRule().getType()).isEqualTo(DefaultValueType.STATIC);
         assertThat(step.getDefaultValueRule().getValue()).isEqualTo("UNKNOWN");
         assertThat(step.getComposeRule().getType()).isEqualTo(ComposeRuleType.TEMPLATE);
+        assertThat(step.getComposeRule().getSourceFieldPaths()).containsExactly("/firstName", "/lastName");
         assertThat(step.getComposeRule().getTemplate()).isEqualTo("${firstName} ${lastName}");
         assertThat(step.getTypeConversionRule().getType()).isEqualTo(TypeConversionType.DATE_FORMAT);
         assertThat(step.getTypeConversionRule().getSourcePattern()).isEqualTo("yyyyMMdd");
@@ -105,7 +104,7 @@ class MappingPlanCompilerTest {
                         {"leftPath":"/status","operator":"EQ","rightValue":"PAID"}
                         """))
                 .setComposeRule(mappingRule("COMPOSE", """
-                        {"type":"TEMPLATE","template":"${firstName} ${lastName}"}
+                        {"type":"TEMPLATE","sourceFieldPaths":["/firstName","/lastName"],"template":"${firstName} ${lastName}"}
                         """))
                 .setTypeConversionRule(mappingRule("TYPE_CONVERSION", """
                         {"type":"DATE_FORMAT","sourcePattern":"yyyyMMdd","targetPattern":"yyyy-MM-dd"}
@@ -121,10 +120,48 @@ class MappingPlanCompilerTest {
         assertThat(step.getConditionRule().getOperator()).isEqualTo(MappingConditionOperator.EQ);
         assertThat(step.getConditionRule().getRightValue()).isEqualTo("PAID");
         assertThat(step.getComposeRule().getType()).isEqualTo(ComposeRuleType.TEMPLATE);
+        assertThat(step.getComposeRule().getSourceFieldPaths()).containsExactly("/firstName", "/lastName");
         assertThat(step.getComposeRule().getTemplate()).isEqualTo("${firstName} ${lastName}");
         assertThat(step.getTypeConversionRule().getType()).isEqualTo(TypeConversionType.DATE_FORMAT);
         assertThat(step.getTypeConversionRule().getSourcePattern()).isEqualTo("yyyyMMdd");
         assertThat(step.getTypeConversionRule().getTargetPattern()).isEqualTo("yyyy-MM-dd");
+    }
+
+    @Test
+    void compilePrefersTransformExprSnapshotOverReusableRuleTemplates() {
+        MappingPlanCompiler compiler = new MappingPlanCompiler();
+        FieldMapping mapping = new FieldMapping()
+                .setTransformExpr("""
+                        {
+                          "conditionRule": {
+                            "leftPath": "/payStatus",
+                            "operator": "EQ",
+                            "rightValue": "PAID"
+                          },
+                          "composeRule": {
+                            "type": "TEMPLATE",
+                            "sourceFieldPaths": ["/firstName", "/lastName"],
+                            "template": "${firstName} ${lastName}"
+                          }
+                        }
+                        """)
+                .setSourceField(new ApiRequestField().setFieldPath("/payStatus"))
+                .setTargetField(new ApiRequestField()
+                        .setFieldCode("fullName")
+                        .setFieldType(FieldTypeEnum.STRING.getCode())
+                        .setRequired(false))
+                .setConditionRule(mappingRule("CONDITION", """
+                        {"leftPath":"${sourceFieldPath}","operator":"EQ","rightValue":"PAID"}
+                        """))
+                .setComposeRule(mappingRule("COMPOSE", """
+                        {"type":"TEMPLATE","sourceFieldPaths":["${sourceFieldPaths}"],"template":"${firstName} ${lastName}"}
+                        """));
+
+        CompiledMappingPlan plan = compiler.compile(10L, List.of(mapping));
+
+        MappingFieldStep step = plan.getSteps().getFirst();
+        assertThat(step.getConditionRule().getLeftPath()).isEqualTo("/payStatus");
+        assertThat(step.getComposeRule().getSourceFieldPaths()).containsExactly("/firstName", "/lastName");
     }
 
     @Test

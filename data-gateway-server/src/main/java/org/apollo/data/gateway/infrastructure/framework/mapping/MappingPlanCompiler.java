@@ -33,9 +33,7 @@ public class MappingPlanCompiler {
                 .toList();
         return CompiledMappingPlan.builder()
                 .mappingId(mappingId)
-                .pluginMappingEnabled(ruleConfigs.stream()
-                        .anyMatch(ruleConfig -> Boolean.TRUE.equals(ruleConfig.getPluginMappingEnabled()))
-                        || mappings.stream().anyMatch(this::hasReusableRules)
+                .pluginMappingEnabled(mappings.stream().anyMatch(this::hasReusableRules)
                         || mappings.stream()
                         .map(FieldMapping::getMappingMode)
                         .map(MappingModeEnum::getOrDefault)
@@ -46,16 +44,16 @@ public class MappingPlanCompiler {
 
     private MappingRuleConfig compileRuleConfig(FieldMapping mapping) {
         MappingRuleConfig ruleConfig = ruleConfigParser.parse(mapping.getTransformExpr());
-        if (mapping.getDefaultRule() != null) {
+        if (ruleConfig.getDefaultValueRule() == null && mapping.getDefaultRule() != null) {
             ruleConfig.setDefaultValueRule(ruleConfigParser.parseDefaultValueRule(mapping.getDefaultRule()));
         }
-        if (mapping.getConditionRule() != null) {
+        if (ruleConfig.getConditionRule() == null && mapping.getConditionRule() != null) {
             ruleConfig.setConditionRule(ruleConfigParser.parseConditionRule(mapping.getConditionRule()));
         }
-        if (mapping.getComposeRule() != null) {
+        if (ruleConfig.getComposeRule() == null && mapping.getComposeRule() != null) {
             ruleConfig.setComposeRule(ruleConfigParser.parseComposeRule(mapping.getComposeRule()));
         }
-        if (mapping.getTypeConversionRule() != null) {
+        if (ruleConfig.getTypeConversionRule() == null && mapping.getTypeConversionRule() != null) {
             ruleConfig.setTypeConversionRule(ruleConfigParser.parseTypeConversionRule(mapping.getTypeConversionRule()));
         }
         return ruleConfig;
@@ -81,7 +79,6 @@ public class MappingPlanCompiler {
         ApiRequestField target = mapping.getTargetField();
         return MappingFieldStep.builder()
                 .sourceFieldPath(source == null ? null : source.getFieldPath())
-                .sourceFieldPaths(ruleConfig.getSourceFieldPaths())
                 .targetCode(target == null ? null : target.getFieldCode())
                 .targetTypeCode(target == null ? null : target.getFieldType())
                 .required(Boolean.TRUE.equals(target != null ? target.getRequired() : null))

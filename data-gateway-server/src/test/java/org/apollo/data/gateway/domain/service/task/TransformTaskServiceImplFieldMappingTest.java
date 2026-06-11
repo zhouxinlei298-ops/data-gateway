@@ -9,13 +9,19 @@ import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.mapping.DataMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
+import org.apollo.data.gateway.domain.repository.mapping.MappingRuleRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
+import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+
+import com.fasterxml.jackson.databind.JsonNode;
 
 import java.util.Collection;
 import java.util.List;
@@ -87,6 +93,7 @@ class TransformTaskServiceImplFieldMappingTest {
         ApiRepository apiRepository = mock(ApiRepository.class);
         ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
         ApiModelRepository apiModelRepository = mock(ApiModelRepository.class);
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
         TransformTaskServiceImpl service = new TransformTaskServiceImpl(
                 transformTaskRepository,
                 dataMappingRepository,
@@ -94,7 +101,8 @@ class TransformTaskServiceImplFieldMappingTest {
                 apiRequestFieldRepository,
                 apiRepository,
                 applicationRepository,
-                apiModelRepository
+                apiModelRepository,
+                mappingRuleRepository
         );
 
         when(applicationRepository.getByAppId("source-app")).thenReturn(new Application()
@@ -110,6 +118,21 @@ class TransformTaskServiceImplFieldMappingTest {
         when(apiModelRepository.getByCode("source-type", "USER")).thenReturn(new ApiModelInfo()
                 .setCode("USER")
                 .setName("用户"));
+        when(apiRequestFieldRepository.getById(10L)).thenReturn(new ApiRequestField()
+                .setId(10L)
+                .setFieldPath("/payStatus"));
+        when(mappingRuleRepository.getById(101L)).thenReturn(mappingRule(101L, "DEFAULT", """
+                {"type":"STATIC","value":"UNKNOWN"}
+                """));
+        when(mappingRuleRepository.getById(102L)).thenReturn(mappingRule(102L, "CONDITION", """
+                {"leftPath":"${sourceFieldPath}","operator":"EQ","rightValue":"PAID"}
+                """));
+        when(mappingRuleRepository.getById(103L)).thenReturn(mappingRule(103L, "COMPOSE", """
+                {"type":"TEMPLATE","sourceFieldPaths":["${sourceFieldPaths}"],"template":"${firstName} ${lastName}"}
+                """));
+        when(mappingRuleRepository.getById(104L)).thenReturn(mappingRule(104L, "TYPE_CONVERSION", """
+                {"type":"DATE_FORMAT","sourcePattern":"yyyyMMdd","targetPattern":"yyyy-MM-dd"}
+                """));
         when(dataMappingRepository.saveBatch(any(Collection.class))).thenReturn(true);
         when(fieldMappingRepository.saveBatch(any(Collection.class))).thenReturn(true);
         when(transformTaskRepository.save(any())).thenReturn(true);
@@ -120,9 +143,9 @@ class TransformTaskServiceImplFieldMappingTest {
         return new TaskFieldMappingDTO()
                 .setSourceFieldId(10L)
                 .setTargetFieldId(20L)
-                .setMappingMode("VALUE_MAPPING")
+                .setMappingMode("ADVANCED")
                 .setStaticValue("ERP")
-                .setTransformExpr("{\"pluginMappingEnabled\":true}")
+                .setTransformExpr("{\"composeRule\":{\"sourceFieldPaths\":[\"/firstName\",\"/lastName\"]}}")
                 .setValueMappingId(99L)
                 .setDefaultRuleId(101L)
                 .setConditionRuleId(102L)
@@ -136,15 +159,43 @@ class TransformTaskServiceImplFieldMappingTest {
         assertThat(captor.getValue())
                 .singleElement()
                 .satisfies(fieldMapping -> {
-                    assertThat(fieldMapping.getMappingMode()).isEqualTo("VALUE_MAPPING");
+                    assertThat(fieldMapping.getMappingMode()).isEqualTo("ADVANCED");
                     assertThat(fieldMapping.getStaticValue()).isEqualTo("ERP");
-                    assertThat(fieldMapping.getTransformExpr()).isEqualTo("{\"pluginMappingEnabled\":true}");
+                    assertMappingRuleSnapshot(fieldMapping.getTransformExpr());
                     assertThat(fieldMapping.getValueMappingId()).isEqualTo(99L);
                     assertThat(fieldMapping.getDefaultRuleId()).isEqualTo(101L);
                     assertThat(fieldMapping.getConditionRuleId()).isEqualTo(102L);
                     assertThat(fieldMapping.getComposeRuleId()).isEqualTo(103L);
                     assertThat(fieldMapping.getTypeConversionRuleId()).isEqualTo(104L);
                 });
+    }
+
+    private static void assertMappingRuleSnapshot(String transformExpr) {
+        JsonNode jsonNode;
+        try {
+            jsonNode = DataMappingRequestResolver.OBJECT_MAPPER.readTree(transformExpr);
+        } catch (Exception ex) {
+            throw new AssertionError("transformExpr不是合法JSON: " + transformExpr, ex);
+        }
+        assertThat(jsonNode.at("/defaultValueRule/type").asText()).isEqualTo("STATIC");
+        assertThat(jsonNode.at("/defaultValueRule/value").asText()).isEqualTo("UNKNOWN");
+        assertThat(jsonNode.at("/conditionRule/leftPath").asText()).isEqualTo("/payStatus");
+        assertThat(jsonNode.at("/conditionRule/operator").asText()).isEqualTo("EQ");
+        assertThat(jsonNode.at("/conditionRule/rightValue").asText()).isEqualTo("PAID");
+        assertThat(jsonNode.at("/composeRule/type").asText()).isEqualTo("TEMPLATE");
+        assertThat(jsonNode.at("/composeRule/sourceFieldPaths/0").asText()).isEqualTo("/firstName");
+        assertThat(jsonNode.at("/composeRule/sourceFieldPaths/1").asText()).isEqualTo("/lastName");
+        assertThat(jsonNode.at("/composeRule/template").asText()).isEqualTo("${firstName} ${lastName}");
+        assertThat(jsonNode.at("/typeConversionRule/type").asText()).isEqualTo("DATE_FORMAT");
+        assertThat(jsonNode.at("/typeConversionRule/sourcePattern").asText()).isEqualTo("yyyyMMdd");
+        assertThat(jsonNode.at("/typeConversionRule/targetPattern").asText()).isEqualTo("yyyy-MM-dd");
+    }
+
+    private static MappingRule mappingRule(Long id, String ruleType, String ruleConfig) {
+        return new MappingRule()
+                .setId(id)
+                .setRuleType(ruleType)
+                .setRuleConfig(ruleConfig);
     }
 
     private record ServiceFixture(TransformTaskServiceImpl service,

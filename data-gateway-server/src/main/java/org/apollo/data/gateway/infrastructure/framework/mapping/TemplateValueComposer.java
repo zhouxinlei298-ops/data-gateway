@@ -40,10 +40,10 @@ public class TemplateValueComposer implements ValueComposer {
 
     private Map<String, Object> readSourceValues(MappingExecutionContext context, MappingFieldStep step) {
         Map<String, Object> values = new HashMap<>();
-        if (step.getSourceFieldPaths() == null || step.getSourceFieldPaths().isEmpty()) {
+        if (step.getComposeRule().getSourceFieldPaths() == null || step.getComposeRule().getSourceFieldPaths().isEmpty()) {
             return values;
         }
-        for (String sourceFieldPath : step.getSourceFieldPaths()) {
+        for (String sourceFieldPath : step.getComposeRule().getSourceFieldPaths()) {
             values.put(resolveVariableName(sourceFieldPath), valueReader.readSourceValue(context, sourceFieldPath));
         }
         return values;
