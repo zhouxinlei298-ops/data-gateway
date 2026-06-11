@@ -21,5 +21,6 @@ public class ComposeRule implements Serializable {
 
     private final ComposeRuleType type;
     private final List<String> sourceFieldPaths;
+    private final String separator;
     private final String template;
 }

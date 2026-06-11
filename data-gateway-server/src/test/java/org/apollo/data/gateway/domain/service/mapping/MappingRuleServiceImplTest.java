@@ -103,6 +103,33 @@ class MappingRuleServiceImplTest {
     }
 
     @Test
+    void saveGeneratesTemplateParamsForConditionRightValuePlaceholder() throws Exception {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        when(mappingRuleRepository.save(any(MappingRule.class))).thenReturn(true);
+        MappingRuleServiceImpl service = new MappingRuleServiceImpl(
+                mappingRuleRepository,
+                mock(FieldMappingRepository.class),
+                new MappingRuleConfigParser(),
+                new MappingRuleTemplateParamResolver());
+
+        MappingRuleSaveDTO dto = new MappingRuleSaveDTO()
+                .setRuleCode("CONDITION_SOURCE_EQ_DYNAMIC")
+                .setRuleName("条件-源字段等于动态值")
+                .setRuleType(MappingRuleType.CONDITION.name())
+                .setRuleConfig("{\"leftPath\":\"${sourceFieldPath}\",\"operator\":\"EQ\",\"rightValue\":\"${rightValue}\"}")
+                .setStatus(true);
+
+        service.save(dto);
+
+        ArgumentCaptor<MappingRule> captor = ArgumentCaptor.forClass(MappingRule.class);
+        verify(mappingRuleRepository).save(captor.capture());
+        JsonNode templateParams = DataMappingRequestResolver.OBJECT_MAPPER.readTree(captor.getValue().getTemplateParams());
+        assertThat(templateParams).hasSize(2);
+        assertThat(templateParams.get(0).get("name").asText()).isEqualTo("sourceFieldPath");
+        assertThat(templateParams.get(1).get("name").asText()).isEqualTo("rightValue");
+    }
+
+    @Test
     void saveRejectsTemplateParamsMissingRuleConfigPlaceholder() {
         MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
         MappingRuleServiceImpl service = new MappingRuleServiceImpl(
@@ -150,6 +177,33 @@ class MappingRuleServiceImplTest {
     }
 
     @Test
+    void saveGeneratesTemplateParamsForComposeSeparatorPlaceholder() throws Exception {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        when(mappingRuleRepository.save(any(MappingRule.class))).thenReturn(true);
+        MappingRuleServiceImpl service = new MappingRuleServiceImpl(
+                mappingRuleRepository,
+                mock(FieldMappingRepository.class),
+                new MappingRuleConfigParser(),
+                new MappingRuleTemplateParamResolver());
+
+        MappingRuleSaveDTO dto = new MappingRuleSaveDTO()
+                .setRuleCode("COMPOSE_SEPARATOR")
+                .setRuleName("合成-分隔符拼接")
+                .setRuleType(MappingRuleType.COMPOSE.name())
+                .setRuleConfig("{\"type\":\"TEMPLATE\",\"sourceFieldPaths\":[\"${sourceFieldPaths}\"],\"separator\":\"${separator}\"}")
+                .setStatus(true);
+
+        service.save(dto);
+
+        ArgumentCaptor<MappingRule> captor = ArgumentCaptor.forClass(MappingRule.class);
+        verify(mappingRuleRepository).save(captor.capture());
+        JsonNode templateParams = DataMappingRequestResolver.OBJECT_MAPPER.readTree(captor.getValue().getTemplateParams());
+        assertThat(templateParams).hasSize(2);
+        assertThat(templateParams.get(0).get("name").asText()).isEqualTo("sourceFieldPaths");
+        assertThat(templateParams.get(1).get("name").asText()).isEqualTo("separator");
+    }
+
+    @Test
     void saveGeneratesTypeConversionTemplateParamsFromRuleType() throws Exception {
         MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
         when(mappingRuleRepository.save(any(MappingRule.class))).thenReturn(true);
@@ -174,6 +228,64 @@ class MappingRuleServiceImplTest {
         assertThat(templateParams).hasSize(2);
         assertThat(templateParams.get(0).get("name").asText()).isEqualTo("sourcePattern");
         assertThat(templateParams.get(1).get("name").asText()).isEqualTo("targetPattern");
+    }
+
+    @Test
+    void saveGeneratesTemplateParamsForTypeConversionPlaceholders() throws Exception {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        when(mappingRuleRepository.save(any(MappingRule.class))).thenReturn(true);
+        MappingRuleServiceImpl service = new MappingRuleServiceImpl(
+                mappingRuleRepository,
+                mock(FieldMappingRepository.class),
+                new MappingRuleConfigParser(),
+                new MappingRuleTemplateParamResolver());
+
+        MappingRuleSaveDTO dto = new MappingRuleSaveDTO()
+                .setRuleCode("TYPE_DECIMAL_SCALE_DYNAMIC")
+                .setRuleName("转换-动态金额精度")
+                .setRuleType(MappingRuleType.TYPE_CONVERSION.name())
+                .setRuleConfig("{\"type\":\"DECIMAL_SCALE\",\"scale\":\"${scale}\",\"roundingMode\":\"${roundingMode}\"}")
+                .setStatus(true);
+
+        service.save(dto);
+
+        ArgumentCaptor<MappingRule> captor = ArgumentCaptor.forClass(MappingRule.class);
+        verify(mappingRuleRepository).save(captor.capture());
+        JsonNode templateParams = DataMappingRequestResolver.OBJECT_MAPPER.readTree(captor.getValue().getTemplateParams());
+        assertThat(templateParams).hasSize(2);
+        assertThat(templateParams.get(0).get("name").asText()).isEqualTo("scale");
+        assertThat(templateParams.get(0).get("type").asText()).isEqualTo("NUMBER");
+        assertThat(templateParams.get(1).get("name").asText()).isEqualTo("roundingMode");
+        assertThat(templateParams.get(1).get("type").asText()).isEqualTo("SELECT");
+    }
+
+    @Test
+    void saveGeneratesTemplateParamsForBooleanArrayPlaceholders() throws Exception {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        when(mappingRuleRepository.save(any(MappingRule.class))).thenReturn(true);
+        MappingRuleServiceImpl service = new MappingRuleServiceImpl(
+                mappingRuleRepository,
+                mock(FieldMappingRepository.class),
+                new MappingRuleConfigParser(),
+                new MappingRuleTemplateParamResolver());
+
+        MappingRuleSaveDTO dto = new MappingRuleSaveDTO()
+                .setRuleCode("TYPE_BOOLEAN_NORMALIZE_DYNAMIC")
+                .setRuleName("转换-动态布尔归一")
+                .setRuleType(MappingRuleType.TYPE_CONVERSION.name())
+                .setRuleConfig("{\"type\":\"BOOLEAN_NORMALIZE\",\"trueValues\":[\"${trueValues}\"],\"falseValues\":[\"${falseValues}\"]}")
+                .setStatus(true);
+
+        service.save(dto);
+
+        ArgumentCaptor<MappingRule> captor = ArgumentCaptor.forClass(MappingRule.class);
+        verify(mappingRuleRepository).save(captor.capture());
+        JsonNode templateParams = DataMappingRequestResolver.OBJECT_MAPPER.readTree(captor.getValue().getTemplateParams());
+        assertThat(templateParams).hasSize(2);
+        assertThat(templateParams.get(0).get("name").asText()).isEqualTo("trueValues");
+        assertThat(templateParams.get(0).get("type").asText()).isEqualTo("TEXT_ARRAY");
+        assertThat(templateParams.get(1).get("name").asText()).isEqualTo("falseValues");
+        assertThat(templateParams.get(1).get("type").asText()).isEqualTo("TEXT_ARRAY");
     }
 
     @Test

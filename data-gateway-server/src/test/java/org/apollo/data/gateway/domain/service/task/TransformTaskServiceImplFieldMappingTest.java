@@ -115,6 +115,172 @@ class TransformTaskServiceImplFieldMappingTest {
         verify(fixture.fieldMappingRepository, never()).saveBatch(any(Collection.class));
     }
 
+    @Test
+    void saveAppliesTemplateParamBindingsToRuleSnapshot() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("ADVANCED")
+                .setTransformExpr("""
+                        {
+                          "conditionRule": {
+                            "rightValue": "SUCCESS"
+                          },
+                          "typeConversionRule": {
+                            "sourcePattern": "yyyy/MM/dd",
+                            "targetPattern": "yyyy-MM-dd"
+                          }
+                        }
+                        """)
+                .setConditionRuleId(105L)
+                .setTypeConversionRuleId(106L);
+        TransformTaskSaveDTO saveDTO = new TransformTaskSaveDTO()
+                .setTaskName("用户同步")
+                .setSourceAppId("source-app")
+                .setTargetAppId("target-app")
+                .setModelCode("USER")
+                .setRequestTransform(true)
+                .setRequestShouldReEncrypt(false)
+                .setResponseShouldReEncrypt(false)
+                .setResponseTransform(false)
+                .setRequestFieldMappingList(List.of(fieldMappingDTO))
+                .setStatus(true)
+                .setMaxRetries(3);
+
+        fixture.service.save(saveDTO);
+
+        ArgumentCaptor<Collection<FieldMapping>> captor = ArgumentCaptor.forClass(Collection.class);
+        verify(fixture.fieldMappingRepository).saveBatch(captor.capture());
+        FieldMapping fieldMapping = captor.getValue().iterator().next();
+        JsonNode jsonNode = readJson(fieldMapping.getTransformExpr());
+        assertThat(jsonNode.at("/conditionRule/leftPath").asText()).isEqualTo("/payStatus");
+        assertThat(jsonNode.at("/conditionRule/rightValue").asText()).isEqualTo("SUCCESS");
+        assertThat(jsonNode.at("/typeConversionRule/sourcePattern").asText()).isEqualTo("yyyy/MM/dd");
+        assertThat(jsonNode.at("/typeConversionRule/targetPattern").asText()).isEqualTo("yyyy-MM-dd");
+    }
+
+    @Test
+    void saveAppliesTemplateParamBindingsToDecimalTypeConversionRuleSnapshot() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setTargetFieldId(20L)
+                .setMappingMode("ADVANCED")
+                .setTransformExpr("""
+                        {
+                          "typeConversionRule": {
+                            "scale": 4,
+                            "roundingMode": "HALF_UP"
+                          }
+                        }
+                        """)
+                .setTypeConversionRuleId(107L);
+        TransformTaskSaveDTO saveDTO = new TransformTaskSaveDTO()
+                .setTaskName("用户同步")
+                .setSourceAppId("source-app")
+                .setTargetAppId("target-app")
+                .setModelCode("USER")
+                .setRequestTransform(true)
+                .setRequestShouldReEncrypt(false)
+                .setResponseShouldReEncrypt(false)
+                .setResponseTransform(false)
+                .setRequestFieldMappingList(List.of(fieldMappingDTO))
+                .setStatus(true)
+                .setMaxRetries(3);
+
+        fixture.service.save(saveDTO);
+
+        ArgumentCaptor<Collection<FieldMapping>> captor = ArgumentCaptor.forClass(Collection.class);
+        verify(fixture.fieldMappingRepository).saveBatch(captor.capture());
+        FieldMapping fieldMapping = captor.getValue().iterator().next();
+        JsonNode jsonNode = readJson(fieldMapping.getTransformExpr());
+        assertThat(jsonNode.at("/typeConversionRule/type").asText()).isEqualTo("DECIMAL_SCALE");
+        assertThat(jsonNode.at("/typeConversionRule/scale").asInt()).isEqualTo(4);
+        assertThat(jsonNode.at("/typeConversionRule/roundingMode").asText()).isEqualTo("HALF_UP");
+    }
+
+    @Test
+    void saveAppliesTemplateParamBindingsToBooleanTypeConversionRuleSnapshot() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setTargetFieldId(20L)
+                .setMappingMode("ADVANCED")
+                .setTransformExpr("""
+                        {
+                          "typeConversionRule": {
+                            "trueValues": ["Y", "YES"],
+                            "falseValues": ["N", "NO"]
+                          }
+                        }
+                        """)
+                .setTypeConversionRuleId(108L);
+        TransformTaskSaveDTO saveDTO = new TransformTaskSaveDTO()
+                .setTaskName("用户同步")
+                .setSourceAppId("source-app")
+                .setTargetAppId("target-app")
+                .setModelCode("USER")
+                .setRequestTransform(true)
+                .setRequestShouldReEncrypt(false)
+                .setResponseShouldReEncrypt(false)
+                .setResponseTransform(false)
+                .setRequestFieldMappingList(List.of(fieldMappingDTO))
+                .setStatus(true)
+                .setMaxRetries(3);
+
+        fixture.service.save(saveDTO);
+
+        ArgumentCaptor<Collection<FieldMapping>> captor = ArgumentCaptor.forClass(Collection.class);
+        verify(fixture.fieldMappingRepository).saveBatch(captor.capture());
+        FieldMapping fieldMapping = captor.getValue().iterator().next();
+        JsonNode jsonNode = readJson(fieldMapping.getTransformExpr());
+        assertThat(jsonNode.at("/typeConversionRule/type").asText()).isEqualTo("BOOLEAN_NORMALIZE");
+        assertThat(jsonNode.at("/typeConversionRule/trueValues/0").asText()).isEqualTo("Y");
+        assertThat(jsonNode.at("/typeConversionRule/trueValues/1").asText()).isEqualTo("YES");
+        assertThat(jsonNode.at("/typeConversionRule/falseValues/0").asText()).isEqualTo("N");
+        assertThat(jsonNode.at("/typeConversionRule/falseValues/1").asText()).isEqualTo("NO");
+    }
+
+    @Test
+    void saveGeneratesComposeTemplateFromSourceFieldPathsAndSeparator() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setTargetFieldId(20L)
+                .setMappingMode("ADVANCED")
+                .setTransformExpr("""
+                        {
+                          "composeRule": {
+                            "sourceFieldPaths": ["/files/fileName", "/files/fileUrl"],
+                            "separator": ":"
+                          }
+                        }
+                        """)
+                .setComposeRuleId(109L);
+        TransformTaskSaveDTO saveDTO = new TransformTaskSaveDTO()
+                .setTaskName("用户同步")
+                .setSourceAppId("source-app")
+                .setTargetAppId("target-app")
+                .setModelCode("USER")
+                .setRequestTransform(true)
+                .setRequestShouldReEncrypt(false)
+                .setResponseShouldReEncrypt(false)
+                .setResponseTransform(false)
+                .setRequestFieldMappingList(List.of(fieldMappingDTO))
+                .setStatus(true)
+                .setMaxRetries(3);
+
+        fixture.service.save(saveDTO);
+
+        ArgumentCaptor<Collection<FieldMapping>> captor = ArgumentCaptor.forClass(Collection.class);
+        verify(fixture.fieldMappingRepository).saveBatch(captor.capture());
+        FieldMapping fieldMapping = captor.getValue().iterator().next();
+        JsonNode jsonNode = readJson(fieldMapping.getTransformExpr());
+        assertThat(jsonNode.at("/composeRule/type").asText()).isEqualTo("TEMPLATE");
+        assertThat(jsonNode.at("/composeRule/sourceFieldPaths/0").asText()).isEqualTo("/files/fileName");
+        assertThat(jsonNode.at("/composeRule/sourceFieldPaths/1").asText()).isEqualTo("/files/fileUrl");
+        assertThat(jsonNode.at("/composeRule/separator").asText()).isEqualTo(":");
+        assertThat(jsonNode.at("/composeRule/template").asText()).isEqualTo("${fileName}:${fileUrl}");
+    }
+
     private static ServiceFixture fixture() {
         TransformTaskRepository transformTaskRepository = mock(TransformTaskRepository.class);
         DataMappingRepository dataMappingRepository = mock(DataMappingRepository.class);
@@ -169,6 +335,31 @@ class TransformTaskServiceImplFieldMappingTest {
                 """, """
                 [{"name":"sourcePattern","type":"TEXT","required":true},{"name":"targetPattern","type":"TEXT","required":true}]
                 """));
+        when(mappingRuleRepository.getById(105L)).thenReturn(mappingRule(105L, "CONDITION", """
+                {"leftPath":"${sourceFieldPath}","operator":"EQ","rightValue":"${rightValue}"}
+                """, """
+                [{"name":"sourceFieldPath","type":"SOURCE_FIELD_PATH","required":true},{"name":"rightValue","type":"TEXT","required":true}]
+                """));
+        when(mappingRuleRepository.getById(106L)).thenReturn(mappingRule(106L, "TYPE_CONVERSION", """
+                {"type":"DATE_FORMAT","sourcePattern":"${sourcePattern}","targetPattern":"${targetPattern}"}
+                """, """
+                [{"name":"sourcePattern","type":"TEXT","required":true},{"name":"targetPattern","type":"TEXT","required":true}]
+                """));
+        when(mappingRuleRepository.getById(107L)).thenReturn(mappingRule(107L, "TYPE_CONVERSION", """
+                {"type":"DECIMAL_SCALE","scale":"${scale}","roundingMode":"${roundingMode}"}
+                """, """
+                [{"name":"scale","type":"NUMBER","required":true},{"name":"roundingMode","type":"SELECT","required":true}]
+                """));
+        when(mappingRuleRepository.getById(108L)).thenReturn(mappingRule(108L, "TYPE_CONVERSION", """
+                {"type":"BOOLEAN_NORMALIZE","trueValues":["${trueValues}"],"falseValues":["${falseValues}"]}
+                """, """
+                [{"name":"trueValues","type":"TEXT_ARRAY","required":true},{"name":"falseValues","type":"TEXT_ARRAY","required":true}]
+                """));
+        when(mappingRuleRepository.getById(109L)).thenReturn(mappingRule(109L, "COMPOSE", """
+                {"type":"TEMPLATE","sourceFieldPaths":["${sourceFieldPaths}"],"separator":"${separator}"}
+                """, """
+                [{"name":"sourceFieldPaths","type":"SOURCE_FIELD_PATHS","required":true},{"name":"separator","type":"TEXT","required":true}]
+                """));
         when(dataMappingRepository.saveBatch(any(Collection.class))).thenReturn(true);
         when(fieldMappingRepository.saveBatch(any(Collection.class))).thenReturn(true);
         when(transformTaskRepository.save(any())).thenReturn(true);
@@ -207,12 +398,7 @@ class TransformTaskServiceImplFieldMappingTest {
     }
 
     private static void assertMappingRuleSnapshot(String transformExpr) {
-        JsonNode jsonNode;
-        try {
-            jsonNode = DataMappingRequestResolver.OBJECT_MAPPER.readTree(transformExpr);
-        } catch (Exception ex) {
-            throw new AssertionError("transformExpr不是合法JSON: " + transformExpr, ex);
-        }
+        JsonNode jsonNode = readJson(transformExpr);
         assertThat(jsonNode.at("/defaultValueRule/type").asText()).isEqualTo("STATIC");
         assertThat(jsonNode.at("/defaultValueRule/value").asText()).isEqualTo("UNKNOWN");
         assertThat(jsonNode.at("/conditionRule/leftPath").asText()).isEqualTo("/payStatus");
@@ -225,6 +411,14 @@ class TransformTaskServiceImplFieldMappingTest {
         assertThat(jsonNode.at("/typeConversionRule/type").asText()).isEqualTo("DATE_FORMAT");
         assertThat(jsonNode.at("/typeConversionRule/sourcePattern").asText()).isEqualTo("yyyyMMdd");
         assertThat(jsonNode.at("/typeConversionRule/targetPattern").asText()).isEqualTo("yyyy-MM-dd");
+    }
+
+    private static JsonNode readJson(String transformExpr) {
+        try {
+            return DataMappingRequestResolver.OBJECT_MAPPER.readTree(transformExpr);
+        } catch (Exception ex) {
+            throw new AssertionError("transformExpr不是合法JSON: " + transformExpr, ex);
+        }
     }
 
     private static MappingRule mappingRule(Long id, String ruleType, String ruleConfig) {

@@ -18,7 +18,23 @@ import java.util.regex.Pattern;
 public class MappingRuleTemplateParamResolver {
 
     private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\$\\{([A-Za-z][A-Za-z0-9_]*)}");
-    private static final Set<String> SUPPORTED_RULE_PLACEHOLDERS = Set.of("sourceFieldPath", "sourceFieldPaths");
+    private static final Set<String> SUPPORTED_RULE_PLACEHOLDERS = Set.of(
+            "sourceFieldPath",
+            "sourceFieldPaths",
+            "separator",
+            "rightValue",
+            "template",
+            "value",
+            "key",
+            "expression",
+            "sourcePattern",
+            "targetPattern",
+            "scale",
+            "roundingMode",
+            "trueValues",
+            "falseValues",
+            "numberType"
+    );
 
     public String resolve(String ruleType, String ruleConfig, String templateParams) {
         Set<String> placeholders = extractPlaceholders(ruleConfig);
@@ -142,7 +158,19 @@ public class MappingRuleTemplateParamResolver {
         return switch (name) {
             case "sourceFieldPath" -> "源字段";
             case "sourceFieldPaths" -> "源字段集合";
+            case "separator" -> "分隔符";
+            case "rightValue" -> "比较值";
             case "template" -> "合成模板";
+            case "value" -> "默认值";
+            case "key" -> "配置键";
+            case "expression" -> "默认值表达式";
+            case "sourcePattern" -> "源格式";
+            case "targetPattern" -> "目标格式";
+            case "scale" -> "小数位数";
+            case "roundingMode" -> "舍入模式";
+            case "trueValues" -> "真值集合";
+            case "falseValues" -> "假值集合";
+            case "numberType" -> "数字类型";
             default -> name;
         };
     }
@@ -151,6 +179,11 @@ public class MappingRuleTemplateParamResolver {
         return switch (name) {
             case "sourceFieldPath" -> "SOURCE_FIELD_PATH";
             case "sourceFieldPaths" -> "SOURCE_FIELD_PATHS";
+            case "separator" -> "TEXT";
+            case "expression" -> "EXPRESSION";
+            case "scale" -> "NUMBER";
+            case "trueValues", "falseValues" -> "TEXT_ARRAY";
+            case "roundingMode", "numberType" -> "SELECT";
             default -> "TEXT";
         };
     }
