@@ -45,6 +45,7 @@ import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRule;
 import org.apollo.data.gateway.infrastructure.framework.mapping.DefaultValueRule;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingConditionRule;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingModeEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfig;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfigParser;
 import org.apollo.data.gateway.infrastructure.framework.mapping.TypeConversionRule;
@@ -571,9 +572,15 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * 填充任务字段映射中的 FieldMapping 级配置。
      */
     private void fillFieldMappingConfig(FieldMapping fieldMapping, TaskFieldMappingDTO taskFieldMappingDto) {
-        fieldMapping.setMappingMode(taskFieldMappingDto.getMappingMode());
+        MappingModeEnum mappingMode = MappingModeEnum.getOrDefault(taskFieldMappingDto.getMappingMode());
+        fieldMapping.setMappingMode(mappingMode.getCode());
         fieldMapping.setStaticValue(taskFieldMappingDto.getStaticValue());
-        fieldMapping.setValueMappingId(taskFieldMappingDto.getValueMappingId());
+        if (mappingMode == MappingModeEnum.VALUE_MAPPING) {
+            ArgumentAssert.notNull(taskFieldMappingDto.getValueMappingId(), "值映射规则ID不能为空");
+            fieldMapping.setValueMappingId(taskFieldMappingDto.getValueMappingId());
+        } else {
+            fieldMapping.setValueMappingId(null);
+        }
         fieldMapping.setDefaultRuleId(taskFieldMappingDto.getDefaultRuleId());
         fieldMapping.setConditionRuleId(taskFieldMappingDto.getConditionRuleId());
         fieldMapping.setComposeRuleId(taskFieldMappingDto.getComposeRuleId());

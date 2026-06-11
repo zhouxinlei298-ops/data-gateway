@@ -19,3 +19,4 @@ mybatis-plus:
       - tenant_info
       - sys_users
       - undo_log
+      - sys_mapping_rule

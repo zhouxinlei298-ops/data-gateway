@@ -88,6 +88,72 @@ class TransformTaskServiceImplFieldMappingTest {
     }
 
     @Test
+    void saveClearsValueMappingIdWhenMappingModeIsNotValueMapping() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("SOURCE_VALUE")
+                .setValueMappingId(99L);
+        TransformTaskSaveDTO saveDTO = new TransformTaskSaveDTO()
+                .setTaskName("用户同步")
+                .setSourceAppId("source-app")
+                .setTargetAppId("target-app")
+                .setModelCode("USER")
+                .setRequestTransform(true)
+                .setRequestShouldReEncrypt(false)
+                .setResponseShouldReEncrypt(false)
+                .setResponseTransform(false)
+                .setRequestFieldMappingList(List.of(fieldMappingDTO))
+                .setStatus(true)
+                .setMaxRetries(3);
+
+        fixture.service.save(saveDTO);
+
+        ArgumentCaptor<Collection<FieldMapping>> captor = ArgumentCaptor.forClass(Collection.class);
+        verify(fixture.fieldMappingRepository).saveBatch(captor.capture());
+        assertThat(captor.getValue())
+                .singleElement()
+                .satisfies(fieldMapping -> {
+                    assertThat(fieldMapping.getMappingMode()).isEqualTo("SOURCE_VALUE");
+                    assertThat(fieldMapping.getValueMappingId()).isNull();
+                });
+    }
+
+    @Test
+    void saveRetainsValueMappingIdWhenMappingModeIsValueMapping() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("VALUE_MAPPING")
+                .setValueMappingId(99L);
+        TransformTaskSaveDTO saveDTO = new TransformTaskSaveDTO()
+                .setTaskName("用户同步")
+                .setSourceAppId("source-app")
+                .setTargetAppId("target-app")
+                .setModelCode("USER")
+                .setRequestTransform(true)
+                .setRequestShouldReEncrypt(false)
+                .setResponseShouldReEncrypt(false)
+                .setResponseTransform(false)
+                .setRequestFieldMappingList(List.of(fieldMappingDTO))
+                .setStatus(true)
+                .setMaxRetries(3);
+
+        fixture.service.save(saveDTO);
+
+        ArgumentCaptor<Collection<FieldMapping>> captor = ArgumentCaptor.forClass(Collection.class);
+        verify(fixture.fieldMappingRepository).saveBatch(captor.capture());
+        assertThat(captor.getValue())
+                .singleElement()
+                .satisfies(fieldMapping -> {
+                    assertThat(fieldMapping.getMappingMode()).isEqualTo("VALUE_MAPPING");
+                    assertThat(fieldMapping.getValueMappingId()).isEqualTo(99L);
+                });
+    }
+
+    @Test
     void saveRejectsRequiredRuleTemplateParamWhenUnresolved() {
         ServiceFixture fixture = fixture();
         TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
@@ -389,7 +455,7 @@ class TransformTaskServiceImplFieldMappingTest {
                     assertThat(fieldMapping.getMappingMode()).isEqualTo("ADVANCED");
                     assertThat(fieldMapping.getStaticValue()).isEqualTo("ERP");
                     assertMappingRuleSnapshot(fieldMapping.getTransformExpr());
-                    assertThat(fieldMapping.getValueMappingId()).isEqualTo(99L);
+                    assertThat(fieldMapping.getValueMappingId()).isNull();
                     assertThat(fieldMapping.getDefaultRuleId()).isEqualTo(101L);
                     assertThat(fieldMapping.getConditionRuleId()).isEqualTo(102L);
                     assertThat(fieldMapping.getComposeRuleId()).isEqualTo(103L);
