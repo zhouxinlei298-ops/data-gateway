@@ -17,8 +17,8 @@ import org.apollo.data.gateway.domain.repository.mapping.MappingRuleRepository;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfigParser;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateParamResolver;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
-import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -37,6 +37,7 @@ public class MappingRuleServiceImpl implements MappingRuleService {
     private final MappingRuleRepository mappingRuleRepository;
     private final FieldMappingRepository fieldMappingRepository;
     private final MappingRuleConfigParser mappingRuleConfigParser;
+    private final MappingRuleTemplateParamResolver mappingRuleTemplateParamResolver;
 
     @Override
     public Page<MappingRuleVO> page(Page<MappingRule> page, MappingRuleDTO dto) {
@@ -64,7 +65,8 @@ public class MappingRuleServiceImpl implements MappingRuleService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(MappingRuleSaveDTO dto) {
-        validateRule(dto.getRuleCode(), dto.getRuleName(), dto.getRuleType(), dto.getRuleConfig(), dto.getTemplateParams());
+        String templateParams = validateRule(dto.getRuleCode(), dto.getRuleName(), dto.getRuleType(), dto.getRuleConfig(), dto.getTemplateParams());
+        dto.setTemplateParams(templateParams);
         MappingRule entity = MappingRuleConvert.INSTANCE.convertMappingRule(dto);
         return mappingRuleRepository.save(entity);
     }
@@ -73,7 +75,8 @@ public class MappingRuleServiceImpl implements MappingRuleService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(MappingRuleUpdateDTO dto) {
         ArgumentAssert.notNull(dto.getId(), "id不能为空");
-        validateRule(dto.getRuleCode(), dto.getRuleName(), dto.getRuleType(), dto.getRuleConfig(), dto.getTemplateParams());
+        String templateParams = validateRule(dto.getRuleCode(), dto.getRuleName(), dto.getRuleType(), dto.getRuleConfig(), dto.getTemplateParams());
+        dto.setTemplateParams(templateParams);
         MappingRule entity = MappingRuleConvert.INSTANCE.convertMappingRule(dto);
         LambdaUpdateWrapper<MappingRule> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(MappingRule::getId, dto.getId());
@@ -110,12 +113,11 @@ public class MappingRuleServiceImpl implements MappingRuleService {
         return wrapper;
     }
 
-    private void validateRule(String ruleCode, String ruleName, String ruleType, String ruleConfig, String templateParams) {
+    private String validateRule(String ruleCode, String ruleName, String ruleType, String ruleConfig, String templateParams) {
         ArgumentAssert.notEmpty(ruleCode, "规则编码不能为空");
         ArgumentAssert.notEmpty(ruleName, "规则名称不能为空");
         ArgumentAssert.notEmpty(ruleType, "规则类型不能为空");
         ArgumentAssert.notEmpty(ruleConfig, "规则配置不能为空");
-        validateTemplateParams(templateParams);
         MappingRule rule = new MappingRule()
                 .setRuleType(ruleType)
                 .setRuleConfig(ruleConfig);
@@ -132,17 +134,7 @@ public class MappingRuleServiceImpl implements MappingRuleService {
             case TYPE_CONVERSION -> mappingRuleConfigParser.parseTypeConversionRule(rule);
             default -> throw new IllegalArgumentException("不支持的映射规则类型：" + ruleType);
         }
-    }
-
-    private void validateTemplateParams(String templateParams) {
-        if (templateParams == null || templateParams.isBlank()) {
-            return;
-        }
-        try {
-            DataMappingRequestResolver.OBJECT_MAPPER.readTree(templateParams);
-        } catch (Exception ex) {
-            throw new IllegalArgumentException("模板参数配置不是合法JSON", ex);
-        }
+        return mappingRuleTemplateParamResolver.resolve(ruleType, ruleConfig, templateParams);
     }
 
     private void clearAffectedFieldMappingCache(Long ruleId) {
