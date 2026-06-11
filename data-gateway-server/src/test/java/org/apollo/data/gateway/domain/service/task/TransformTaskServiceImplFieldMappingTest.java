@@ -27,8 +27,10 @@ import java.util.Collection;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -85,6 +87,34 @@ class TransformTaskServiceImplFieldMappingTest {
         assertSavedFieldMappingConfig(fixture.fieldMappingRepository);
     }
 
+    @Test
+    void saveRejectsRequiredRuleTemplateParamWhenUnresolved() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setTargetFieldId(20L)
+                .setMappingMode("ADVANCED")
+                .setTransformExpr("{}")
+                .setComposeRuleId(103L);
+        TransformTaskSaveDTO saveDTO = new TransformTaskSaveDTO()
+                .setTaskName("用户同步")
+                .setSourceAppId("source-app")
+                .setTargetAppId("target-app")
+                .setModelCode("USER")
+                .setRequestTransform(true)
+                .setRequestShouldReEncrypt(false)
+                .setResponseShouldReEncrypt(false)
+                .setResponseTransform(false)
+                .setRequestFieldMappingList(List.of(fieldMappingDTO))
+                .setStatus(true)
+                .setMaxRetries(3);
+
+        assertThatThrownBy(() -> fixture.service.save(saveDTO))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("映射规则模板参数未配置");
+
+        verify(fixture.fieldMappingRepository, never()).saveBatch(any(Collection.class));
+    }
+
     private static ServiceFixture fixture() {
         TransformTaskRepository transformTaskRepository = mock(TransformTaskRepository.class);
         DataMappingRepository dataMappingRepository = mock(DataMappingRepository.class);
@@ -126,12 +156,18 @@ class TransformTaskServiceImplFieldMappingTest {
                 """));
         when(mappingRuleRepository.getById(102L)).thenReturn(mappingRule(102L, "CONDITION", """
                 {"leftPath":"${sourceFieldPath}","operator":"EQ","rightValue":"PAID"}
+                """, """
+                [{"name":"sourceFieldPath","type":"SOURCE_FIELD_PATH","required":true}]
                 """));
         when(mappingRuleRepository.getById(103L)).thenReturn(mappingRule(103L, "COMPOSE", """
                 {"type":"TEMPLATE","sourceFieldPaths":["${sourceFieldPaths}"],"template":"${firstName} ${lastName}"}
+                """, """
+                [{"name":"sourceFieldPaths","type":"SOURCE_FIELD_PATHS","required":true}]
                 """));
         when(mappingRuleRepository.getById(104L)).thenReturn(mappingRule(104L, "TYPE_CONVERSION", """
                 {"type":"DATE_FORMAT","sourcePattern":"yyyyMMdd","targetPattern":"yyyy-MM-dd"}
+                """, """
+                [{"name":"sourcePattern","type":"TEXT","required":true},{"name":"targetPattern","type":"TEXT","required":true}]
                 """));
         when(dataMappingRepository.saveBatch(any(Collection.class))).thenReturn(true);
         when(fieldMappingRepository.saveBatch(any(Collection.class))).thenReturn(true);
@@ -192,10 +228,15 @@ class TransformTaskServiceImplFieldMappingTest {
     }
 
     private static MappingRule mappingRule(Long id, String ruleType, String ruleConfig) {
+        return mappingRule(id, ruleType, ruleConfig, null);
+    }
+
+    private static MappingRule mappingRule(Long id, String ruleType, String ruleConfig, String templateParams) {
         return new MappingRule()
                 .setId(id)
                 .setRuleType(ruleType)
-                .setRuleConfig(ruleConfig);
+                .setRuleConfig(ruleConfig)
+                .setTemplateParams(templateParams);
     }
 
     private record ServiceFixture(TransformTaskServiceImpl service,
