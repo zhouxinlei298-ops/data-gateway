@@ -383,6 +383,52 @@ class MappingPlanExecutorTest {
     }
 
     @Test
+    void executePluginMappingAppliesMappingModeSemanticsFromCompiledFieldMappings() {
+        MappingPlanCompiler compiler = new MappingPlanCompiler();
+        CompiledMappingPlan plan = compiler.compile(10L, List.of(
+                fieldMapping("/userCode", "userCode", FieldTypeEnum.STRING)
+                        .setMappingMode(MappingModeEnum.SOURCE_VALUE.getCode()),
+                fieldMapping("/sourceSystem", "sourceSystem", FieldTypeEnum.STRING)
+                        .setMappingMode(MappingModeEnum.STATIC_VALUE.getCode())
+                        .setStaticValue("ERP"),
+                fieldMapping("/status", "status", FieldTypeEnum.STRING)
+                        .setMappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
+                        .setValueMapping(Map.of("1", "PAID")),
+                fieldMapping("/unknownStatus", "unknownStatus", FieldTypeEnum.STRING)
+                        .setMappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
+                        .setValueMapping(Map.of("1", "PAID")),
+                fieldMapping("/firstName", "fullName", FieldTypeEnum.STRING)
+                        .setMappingMode(MappingModeEnum.ADVANCED.getCode())
+                        .setTransformExpr("""
+                                {
+                                  "composeRule": {
+                                    "type": "TEMPLATE",
+                                    "sourceFieldPaths": ["/firstName", "/lastName"],
+                                    "template": "${firstName} ${lastName}"
+                                  }
+                                }
+                                """)));
+
+        Object result = executor.execute(
+                Map.of(
+                        "userCode", "u-1",
+                        "sourceSystem", "CRM",
+                        "status", "1",
+                        "unknownStatus", "9",
+                        "firstName", "Ada",
+                        "lastName", "Lovelace"),
+                SchemaFieldTypeEnum.JSON,
+                plan);
+
+        assertThat(plan.isPluginMappingEnabled()).isTrue();
+        assertThat(result).isEqualTo(Map.of(
+                "userCode", "u-1",
+                "sourceSystem", "ERP",
+                "status", "PAID",
+                "fullName", "Ada Lovelace"));
+    }
+
+    @Test
     void executeStaticValueMappingModeAlwaysUsesConfiguredValue() {
         CompiledMappingPlan plan = CompiledMappingPlan.builder()
                 .mappingId(10L)
@@ -815,5 +861,14 @@ class MappingPlanExecutorTest {
                 .targetTypeCode(type.getCode())
                 .required(false)
                 .build();
+    }
+
+    private static FieldMapping fieldMapping(String sourcePath, String targetCode, FieldTypeEnum type) {
+        return new FieldMapping()
+                .setSourceField(new ApiRequestField().setFieldPath(sourcePath))
+                .setTargetField(new ApiRequestField()
+                        .setFieldCode(targetCode)
+                        .setFieldType(type.getCode())
+                        .setRequired(false));
     }
 }

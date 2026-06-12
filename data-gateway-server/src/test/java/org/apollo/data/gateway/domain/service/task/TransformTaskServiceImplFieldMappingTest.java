@@ -3,6 +3,7 @@ package org.apollo.data.gateway.domain.service.task;
 import org.apollo.data.gateway.domain.model.dto.task.TaskFieldMappingDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.task.TransformTaskVO;
 import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
@@ -86,6 +87,57 @@ class TransformTaskServiceImplFieldMappingTest {
         fixture.service.updateById(updateDTO);
 
         assertSavedFieldMappingConfig(fixture.fieldMappingRepository);
+    }
+
+    @Test
+    void getByIdReturnsFieldMappingConfigForFrontendEditForm() {
+        ServiceFixture fixture = fixture();
+        when(fixture.transformTaskRepository.getById(1L)).thenReturn(new TransformTask()
+                .setId(1L)
+                .setRequestMappingId(10L)
+                .setRequestTransform(true)
+                .setRequestShouldReEncrypt(false)
+                .setResponseShouldReEncrypt(false)
+                .setResponseTransform(false)
+                .setStatus(true));
+        when(fixture.fieldMappingRepository.listByMappingId(10L)).thenReturn(List.of(new FieldMapping()
+                .setMappingMode("ADVANCED")
+                .setStaticValue(null)
+                .setValueMappingId(null)
+                .setTransformExpr("{\"composeRule\":{\"sourceFieldPaths\":[\"/firstName\",\"/lastName\"]}}")
+                .setDefaultRuleId(101L)
+                .setConditionRuleId(102L)
+                .setComposeRuleId(103L)
+                .setTypeConversionRuleId(104L)
+                .setSourceField(new ApiRequestField()
+                        .setId(10L)
+                        .setFieldCode("firstName")
+                        .setFieldName("名"))
+                .setTargetField(new ApiRequestField()
+                        .setId(20L)
+                        .setFieldCode("fullName")
+                        .setFieldName("姓名"))));
+
+        TransformTaskVO transformTaskVO = fixture.service.getById(1L);
+
+        assertThat(transformTaskVO.getRequestFieldMappingList())
+                .singleElement()
+                .satisfies(fieldMapping -> {
+                    assertThat(fieldMapping.getSourceFieldId()).isEqualTo(10L);
+                    assertThat(fieldMapping.getSourceFieldCode()).isEqualTo("firstName");
+                    assertThat(fieldMapping.getSourceFieldName()).isEqualTo("名");
+                    assertThat(fieldMapping.getTargetFieldId()).isEqualTo(20L);
+                    assertThat(fieldMapping.getTargetFieldCode()).isEqualTo("fullName");
+                    assertThat(fieldMapping.getTargetFieldName()).isEqualTo("姓名");
+                    assertThat(fieldMapping.getMappingMode()).isEqualTo("ADVANCED");
+                    assertThat(fieldMapping.getStaticValue()).isNull();
+                    assertThat(fieldMapping.getValueMappingId()).isNull();
+                    assertThat(fieldMapping.getTransformExpr()).isEqualTo("{\"composeRule\":{\"sourceFieldPaths\":[\"/firstName\",\"/lastName\"]}}");
+                    assertThat(fieldMapping.getDefaultRuleId()).isEqualTo(101L);
+                    assertThat(fieldMapping.getConditionRuleId()).isEqualTo(102L);
+                    assertThat(fieldMapping.getComposeRuleId()).isEqualTo(103L);
+                    assertThat(fieldMapping.getTypeConversionRuleId()).isEqualTo(104L);
+                });
     }
 
     @Test
