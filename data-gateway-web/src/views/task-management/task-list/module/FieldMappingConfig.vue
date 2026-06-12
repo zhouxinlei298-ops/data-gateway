@@ -24,6 +24,8 @@
       :source-fields="sourceFieldList"
       :target-fields="targetFieldList"
       :value-mapping-options="valueMappingOptions"
+      :default-rules="defaultRules"
+      :condition-rules="conditionRules"
       :compose-rules="composeRules"
       :type-conversion-rules="typeConversionRules"
       @save="handleSaveMapping"
@@ -108,6 +110,8 @@
   const sourceFieldList = ref<FieldOption[]>([]);
   const targetFieldList = ref<FieldOption[]>([]);
   const valueMappingOptions = ref<ValueMappingOption[]>([]);
+  const defaultRules = ref<MappingRuleVO[]>([]);
+  const conditionRules = ref<MappingRuleVO[]>([]);
   const composeRules = ref<MappingRuleVO[]>([]);
   const typeConversionRules = ref<MappingRuleVO[]>([]);
   const editModalVisible = ref(false);
@@ -162,11 +166,15 @@
   }
 
   async function loadMappingRules() {
-    const [composeList, typeConversionList] = await Promise.all([
+    const [defaultList, conditionList, composeList, typeConversionList] = await Promise.all([
+      mappingRuleListApi({ ruleType: 'DEFAULT', status: true }),
+      mappingRuleListApi({ ruleType: 'CONDITION', status: true }),
       mappingRuleListApi({ ruleType: 'COMPOSE', status: true }),
       mappingRuleListApi({ ruleType: 'TYPE_CONVERSION', status: true }),
     ]);
 
+    defaultRules.value = normalizeListResponse(defaultList) as MappingRuleVO[];
+    conditionRules.value = normalizeListResponse(conditionList) as MappingRuleVO[];
     composeRules.value = normalizeListResponse(composeList) as MappingRuleVO[];
     typeConversionRules.value = normalizeListResponse(typeConversionList) as MappingRuleVO[];
   }

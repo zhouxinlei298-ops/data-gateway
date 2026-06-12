@@ -29,6 +29,8 @@ export interface FieldMappingRow {
   composeRuleId?: number | string;
   typeConversionRuleId?: number | string;
   transformExpr?: string;
+  defaultRuleParams?: Record<string, unknown>;
+  conditionRuleParams?: Record<string, unknown>;
   typeConversionParams?: Record<string, unknown>;
   mappingModeName?: string;
   composeDescription?: string;
@@ -63,6 +65,8 @@ const FRONTEND_ONLY_KEYS = [
   'composeDescription',
   'sourceFieldPaths',
   'separator',
+  'defaultRuleParams',
+  'conditionRuleParams',
   'typeConversionParams',
   'ruleConfig',
   'valueMapping',
@@ -113,10 +117,20 @@ export function buildComposeTransformExpr(sourceFieldPaths: string[], separator:
 }
 
 export function buildAdvancedTransformExpr(params: {
+  defaultValueRule?: Record<string, unknown>;
+  conditionRule?: Record<string, unknown>;
   composeRule?: Record<string, unknown>;
   typeConversionRule?: Record<string, unknown>;
 }) {
   const config: Record<string, unknown> = {};
+
+  if (params.defaultValueRule && Object.keys(params.defaultValueRule).length > 0) {
+    config.defaultValueRule = params.defaultValueRule;
+  }
+
+  if (params.conditionRule && Object.keys(params.conditionRule).length > 0) {
+    config.conditionRule = params.conditionRule;
+  }
 
   if (params.composeRule && Object.keys(params.composeRule).length > 0) {
     config.composeRule = params.composeRule;
@@ -131,6 +145,8 @@ export function buildAdvancedTransformExpr(params: {
 
 export function normalizeFieldMapping(row: FieldMappingRow, sourceFields: FieldOption[], targetFields: FieldOption[]) {
   const config = parseTransformExpr(row.transformExpr);
+  const defaultValueRule = (config as any).defaultValueRule || {};
+  const conditionRule = (config as any).conditionRule || {};
   const composeRule = (config as any).composeRule || {};
   const typeConversionRule = (config as any).typeConversionRule || {};
   const sourceField = sourceFields.find((item) => String(item.id) === String(row.sourceFieldId));
@@ -150,6 +166,8 @@ export function normalizeFieldMapping(row: FieldMappingRow, sourceFields: FieldO
     targetFieldName: row.targetFieldName || getFieldName(targetField),
     sourceFieldPaths,
     separator,
+    defaultRuleParams: row.defaultRuleParams || defaultValueRule,
+    conditionRuleParams: row.conditionRuleParams || conditionRule,
     typeConversionParams: row.typeConversionParams || typeConversionRule,
     composeDescription: getComposeDescription(mappingMode, sourceFieldPaths, separator, row.staticValue, row.valueMappingId),
   };

@@ -33,6 +33,83 @@
         </a-select>
       </a-form-item>
 
+      <template v-if="supportsDefaultRule">
+        <a-form-item field="defaultRuleId" label="默认值规则">
+          <a-select
+            v-model="formModel.defaultRuleId"
+            allow-search
+            allow-clear
+            placeholder="不设置默认值规则"
+            @change="handleDefaultRuleChange"
+          >
+            <a-option v-for="item in defaultRules" :key="item.id" :value="item.id">
+              {{ item.ruleName }}
+            </a-option>
+          </a-select>
+        </a-form-item>
+
+        <template v-for="param in defaultTemplateParams" :key="`default-${param.name}`">
+          <a-form-item :label="param.label">
+            <a-select
+              v-if="param.type === 'SOURCE_FIELD_PATHS'"
+              :model-value="getTemplateParamValue('default', param)"
+              multiple
+              allow-search
+              allow-clear
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('default', param.name, $event)"
+            >
+              <a-option v-for="item in sourcePathOptions" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </a-option>
+            </a-select>
+            <a-select
+              v-else-if="param.type === 'SOURCE_FIELD_PATH'"
+              :model-value="getTemplateParamValue('default', param)"
+              allow-search
+              allow-clear
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('default', param.name, $event)"
+            >
+              <a-option v-for="item in sourcePathOptions" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </a-option>
+            </a-select>
+            <a-input-number
+              v-else-if="param.type === 'NUMBER'"
+              :model-value="getTemplateParamValue('default', param)"
+              @update:model-value="setTemplateParamValue('default', param.name, $event)"
+            />
+            <a-select
+              v-else-if="param.type === 'SELECT'"
+              :model-value="getTemplateParamValue('default', param)"
+              allow-clear
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('default', param.name, $event)"
+            >
+              <a-option v-for="item in getTemplateParamOptions(param)" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </a-option>
+            </a-select>
+            <a-select
+              v-else-if="param.type === 'TEXT_ARRAY'"
+              :model-value="getTemplateParamValue('default', param)"
+              multiple
+              allow-create
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('default', param.name, $event)"
+            />
+            <a-input
+              v-else
+              :model-value="getTemplateParamValue('default', param)"
+              allow-clear
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('default', param.name, $event)"
+            />
+          </a-form-item>
+        </template>
+      </template>
+
       <a-form-item v-if="formModel.mappingMode === 'STATIC_VALUE'" field="staticValue" label="静态值">
         <a-input v-model="formModel.staticValue" allow-clear placeholder="请输入固定取值" />
       </a-form-item>
@@ -46,6 +123,81 @@
       </a-form-item>
 
       <template v-if="formModel.mappingMode === 'ADVANCED'">
+        <a-form-item field="conditionRuleId" label="条件映射规则">
+          <a-select
+            v-model="formModel.conditionRuleId"
+            allow-search
+            allow-clear
+            placeholder="不设置条件规则"
+            @change="handleConditionRuleChange"
+          >
+            <a-option v-for="item in conditionRules" :key="item.id" :value="item.id">
+              {{ item.ruleName }}
+            </a-option>
+          </a-select>
+        </a-form-item>
+
+        <template v-for="param in conditionTemplateParams" :key="`condition-${param.name}`">
+          <a-form-item :label="param.label">
+            <a-select
+              v-if="param.type === 'SOURCE_FIELD_PATHS'"
+              :model-value="getTemplateParamValue('condition', param)"
+              multiple
+              allow-search
+              allow-clear
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('condition', param.name, $event)"
+            >
+              <a-option v-for="item in sourcePathOptions" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </a-option>
+            </a-select>
+            <a-select
+              v-else-if="param.type === 'SOURCE_FIELD_PATH'"
+              :model-value="getTemplateParamValue('condition', param)"
+              allow-search
+              allow-clear
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('condition', param.name, $event)"
+            >
+              <a-option v-for="item in sourcePathOptions" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </a-option>
+            </a-select>
+            <a-input-number
+              v-else-if="param.type === 'NUMBER'"
+              :model-value="getTemplateParamValue('condition', param)"
+              @update:model-value="setTemplateParamValue('condition', param.name, $event)"
+            />
+            <a-select
+              v-else-if="param.type === 'SELECT'"
+              :model-value="getTemplateParamValue('condition', param)"
+              allow-clear
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('condition', param.name, $event)"
+            >
+              <a-option v-for="item in getTemplateParamOptions(param)" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </a-option>
+            </a-select>
+            <a-select
+              v-else-if="param.type === 'TEXT_ARRAY'"
+              :model-value="getTemplateParamValue('condition', param)"
+              multiple
+              allow-create
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('condition', param.name, $event)"
+            />
+            <a-input
+              v-else
+              :model-value="getTemplateParamValue('condition', param)"
+              allow-clear
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('condition', param.name, $event)"
+            />
+          </a-form-item>
+        </template>
+
         <a-form-item field="composeRuleId" label="字段合成规则">
           <a-select v-model="formModel.composeRuleId" allow-search allow-clear placeholder="请选择字段合成规则">
             <a-option v-for="item in composeRules" :key="item.id" :value="item.id">
@@ -54,15 +206,16 @@
           </a-select>
         </a-form-item>
 
-        <template v-for="param in composeTemplateParams" :key="param.name">
+        <template v-for="param in composeTemplateParams" :key="`compose-${param.name}`">
           <a-form-item :field="param.name" :label="param.label">
             <a-select
               v-if="param.type === 'SOURCE_FIELD_PATHS'"
-              v-model="formModel.sourceFieldPaths"
+              :model-value="getTemplateParamValue('compose', param)"
               multiple
               allow-search
               allow-clear
-              placeholder="请选择需要拼接的源字段"
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('compose', param.name, $event)"
             >
               <a-option v-for="item in sourcePathOptions" :key="item.value" :value="item.value">
                 {{ item.label }}
@@ -70,18 +223,28 @@
             </a-select>
             <a-select
               v-else-if="param.type === 'SOURCE_FIELD_PATH'"
-              v-model="formModel.typeConversionParams[param.name]"
+              :model-value="getTemplateParamValue('compose', param)"
               allow-search
               allow-clear
-              placeholder="请选择源字段"
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('compose', param.name, $event)"
             >
               <a-option v-for="item in sourcePathOptions" :key="item.value" :value="item.value">
                 {{ item.label }}
               </a-option>
             </a-select>
-            <a-input-number v-else-if="param.type === 'NUMBER'" v-model="formModel.typeConversionParams[param.name]" />
-            <a-input v-else-if="param.name === 'separator'" v-model="formModel.separator" allow-clear placeholder="例如 .、-、/、空格" />
-            <a-input v-else v-model="formModel.typeConversionParams[param.name]" allow-clear />
+            <a-input-number
+              v-else-if="param.type === 'NUMBER'"
+              :model-value="getTemplateParamValue('compose', param)"
+              @update:model-value="setTemplateParamValue('compose', param.name, $event)"
+            />
+            <a-input
+              v-else
+              :model-value="getTemplateParamValue('compose', param)"
+              allow-clear
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('compose', param.name, $event)"
+            />
           </a-form-item>
         </template>
       </template>
@@ -100,14 +263,19 @@
         </a-select>
       </a-form-item>
 
-      <template v-for="param in typeConversionTemplateParams" :key="param.name">
+      <template v-for="param in typeConversionTemplateParams" :key="`type-conversion-${param.name}`">
         <a-form-item :label="param.label">
-          <a-input-number v-if="param.type === 'NUMBER'" v-model="formModel.typeConversionParams[param.name]" />
+          <a-input-number
+            v-if="param.type === 'NUMBER'"
+            :model-value="getTemplateParamValue('typeConversion', param)"
+            @update:model-value="setTemplateParamValue('typeConversion', param.name, $event)"
+          />
           <a-select
             v-else-if="param.type === 'SELECT'"
-            v-model="formModel.typeConversionParams[param.name]"
+            :model-value="getTemplateParamValue('typeConversion', param)"
             allow-clear
             :placeholder="getTemplateParamPlaceholder(param)"
+            @update:model-value="setTemplateParamValue('typeConversion', param.name, $event)"
           >
             <a-option v-for="item in getTemplateParamOptions(param)" :key="item.value" :value="item.value">
               {{ item.label }}
@@ -115,16 +283,30 @@
           </a-select>
           <a-select
             v-else-if="param.type === 'TEXT_ARRAY'"
-            v-model="formModel.typeConversionParams[param.name]"
+            :model-value="getTemplateParamValue('typeConversion', param)"
             multiple
             allow-create
             :placeholder="getTemplateParamPlaceholder(param)"
+            @update:model-value="setTemplateParamValue('typeConversion', param.name, $event)"
           />
-          <a-input
-            v-else
-            v-model="formModel.typeConversionParams[param.name]"
+          <a-select
+            v-else-if="param.type === 'SOURCE_FIELD_PATH'"
+            :model-value="getTemplateParamValue('typeConversion', param)"
+            allow-search
             allow-clear
             :placeholder="getTemplateParamPlaceholder(param)"
+            @update:model-value="setTemplateParamValue('typeConversion', param.name, $event)"
+          >
+            <a-option v-for="item in sourcePathOptions" :key="item.value" :value="item.value">
+              {{ item.label }}
+            </a-option>
+          </a-select>
+          <a-input
+            v-else
+            :model-value="getTemplateParamValue('typeConversion', param)"
+            allow-clear
+            :placeholder="getTemplateParamPlaceholder(param)"
+            @update:model-value="setTemplateParamValue('typeConversion', param.name, $event)"
           />
         </a-form-item>
       </template>
@@ -155,6 +337,8 @@
     sourceFields: FieldOption[];
     targetFields: FieldOption[];
     valueMappingOptions: ValueMappingOption[];
+    defaultRules: MappingRuleVO[];
+    conditionRules: MappingRuleVO[];
     composeRules: MappingRuleVO[];
     typeConversionRules: MappingRuleVO[];
   }>();
@@ -164,14 +348,28 @@
     (event: 'save', value: FieldMappingRow): void;
   }>();
 
-  const formModel = reactive<FieldMappingRow & { typeConversionParams: Record<string, any> }>({
+  type RuleParamScope = 'default' | 'condition' | 'compose' | 'typeConversion';
+
+  const formModel = reactive<
+    FieldMappingRow & {
+      defaultRuleParams: Record<string, any>;
+      conditionRuleParams: Record<string, any>;
+      typeConversionParams: Record<string, any>;
+    }
+  >({
     mappingMode: 'SOURCE_VALUE',
     separator: '',
     sourceFieldPaths: [],
+    defaultRuleParams: {},
+    conditionRuleParams: {},
     typeConversionParams: {},
   });
 
   const defaultComposeRule = computed(() => props.composeRules.find((item) => item.ruleCode === 'COMPOSE_SEPARATOR_VALUE'));
+
+  const selectedDefaultRule = computed(() => props.defaultRules.find((item) => String(item.id) === String(formModel.defaultRuleId)));
+
+  const selectedConditionRule = computed(() => props.conditionRules.find((item) => String(item.id) === String(formModel.conditionRuleId)));
 
   const selectedComposeRule = computed(() => props.composeRules.find((item) => String(item.id) === String(formModel.composeRuleId)));
 
@@ -179,9 +377,15 @@
     props.typeConversionRules.find((item) => String(item.id) === String(formModel.typeConversionRuleId)),
   );
 
+  const defaultTemplateParams = computed(() => parseRuleTemplateParams(selectedDefaultRule.value?.templateParams));
+
+  const conditionTemplateParams = computed(() => parseRuleTemplateParams(selectedConditionRule.value?.templateParams));
+
   const composeTemplateParams = computed(() => parseRuleTemplateParams(selectedComposeRule.value?.templateParams));
 
   const typeConversionTemplateParams = computed(() => parseRuleTemplateParams(selectedTypeConversionRule.value?.templateParams));
+
+  const supportsDefaultRule = computed(() => formModel.mappingMode === 'SOURCE_VALUE' || formModel.mappingMode === 'ADVANCED');
 
   const sourcePathOptions = computed(() => {
     return props.sourceFields
@@ -193,6 +397,11 @@
         };
       })
       .filter((item) => item.value);
+  });
+
+  const selectedSourceFieldPath = computed(() => {
+    const sourceField = props.sourceFields.find((item) => String(item.id) === String(formModel.sourceFieldId));
+    return getFieldPath(sourceField);
   });
 
   function getFieldLabel(field?: FieldOption) {
@@ -211,6 +420,8 @@
 
   function resetForm(row?: FieldMappingRow | null) {
     const config = parseTransformExpr(row?.transformExpr);
+    const defaultValueRule = (config as any).defaultValueRule || {};
+    const conditionRule = (config as any).conditionRule || {};
     const composeRule = (config as any).composeRule || {};
     const typeConversionRule = (config as any).typeConversionRule || {};
 
@@ -227,19 +438,28 @@
       staticValue: row?.staticValue,
       valueMappingId: row?.valueMappingId,
       valueMapping: row?.valueMapping,
+      defaultRuleId: row?.defaultRuleId,
+      conditionRuleId: row?.conditionRuleId,
       composeRuleId: row?.composeRuleId || defaultComposeRule.value?.id,
       typeConversionRuleId: row?.typeConversionRuleId,
       transformExpr: row?.transformExpr,
       sourceFieldPaths: row?.sourceFieldPaths || composeRule.sourceFieldPaths || [],
       separator: row?.separator ?? composeRule.separator ?? '',
+      defaultRuleParams: row?.defaultRuleParams || defaultValueRule,
+      conditionRuleParams: row?.conditionRuleParams || conditionRule,
       typeConversionParams: row?.typeConversionParams || typeConversionRule,
     });
+
+    applyCurrentSourceDefaults('default', defaultTemplateParams.value);
+    applyCurrentSourceDefaults('condition', conditionTemplateParams.value);
   }
 
   function normalizeFormByMode() {
     if (formModel.mappingMode === 'SOURCE_VALUE') {
       formModel.staticValue = undefined;
       formModel.valueMappingId = undefined;
+      formModel.conditionRuleId = undefined;
+      formModel.conditionRuleParams = {};
       formModel.composeRuleId = undefined;
       formModel.sourceFieldPaths = [];
       formModel.separator = '';
@@ -247,6 +467,10 @@
 
     if (formModel.mappingMode === 'STATIC_VALUE') {
       formModel.valueMappingId = undefined;
+      formModel.defaultRuleId = undefined;
+      formModel.defaultRuleParams = {};
+      formModel.conditionRuleId = undefined;
+      formModel.conditionRuleParams = {};
       formModel.composeRuleId = undefined;
       formModel.sourceFieldPaths = [];
       formModel.separator = '';
@@ -254,6 +478,10 @@
 
     if (formModel.mappingMode === 'VALUE_MAPPING') {
       formModel.staticValue = undefined;
+      formModel.defaultRuleId = undefined;
+      formModel.defaultRuleParams = {};
+      formModel.conditionRuleId = undefined;
+      formModel.conditionRuleParams = {};
       formModel.composeRuleId = undefined;
       formModel.sourceFieldPaths = [];
       formModel.separator = '';
@@ -266,14 +494,40 @@
     }
   }
 
-  function getTemplateParamValue(param: TemplateParam) {
+  function getTemplateParamModel(scope: RuleParamScope) {
+    if (scope === 'default') {
+      return formModel.defaultRuleParams;
+    }
+    if (scope === 'condition') {
+      return formModel.conditionRuleParams;
+    }
+    return formModel.typeConversionParams;
+  }
+
+  function getTemplateParamValue(scope: RuleParamScope, param: TemplateParam) {
     if (param.name === 'sourceFieldPaths') {
       return formModel.sourceFieldPaths;
     }
     if (param.name === 'separator') {
       return formModel.separator;
     }
-    return formModel.typeConversionParams[param.name];
+    const value = getTemplateParamModel(scope)[param.name];
+    if ((value === undefined || value === null || value === '') && param.defaultStrategy === 'CURRENT_SOURCE_FIELD') {
+      return selectedSourceFieldPath.value;
+    }
+    return value;
+  }
+
+  function setTemplateParamValue(scope: RuleParamScope, name: string, value: unknown) {
+    if (name === 'sourceFieldPaths') {
+      formModel.sourceFieldPaths = Array.isArray(value) ? (value as string[]) : [];
+      return;
+    }
+    if (name === 'separator') {
+      formModel.separator = value === undefined || value === null ? '' : String(value);
+      return;
+    }
+    getTemplateParamModel(scope)[name] = value;
   }
 
   function getTemplateParamPlaceholder(param: TemplateParam) {
@@ -284,13 +538,36 @@
     return param.options || [];
   }
 
-  function validateTemplateParams(params: TemplateParam[]) {
+  function applyRuleDefaultValues(scope: RuleParamScope, params: TemplateParam[]) {
+    const model = getTemplateParamModel(scope);
+    Object.keys(model).forEach((key) => {
+      delete model[key];
+    });
+    params.forEach((param) => {
+      if (param.defaultStrategy === 'CURRENT_SOURCE_FIELD') {
+        model[param.name] = selectedSourceFieldPath.value;
+      } else if (param.defaultValue !== undefined) {
+        model[param.name] = param.defaultValue;
+      }
+    });
+  }
+
+  function applyCurrentSourceDefaults(scope: RuleParamScope, params: TemplateParam[]) {
+    const model = getTemplateParamModel(scope);
+    params.forEach((param) => {
+      if (param.defaultStrategy === 'CURRENT_SOURCE_FIELD' && !model[param.name]) {
+        model[param.name] = selectedSourceFieldPath.value;
+      }
+    });
+  }
+
+  function validateTemplateParams(scope: RuleParamScope, params: TemplateParam[]) {
     return params.every((param) => {
       if (!param.required) {
         return true;
       }
 
-      const value = getTemplateParamValue(param);
+      const value = getTemplateParamValue(scope, param);
       if (Array.isArray(value)) {
         return value.length > 0;
       }
@@ -315,52 +592,80 @@
       Message.warning('请选择值映射规则');
       return false;
     }
-    if (formModel.mappingMode === 'ADVANCED' && formModel.composeRuleId && !validateTemplateParams(composeTemplateParams.value)) {
+    if (supportsDefaultRule.value && formModel.defaultRuleId && !validateTemplateParams('default', defaultTemplateParams.value)) {
+      Message.warning('请完整填写默认值规则参数');
+      return false;
+    }
+    if (formModel.mappingMode === 'ADVANCED' && formModel.conditionRuleId && !validateTemplateParams('condition', conditionTemplateParams.value)) {
+      Message.warning('请完整填写条件映射规则参数');
+      return false;
+    }
+    if (formModel.mappingMode === 'ADVANCED' && formModel.composeRuleId && !validateTemplateParams('compose', composeTemplateParams.value)) {
       Message.warning('请完整填写字段合成规则参数');
       return false;
     }
-    if (formModel.typeConversionRuleId && !validateTemplateParams(typeConversionTemplateParams.value)) {
+    if (formModel.typeConversionRuleId && !validateTemplateParams('typeConversion', typeConversionTemplateParams.value)) {
       Message.warning('请完整填写类型转换规则参数');
       return false;
     }
     return true;
   }
 
+  function buildRuleParams(scope: RuleParamScope, params: TemplateParam[]) {
+    const values: Record<string, unknown> = {};
+    params.forEach((param) => {
+      values[param.name] = getTemplateParamValue(scope, param);
+    });
+    return values;
+  }
+
+  function buildDefaultRuleParams() {
+    if (!supportsDefaultRule.value || !formModel.defaultRuleId) {
+      return undefined;
+    }
+    return buildRuleParams('default', defaultTemplateParams.value);
+  }
+
+  function buildConditionRuleParams() {
+    if (formModel.mappingMode !== 'ADVANCED' || !formModel.conditionRuleId) {
+      return undefined;
+    }
+    return buildRuleParams('condition', conditionTemplateParams.value);
+  }
+
   function buildComposeRuleParams() {
     if (formModel.mappingMode !== 'ADVANCED' || !formModel.composeRuleId) {
       return undefined;
     }
-
-    const params: Record<string, unknown> = {};
-    composeTemplateParams.value.forEach((param) => {
-      params[param.name] = getTemplateParamValue(param);
-    });
-    return params;
+    return buildRuleParams('compose', composeTemplateParams.value);
   }
 
   function buildTypeConversionRuleParams() {
     if (!formModel.typeConversionRuleId) {
       return undefined;
     }
-    return {
-      ...(formModel.typeConversionParams || {}),
-    };
+    return buildRuleParams('typeConversion', typeConversionTemplateParams.value);
   }
 
   function buildCurrentTransformExpr() {
     return buildAdvancedTransformExpr({
+      defaultValueRule: buildDefaultRuleParams(),
+      conditionRule: buildConditionRuleParams(),
       composeRule: buildComposeRuleParams(),
       typeConversionRule: buildTypeConversionRuleParams(),
     });
   }
 
+  function handleDefaultRuleChange() {
+    applyRuleDefaultValues('default', defaultTemplateParams.value);
+  }
+
+  function handleConditionRuleChange() {
+    applyRuleDefaultValues('condition', conditionTemplateParams.value);
+  }
+
   function handleTypeConversionRuleChange() {
-    formModel.typeConversionParams = {};
-    typeConversionTemplateParams.value.forEach((param) => {
-      if (param.defaultValue !== undefined) {
-        formModel.typeConversionParams[param.name] = param.defaultValue;
-      }
-    });
+    applyRuleDefaultValues('typeConversion', typeConversionTemplateParams.value);
   }
 
   function handleOk() {
@@ -374,7 +679,11 @@
       ...formModel,
     };
 
+    if (!supportsDefaultRule.value) {
+      payload.defaultRuleId = undefined;
+    }
     if (payload.mappingMode !== 'ADVANCED') {
+      payload.conditionRuleId = undefined;
       payload.composeRuleId = undefined;
     }
     payload.transformExpr = buildCurrentTransformExpr();
@@ -396,6 +705,14 @@
     () => formModel.mappingMode,
     () => {
       normalizeFormByMode();
+    },
+  );
+
+  watch(
+    () => formModel.sourceFieldId,
+    () => {
+      applyCurrentSourceDefaults('default', defaultTemplateParams.value);
+      applyCurrentSourceDefaults('condition', conditionTemplateParams.value);
     },
   );
 </script>

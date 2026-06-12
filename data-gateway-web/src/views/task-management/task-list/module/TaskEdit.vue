@@ -31,9 +31,9 @@
       </template>
       <div :style="{ maxHeight: modalHeight, textAlign: 'center' }">
         <a-steps type="arrow" :current="current" @change="setCurrent">
-          <a-step description="填写任务信息">任务信息</a-step>
-          <a-step description="对请求参数进行转换">请求转换</a-step>
-          <a-step description="对响应参数进行转换">响应转换</a-step>
+          <a-step description="填写任务配置信息">任务配置</a-step>
+          <a-step description="对请求参数进行映射">请求映射</a-step>
+          <a-step description="对响应参数进行映射">响应映射</a-step>
         </a-steps>
         <a-form
           ref="formRef"
@@ -81,12 +81,12 @@
               </a-form-item>
             </a-col>
             <a-col :span="12">
-              <a-form-item field="requestTransform" label="请求转换" required>
+              <a-form-item field="requestTransform" label="请求映射" required>
                 <a-switch v-model="formModel.requestTransform" :default-checked="true" type="round" />
               </a-form-item>
             </a-col>
             <a-col :span="12">
-              <a-form-item field="responseTransform" label="响应转换" required>
+              <a-form-item field="responseTransform" label="响应映射" required>
                 <a-switch v-model="formModel.responseTransform" :default-checked="true" type="round" />
               </a-form-item>
             </a-col>

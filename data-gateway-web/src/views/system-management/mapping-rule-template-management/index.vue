@@ -75,29 +75,11 @@
     tableData.value = (data || []).map(normalizeRecord);
   }
 
-  async function detail(row: MappingRuleTemplateVO) {
-    detailData.value = await getById({ id: row.id });
-    detailVisible.value = true;
-  }
-
-  async function toggleStatus(row: MappingRuleTemplateVO) {
-    const nextStatus = !row.status;
-    const data = await updateStatus({ id: row.id, status: nextStatus });
-    if (data) {
-      Message.success(nextStatus ? '启用成功' : '禁用成功');
-      await fetchData();
-    } else {
-      Message.error(nextStatus ? '启用失败' : '禁用失败');
-    }
-  }
-
   function search() {
     fetchData();
   }
 
   const handleEvent = useEventHandle({
-    detail,
-    toggleStatus,
     search,
   });
 
