@@ -573,7 +573,11 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * 填充任务字段映射中的 FieldMapping 级配置。
      */
     private void fillFieldMappingConfig(FieldMapping fieldMapping, TaskFieldMappingDTO taskFieldMappingDto) {
-        MappingModeEnum mappingMode = MappingModeEnum.getOrDefault(taskFieldMappingDto.getMappingMode());
+        ArgumentAssert.notNull(taskFieldMappingDto.getSourceFieldId(), "源字段不能为空");
+        ArgumentAssert.notNull(taskFieldMappingDto.getTargetFieldId(), "目标字段不能为空");
+        ArgumentAssert.notEmpty(taskFieldMappingDto.getMappingMode(), "取值模式不能为空");
+        MappingModeEnum mappingMode = MappingModeEnum.get(taskFieldMappingDto.getMappingMode());
+        ArgumentAssert.notNull(mappingMode, "取值模式不合法");
         Long defaultRuleId = supportsDefaultRule(mappingMode) ? taskFieldMappingDto.getDefaultRuleId() : null;
         Long conditionRuleId = supportsAdvancedRule(mappingMode) ? taskFieldMappingDto.getConditionRuleId() : null;
         Long composeRuleId = supportsAdvancedRule(mappingMode) ? taskFieldMappingDto.getComposeRuleId() : null;

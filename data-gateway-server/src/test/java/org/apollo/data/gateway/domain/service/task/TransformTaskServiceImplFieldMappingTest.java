@@ -281,6 +281,185 @@ class TransformTaskServiceImplFieldMappingTest {
     }
 
     @Test
+    void saveMatchesFrontendCleanedPayloadForAllMappingModes() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO sourceValueMapping = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("SOURCE_VALUE")
+                .setTransformExpr("""
+                        {
+                          "defaultValueRule": {
+                            "value": "UNKNOWN"
+                          },
+                          "typeConversionRule": {
+                            "sourcePattern": "yyyyMMdd",
+                            "targetPattern": "yyyy-MM-dd"
+                          }
+                        }
+                        """)
+                .setDefaultRuleId(101L)
+                .setTypeConversionRuleId(106L);
+        TaskFieldMappingDTO staticValueMapping = new TaskFieldMappingDTO()
+                .setSourceFieldId(11L)
+                .setTargetFieldId(21L)
+                .setMappingMode("STATIC_VALUE")
+                .setStaticValue("ERP")
+                .setTransformExpr("""
+                        {
+                          "typeConversionRule": {
+                            "scale": 2,
+                            "roundingMode": "HALF_UP"
+                          }
+                        }
+                        """)
+                .setTypeConversionRuleId(107L);
+        TaskFieldMappingDTO valueMapping = new TaskFieldMappingDTO()
+                .setSourceFieldId(12L)
+                .setTargetFieldId(22L)
+                .setMappingMode("VALUE_MAPPING")
+                .setValueMappingId(99L);
+        TaskFieldMappingDTO advancedMapping = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(23L)
+                .setMappingMode("ADVANCED")
+                .setTransformExpr("""
+                        {
+                          "conditionRule": {
+                            "rightValue": "PAID"
+                          },
+                          "composeRule": {
+                            "sourceFieldPaths": ["/files/fileName", "/files/fileUrl"],
+                            "separator": ":"
+                          },
+                          "defaultValueRule": {
+                            "value": "UNKNOWN"
+                          },
+                          "typeConversionRule": {
+                            "trueValues": ["Y", "YES"],
+                            "falseValues": ["N", "NO"]
+                          }
+                        }
+                        """)
+                .setConditionRuleId(105L)
+                .setComposeRuleId(109L)
+                .setDefaultRuleId(101L)
+                .setTypeConversionRuleId(108L);
+
+        fixture.service.save(saveDTO(List.of(sourceValueMapping, staticValueMapping, valueMapping, advancedMapping)));
+
+        ArgumentCaptor<Collection<FieldMapping>> captor = ArgumentCaptor.forClass(Collection.class);
+        verify(fixture.fieldMappingRepository).saveBatch(captor.capture());
+        assertThat(captor.getValue())
+                .extracting(FieldMapping::getMappingMode)
+                .containsExactly("SOURCE_VALUE", "STATIC_VALUE", "VALUE_MAPPING", "ADVANCED");
+        FieldMapping sourceValueSaved = captor.getValue().stream()
+                .filter(fieldMapping -> "SOURCE_VALUE".equals(fieldMapping.getMappingMode()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(sourceValueSaved.getStaticValue()).isNull();
+        assertThat(sourceValueSaved.getValueMappingId()).isNull();
+        assertThat(sourceValueSaved.getDefaultRuleId()).isEqualTo(101L);
+        assertThat(sourceValueSaved.getConditionRuleId()).isNull();
+        assertThat(sourceValueSaved.getComposeRuleId()).isNull();
+        assertThat(sourceValueSaved.getTypeConversionRuleId()).isEqualTo(106L);
+        JsonNode sourceValueJson = readJson(sourceValueSaved.getTransformExpr());
+        assertThat(sourceValueJson.has("defaultValueRule")).isTrue();
+        assertThat(sourceValueJson.has("conditionRule")).isFalse();
+        assertThat(sourceValueJson.has("composeRule")).isFalse();
+        assertThat(sourceValueJson.at("/typeConversionRule/sourcePattern").asText()).isEqualTo("yyyyMMdd");
+        assertThat(sourceValueJson.at("/typeConversionRule/targetPattern").asText()).isEqualTo("yyyy-MM-dd");
+
+        FieldMapping staticValueSaved = captor.getValue().stream()
+                .filter(fieldMapping -> "STATIC_VALUE".equals(fieldMapping.getMappingMode()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(staticValueSaved.getStaticValue()).isEqualTo("ERP");
+        assertThat(staticValueSaved.getValueMappingId()).isNull();
+        assertThat(staticValueSaved.getDefaultRuleId()).isNull();
+        assertThat(staticValueSaved.getConditionRuleId()).isNull();
+        assertThat(staticValueSaved.getComposeRuleId()).isNull();
+        assertThat(staticValueSaved.getTypeConversionRuleId()).isEqualTo(107L);
+        JsonNode staticValueJson = readJson(staticValueSaved.getTransformExpr());
+        assertThat(staticValueJson.has("defaultValueRule")).isFalse();
+        assertThat(staticValueJson.has("conditionRule")).isFalse();
+        assertThat(staticValueJson.has("composeRule")).isFalse();
+        assertThat(staticValueJson.at("/typeConversionRule/type").asText()).isEqualTo("DECIMAL_SCALE");
+
+        FieldMapping valueMappingSaved = captor.getValue().stream()
+                .filter(fieldMapping -> "VALUE_MAPPING".equals(fieldMapping.getMappingMode()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(valueMappingSaved.getStaticValue()).isNull();
+        assertThat(valueMappingSaved.getValueMappingId()).isEqualTo(99L);
+        assertThat(valueMappingSaved.getDefaultRuleId()).isNull();
+        assertThat(valueMappingSaved.getConditionRuleId()).isNull();
+        assertThat(valueMappingSaved.getComposeRuleId()).isNull();
+        assertThat(valueMappingSaved.getTypeConversionRuleId()).isNull();
+        assertThat(valueMappingSaved.getTransformExpr()).isNull();
+
+        FieldMapping advancedSaved = captor.getValue().stream()
+                .filter(fieldMapping -> "ADVANCED".equals(fieldMapping.getMappingMode()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(advancedSaved.getStaticValue()).isNull();
+        assertThat(advancedSaved.getValueMappingId()).isNull();
+        assertThat(advancedSaved.getDefaultRuleId()).isEqualTo(101L);
+        assertThat(advancedSaved.getConditionRuleId()).isEqualTo(105L);
+        assertThat(advancedSaved.getComposeRuleId()).isEqualTo(109L);
+        assertThat(advancedSaved.getTypeConversionRuleId()).isEqualTo(108L);
+        JsonNode advancedJson = readJson(advancedSaved.getTransformExpr());
+        assertThat(advancedJson.at("/conditionRule/leftPath").asText()).isEqualTo("/payStatus");
+        assertThat(advancedJson.at("/conditionRule/rightValue").asText()).isEqualTo("PAID");
+        assertThat(advancedJson.at("/composeRule/sourceFieldPaths/0").asText()).isEqualTo("/files/fileName");
+        assertThat(advancedJson.at("/composeRule/separator").asText()).isEqualTo(":");
+        assertThat(advancedJson.at("/defaultValueRule/value").asText()).isEqualTo("UNKNOWN");
+        assertThat(advancedJson.at("/typeConversionRule/trueValues/0").asText()).isEqualTo("Y");
+    }
+
+    @Test
+    void saveRejectsFieldMappingWithoutSourceFieldId() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setTargetFieldId(20L)
+                .setMappingMode("SOURCE_VALUE");
+
+        assertThatThrownBy(() -> fixture.service.save(saveDTO(fieldMappingDTO)))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("源字段不能为空");
+
+        verify(fixture.fieldMappingRepository, never()).saveBatch(any(Collection.class));
+    }
+
+    @Test
+    void saveRejectsFieldMappingWithoutTargetFieldId() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setMappingMode("SOURCE_VALUE");
+
+        assertThatThrownBy(() -> fixture.service.save(saveDTO(fieldMappingDTO)))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("目标字段不能为空");
+
+        verify(fixture.fieldMappingRepository, never()).saveBatch(any(Collection.class));
+    }
+
+    @Test
+    void saveRejectsFieldMappingWithoutMappingMode() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L);
+
+        assertThatThrownBy(() -> fixture.service.save(saveDTO(fieldMappingDTO)))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("取值模式不能为空");
+
+        verify(fixture.fieldMappingRepository, never()).saveBatch(any(Collection.class));
+    }
+
+    @Test
     void saveRejectsStaticValueMappingWithoutStaticValue() {
         ServiceFixture fixture = fixture();
         TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
@@ -299,10 +478,11 @@ class TransformTaskServiceImplFieldMappingTest {
     void saveRejectsRequiredRuleTemplateParamWhenUnresolved() {
         ServiceFixture fixture = fixture();
         TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
                 .setTargetFieldId(20L)
                 .setMappingMode("ADVANCED")
                 .setTransformExpr("{}")
-                .setComposeRuleId(103L);
+                .setConditionRuleId(105L);
         TransformTaskSaveDTO saveDTO = new TransformTaskSaveDTO()
                 .setTaskName("用户同步")
                 .setSourceAppId("source-app")
@@ -372,6 +552,7 @@ class TransformTaskServiceImplFieldMappingTest {
     void saveAppliesTemplateParamBindingsToDecimalTypeConversionRuleSnapshot() {
         ServiceFixture fixture = fixture();
         TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
                 .setTargetFieldId(20L)
                 .setMappingMode("ADVANCED")
                 .setTransformExpr("""
@@ -411,6 +592,7 @@ class TransformTaskServiceImplFieldMappingTest {
     void saveAppliesTemplateParamBindingsToBooleanTypeConversionRuleSnapshot() {
         ServiceFixture fixture = fixture();
         TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
                 .setTargetFieldId(20L)
                 .setMappingMode("ADVANCED")
                 .setTransformExpr("""
@@ -452,6 +634,7 @@ class TransformTaskServiceImplFieldMappingTest {
     void saveGeneratesComposeTemplateFromSourceFieldPathsAndSeparator() {
         ServiceFixture fixture = fixture();
         TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
                 .setTargetFieldId(20L)
                 .setMappingMode("ADVANCED")
                 .setTransformExpr("""
@@ -589,6 +772,10 @@ class TransformTaskServiceImplFieldMappingTest {
     }
 
     private static TransformTaskSaveDTO saveDTO(TaskFieldMappingDTO fieldMappingDTO) {
+        return saveDTO(List.of(fieldMappingDTO));
+    }
+
+    private static TransformTaskSaveDTO saveDTO(List<TaskFieldMappingDTO> fieldMappingDTOList) {
         return new TransformTaskSaveDTO()
                 .setTaskName("用户同步")
                 .setSourceAppId("source-app")
@@ -598,7 +785,7 @@ class TransformTaskServiceImplFieldMappingTest {
                 .setRequestShouldReEncrypt(false)
                 .setResponseShouldReEncrypt(false)
                 .setResponseTransform(false)
-                .setRequestFieldMappingList(List.of(fieldMappingDTO))
+                .setRequestFieldMappingList(fieldMappingDTOList)
                 .setStatus(true)
                 .setMaxRetries(3);
     }
