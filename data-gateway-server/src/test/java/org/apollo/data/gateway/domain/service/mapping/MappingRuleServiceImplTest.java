@@ -1,9 +1,11 @@
 package org.apollo.data.gateway.domain.service.mapping;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleVO;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.MappingRuleRepository;
@@ -148,6 +150,53 @@ class MappingRuleServiceImplTest {
         ArgumentCaptor<MappingRule> captor = ArgumentCaptor.forClass(MappingRule.class);
         verify(mappingRuleRepository).save(captor.capture());
         assertThat(captor.getValue().getTemplateParams()).isEqualTo(templateParams);
+    }
+
+    @Test
+    void savePersistsSourceTemplateId() {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        when(mappingRuleRepository.save(any(MappingRule.class))).thenReturn(true);
+        MappingRuleServiceImpl service = service(mappingRuleRepository);
+
+        MappingRuleSaveDTO dto = new MappingRuleSaveDTO()
+                .setRuleCode("COMPOSE_SEPARATOR_CUSTOM")
+                .setRuleName("合成-分隔符拼接")
+                .setRuleType(MappingRuleType.COMPOSE.name())
+                .setSourceTemplateId(30001L)
+                .setRuleConfig("{\"type\":\"TEMPLATE\",\"sourceFieldPaths\":[\"${sourceFieldPaths}\"],\"separator\":\"${separator}\"}")
+                .setTemplateParams("[{\"name\":\"sourceFieldPaths\",\"type\":\"SOURCE_FIELD_PATHS\",\"required\":true},{\"name\":\"separator\",\"type\":\"TEXT\",\"required\":true}]")
+                .setStatus(true);
+
+        service.save(dto);
+
+        ArgumentCaptor<MappingRule> captor = ArgumentCaptor.forClass(MappingRule.class);
+        verify(mappingRuleRepository).save(captor.capture());
+        assertThat(captor.getValue().getSourceTemplateId()).isEqualTo(30001L);
+    }
+
+    @Test
+    void updateExplicitlyPersistsSourceTemplateId() {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        when(mappingRuleRepository.update(any(MappingRule.class), any(UpdateWrapper.class))).thenReturn(true);
+        MappingRuleServiceImpl service = service(mappingRuleRepository);
+
+        MappingRuleUpdateDTO dto = new MappingRuleUpdateDTO()
+                .setId(1L)
+                .setRuleCode("COMPOSE_SEPARATOR_CUSTOM")
+                .setRuleName("合成-分隔符拼接")
+                .setRuleType(MappingRuleType.COMPOSE.name())
+                .setSourceTemplateId(30001L)
+                .setRuleConfig("{\"type\":\"TEMPLATE\",\"sourceFieldPaths\":[\"${sourceFieldPaths}\"],\"separator\":\"${separator}\"}")
+                .setTemplateParams("[{\"name\":\"sourceFieldPaths\",\"type\":\"SOURCE_FIELD_PATHS\",\"required\":true},{\"name\":\"separator\",\"type\":\"TEXT\",\"required\":true}]")
+                .setStatus(true);
+
+        service.updateById(dto);
+
+        ArgumentCaptor<MappingRule> entityCaptor = ArgumentCaptor.forClass(MappingRule.class);
+        ArgumentCaptor<UpdateWrapper<MappingRule>> wrapperCaptor = ArgumentCaptor.forClass(UpdateWrapper.class);
+        verify(mappingRuleRepository).update(entityCaptor.capture(), wrapperCaptor.capture());
+        assertThat(entityCaptor.getValue().getSourceTemplateId()).isNull();
+        assertThat(wrapperCaptor.getValue().getSqlSet()).contains("source_template_id");
     }
 
     @Test

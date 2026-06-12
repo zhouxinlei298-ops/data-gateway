@@ -24,6 +24,7 @@ target/
 *.ear
 *.zip
 *.tar.gz
+*.log.gz
 *.rar
 
 ### Eclipse ###
@@ -40,3 +41,4 @@ target/
 
 AGENTS.md
 CLAUDE.md
+data-gateway-web

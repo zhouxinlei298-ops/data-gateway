@@ -78,7 +78,7 @@ public class MappingRuleTemplateParamResolver {
                 }
             } else if (type == MappingRuleType.DEFAULT) {
                 String defaultType = text(ruleNode, "type");
-                if (DefaultValueType.STATIC.name().equals(defaultType)) {
+                if (DefaultValueType.FIELD_MAPPING.name().equals(defaultType) || DefaultValueType.STATIC.name().equals(defaultType)) {
                     addIfAbsent(params, "value", "默认值", "TEXT", false);
                 } else if (DefaultValueType.CONFIG.name().equals(defaultType)) {
                     addIfAbsent(params, "key", "配置键", "TEXT", true);

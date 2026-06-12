@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.domain.service.mapping;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +36,7 @@ import java.util.Set;
 public class MappingRuleServiceImpl implements MappingRuleService {
 
     private static final Set<String> BUILTIN_RULE_CODES = Set.of(
+            "DEFAULT_FIELD_MAPPING_VALUE",
             "DEFAULT_STATIC_VALUE",
             "DEFAULT_CONFIG_VALUE",
             "DEFAULT_EXPRESSION_VALUE",
@@ -98,8 +99,10 @@ public class MappingRuleServiceImpl implements MappingRuleService {
         String templateParams = validateRule(dto.getRuleCode(), dto.getRuleName(), dto.getRuleType(), dto.getRuleConfig(), dto.getTemplateParams());
         dto.setTemplateParams(templateParams);
         MappingRule entity = MappingRuleConvert.INSTANCE.convertMappingRule(dto);
-        LambdaUpdateWrapper<MappingRule> updateWrapper = new LambdaUpdateWrapper<>();
-        updateWrapper.eq(MappingRule::getId, dto.getId());
+        entity.setSourceTemplateId(null);
+        UpdateWrapper<MappingRule> updateWrapper = new UpdateWrapper<>();
+        updateWrapper.eq("id", dto.getId())
+                .set("source_template_id", dto.getSourceTemplateId());
         boolean updated = mappingRuleRepository.update(entity, updateWrapper);
         clearAffectedFieldMappingCache(dto.getId());
         return updated;
@@ -142,6 +145,9 @@ public class MappingRuleServiceImpl implements MappingRuleService {
         }
         if (dto.getRuleType() != null) {
             wrapper.eq(MappingRule::getRuleType, dto.getRuleType());
+        }
+        if (dto.getSourceTemplateId() != null) {
+            wrapper.eq(MappingRule::getSourceTemplateId, dto.getSourceTemplateId());
         }
         if (dto.getStatus() != null) {
             wrapper.eq(MappingRule::getStatus, dto.getStatus());

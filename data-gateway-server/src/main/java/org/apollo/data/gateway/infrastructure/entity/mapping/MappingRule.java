@@ -41,6 +41,10 @@ public class MappingRule implements Serializable {
     @TableField("rule_type")
     private String ruleType;
 
+    @Schema(description = "来源模板ID")
+    @TableField("source_template_id")
+    private Long sourceTemplateId;
+
     @Schema(description = "规则配置JSON")
     @TableField("rule_config")
     private String ruleConfig;

@@ -1,0 +1,135 @@
+package org.apollo.data.gateway.domain.service.mapping;
+
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateQuery;
+import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
+import org.apollo.data.gateway.domain.repository.mapping.MappingRuleTemplateRepository;
+import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRuleTemplate;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateValidator;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+class MappingRuleTemplateServiceImplTest {
+
+    @Test
+    void listReturnsEnabledTypeConversionTemplates() {
+        MappingRuleTemplateRepository repository = mock(MappingRuleTemplateRepository.class);
+        when(repository.list(any(Wrapper.class))).thenReturn(List.of(
+                template(40001L, "TYPE_DATE_FORMAT_VALUE", "日期格式转换", MappingRuleType.TYPE_CONVERSION.name(),
+                        "{\"type\":\"DATE_FORMAT\",\"sourcePattern\":\"${sourcePattern}\",\"targetPattern\":\"${targetPattern}\"}",
+                        "[{\"name\":\"sourcePattern\",\"type\":\"TEXT\",\"required\":true},{\"name\":\"targetPattern\",\"type\":\"TEXT\",\"required\":true}]",
+                        10),
+                template(40002L, "TYPE_DECIMAL_SCALE_VALUE", "小数精度转换", MappingRuleType.TYPE_CONVERSION.name(),
+                        "{\"type\":\"DECIMAL_SCALE\",\"scale\":\"${scale}\",\"roundingMode\":\"${roundingMode}\"}",
+                        "[{\"name\":\"scale\",\"type\":\"NUMBER\",\"required\":true},{\"name\":\"roundingMode\",\"type\":\"SELECT\",\"required\":true,\"options\":[{\"label\":\"四舍五入\",\"value\":\"HALF_UP\"}]}]",
+                        20)
+        ));
+        MappingRuleTemplateServiceImpl service = service(repository);
+
+        List<MappingRuleTemplateVO> result = service.list(new MappingRuleTemplateQuery()
+                .setRuleType(MappingRuleType.TYPE_CONVERSION.name())
+                .setStatus(true));
+
+        assertThat(result)
+                .extracting(MappingRuleTemplateVO::getTemplateCode)
+                .containsExactly("TYPE_DATE_FORMAT_VALUE", "TYPE_DECIMAL_SCALE_VALUE");
+    }
+
+    @Test
+    void getByTemplateCodeReturnsComposeTemplate() {
+        MappingRuleTemplateRepository repository = mock(MappingRuleTemplateRepository.class);
+        when(repository.getOne(any(Wrapper.class))).thenReturn(template(30001L, "COMPOSE_SEPARATOR_VALUE",
+                "按分隔符合成字段",
+                MappingRuleType.COMPOSE.name(),
+                "{\"type\":\"TEMPLATE\",\"sourceFieldPaths\":[\"${sourceFieldPaths}\"],\"separator\":\"${separator}\"}",
+                "[{\"name\":\"sourceFieldPaths\",\"type\":\"SOURCE_FIELD_PATHS\",\"required\":true},{\"name\":\"separator\",\"type\":\"TEXT\",\"required\":true}]",
+                        10));
+        MappingRuleTemplateServiceImpl service = service(repository);
+
+        MappingRuleTemplateVO result = service.getByTemplateCode("COMPOSE_SEPARATOR_VALUE");
+
+        assertThat(result.getRuleType()).isEqualTo(MappingRuleType.COMPOSE.name());
+        assertThat(result.getRuleConfig()).contains("${sourceFieldPaths}", "${separator}");
+    }
+
+    @Test
+    void listRejectsUnsupportedRuleType() {
+        MappingRuleTemplateRepository repository = mock(MappingRuleTemplateRepository.class);
+        MappingRuleTemplateServiceImpl service = service(repository);
+
+        assertThatThrownBy(() -> service.list(new MappingRuleTemplateQuery().setRuleType("UNKNOWN")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("不支持的映射规则类型");
+    }
+
+    @Test
+    void validateTemplateRejectsSelectParamWithoutOptions() {
+        MappingRuleTemplateValidator validator = new MappingRuleTemplateValidator();
+        MappingRuleTemplate template = template(40004L, "TYPE_NUMBER_NORMALIZE_VALUE", "数字类型转换",
+                MappingRuleType.TYPE_CONVERSION.name(),
+                "{\"type\":\"NUMBER_NORMALIZE\",\"numberType\":\"${numberType}\"}",
+                "[{\"name\":\"numberType\",\"type\":\"SELECT\",\"required\":true}]",
+                40);
+
+        assertThatThrownBy(() -> validator.validateTemplate(template))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("必须配置选项");
+    }
+
+    @Test
+    void validateTemplateAcceptsDefaultAndNotEmptyTemplates() {
+        MappingRuleTemplateValidator validator = new MappingRuleTemplateValidator();
+
+        assertThatCode(() -> validator.validateTemplate(template(10000L, "DEFAULT_FIELD_MAPPING_VALUE", "字段映射默认值",
+                MappingRuleType.DEFAULT.name(),
+                "{\"type\":\"FIELD_MAPPING\",\"value\":\"${value}\"}",
+                "[{\"name\":\"value\",\"label\":\"默认值\",\"type\":\"TEXT\",\"required\":false}]",
+                10))).doesNotThrowAnyException();
+        assertThatCode(() -> validator.validateTemplate(template(10002L, "DEFAULT_CONFIG_VALUE", "配置默认值",
+                MappingRuleType.DEFAULT.name(),
+                "{\"type\":\"CONFIG\",\"key\":\"${key}\"}",
+                "[{\"name\":\"key\",\"label\":\"配置键\",\"type\":\"TEXT\",\"required\":true}]",
+                20))).doesNotThrowAnyException();
+        assertThatCode(() -> validator.validateTemplate(template(10003L, "DEFAULT_EXPRESSION_VALUE", "表达式默认值",
+                MappingRuleType.DEFAULT.name(),
+                "{\"type\":\"EXPRESSION\",\"expression\":\"${expression}\"}",
+                "[{\"name\":\"expression\",\"label\":\"默认值表达式\",\"type\":\"EXPRESSION\",\"required\":true}]",
+                30))).doesNotThrowAnyException();
+        assertThatCode(() -> validator.validateTemplate(template(20002L, "CONDITION_SOURCE_NOT_EMPTY", "源字段非空",
+                MappingRuleType.CONDITION.name(),
+                "{\"leftPath\":\"${sourceFieldPath}\",\"operator\":\"NOT_EMPTY\"}",
+                "[{\"name\":\"sourceFieldPath\",\"label\":\"条件源字段\",\"type\":\"SOURCE_FIELD_PATH\",\"required\":true}]",
+                20))).doesNotThrowAnyException();
+    }
+
+    private MappingRuleTemplateServiceImpl service(MappingRuleTemplateRepository repository) {
+        return new MappingRuleTemplateServiceImpl(repository, new MappingRuleTemplateValidator());
+    }
+
+    private MappingRuleTemplate template(Long id,
+                                         String templateCode,
+                                         String templateName,
+                                         String ruleType,
+                                         String ruleConfig,
+                                         String templateParams,
+                                         Integer sort) {
+        return new MappingRuleTemplate()
+                .setId(id)
+                .setTemplateCode(templateCode)
+                .setTemplateName(templateName)
+                .setRuleType(ruleType)
+                .setRuleConfig(ruleConfig)
+                .setTemplateParams(templateParams)
+                .setSort(sort)
+                .setStatus(true);
+    }
+}

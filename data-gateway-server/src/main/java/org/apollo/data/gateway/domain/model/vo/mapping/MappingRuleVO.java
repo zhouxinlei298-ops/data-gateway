@@ -38,6 +38,9 @@ public class MappingRuleVO implements Serializable {
     @Schema(description = "规则类型：DEFAULT、CONDITION、COMPOSE、TYPE_CONVERSION")
     private String ruleType;
 
+    @Schema(description = "来源模板ID")
+    private Long sourceTemplateId;
+
     @Schema(description = "规则配置JSON")
     private String ruleConfig;
 

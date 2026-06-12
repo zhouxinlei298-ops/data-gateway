@@ -1,0 +1,47 @@
+package org.apollo.data.gateway.interfaces.controller.mapping;
+
+import com.github.sparkzxl.log.annotation.HttpRequestLog;
+import com.github.sparkzxl.web.annotation.ResponseResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.application.service.mapping.MappingRuleTemplateService;
+import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateQuery;
+import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 映射规则模板前端控制器。
+ */
+@Slf4j
+@ResponseResult
+@RestController
+@RequestMapping("/admin/mapping-rule-template")
+@Tag(name = "映射规则模板管理")
+@RequiredArgsConstructor
+public class MappingRuleTemplateController {
+
+    private final MappingRuleTemplateService mappingRuleTemplateService;
+
+    @Operation(summary = "映射规则模板列表查询", method = "POST")
+    @HttpRequestLog(value = "映射规则模板列表查询")
+    @PostMapping("/list")
+    public List<MappingRuleTemplateVO> list(@RequestBody MappingRuleTemplateQuery query) {
+        return mappingRuleTemplateService.list(query);
+    }
+
+    @Operation(summary = "根据模板编码查询映射规则模板", method = "GET")
+    @HttpRequestLog(value = "根据模板编码查询映射规则模板")
+    @GetMapping("/getByTemplateCode")
+    public MappingRuleTemplateVO getByTemplateCode(@RequestParam(value = "templateCode") String templateCode) {
+        return mappingRuleTemplateService.getByTemplateCode(templateCode);
+    }
+}
