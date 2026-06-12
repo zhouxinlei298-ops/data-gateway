@@ -64,29 +64,73 @@ class TransformTaskServiceImplFieldMappingTest {
     @Test
     void updateCopiesMappingConfigFromTaskFieldMappingToFieldMapping() {
         ServiceFixture fixture = fixture();
-        when(fixture.transformTaskRepository.getById(1L)).thenReturn(new TransformTask()
-                .setId(1L)
-                .setSourceAppId("source-app")
-                .setSourceModelCode("USER"));
+        mockOriginalTask(fixture);
         when(fixture.transformTaskRepository.update(any(), any())).thenReturn(true);
 
-        TransformTaskUpdateDTO updateDTO = new TransformTaskUpdateDTO()
-                .setId(1L)
-                .setTaskName("用户同步")
-                .setSourceAppId("source-app")
-                .setTargetAppId("target-app")
-                .setModelCode("USER")
-                .setRequestTransform(true)
-                .setRequestShouldReEncrypt(false)
-                .setResponseShouldReEncrypt(false)
-                .setResponseTransform(false)
-                .setRequestFieldMappingList(List.of(fieldMappingDTO()))
-                .setStatus(true)
-                .setMaxRetries(3);
-
-        fixture.service.updateById(updateDTO);
+        fixture.service.updateById(updateDTO(fieldMappingDTO()));
 
         assertSavedFieldMappingConfig(fixture.fieldMappingRepository);
+    }
+
+    @Test
+    void updateRejectsFieldMappingWithoutSourceFieldId() {
+        ServiceFixture fixture = fixture();
+        mockOriginalTask(fixture);
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setTargetFieldId(20L)
+                .setMappingMode("SOURCE_VALUE");
+
+        assertThatThrownBy(() -> fixture.service.updateById(updateDTO(fieldMappingDTO)))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("源字段不能为空");
+
+        verify(fixture.fieldMappingRepository, never()).saveBatch(any(Collection.class));
+    }
+
+    @Test
+    void updateRejectsFieldMappingWithoutTargetFieldId() {
+        ServiceFixture fixture = fixture();
+        mockOriginalTask(fixture);
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setMappingMode("SOURCE_VALUE");
+
+        assertThatThrownBy(() -> fixture.service.updateById(updateDTO(fieldMappingDTO)))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("目标字段不能为空");
+
+        verify(fixture.fieldMappingRepository, never()).saveBatch(any(Collection.class));
+    }
+
+    @Test
+    void updateRejectsFieldMappingWithoutMappingMode() {
+        ServiceFixture fixture = fixture();
+        mockOriginalTask(fixture);
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L);
+
+        assertThatThrownBy(() -> fixture.service.updateById(updateDTO(fieldMappingDTO)))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("取值模式不能为空");
+
+        verify(fixture.fieldMappingRepository, never()).saveBatch(any(Collection.class));
+    }
+
+    @Test
+    void updateRejectsFieldMappingWithInvalidMappingMode() {
+        ServiceFixture fixture = fixture();
+        mockOriginalTask(fixture);
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("UNKNOWN_MODE");
+
+        assertThatThrownBy(() -> fixture.service.updateById(updateDTO(fieldMappingDTO)))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("取值模式不合法");
+
+        verify(fixture.fieldMappingRepository, never()).saveBatch(any(Collection.class));
     }
 
     @Test
@@ -283,73 +327,26 @@ class TransformTaskServiceImplFieldMappingTest {
     @Test
     void saveMatchesFrontendCleanedPayloadForAllMappingModes() {
         ServiceFixture fixture = fixture();
-        TaskFieldMappingDTO sourceValueMapping = new TaskFieldMappingDTO()
-                .setSourceFieldId(10L)
-                .setTargetFieldId(20L)
-                .setMappingMode("SOURCE_VALUE")
-                .setTransformExpr("""
-                        {
-                          "defaultValueRule": {
-                            "value": "UNKNOWN"
-                          },
-                          "typeConversionRule": {
-                            "sourcePattern": "yyyyMMdd",
-                            "targetPattern": "yyyy-MM-dd"
-                          }
-                        }
-                        """)
-                .setDefaultRuleId(101L)
-                .setTypeConversionRuleId(106L);
-        TaskFieldMappingDTO staticValueMapping = new TaskFieldMappingDTO()
-                .setSourceFieldId(11L)
-                .setTargetFieldId(21L)
-                .setMappingMode("STATIC_VALUE")
-                .setStaticValue("ERP")
-                .setTransformExpr("""
-                        {
-                          "typeConversionRule": {
-                            "scale": 2,
-                            "roundingMode": "HALF_UP"
-                          }
-                        }
-                        """)
-                .setTypeConversionRuleId(107L);
-        TaskFieldMappingDTO valueMapping = new TaskFieldMappingDTO()
-                .setSourceFieldId(12L)
-                .setTargetFieldId(22L)
-                .setMappingMode("VALUE_MAPPING")
-                .setValueMappingId(99L);
-        TaskFieldMappingDTO advancedMapping = new TaskFieldMappingDTO()
-                .setSourceFieldId(10L)
-                .setTargetFieldId(23L)
-                .setMappingMode("ADVANCED")
-                .setTransformExpr("""
-                        {
-                          "conditionRule": {
-                            "rightValue": "PAID"
-                          },
-                          "composeRule": {
-                            "sourceFieldPaths": ["/files/fileName", "/files/fileUrl"],
-                            "separator": ":"
-                          },
-                          "defaultValueRule": {
-                            "value": "UNKNOWN"
-                          },
-                          "typeConversionRule": {
-                            "trueValues": ["Y", "YES"],
-                            "falseValues": ["N", "NO"]
-                          }
-                        }
-                        """)
-                .setConditionRuleId(105L)
-                .setComposeRuleId(109L)
-                .setDefaultRuleId(101L)
-                .setTypeConversionRuleId(108L);
 
-        fixture.service.save(saveDTO(List.of(sourceValueMapping, staticValueMapping, valueMapping, advancedMapping)));
+        fixture.service.save(saveDTO(frontendCleanedPayloadForAllMappingModes()));
 
+        assertFrontendCleanedPayloadSaved(fixture.fieldMappingRepository);
+    }
+
+    @Test
+    void updateMatchesFrontendCleanedPayloadForAllMappingModes() {
+        ServiceFixture fixture = fixture();
+        mockOriginalTask(fixture);
+        when(fixture.transformTaskRepository.update(any(), any())).thenReturn(true);
+
+        fixture.service.updateById(updateDTO(frontendCleanedPayloadForAllMappingModes()));
+
+        assertFrontendCleanedPayloadSaved(fixture.fieldMappingRepository);
+    }
+
+    private static void assertFrontendCleanedPayloadSaved(FieldMappingRepository fieldMappingRepository) {
         ArgumentCaptor<Collection<FieldMapping>> captor = ArgumentCaptor.forClass(Collection.class);
-        verify(fixture.fieldMappingRepository).saveBatch(captor.capture());
+        verify(fieldMappingRepository).saveBatch(captor.capture());
         assertThat(captor.getValue())
                 .extracting(FieldMapping::getMappingMode)
                 .containsExactly("SOURCE_VALUE", "STATIC_VALUE", "VALUE_MAPPING", "ADVANCED");
@@ -786,6 +783,72 @@ class TransformTaskServiceImplFieldMappingTest {
                 .setTypeConversionRuleId(104L);
     }
 
+    private static List<TaskFieldMappingDTO> frontendCleanedPayloadForAllMappingModes() {
+        TaskFieldMappingDTO sourceValueMapping = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("SOURCE_VALUE")
+                .setTransformExpr("""
+                        {
+                          "defaultValueRule": {
+                            "value": "UNKNOWN"
+                          },
+                          "typeConversionRule": {
+                            "sourcePattern": "yyyyMMdd",
+                            "targetPattern": "yyyy-MM-dd"
+                          }
+                        }
+                        """)
+                .setDefaultRuleId(101L)
+                .setTypeConversionRuleId(106L);
+        TaskFieldMappingDTO staticValueMapping = new TaskFieldMappingDTO()
+                .setSourceFieldId(11L)
+                .setTargetFieldId(21L)
+                .setMappingMode("STATIC_VALUE")
+                .setStaticValue("ERP")
+                .setTransformExpr("""
+                        {
+                          "typeConversionRule": {
+                            "scale": 2,
+                            "roundingMode": "HALF_UP"
+                          }
+                        }
+                        """)
+                .setTypeConversionRuleId(107L);
+        TaskFieldMappingDTO valueMapping = new TaskFieldMappingDTO()
+                .setSourceFieldId(12L)
+                .setTargetFieldId(22L)
+                .setMappingMode("VALUE_MAPPING")
+                .setValueMappingId(99L);
+        TaskFieldMappingDTO advancedMapping = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(23L)
+                .setMappingMode("ADVANCED")
+                .setTransformExpr("""
+                        {
+                          "conditionRule": {
+                            "rightValue": "PAID"
+                          },
+                          "composeRule": {
+                            "sourceFieldPaths": ["/files/fileName", "/files/fileUrl"],
+                            "separator": ":"
+                          },
+                          "defaultValueRule": {
+                            "value": "UNKNOWN"
+                          },
+                          "typeConversionRule": {
+                            "trueValues": ["Y", "YES"],
+                            "falseValues": ["N", "NO"]
+                          }
+                        }
+                        """)
+                .setConditionRuleId(105L)
+                .setComposeRuleId(109L)
+                .setDefaultRuleId(101L)
+                .setTypeConversionRuleId(108L);
+        return List.of(sourceValueMapping, staticValueMapping, valueMapping, advancedMapping);
+    }
+
     private static TransformTaskSaveDTO saveDTO(TaskFieldMappingDTO fieldMappingDTO) {
         return saveDTO(List.of(fieldMappingDTO));
     }
@@ -803,6 +866,33 @@ class TransformTaskServiceImplFieldMappingTest {
                 .setRequestFieldMappingList(fieldMappingDTOList)
                 .setStatus(true)
                 .setMaxRetries(3);
+    }
+
+    private static TransformTaskUpdateDTO updateDTO(TaskFieldMappingDTO fieldMappingDTO) {
+        return updateDTO(List.of(fieldMappingDTO));
+    }
+
+    private static TransformTaskUpdateDTO updateDTO(List<TaskFieldMappingDTO> fieldMappingDTOList) {
+        return new TransformTaskUpdateDTO()
+                .setId(1L)
+                .setTaskName("用户同步")
+                .setSourceAppId("source-app")
+                .setTargetAppId("target-app")
+                .setModelCode("USER")
+                .setRequestTransform(true)
+                .setRequestShouldReEncrypt(false)
+                .setResponseShouldReEncrypt(false)
+                .setResponseTransform(false)
+                .setRequestFieldMappingList(fieldMappingDTOList)
+                .setStatus(true)
+                .setMaxRetries(3);
+    }
+
+    private static void mockOriginalTask(ServiceFixture fixture) {
+        when(fixture.transformTaskRepository.getById(1L)).thenReturn(new TransformTask()
+                .setId(1L)
+                .setSourceAppId("source-app")
+                .setSourceModelCode("USER"));
     }
 
     private static void assertSavedFieldMappingConfig(FieldMappingRepository fieldMappingRepository) {

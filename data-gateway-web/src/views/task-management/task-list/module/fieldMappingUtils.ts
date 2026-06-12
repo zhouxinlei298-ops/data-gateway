@@ -49,6 +49,21 @@ export interface ValueMappingOption {
   ruleCode?: string;
 }
 
+export interface TaskFieldMappingSubmitModel {
+  requestTransform?: boolean;
+  requestFieldMappingList?: FieldMappingRow[];
+  requestShouldReEncrypt?: boolean | string;
+  responseTransform?: boolean;
+  responseFieldMappingList?: FieldMappingRow[];
+  responseShouldReEncrypt?: boolean | string;
+  [key: string]: unknown;
+}
+
+export interface SubmitValidationResult {
+  valid: boolean;
+  message?: string;
+}
+
 export const MAPPING_MODE_OPTIONS: Array<{ label: string; value: MappingMode }> = [
   { label: '普通字段', value: 'SOURCE_VALUE' },
   { label: '静态值', value: 'STATIC_VALUE' },
@@ -223,6 +238,72 @@ export function cleanFieldMappingForSubmit(row: FieldMappingRow) {
   }
 
   return payload;
+}
+
+export function buildTaskSubmitData<T extends TaskFieldMappingSubmitModel>(formModel: T) {
+  return {
+    ...formModel,
+    requestShouldReEncrypt: formModel.requestShouldReEncrypt === true || formModel.requestShouldReEncrypt === '1',
+    responseShouldReEncrypt: formModel.responseShouldReEncrypt === true || formModel.responseShouldReEncrypt === '1',
+    requestFieldMappingList: (formModel.requestFieldMappingList || []).map(cleanFieldMappingForSubmit),
+    responseFieldMappingList: (formModel.responseFieldMappingList || []).map(cleanFieldMappingForSubmit),
+  };
+}
+
+export function validateTaskFieldMappingsForSubmit(formModel: TaskFieldMappingSubmitModel): SubmitValidationResult {
+  if (formModel.requestTransform) {
+    const result = validateFieldMappingListForSubmit('请求', formModel.requestFieldMappingList || []);
+    if (!result.valid) {
+      return result;
+    }
+  }
+
+  if (formModel.responseTransform) {
+    const result = validateFieldMappingListForSubmit('响应', formModel.responseFieldMappingList || []);
+    if (!result.valid) {
+      return result;
+    }
+  }
+
+  return { valid: true };
+}
+
+function validateFieldMappingListForSubmit(label: string, list: FieldMappingRow[]): SubmitValidationResult {
+  if (!list.length) {
+    return { valid: false, message: `请至少配置一条${label}字段映射` };
+  }
+
+  for (let index = 0; index < list.length; index += 1) {
+    const row = list[index];
+    const prefix = `第${index + 1}条${label}字段映射`;
+    if (isEmptyValue(row.sourceFieldId)) {
+      return { valid: false, message: `${prefix}请选择源字段` };
+    }
+    if (isEmptyValue(row.targetFieldId)) {
+      return { valid: false, message: `${prefix}请选择目标字段` };
+    }
+    if (isEmptyValue(row.mappingMode)) {
+      return { valid: false, message: `${prefix}请选择取值模式` };
+    }
+    if (row.mappingMode === 'STATIC_VALUE' && isEmptyValue(row.staticValue)) {
+      return { valid: false, message: `${prefix}请输入静态值` };
+    }
+    if (row.mappingMode === 'VALUE_MAPPING' && isEmptyValue(row.valueMappingId)) {
+      return { valid: false, message: `${prefix}请选择值映射规则` };
+    }
+  }
+
+  return { valid: true };
+}
+
+function isEmptyValue(value: unknown) {
+  if (Array.isArray(value)) {
+    return value.length === 0;
+  }
+  if (typeof value === 'string') {
+    return value.trim() === '';
+  }
+  return value === undefined || value === null;
 }
 
 function getComposeDescription(

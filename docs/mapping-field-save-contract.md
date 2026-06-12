@@ -8,7 +8,23 @@
 - `sourceFieldId`：源字段 ID。静态值模式运行时不读取源字段，但当前表设计仍要求该字段必填。
 - `targetFieldId`：目标字段 ID。
 
-后端保存入口会拒绝缺少公共必填项或非法 `mappingMode` 的请求，避免绕过前端直接写入无效映射。
+前端任务提交入口会在请求/响应映射开启时校验映射列表和每条映射的核心字段。后端新增和更新入口都会拒绝缺少公共必填项或非法 `mappingMode` 的请求，避免绕过前端直接写入无效映射。
+
+## 任务级提交校验
+
+任务保存前，前端需要先完成任务级字段映射校验：
+
+- `requestTransform = true` 时，`requestFieldMappingList` 至少一条。
+- `responseTransform = true` 时，`responseFieldMappingList` 至少一条。
+- 每条映射必须具备 `sourceFieldId`、`targetFieldId`、`mappingMode`。
+- `STATIC_VALUE` 模式必须具备 `staticValue`。
+- `VALUE_MAPPING` 模式必须具备 `valueMappingId`。
+
+任务提交 payload 构建时还需要完成：
+
+- `requestShouldReEncrypt` 从 `'1'` / `'0'` 转为布尔值。
+- `responseShouldReEncrypt` 从 `'1'` / `'0'` 转为布尔值。
+- `requestFieldMappingList` / `responseFieldMappingList` 每条记录都经过字段映射提交清洗。
 
 ## 取值模式契约
 
@@ -35,7 +51,7 @@ cd data-gateway-web
 pnpm run test:field-mapping-contract
 ```
 
-后端保存契约：
+后端保存/更新契约：
 
 ```bash
 mvn test -pl data-gateway-server -am -Dtest=TransformTaskServiceImplFieldMappingTest -Dsurefire.failIfNoSpecifiedTests=false

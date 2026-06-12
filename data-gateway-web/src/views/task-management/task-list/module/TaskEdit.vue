@@ -137,7 +137,7 @@
   import { dataSourceManager } from '@/utils/DataSourceManager'; // 引入数据源管理器
   import { DatasourceConfig } from '@/types';
   import FieldMappingConfig from './FieldMappingConfig.vue';
-  import { cleanFieldMappingForSubmit, FieldMappingRow, normalizeFieldMapping } from './fieldMappingUtils';
+  import { buildTaskSubmitData, FieldMappingRow, normalizeFieldMapping, validateTaskFieldMappingsForSubmit } from './fieldMappingUtils';
 
   // 图片预览
   const imagePreviewVisible = ref(false);
@@ -276,13 +276,7 @@
   }
 
   function buildSubmitData() {
-    return {
-      ...formModel.value,
-      requestShouldReEncrypt: formModel.value.requestShouldReEncrypt === '1',
-      responseShouldReEncrypt: formModel.value.responseShouldReEncrypt === '1',
-      requestFieldMappingList: (formModel.value.requestFieldMappingList || []).map(cleanFieldMappingForSubmit),
-      responseFieldMappingList: (formModel.value.responseFieldMappingList || []).map(cleanFieldMappingForSubmit),
-    };
+    return buildTaskSubmitData(formModel.value);
   }
 
   const applicationListDataSource = ref();
@@ -357,6 +351,12 @@
   const handleBeforeOk = async (done: (closed: boolean) => void) => {
     const res = await formRef.value?.validate();
     if (res === undefined) {
+      const validateResult = validateTaskFieldMappingsForSubmit(formModel.value);
+      if (!validateResult.valid) {
+        Message.warning(validateResult.message || '请完整配置字段映射');
+        done(false);
+        return;
+      }
       const submitData = buildSubmitData();
       const data = submitData.id !== null ? await update(submitData) : await save(submitData);
       if (data) {
