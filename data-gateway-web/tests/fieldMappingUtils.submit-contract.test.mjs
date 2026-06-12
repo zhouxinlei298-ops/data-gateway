@@ -7,7 +7,7 @@ if (!moduleUrl) {
   throw new Error('FIELD_MAPPING_UTILS_MODULE is required');
 }
 
-const { cleanFieldMappingForSubmit } = await import(moduleUrl);
+const { buildTaskSubmitData, cleanFieldMappingForSubmit, validateTaskFieldMappingsForSubmit } = await import(moduleUrl);
 
 function dirtyRow(mappingMode, overrides = {}) {
   return {
@@ -128,4 +128,64 @@ test('ADVANCED submit payload keeps advanced rules and removes static/value mapp
   assert.equal('staticValue' in payload, false);
   assert.equal('valueMappingId' in payload, false);
   assertFrontendOnlyKeysRemoved(payload);
+});
+
+test('task submit payload converts encrypt flags and cleans request/response mappings', () => {
+  const payload = buildTaskSubmitData({
+    id: null,
+    requestShouldReEncrypt: '1',
+    responseShouldReEncrypt: '0',
+    requestTransform: true,
+    responseTransform: true,
+    requestFieldMappingList: [dirtyRow('SOURCE_VALUE')],
+    responseFieldMappingList: [dirtyRow('VALUE_MAPPING')],
+  });
+
+  assert.equal(payload.requestShouldReEncrypt, true);
+  assert.equal(payload.responseShouldReEncrypt, false);
+  assert.equal(payload.requestFieldMappingList.length, 1);
+  assert.equal(payload.responseFieldMappingList.length, 1);
+  assert.equal('staticValue' in payload.requestFieldMappingList[0], false);
+  assert.equal('transformExpr' in payload.responseFieldMappingList[0], false);
+});
+
+test('task submit validation rejects enabled request transform without mappings', () => {
+  const result = validateTaskFieldMappingsForSubmit({
+    requestTransform: true,
+    requestFieldMappingList: [],
+    responseTransform: false,
+    responseFieldMappingList: [],
+  });
+
+  assert.deepEqual(result, { valid: false, message: '请至少配置一条请求字段映射' });
+});
+
+test('task submit validation rejects enabled response transform without mappings', () => {
+  const result = validateTaskFieldMappingsForSubmit({
+    requestTransform: false,
+    requestFieldMappingList: [],
+    responseTransform: true,
+    responseFieldMappingList: [],
+  });
+
+  assert.deepEqual(result, { valid: false, message: '请至少配置一条响应字段映射' });
+});
+
+test('task submit validation rejects invalid field mapping rows', () => {
+  const missingSource = validateTaskFieldMappingsForSubmit({
+    requestTransform: true,
+    requestFieldMappingList: [dirtyRow('SOURCE_VALUE', { sourceFieldId: undefined })],
+  });
+  const missingStaticValue = validateTaskFieldMappingsForSubmit({
+    requestTransform: true,
+    requestFieldMappingList: [dirtyRow('STATIC_VALUE', { staticValue: '' })],
+  });
+  const missingValueMapping = validateTaskFieldMappingsForSubmit({
+    requestTransform: true,
+    requestFieldMappingList: [dirtyRow('VALUE_MAPPING', { valueMappingId: undefined })],
+  });
+
+  assert.deepEqual(missingSource, { valid: false, message: '第1条请求字段映射请选择源字段' });
+  assert.deepEqual(missingStaticValue, { valid: false, message: '第1条请求字段映射请输入静态值' });
+  assert.deepEqual(missingValueMapping, { valid: false, message: '第1条请求字段映射请选择值映射规则' });
 });

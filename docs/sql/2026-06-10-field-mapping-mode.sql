@@ -16,5 +16,11 @@ SET fm.value_mapping_id = arf.value_mapping_id,
     fm.mapping_mode = 'VALUE_MAPPING'
 WHERE arf.value_mapping_id IS NOT NULL;
 
+UPDATE sys_field_mapping fm
+    JOIN sys_api_request_field arf ON arf.id = fm.target_field_id
+    SET fm.static_value = arf.default_value,
+        fm.mapping_mode = 'STATIC_VALUE'
+WHERE arf.default_value IS NOT NULL;
+
 ALTER TABLE sys_api_request_field
     DROP COLUMN value_mapping_id;
