@@ -42,15 +42,12 @@
         </a-select>
       </a-form-item>
 
-      <template v-if="supportsDefaultRule">
+      <template v-if="formModel.mappingMode === 'SOURCE_VALUE'">
         <a-form-item field="defaultRuleId">
           <template #label>
             <span class="rule-label">
               默认值规则
-              <a-tooltip position="tl" v-if="formModel.mappingMode === 'SOURCE_VALUE'" content="普通字段的默认值规则仅在源字段为空或缺失时生效，不会覆盖已有源字段值。">
-                <icon-question-circle class="rule-help" />
-              </a-tooltip>
-              <a-tooltip position="tl" v-if="formModel.mappingMode === 'ADVANCED'" content="高级规则的默认值规则在条件通过且合成结果为空或缺失时生效，用于给高级映射结果兜底。">
+              <a-tooltip position="tl" content="普通字段的默认值规则仅在源字段为空或缺失时生效，不会覆盖已有源字段值。">
                 <icon-question-circle class="rule-help" />
               </a-tooltip>
             </span>
@@ -159,9 +156,23 @@
       </a-form-item>
 
       <template v-if="formModel.mappingMode === 'ADVANCED'">
+        <div class="advanced-rule-chain">
+          <span class="chain-title">字段生效顺序</span>
+          <span class="chain-step"><span class="chain-index">01</span>条件映射规则</span>
+          <span class="chain-arrow">-&gt;</span>
+          <span class="chain-step"><span class="chain-index">02</span>字段合成规则</span>
+          <span class="chain-arrow">-&gt;</span>
+          <span class="chain-step"><span class="chain-index">03</span>默认值规则</span>
+          <span class="chain-arrow">-&gt;</span>
+          <span class="chain-step"><span class="chain-index">04</span>类型转换规则</span>
+          <span class="chain-arrow">-&gt;</span>
+          <span class="chain-step"><span class="chain-index">05</span>写入目标字段</span>
+        </div>
+
         <a-form-item field="conditionRuleId">
           <template #label>
             <span class="rule-label">
+              <span class="rule-order">01</span>
               条件映射规则
               <a-tooltip position="tl" content="条件映射规则用于判断本字段映射是否执行；条件不满足时跳过该目标字段写入。">
                 <icon-question-circle class="rule-help" />
@@ -245,6 +256,7 @@
         <a-form-item field="composeRuleId">
           <template #label>
             <span class="rule-label">
+              <span class="rule-order">02</span>
               字段合成规则
               <a-tooltip position="tl" content="字段合成规则用于生成高级映射的主取值，可将一个或多个源字段按模板或分隔符组合后写入目标字段。">
                 <icon-question-circle class="rule-help" />
@@ -299,11 +311,96 @@
             />
           </a-form-item>
         </template>
+
+        <a-form-item field="defaultRuleId">
+          <template #label>
+            <span class="rule-label">
+              <span class="rule-order">03</span>
+              默认值规则
+              <a-tooltip position="tl" content="高级规则的默认值规则在条件通过且合成结果为空或缺失时生效，用于给高级映射结果兜底。">
+                <icon-question-circle class="rule-help" />
+              </a-tooltip>
+            </span>
+          </template>
+          <a-select
+            v-model="formModel.defaultRuleId"
+            allow-search
+            allow-clear
+            placeholder="不设置默认值规则"
+            @change="handleDefaultRuleChange"
+          >
+            <a-option v-for="item in defaultRules" :key="item.id" :value="item.id">
+              {{ item.ruleName }}
+            </a-option>
+          </a-select>
+        </a-form-item>
+
+        <template v-for="param in defaultTemplateParams" :key="`advanced-default-${param.name}`">
+          <a-form-item :label="param.label">
+            <a-select
+              v-if="param.type === 'SOURCE_FIELD_PATHS'"
+              :model-value="getTemplateParamValue('default', param)"
+              multiple
+              allow-search
+              allow-clear
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('default', param.name, $event)"
+            >
+              <a-option v-for="item in sourcePathOptions" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </a-option>
+            </a-select>
+            <a-select
+              v-else-if="param.type === 'SOURCE_FIELD_PATH'"
+              :model-value="getTemplateParamValue('default', param)"
+              allow-search
+              allow-clear
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('default', param.name, $event)"
+            >
+              <a-option v-for="item in sourcePathOptions" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </a-option>
+            </a-select>
+            <a-input-number
+              v-else-if="param.type === 'NUMBER'"
+              :model-value="getTemplateParamValue('default', param)"
+              @update:model-value="setTemplateParamValue('default', param.name, $event)"
+            />
+            <a-select
+              v-else-if="param.type === 'SELECT'"
+              :model-value="getTemplateParamValue('default', param)"
+              allow-clear
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('default', param.name, $event)"
+            >
+              <a-option v-for="item in getTemplateParamOptions(param)" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </a-option>
+            </a-select>
+            <a-select
+              v-else-if="param.type === 'TEXT_ARRAY'"
+              :model-value="getTemplateParamValue('default', param)"
+              multiple
+              allow-create
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('default', param.name, $event)"
+            />
+            <a-input
+              v-else
+              :model-value="getTemplateParamValue('default', param)"
+              allow-clear
+              :placeholder="getTemplateParamPlaceholder(param)"
+              @update:model-value="setTemplateParamValue('default', param.name, $event)"
+            />
+          </a-form-item>
+        </template>
       </template>
 
       <a-form-item v-if="supportsTypeConversion" field="typeConversionRuleId">
         <template #label>
           <span class="rule-label">
+            <span v-if="formModel.mappingMode === 'ADVANCED'" class="rule-order">04</span>
             类型转换规则
             <a-tooltip position="tl" v-if="formModel.mappingMode === 'SOURCE_VALUE'" content="普通字段的类型转换规则在源字段取值和默认值兜底后执行，仅转换值格式，不改变字段来源。">
               <icon-question-circle class="rule-help" />
@@ -785,10 +882,51 @@
 </script>
 
 <style scoped lang="less">
+  .advanced-rule-chain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    color: var(--color-text-2);
+    background: var(--color-fill-2);
+    border: 1px solid var(--color-border-2);
+    border-radius: 4px;
+  }
+
+  .chain-title {
+    color: var(--color-text-1);
+    font-weight: 500;
+  }
+
+  .chain-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+  }
+
+  .chain-index {
+    color: var(--color-text-3);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .chain-arrow {
+    color: var(--color-text-4);
+  }
+
   .rule-label {
     display: inline-flex;
     align-items: center;
     gap: 4px;
+  }
+
+  .rule-order {
+    color: var(--color-text-3);
+    font-size: 12px;
+    font-weight: 500;
   }
 
   .rule-help {
