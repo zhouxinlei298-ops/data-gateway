@@ -275,6 +275,46 @@ class MappingRuleServiceImplTest {
     }
 
     @Test
+    void saveRejectsTemplateParamTypeMismatch() {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        MappingRuleServiceImpl service = service(mappingRuleRepository);
+
+        MappingRuleSaveDTO dto = new MappingRuleSaveDTO()
+                .setRuleCode("COMPOSE_SEPARATOR")
+                .setRuleName("合成-分隔符拼接")
+                .setRuleType(MappingRuleType.COMPOSE.name())
+                .setRuleConfig("{\"type\":\"TEMPLATE\",\"sourceFieldPaths\":[\"${sourceFieldPaths}\"],\"separator\":\"${separator}\"}")
+                .setTemplateParams("[{\"name\":\"sourceFieldPaths\",\"type\":\"TEXT\",\"required\":true},{\"name\":\"separator\",\"type\":\"TEXT\",\"required\":true}]")
+                .setStatus(true);
+
+        assertThatThrownBy(() -> service.save(dto))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("模板参数类型不匹配");
+
+        verify(mappingRuleRepository, never()).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void saveRejectsUnsupportedDefaultStrategyForNonSourceFieldParam() {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        MappingRuleServiceImpl service = service(mappingRuleRepository);
+
+        MappingRuleSaveDTO dto = new MappingRuleSaveDTO()
+                .setRuleCode("COMPOSE_SEPARATOR")
+                .setRuleName("合成-分隔符拼接")
+                .setRuleType(MappingRuleType.COMPOSE.name())
+                .setRuleConfig("{\"type\":\"TEMPLATE\",\"sourceFieldPaths\":[\"${sourceFieldPaths}\"],\"separator\":\"${separator}\"}")
+                .setTemplateParams("[{\"name\":\"sourceFieldPaths\",\"type\":\"SOURCE_FIELD_PATHS\",\"required\":true},{\"name\":\"separator\",\"type\":\"TEXT\",\"required\":true,\"defaultStrategy\":\"CURRENT_SOURCE_FIELD\"}]")
+                .setStatus(true);
+
+        assertThatThrownBy(() -> service.save(dto))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("仅支持源字段路径参数");
+
+        verify(mappingRuleRepository, never()).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void saveAllowsComposeRuntimeTemplatePlaceholders() {
         MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
         when(mappingRuleRepository.save(any(MappingRule.class))).thenReturn(true);

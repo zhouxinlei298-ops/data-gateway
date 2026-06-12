@@ -45,7 +45,7 @@ public class MappingRuleTemplateParamResolver {
         if (!paramsNode.isArray()) {
             throw new IllegalArgumentException("模板参数配置必须是数组JSON");
         }
-        validatePlaceholderParams(placeholders, paramsNode);
+        validateTemplateParams(placeholders, paramsNode);
         return templateParams;
     }
 
@@ -111,13 +111,15 @@ public class MappingRuleTemplateParamResolver {
         }
     }
 
-    private void validatePlaceholderParams(Set<String> placeholders, JsonNode paramsNode) {
+    private void validateTemplateParams(Set<String> placeholders, JsonNode paramsNode) {
         Set<String> paramNames = new LinkedHashSet<>();
         if (paramsNode.isArray()) {
             for (JsonNode paramNode : paramsNode) {
                 String name = text(paramNode, "name");
                 if (name != null && !name.isBlank()) {
                     paramNames.add(name);
+                    validateParamType(name, text(paramNode, "type"));
+                    validateDefaultStrategy(name, text(paramNode, "defaultStrategy"));
                 }
             }
         }
@@ -125,6 +127,31 @@ public class MappingRuleTemplateParamResolver {
         missing.removeAll(paramNames);
         if (!missing.isEmpty()) {
             throw new IllegalArgumentException("模板参数缺少规则占位符：" + missing);
+        }
+    }
+
+    private void validateParamType(String name, String paramType) {
+        if (!SUPPORTED_RULE_PLACEHOLDERS.contains(name)) {
+            return;
+        }
+        String expectedType = type(name);
+        if (paramType == null || paramType.isBlank()) {
+            throw new IllegalArgumentException("模板参数类型不能为空：" + name);
+        }
+        if (!expectedType.equals(paramType)) {
+            throw new IllegalArgumentException("模板参数类型不匹配：" + name + " 应为 " + expectedType);
+        }
+    }
+
+    private void validateDefaultStrategy(String name, String defaultStrategy) {
+        if (defaultStrategy == null || defaultStrategy.isBlank()) {
+            return;
+        }
+        if (!"CURRENT_SOURCE_FIELD".equals(defaultStrategy)) {
+            throw new IllegalArgumentException("不支持的模板参数默认策略：" + defaultStrategy);
+        }
+        if (!"SOURCE_FIELD_PATH".equals(type(name))) {
+            throw new IllegalArgumentException("模板参数默认策略 CURRENT_SOURCE_FIELD 仅支持源字段路径参数：" + name);
         }
     }
 
