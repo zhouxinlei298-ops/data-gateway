@@ -30,7 +30,7 @@
         <template #label>
           <span class="rule-label">
             源字段
-            <a-tooltip position="tl" v-if="formModel.mappingMode === 'STATIC_VALUE'" content="静态值模式运行时不读取源字段，但字段映射表设计要求 sourceFieldId 必填，请选择一个关联源字段用于保存。">
+            <a-tooltip position="tl" v-if="formModel.mappingMode === 'STATIC_VALUE'" content="静态值模式运行时不读取源字段，但设计要求【源字段】必填，请选择一个关联源字段用于保存。">
               <icon-question-circle class="rule-help" />
             </a-tooltip>
           </span>
@@ -41,6 +41,16 @@
           </a-option>
         </a-select>
       </a-form-item>
+
+      <div class="mapping-rule-chain">
+        <span class="chain-title">映射规则生效顺序</span>
+        <div class="chain-steps">
+          <template v-for="(item, index) in mappingRuleChainSteps" :key="item.label">
+            <span class="chain-step">{{ item.label }}</span>
+            <span v-if="index < mappingRuleChainSteps.length - 1" class="chain-arrow">-&gt;</span>
+          </template>
+        </div>
+      </div>
 
       <template v-if="formModel.mappingMode === 'SOURCE_VALUE'">
         <a-form-item field="defaultRuleId">
@@ -143,7 +153,7 @@
         <template #label>
           <span class="rule-label">
             值映射规则
-            <a-tooltip position="tl" content="值映射规则来自 sys_value_mapping，用源字段值查找目标值；值映射结果会直接写入目标字段，不再叠加默认值规则或类型转换规则。">
+            <a-tooltip position="tl" content="值映射规则来自【值映射管理】，用源字段值查找目标值；值映射结果会直接写入目标字段，不再叠加默认值规则或类型转换规则。">
               <icon-question-circle class="rule-help" />
             </a-tooltip>
           </span>
@@ -156,23 +166,9 @@
       </a-form-item>
 
       <template v-if="formModel.mappingMode === 'ADVANCED'">
-        <div class="advanced-rule-chain">
-          <span class="chain-title">字段生效顺序</span>
-          <span class="chain-step"><span class="chain-index">01</span>条件映射规则</span>
-          <span class="chain-arrow">-&gt;</span>
-          <span class="chain-step"><span class="chain-index">02</span>字段合成规则</span>
-          <span class="chain-arrow">-&gt;</span>
-          <span class="chain-step"><span class="chain-index">03</span>默认值规则</span>
-          <span class="chain-arrow">-&gt;</span>
-          <span class="chain-step"><span class="chain-index">04</span>类型转换规则</span>
-          <span class="chain-arrow">-&gt;</span>
-          <span class="chain-step"><span class="chain-index">05</span>写入目标字段</span>
-        </div>
-
         <a-form-item field="conditionRuleId">
           <template #label>
             <span class="rule-label">
-              <span class="rule-order">01</span>
               条件映射规则
               <a-tooltip position="tl" content="条件映射规则用于判断本字段映射是否执行；条件不满足时跳过该目标字段写入。">
                 <icon-question-circle class="rule-help" />
@@ -256,7 +252,6 @@
         <a-form-item field="composeRuleId">
           <template #label>
             <span class="rule-label">
-              <span class="rule-order">02</span>
               字段合成规则
               <a-tooltip position="tl" content="字段合成规则用于生成高级映射的主取值，可将一个或多个源字段按模板或分隔符组合后写入目标字段。">
                 <icon-question-circle class="rule-help" />
@@ -315,7 +310,6 @@
         <a-form-item field="defaultRuleId">
           <template #label>
             <span class="rule-label">
-              <span class="rule-order">03</span>
               默认值规则
               <a-tooltip position="tl" content="高级规则的默认值规则在条件通过且合成结果为空或缺失时生效，用于给高级映射结果兜底。">
                 <icon-question-circle class="rule-help" />
@@ -400,7 +394,6 @@
       <a-form-item v-if="supportsTypeConversion" field="typeConversionRuleId">
         <template #label>
           <span class="rule-label">
-            <span v-if="formModel.mappingMode === 'ADVANCED'" class="rule-order">04</span>
             类型转换规则
             <a-tooltip position="tl" v-if="formModel.mappingMode === 'SOURCE_VALUE'" content="普通字段的类型转换规则在源字段取值和默认值兜底后执行，仅转换值格式，不改变字段来源。">
               <icon-question-circle class="rule-help" />
@@ -486,6 +479,7 @@
     getFieldName,
     getFieldPath,
     getValueMappingName,
+    MappingMode,
     MAPPING_MODE_OPTIONS,
     parseTransformExpr,
     ValueMappingOption,
@@ -509,6 +503,10 @@
   }>();
 
   type RuleParamScope = 'default' | 'condition' | 'compose' | 'typeConversion';
+
+  interface MappingRuleChainStep {
+    label: string;
+  }
 
   const formModel = reactive<
     FieldMappingRow & {
@@ -546,6 +544,35 @@
   const supportsDefaultRule = computed(() => formModel.mappingMode === 'SOURCE_VALUE' || formModel.mappingMode === 'ADVANCED');
 
   const supportsTypeConversion = computed(() => formModel.mappingMode !== 'VALUE_MAPPING');
+
+  const mappingRuleChainSteps = computed<MappingRuleChainStep[]>(() => {
+    const chainMap: Record<MappingMode, MappingRuleChainStep[]> = {
+      SOURCE_VALUE: [
+        { label: '源字段取值' },
+        { label: '默认值规则' },
+        { label: '类型转换规则' },
+        { label: '写入目标字段' },
+      ],
+      STATIC_VALUE: [
+        { label: '静态值' },
+        { label: '类型转换规则' },
+        { label: '写入目标字段' },
+      ],
+      VALUE_MAPPING: [
+        { label: '源字段取值' },
+        { label: '值映射规则' },
+        { label: '写入目标字段' },
+      ],
+      ADVANCED: [
+        { label: '条件映射规则' },
+        { label: '字段合成规则' },
+        { label: '默认值规则' },
+        { label: '类型转换规则' },
+        { label: '写入目标字段' },
+      ],
+    };
+    return chainMap[formModel.mappingMode || 'SOURCE_VALUE'];
+  });
 
   const sourcePathOptions = computed(() => {
     return props.sourceFields
@@ -882,11 +909,7 @@
 </script>
 
 <style scoped lang="less">
-  .advanced-rule-chain {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
+  .mapping-rule-chain {
     padding: 8px 10px;
     margin-bottom: 12px;
     color: var(--color-text-2);
@@ -896,8 +919,17 @@
   }
 
   .chain-title {
+    display: block;
+    margin-bottom: 6px;
     color: var(--color-text-1);
     font-weight: 500;
+  }
+
+  .chain-steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
   }
 
   .chain-step {
@@ -905,12 +937,6 @@
     align-items: center;
     gap: 3px;
     white-space: nowrap;
-  }
-
-  .chain-index {
-    color: var(--color-text-3);
-    font-size: 12px;
-    font-weight: 500;
   }
 
   .chain-arrow {
@@ -921,12 +947,6 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-  }
-
-  .rule-order {
-    color: var(--color-text-3);
-    font-size: 12px;
-    font-weight: 500;
   }
 
   .rule-help {
