@@ -31,6 +31,7 @@ export interface FieldMappingRow {
   transformExpr?: string;
   defaultRuleParams?: Record<string, unknown>;
   conditionRuleParams?: Record<string, unknown>;
+  composeRuleParams?: Record<string, unknown>;
   typeConversionParams?: Record<string, unknown>;
   mappingModeName?: string;
   composeDescription?: string;
@@ -67,6 +68,7 @@ const FRONTEND_ONLY_KEYS = [
   'separator',
   'defaultRuleParams',
   'conditionRuleParams',
+  'composeRuleParams',
   'typeConversionParams',
   'ruleConfig',
   'valueMapping',
@@ -168,6 +170,7 @@ export function normalizeFieldMapping(row: FieldMappingRow, sourceFields: FieldO
     separator,
     defaultRuleParams: row.defaultRuleParams || defaultValueRule,
     conditionRuleParams: row.conditionRuleParams || conditionRule,
+    composeRuleParams: row.composeRuleParams || composeRule,
     typeConversionParams: row.typeConversionParams || typeConversionRule,
     composeDescription: getComposeDescription(mappingMode, sourceFieldPaths, separator, row.staticValue, row.valueMappingId),
   };

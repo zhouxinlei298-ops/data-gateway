@@ -10,7 +10,7 @@
     @cancel="emit('update:visible', false)"
   >
     <a-form :model="formModel" layout="vertical">
-      <a-form-item field="mappingMode" label="取值模式">
+      <a-form-item field="mappingMode" label="取值模式" required>
         <a-radio-group v-model="formModel.mappingMode" type="button">
           <a-radio v-for="item in MAPPING_MODE_OPTIONS" :key="item.value" :value="item.value">
             {{ item.label }}
@@ -18,7 +18,7 @@
         </a-radio-group>
       </a-form-item>
 
-      <a-form-item field="targetFieldId" label="目标字段">
+      <a-form-item field="targetFieldId" label="目标字段" required>
         <a-select v-model="formModel.targetFieldId" allow-search allow-clear placeholder="请选择目标字段">
           <a-option v-for="item in targetFields" :key="item.id" :value="item.id">
             {{ getFieldLabel(item) }}
@@ -26,7 +26,7 @@
         </a-select>
       </a-form-item>
 
-      <a-form-item field="sourceFieldId">
+      <a-form-item field="sourceFieldId" required>
         <template #label>
           <span class="rule-label">
             源字段
@@ -76,7 +76,7 @@
         </a-form-item>
 
         <template v-for="param in defaultTemplateParams" :key="`default-${param.name}`">
-          <a-form-item :label="param.label">
+          <a-form-item :label="param.label" :required="isTemplateParamRequired(param)">
             <a-select
               v-if="param.type === 'SOURCE_FIELD_PATHS'"
               :model-value="getTemplateParamValue('default', param)"
@@ -137,7 +137,7 @@
         </template>
       </template>
 
-      <a-form-item v-if="formModel.mappingMode === 'STATIC_VALUE'" field="staticValue">
+      <a-form-item v-if="formModel.mappingMode === 'STATIC_VALUE'" field="staticValue" required>
         <template #label>
           <span class="rule-label">
             静态值
@@ -149,7 +149,7 @@
         <a-input v-model="formModel.staticValue" allow-clear placeholder="请输入固定取值" />
       </a-form-item>
 
-      <a-form-item v-if="formModel.mappingMode === 'VALUE_MAPPING'" field="valueMappingId">
+      <a-form-item v-if="formModel.mappingMode === 'VALUE_MAPPING'" field="valueMappingId" required>
         <template #label>
           <span class="rule-label">
             值映射规则
@@ -189,7 +189,7 @@
         </a-form-item>
 
         <template v-for="param in conditionTemplateParams" :key="`condition-${param.name}`">
-          <a-form-item :label="param.label">
+          <a-form-item :label="param.label" :required="isTemplateParamRequired(param)">
             <a-select
               v-if="param.type === 'SOURCE_FIELD_PATHS'"
               :model-value="getTemplateParamValue('condition', param)"
@@ -266,7 +266,7 @@
         </a-form-item>
 
         <template v-for="param in composeTemplateParams" :key="`compose-${param.name}`">
-          <a-form-item :field="param.name" :label="param.label">
+          <a-form-item :field="param.name" :label="param.label" :required="isTemplateParamRequired(param)">
             <a-select
               v-if="param.type === 'SOURCE_FIELD_PATHS'"
               :model-value="getTemplateParamValue('compose', param)"
@@ -330,7 +330,7 @@
         </a-form-item>
 
         <template v-for="param in defaultTemplateParams" :key="`advanced-default-${param.name}`">
-          <a-form-item :label="param.label">
+          <a-form-item :label="param.label" :required="isTemplateParamRequired(param)">
             <a-select
               v-if="param.type === 'SOURCE_FIELD_PATHS'"
               :model-value="getTemplateParamValue('default', param)"
@@ -417,7 +417,7 @@
       </a-form-item>
 
       <template v-for="param in supportsTypeConversion ? typeConversionTemplateParams : []" :key="`type-conversion-${param.name}`">
-        <a-form-item :label="param.label">
+        <a-form-item :label="param.label" :required="isTemplateParamRequired(param)">
           <a-input-number
             v-if="param.type === 'NUMBER'"
             :model-value="getTemplateParamValue('typeConversion', param)"
@@ -512,6 +512,7 @@
     FieldMappingRow & {
       defaultRuleParams: Record<string, any>;
       conditionRuleParams: Record<string, any>;
+      composeRuleParams: Record<string, any>;
       typeConversionParams: Record<string, any>;
     }
   >({
@@ -520,6 +521,7 @@
     sourceFieldPaths: [],
     defaultRuleParams: {},
     conditionRuleParams: {},
+    composeRuleParams: {},
     typeConversionParams: {},
   });
 
@@ -634,6 +636,7 @@
       separator: row?.separator ?? composeRule.separator ?? '',
       defaultRuleParams: row?.defaultRuleParams || defaultValueRule,
       conditionRuleParams: row?.conditionRuleParams || conditionRule,
+      composeRuleParams: row?.composeRuleParams || composeRule,
       typeConversionParams: row?.typeConversionParams || typeConversionRule,
     });
 
@@ -648,6 +651,7 @@
       formModel.conditionRuleId = undefined;
       formModel.conditionRuleParams = {};
       formModel.composeRuleId = undefined;
+      formModel.composeRuleParams = {};
       formModel.sourceFieldPaths = [];
       formModel.separator = '';
     }
@@ -659,6 +663,7 @@
       formModel.conditionRuleId = undefined;
       formModel.conditionRuleParams = {};
       formModel.composeRuleId = undefined;
+      formModel.composeRuleParams = {};
       formModel.sourceFieldPaths = [];
       formModel.separator = '';
     }
@@ -670,6 +675,7 @@
       formModel.conditionRuleId = undefined;
       formModel.conditionRuleParams = {};
       formModel.composeRuleId = undefined;
+      formModel.composeRuleParams = {};
       formModel.sourceFieldPaths = [];
       formModel.separator = '';
       formModel.typeConversionRuleId = undefined;
@@ -688,6 +694,9 @@
     }
     if (scope === 'condition') {
       return formModel.conditionRuleParams;
+    }
+    if (scope === 'compose') {
+      return formModel.composeRuleParams;
     }
     return formModel.typeConversionParams;
   }
@@ -726,6 +735,20 @@
     return param.options || [];
   }
 
+  function isEmptyValue(value: unknown) {
+    if (Array.isArray(value)) {
+      return value.length === 0;
+    }
+    if (typeof value === 'string') {
+      return value.trim() === '';
+    }
+    return value === undefined || value === null;
+  }
+
+  function isTemplateParamRequired(param: TemplateParam) {
+    return Boolean(param.required);
+  }
+
   function applyRuleDefaultValues(scope: RuleParamScope, params: TemplateParam[]) {
     const model = getTemplateParamModel(scope);
     Object.keys(model).forEach((key) => {
@@ -749,51 +772,49 @@
     });
   }
 
-  function validateTemplateParams(scope: RuleParamScope, params: TemplateParam[]) {
-    return params.every((param) => {
-      if (!param.required) {
-        return true;
-      }
+  function findMissingTemplateParam(scope: RuleParamScope, params: TemplateParam[]) {
+    return params.find((param) => param.required && isEmptyValue(getTemplateParamValue(scope, param)));
+  }
 
-      const value = getTemplateParamValue(scope, param);
-      if (Array.isArray(value)) {
-        return value.length > 0;
-      }
-      return value !== undefined && value !== null && value !== '';
-    });
+  function warnMissingRuleParam(ruleName: string, param?: TemplateParam) {
+    if (!param) {
+      return false;
+    }
+    Message.warning(`请填写${ruleName}参数：${param.label}`);
+    return true;
   }
 
   function validateForm() {
-    if (!formModel.targetFieldId) {
+    if (isEmptyValue(formModel.mappingMode)) {
+      Message.warning('请选择取值模式');
+      return false;
+    }
+    if (isEmptyValue(formModel.targetFieldId)) {
       Message.warning('请选择目标字段');
       return false;
     }
-    if (!formModel.sourceFieldId) {
+    if (isEmptyValue(formModel.sourceFieldId)) {
       Message.warning('请选择源字段');
       return false;
     }
-    if (formModel.mappingMode === 'STATIC_VALUE' && !formModel.staticValue) {
+    if (formModel.mappingMode === 'STATIC_VALUE' && isEmptyValue(formModel.staticValue)) {
       Message.warning('请输入静态值');
       return false;
     }
-    if (formModel.mappingMode === 'VALUE_MAPPING' && !formModel.valueMappingId) {
+    if (formModel.mappingMode === 'VALUE_MAPPING' && isEmptyValue(formModel.valueMappingId)) {
       Message.warning('请选择值映射规则');
       return false;
     }
-    if (supportsDefaultRule.value && formModel.defaultRuleId && !validateTemplateParams('default', defaultTemplateParams.value)) {
-      Message.warning('请完整填写默认值规则参数');
+    if (supportsDefaultRule.value && formModel.defaultRuleId && warnMissingRuleParam('默认值规则', findMissingTemplateParam('default', defaultTemplateParams.value))) {
       return false;
     }
-    if (formModel.mappingMode === 'ADVANCED' && formModel.conditionRuleId && !validateTemplateParams('condition', conditionTemplateParams.value)) {
-      Message.warning('请完整填写条件映射规则参数');
+    if (formModel.mappingMode === 'ADVANCED' && formModel.conditionRuleId && warnMissingRuleParam('条件映射规则', findMissingTemplateParam('condition', conditionTemplateParams.value))) {
       return false;
     }
-    if (formModel.mappingMode === 'ADVANCED' && formModel.composeRuleId && !validateTemplateParams('compose', composeTemplateParams.value)) {
-      Message.warning('请完整填写字段合成规则参数');
+    if (formModel.mappingMode === 'ADVANCED' && formModel.composeRuleId && warnMissingRuleParam('字段合成规则', findMissingTemplateParam('compose', composeTemplateParams.value))) {
       return false;
     }
-    if (supportsTypeConversion.value && formModel.typeConversionRuleId && !validateTemplateParams('typeConversion', typeConversionTemplateParams.value)) {
-      Message.warning('请完整填写类型转换规则参数');
+    if (supportsTypeConversion.value && formModel.typeConversionRuleId && warnMissingRuleParam('类型转换规则', findMissingTemplateParam('typeConversion', typeConversionTemplateParams.value))) {
       return false;
     }
     return true;
