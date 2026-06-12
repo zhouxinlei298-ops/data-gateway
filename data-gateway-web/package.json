@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite --config config/vite.config.dev.ts",
     "build": "vue-tsc --noEmit --skipLibCheck && vite build --config ./config/vite.config.optimize.ts",
+    "test:field-mapping-contract": "tsc src/views/task-management/task-list/module/fieldMappingUtils.ts --target ES2020 --module ES2020 --moduleResolution node --skipLibCheck --outDir /private/tmp/data-gateway-web-field-mapping-contract && FIELD_MAPPING_UTILS_MODULE=file:///private/tmp/data-gateway-web-field-mapping-contract/fieldMappingUtils.js node --test tests/fieldMappingUtils.submit-contract.test.mjs",
     "lint-staged": "npx lint-staged",
     "prepare": "husky install",
     "build:normal": "vite build --config ./config/vite.config.prod.ts",

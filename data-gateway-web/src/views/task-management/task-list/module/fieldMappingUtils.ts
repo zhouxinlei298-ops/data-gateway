@@ -187,6 +187,7 @@ export function cleanFieldMappingForSubmit(row: FieldMappingRow) {
 
   if (payload.mappingMode === 'SOURCE_VALUE') {
     delete payload.staticValue;
+    delete payload.defaultValue;
     delete payload.valueMappingId;
     delete payload.conditionRuleId;
     delete payload.composeRuleId;
