@@ -1,5 +1,5 @@
 <template>
-  <div class="mapping-rule-template-page">
+  <div>
     <a-card :bordered="false">
       <QueryForm v-model="queryParam" :config="queryFormConfig" @event="handleEvent" />
       <PTable
@@ -10,7 +10,7 @@
         :config="tableConfig"
         @event="handleEvent"
       />
-      <MappingRuleTemplateDetailDrawer v-model:visible="detailVisible" :data="detailData" />
+      <MappingRuleTemplateDetailModal v-model:visible="detailVisible" :data="detailData" />
     </a-card>
   </div>
 </template>
@@ -30,7 +30,7 @@
   import useLoading from '@/hooks/loading';
   import { FormRecord, TableRecord } from '@/types';
   import { getRuleTypeName, getStatusName } from '../mapping-rule-management/utils';
-  import MappingRuleTemplateDetailDrawer from './module/MappingRuleTemplateDetailDrawer.vue';
+  import MappingRuleTemplateDetailModal from './module/MappingRuleTemplateDetailModal.vue';
 
   const { loading, setLoading } = useLoading(true);
   const queryParam = ref<MappingRuleTemplateQuery>({});
@@ -105,7 +105,4 @@
 </script>
 
 <style scoped lang="less">
-  .mapping-rule-template-page {
-    padding: 16px;
-  }
 </style>

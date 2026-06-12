@@ -1,5 +1,5 @@
 <template>
-  <div class="mapping-rule-page">
+  <div>
     <a-card :bordered="false">
       <QueryForm v-model="queryParam" :config="queryFormConfig" @event="handleEvent" />
       <PTable
@@ -141,7 +141,4 @@
 </script>
 
 <style scoped lang="less">
-  .mapping-rule-page {
-    padding: 16px;
-  }
 </style>
