@@ -25,7 +25,15 @@
         </a-select>
       </a-form-item>
 
-      <a-form-item field="sourceFieldId" label="源字段">
+      <a-form-item field="sourceFieldId">
+        <template #label>
+          <span class="rule-label">
+            源字段
+            <a-tooltip position="tl" v-if="formModel.mappingMode === 'STATIC_VALUE'" content="静态值模式运行时不读取源字段，但字段映射表设计要求 sourceFieldId 必填，请选择一个关联源字段用于保存。">
+              <icon-question-circle class="rule-help" />
+            </a-tooltip>
+          </span>
+        </template>
         <a-select v-model="formModel.sourceFieldId" allow-search allow-clear placeholder="请选择源字段">
           <a-option v-for="item in sourceFields" :key="item.id" :value="item.id">
             {{ getFieldLabel(item) }}
@@ -34,7 +42,15 @@
       </a-form-item>
 
       <template v-if="supportsDefaultRule">
-        <a-form-item field="defaultRuleId" label="默认值规则">
+        <a-form-item field="defaultRuleId">
+          <template #label>
+            <span class="rule-label">
+              默认值规则
+              <a-tooltip position="tl" v-if="formModel.mappingMode === 'SOURCE_VALUE'" content="普通字段的默认值规则仅在源字段为空或缺失时生效，不会覆盖已有源字段值。">
+                <icon-question-circle class="rule-help" />
+              </a-tooltip>
+            </span>
+          </template>
           <a-select
             v-model="formModel.defaultRuleId"
             allow-search
@@ -110,7 +126,15 @@
         </template>
       </template>
 
-      <a-form-item v-if="formModel.mappingMode === 'STATIC_VALUE'" field="staticValue" label="静态值">
+      <a-form-item v-if="formModel.mappingMode === 'STATIC_VALUE'" field="staticValue">
+        <template #label>
+          <span class="rule-label">
+            静态值
+            <a-tooltip position="tl" content="静态值模式下该值会直接作为目标字段取值，不是源字段为空时的默认兜底；如配置类型转换，会在静态值之后执行。">
+              <icon-question-circle class="rule-help" />
+            </a-tooltip>
+          </span>
+        </template>
         <a-input v-model="formModel.staticValue" allow-clear placeholder="请输入固定取值" />
       </a-form-item>
 
@@ -249,7 +273,15 @@
         </template>
       </template>
 
-      <a-form-item field="typeConversionRuleId" label="类型转换规则">
+      <a-form-item field="typeConversionRuleId">
+        <template #label>
+          <span class="rule-label">
+            类型转换规则
+            <a-tooltip position="tl" v-if="formModel.mappingMode === 'SOURCE_VALUE'" content="普通字段的类型转换规则在源字段取值和默认值兜底后执行，仅转换值格式，不改变字段来源。">
+              <icon-question-circle class="rule-help" />
+            </a-tooltip>
+          </span>
+        </template>
         <a-select
           v-model="formModel.typeConversionRuleId"
           allow-clear
@@ -716,3 +748,16 @@
     },
   );
 </script>
+
+<style scoped lang="less">
+  .rule-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .rule-help {
+    color: var(--color-text-3);
+    cursor: help;
+  }
+</style>

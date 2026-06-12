@@ -1,7 +1,7 @@
 <template>
   <a-row :gutter="12" justify="start">
     <a-col :span="9">
-      <a-card :header-style="headerStyle" :body-style="bodyStyle" title="值映射规则">
+      <a-card :header-style="headerStyle" :body-style="bodyStyle" title="值映射类型">
         <QueryForm v-model="categoryQueryForm" :config="categoryQueryFormConfig" @event="handleCategoryEvent" />
         <EditModal
           v-model:visible="editCategoryFormVisible"
