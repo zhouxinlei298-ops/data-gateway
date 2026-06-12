@@ -16,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class MappingRuleTemplateServiceImplTest {
@@ -59,6 +60,41 @@ class MappingRuleTemplateServiceImplTest {
 
         assertThat(result.getRuleType()).isEqualTo(MappingRuleType.COMPOSE.name());
         assertThat(result.getRuleConfig()).contains("${sourceFieldPaths}", "${separator}");
+    }
+
+    @Test
+    void getByIdReturnsTemplateDetail() {
+        MappingRuleTemplateRepository repository = mock(MappingRuleTemplateRepository.class);
+        when(repository.getById(10001L)).thenReturn(template(10001L, "DEFAULT_STATIC_VALUE",
+                "静态默认值",
+                MappingRuleType.DEFAULT.name(),
+                "{\"type\":\"STATIC\",\"value\":\"${value}\"}",
+                "[{\"name\":\"value\",\"type\":\"TEXT\",\"required\":true}]",
+                20));
+        MappingRuleTemplateServiceImpl service = service(repository);
+
+        MappingRuleTemplateVO result = service.getById(10001L);
+
+        assertThat(result.getTemplateCode()).isEqualTo("DEFAULT_STATIC_VALUE");
+        assertThat(result.getRuleType()).isEqualTo(MappingRuleType.DEFAULT.name());
+    }
+
+    @Test
+    void updateStatusValidatesTemplateWhenEnabling() {
+        MappingRuleTemplateRepository repository = mock(MappingRuleTemplateRepository.class);
+        when(repository.getById(10001L)).thenReturn(template(10001L, "DEFAULT_STATIC_VALUE",
+                "静态默认值",
+                MappingRuleType.DEFAULT.name(),
+                "{\"type\":\"STATIC\",\"value\":\"${value}\"}",
+                "[{\"name\":\"value\",\"type\":\"TEXT\",\"required\":true}]",
+                20));
+        when(repository.updateById(any(MappingRuleTemplate.class))).thenReturn(true);
+        MappingRuleTemplateServiceImpl service = service(repository);
+
+        boolean result = service.updateStatus(10001L, true);
+
+        assertThat(result).isTrue();
+        verify(repository).updateById(any(MappingRuleTemplate.class));
     }
 
     @Test

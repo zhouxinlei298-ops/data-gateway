@@ -1,0 +1,188 @@
+{
+  "queryForm": {
+    "ref": "queryForm",
+    "fieldList": [
+      {
+        "fieldCode": "monthRange",
+        "fieldName": "日期范围",
+        "description": "请输入日期范围",
+        "defaultValue": "today",
+        "rangeDays": "7",
+        "fieldType": "date_range_select"
+      },
+      {
+        "fieldCode": "taskId",
+        "fieldName": "转换任务",
+        "description": "请选择任务",
+        "fieldType": "select",
+        "datasource": {
+          "multiple": false,
+          "type": "http",
+          "config": {
+            "url": "/admin/transform-task/list",
+            "parameter": "{\"status\":true}",
+            "method": "post"
+          },
+          "convert": "{\"key\":\"id\",\"label\":\"taskName\",\"value\":\"taskId\"}"
+        }
+      },
+      {
+        "fieldCode": "id",
+        "fieldName": "实例ID",
+        "description": "请输入任务实例ID",
+        "fieldType": "text"
+      },
+      {
+        "fieldCode": "sourceDecryptData",
+        "fieldName": "数据搜索",
+        "description": "请输入请求数据模糊搜索",
+        "fieldType": "text"
+      },
+      {
+        "fieldCode": "requestUrl",
+        "fieldName": "请求URL",
+        "description": "请输入请求URL模糊搜索",
+        "fieldType": "text"
+      },
+      {
+        "fieldCode": "status",
+        "fieldName": "状态",
+        "description": "请选择任务实例状态",
+        "fieldType": "select",
+        "datasource": {
+          "data": [
+            {
+              "key": "1",
+              "label": "待处理",
+              "value": "1"
+            },
+            {
+              "key": "2",
+              "label": "处理中",
+              "value": "2"
+            },
+            {
+              "key": "3",
+              "label": "成功",
+              "value": "3"
+            },
+            {
+              "key": "4",
+              "label": "失败",
+              "value": "4"
+            }
+          ],
+          "type": "local"
+        }
+      }
+    ],
+    "buttonList": [
+      {
+        "type": "primary",
+        "eventType": "query",
+        "method": "search",
+        "label": "查询",
+        "icon": "search"
+      },
+      {
+        "method": "reset",
+        "eventType": "reset",
+        "icon": "refresh",
+        "label": "重置"
+      }
+    ]
+  },
+  "tableConfig": {
+    "ref": "tableForm",
+    "refreshMethod": "search",
+    "fieldList": [
+      {
+        "fieldCode": "id",
+        "fieldName": "任务实例ID",
+        "fieldType": "text",
+        "width": 200,
+        "fixed": "left"
+      },
+      {
+        "fieldCode": "taskName",
+        "fieldName": "任务名称",
+        "fieldType": "text",
+        "width": 250,
+        "fixed": "left",
+        "tooltip": true
+      },
+      {
+        "fieldCode": "retryCount",
+        "fieldName": "重试次数",
+        "align": "center",
+        "fieldType": "text",
+        "width": 90
+      },
+      {
+        "fieldCode": "statusName",
+        "fieldName": "状态",
+        "align": "center",
+        "fieldType": "text",
+        "width": 80
+      },
+      {
+        "fieldCode": "createdAt",
+        "fieldName": "创建时间",
+        "fieldType": "text",
+        "width": 180
+      },
+      {
+        "fieldCode": "operation",
+        "fieldName": "操作",
+        "align": "center",
+        "fieldType": "operation",
+        "width": 240,
+        "fixed": "right",
+        "buttonList": [
+          {
+            "type": "normal",
+            "eventType": "update",
+            "method": "edit",
+            "label": "编辑",
+            "icon": "",
+            "size": ""
+          },
+          {
+            "type": "normal",
+            "eventType": "update",
+            "method": "executeData",
+            "label": "运行",
+            "icon": "",
+            "size": ""
+          },
+          {
+            "type": "warning",
+            "eventType": "update",
+            "method": "logData",
+            "label": "任务日志",
+            "icon": "",
+            "size": ""
+          },
+          {
+            "type": "danger",
+            "eventType": "delete",
+            "method": "delete",
+            "label": "删除",
+            "icon": "",
+            "size": ""
+          }
+        ]
+      }
+    ],
+    "buttonList": [],
+    "pagination": {
+      "total": "total",
+      "range": [
+        5,
+        10,
+        20,
+        30
+      ]
+    }
+  }
+}

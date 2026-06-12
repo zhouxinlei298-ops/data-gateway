@@ -38,10 +38,24 @@ public class MappingRuleTemplateController {
         return mappingRuleTemplateService.list(query);
     }
 
+    @Operation(summary = "根据ID查询映射规则模板", method = "GET")
+    @HttpRequestLog(value = "根据ID查询映射规则模板")
+    @GetMapping("/getById")
+    public MappingRuleTemplateVO getById(@RequestParam(value = "id") Long id) {
+        return mappingRuleTemplateService.getById(id);
+    }
+
     @Operation(summary = "根据模板编码查询映射规则模板", method = "GET")
     @HttpRequestLog(value = "根据模板编码查询映射规则模板")
     @GetMapping("/getByTemplateCode")
     public MappingRuleTemplateVO getByTemplateCode(@RequestParam(value = "templateCode") String templateCode) {
         return mappingRuleTemplateService.getByTemplateCode(templateCode);
+    }
+
+    @Operation(summary = "更新映射规则模板状态", method = "POST")
+    @HttpRequestLog(value = "更新映射规则模板状态")
+    @PostMapping("/updateStatus")
+    public boolean updateStatus(@RequestParam(value = "id") Long id, @RequestParam(value = "status") Boolean status) {
+        return mappingRuleTemplateService.updateStatus(id, status);
     }
 }

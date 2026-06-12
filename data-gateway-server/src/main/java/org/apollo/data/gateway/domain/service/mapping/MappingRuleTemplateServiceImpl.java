@@ -13,6 +13,9 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRuleTemplate
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateValidator;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -45,6 +48,15 @@ public class MappingRuleTemplateServiceImpl implements MappingRuleTemplateServic
     }
 
     @Override
+    public MappingRuleTemplateVO getById(Long id) {
+        ArgumentAssert.notNull(id, "模板ID不能为空");
+        MappingRuleTemplate template = mappingRuleTemplateRepository.getById(id);
+        ArgumentAssert.notNull(template, "映射规则模板不存在");
+        mappingRuleTemplateValidator.validateTemplate(template);
+        return MappingRuleTemplateConvert.INSTANCE.convertMappingRuleTemplateVo(template);
+    }
+
+    @Override
     public MappingRuleTemplateVO getByTemplateCode(String templateCode) {
         ArgumentAssert.notEmpty(templateCode, "模板编码不能为空");
         MappingRuleTemplate template = mappingRuleTemplateRepository.getOne(new LambdaQueryWrapper<MappingRuleTemplate>()
@@ -53,6 +65,22 @@ public class MappingRuleTemplateServiceImpl implements MappingRuleTemplateServic
         ArgumentAssert.notNull(template, "映射规则模板不存在");
         mappingRuleTemplateValidator.validateTemplate(template);
         return MappingRuleTemplateConvert.INSTANCE.convertMappingRuleTemplateVo(template);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public boolean updateStatus(Long id, Boolean status) {
+        ArgumentAssert.notNull(id, "模板ID不能为空");
+        ArgumentAssert.notNull(status, "模板状态不能为空");
+        MappingRuleTemplate template = mappingRuleTemplateRepository.getById(id);
+        ArgumentAssert.notNull(template, "映射规则模板不存在");
+        if (status) {
+            mappingRuleTemplateValidator.validateTemplate(template);
+        }
+        MappingRuleTemplate updateEntity = new MappingRuleTemplate()
+                .setId(id)
+                .setStatus(status);
+        return mappingRuleTemplateRepository.updateById(updateEntity);
     }
 
     private void validateRuleType(String ruleType) {

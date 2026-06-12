@@ -12,5 +12,9 @@ public interface MappingRuleTemplateService {
 
     List<MappingRuleTemplateVO> list(MappingRuleTemplateQuery query);
 
+    MappingRuleTemplateVO getById(Long id);
+
     MappingRuleTemplateVO getByTemplateCode(String templateCode);
+
+    boolean updateStatus(Long id, Boolean status);
 }

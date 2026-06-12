@@ -1,0 +1,11 @@
+node_modules
+.DS_Store
+dist
+dist-ssr
+*.local
+*.history
+package-lock.json
+
+# 忽略编译生成的 JS 和 source map 文件
+**/*.js.map
+**/*.js

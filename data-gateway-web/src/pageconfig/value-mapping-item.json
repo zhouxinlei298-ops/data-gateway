@@ -1,0 +1,128 @@
+{
+  "editForm": {
+    "ref": "editForm",
+    "eventList": [
+      {
+        "eventType": "load",
+        "type": "http",
+        "config": {
+          "url": "/admin/value-mapping-item/getById",
+          "method": "get"
+        }
+      },
+      {
+        "eventType": "submit-save",
+        "type": "http",
+        "config": {
+          "url": "/admin/value-mapping-item/save",
+          "method": "post"
+        }
+      },
+      {
+        "eventType": "submit-update",
+        "type": "http",
+        "config": {
+          "url": "/admin/value-mapping-item/update",
+          "method": "post"
+        }
+      }
+    ],
+    "fieldList": [
+      {
+        "fieldCode": "id",
+        "fieldName": "主键",
+        "description": "",
+        "fieldType": "text",
+        "required": false,
+        "hidden": true
+      },
+      {
+        "fieldCode": "valueMappingId",
+        "fieldName": "所属规则ID",
+        "description": "",
+        "fieldType": "text",
+        "required": true,
+        "hidden": true
+      },
+      {
+        "fieldCode": "sourceValue",
+        "fieldName": "源值",
+        "description": "请输入源值",
+        "fieldType": "text",
+        "required": true
+      },
+      {
+        "fieldCode": "targetValue",
+        "fieldName": "目标值",
+        "description": "请输入目标值",
+        "fieldType": "text",
+        "required": true
+      },
+      {
+        "fieldCode": "sort",
+        "fieldName": "排序",
+        "description": "请输入排序",
+        "fieldType": "number",
+        "required": false
+      }
+    ]
+  },
+  "tableConfig": {
+    "ref": "tableForm",
+    "refreshMethod": "search",
+    "fieldList": [
+      {
+        "fieldCode": "sourceValue",
+        "fieldName": "源值",
+        "fieldType": "text",
+        "width": 200,
+        "tooltip": { "position": "top" }
+      },
+      {
+        "fieldCode": "targetValue",
+        "fieldName": "目标值",
+        "fieldType": "text",
+        "width": 200,
+        "tooltip": { "position": "top" }
+      },
+      {
+        "fieldCode": "sort",
+        "fieldName": "排序",
+        "fieldType": "text",
+        "width": 80,
+        "align": "center"
+      },
+      {
+        "fieldCode": "operation",
+        "fieldName": "操作",
+        "align": "center",
+        "fieldType": "operation",
+        "width": 120,
+        "buttonList": [
+          {
+            "type": "normal",
+            "eventType": "update",
+            "method": "edit",
+            "label": "编辑"
+          },
+          {
+            "type": "danger",
+            "eventType": "delete",
+            "method": "delete",
+            "label": "删除"
+          }
+        ]
+      }
+    ],
+    "buttonList": [
+      {
+        "type": "primary",
+        "eventType": "save",
+        "method": "add",
+        "label": "新建",
+        "icon": "plus",
+        "size": "small"
+      }
+    ]
+  }
+}

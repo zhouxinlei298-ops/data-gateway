@@ -1,0 +1,137 @@
+{
+  "queryForm": {
+    "ref": "queryForm",
+    "fieldList": [
+      {
+        "fieldCode": "appId",
+        "fieldName": "应用ID",
+        "description": "请输入应用ID",
+        "fieldType": "text"
+      },
+      {
+        "fieldCode": "appName",
+        "fieldName": "应用名称",
+        "description": "请输入应用名称",
+        "fieldType": "text"
+      }
+    ],
+    "buttonList": [
+      {
+        "type": "primary",
+        "eventType": "query",
+        "method": "search",
+        "label": "查询",
+        "icon": "search"
+      },
+      {
+        "method": "reset",
+        "eventType": "reset",
+        "icon": "refresh",
+        "label": "重置"
+      }
+    ]
+  },
+  "tableConfig": {
+    "ref": "tableForm",
+    "refreshMethod": "search",
+    "fieldList": [
+      {
+        "fieldCode": "appId",
+        "fieldName": "应用ID",
+        "fieldType": "text",
+        "width": 190
+      },
+      {
+        "fieldCode": "appTypeName",
+        "fieldName": "应用类型",
+        "fieldType": "text",
+        "width": 120
+      },
+      {
+        "fieldCode": "appName",
+        "fieldName": "应用名称",
+        "fieldType": "text",
+        "width": 190
+      },
+      {
+        "fieldCode": "rpcTypeName",
+        "fieldName": "RPC类型",
+        "fieldType": "text",
+        "width": 90
+      },
+      {
+        "fieldCode": "endpoint",
+        "fieldName": "服务端点URL",
+        "fieldType": "text"
+      },
+      {
+        "fieldCode": "statusName",
+        "fieldName": "状态",
+        "align": "center",
+        "fieldType": "status",
+        "slotKey": "status",
+        "width": 80
+      },
+      {
+        "fieldCode": "operation",
+        "fieldName": "操作",
+        "align": "center",
+        "fieldType": "operation",
+        "width": 120,
+        "buttonList": [
+          {
+            "type": "normal",
+            "eventType": "update",
+            "method": "edit",
+            "label": "编辑",
+            "icon": "",
+            "size": ""
+          },
+          {
+            "type": "danger",
+            "eventType": "delete",
+            "method": "delete",
+            "label": "删除",
+            "icon": "",
+            "size": ""
+          }
+        ]
+      }
+    ],
+    "buttonList": [
+      {
+        "type": "primary",
+        "eventType": "save",
+        "method": "add",
+        "label": "新建",
+        "icon": "plus",
+        "size": "small"
+      },
+      {
+        "type": "primary",
+        "eventType": "save",
+        "method": "upload",
+        "label": "应用导入",
+        "icon": "upload",
+        "size": "small"
+      },
+      {
+        "type": "primary",
+        "eventType": "save",
+        "method": "export",
+        "label": "应用导出",
+        "icon": "download",
+        "size": "small"
+      }
+    ],
+    "pagination": {
+      "total": "total",
+      "range": [
+        5,
+        10,
+        20,
+        30
+      ]
+    }
+  }
+}

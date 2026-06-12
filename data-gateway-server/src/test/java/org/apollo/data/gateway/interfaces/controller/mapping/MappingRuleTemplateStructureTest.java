@@ -29,7 +29,9 @@ class MappingRuleTemplateStructureTest {
     @Test
     void mappingRuleTemplateControllerExposesReadEndpoints() {
         assertThat(hasPostMapping("list", "/list")).isTrue();
+        assertThat(hasGetMapping("getById", "/getById")).isTrue();
         assertThat(hasGetMapping("getByTemplateCode", "/getByTemplateCode")).isTrue();
+        assertThat(hasPostMapping("updateStatus", "/updateStatus")).isTrue();
     }
 
     private static boolean hasPostMapping(String methodName, String path) {

@@ -1,0 +1,449 @@
+{
+  "queryForm": {
+    "ref": "queryForm",
+    "fieldList": [
+      {
+        "fieldCode": "appId",
+        "fieldName": "所属应用",
+        "description": "请选择所属应用",
+        "fieldType": "select",
+        "datasource": {
+          "multiple": false,
+          "type": "http",
+          "config": {
+            "url": "/admin/application/list",
+            "parameter": "{\"status\":true}",
+            "method": "post"
+          },
+          "convert": "{\"key\":\"appId\",\"label\":\"appName\",\"value\":\"appId\"}"
+        }
+      },
+      {
+        "fieldCode": "modelCode",
+        "fieldName": "接口模型",
+        "description": "请选择接口模型",
+        "fieldType": "select",
+        "datasource": {
+          "multiple": false,
+          "type": "http",
+          "config": {
+            "url": "/admin/api-model/filterList",
+            "parameter": "{\"status\":true}",
+            "method": "post"
+          },
+          "convert": "{\"key\":\"code\",\"label\":\"name\",\"value\":\"code\"}"
+        }
+      },
+      {
+        "fieldCode": "apiName",
+        "fieldName": "接口名称",
+        "description": "请输入接口名称",
+        "fieldType": "text"
+      }
+    ],
+    "buttonList": [
+      {
+        "type": "primary",
+        "eventType": "query",
+        "method": "search",
+        "label": "查询",
+        "icon": "search"
+      },
+      {
+        "method": "reset",
+        "eventType": "reset",
+        "icon": "refresh",
+        "label": "重置"
+      }
+    ]
+  },
+  "editForm": {
+    "ref": "editForm",
+    "eventList": [
+      {
+        "eventType": "load",
+        "type": "http",
+        "config": {
+          "url": "/admin/api/getById",
+          "method": "get"
+        }
+      },
+      {
+        "eventType": "submit-save",
+        "type": "http",
+        "config": {
+          "url": "/admin/api/save",
+          "method": "post"
+        }
+      },
+      {
+        "eventType": "submit-update",
+        "type": "http",
+        "config": {
+          "url": "/admin/api/update",
+          "method": "post"
+        }
+      }
+    ],
+    "fieldList": [
+      {
+        "fieldCode": "id",
+        "fieldName": "主键",
+        "description": "",
+        "fieldType": "text",
+        "required": false,
+        "hidden": true
+      },
+      {
+        "fieldCode": "appId",
+        "fieldName": "所属应用",
+        "description": "请输入所属应用",
+        "required": true,
+        "fieldType": "select",
+        "datasource": {
+          "multiple": false,
+          "type": "http",
+          "config": {
+            "url": "/admin/application/list",
+            "parameter": "{\"status\":true}",
+            "method": "post"
+          },
+          "convert": "{\"key\":\"appId\",\"label\":\"appName\",\"value\":\"appId\"}"
+        }
+      },
+      {
+        "fieldCode": "modelCode",
+        "fieldName": "接口模型",
+        "description": "请选择接口模型",
+        "required": true,
+        "fieldType": "select",
+        "datasource": {
+          "multiple": false,
+          "type": "http",
+          "config": {
+            "url": "/admin/api-model/filterList",
+            "parameter": "{\"status\":true}",
+            "method": "post"
+          },
+          "convert": "{\"key\":\"code\",\"label\":\"name\",\"value\":\"code\"}"
+        }
+      },
+      {
+        "fieldCode": "apiName",
+        "fieldName": "接口名称",
+        "description": "请输入接口名称",
+        "fieldType": "text",
+        "required": true
+      },
+      {
+        "fieldCode": "apiPath",
+        "fieldName": "接口路径",
+        "description": "请输入接口路径",
+        "fieldType": "text",
+        "required": true
+      },
+      {
+        "fieldCode": "apiType",
+        "fieldName": "请求类型",
+        "description": "请选择请求类型",
+        "fieldType": "select",
+        "required": true,
+        "datasource": {
+          "multiple": false,
+          "type": "http",
+          "config": {
+            "url": "/admin/dict/listByDataType",
+            "parameter": "{\"dataType\":\"apiType\"}",
+            "method": "get"
+          }
+        }
+      },
+      {
+        "fieldCode": "rpcType",
+        "fieldName": "RPC类型",
+        "description": "请输入RPC类型",
+        "fieldType": "select",
+        "required": true,
+        "datasource": {
+          "multiple": false,
+          "type": "http",
+          "config": {
+            "url": "/admin/dict/listByDataType",
+            "parameter": "{\"dataType\":\"rpcType\"}",
+            "method": "get"
+          }
+        }
+      },
+      {
+        "fieldCode": "requestMethod",
+        "fieldName": "请求方法",
+        "description": "请选择请求方法",
+        "fieldType": "select",
+        "required": true,
+        "datasource": {
+          "multiple": false,
+          "type": "http",
+          "config": {
+            "url": "/admin/dict/listByDataType",
+            "parameter": "{\"dataType\":\"requestMethod\"}",
+            "method": "get"
+          }
+        }
+      },
+      {
+        "fieldCode": "requestFormat",
+        "fieldName": "请求格式",
+        "description": "请选择请求格式",
+        "fieldType": "select",
+        "required": true,
+        "datasource": {
+          "multiple": false,
+          "type": "http",
+          "config": {
+            "url": "/admin/dict/listByDataType",
+            "parameter": "{\"dataType\":\"requestFormat\"}",
+            "method": "get"
+          }
+        }
+      },
+      {
+        "fieldCode": "requestStructureDefinition",
+        "fieldName": "请求结构定义",
+        "description": "请选择请求结构定义",
+        "fieldType": "select",
+        "required": true,
+        "datasource": {
+          "multiple": false,
+          "type": "http",
+          "config": {
+            "url": "/admin/dict/listByDataType",
+            "parameter": "{\"dataType\":\"requestStructureDefinition\"}",
+            "method": "get"
+          }
+        }
+      },
+      {
+        "fieldCode": "requestDataDefinition",
+        "fieldName": "请求数据定义",
+        "description": "请选择请求结构定义",
+        "fieldType": "select",
+        "required": true,
+        "datasource": {
+          "multiple": false,
+          "type": "http",
+          "config": {
+            "url": "/admin/dict/listByDataType",
+            "parameter": "{\"dataType\":\"requestDataDefinition\"}",
+            "method": "get"
+          }
+        }
+      },
+      {
+        "fieldCode": "responseStructureDefinition",
+        "fieldName": "响应结构定义",
+        "description": "请选择响应结构定义",
+        "fieldType": "select",
+        "required": true,
+        "datasource": {
+          "multiple": false,
+          "type": "http",
+          "config": {
+            "url": "/admin/dict/listByDataType",
+            "parameter": "{\"dataType\":\"responseStructureDefinition\"}",
+            "method": "get"
+          }
+        }
+      },
+      {
+        "fieldCode": "authType",
+        "fieldName": "认证类型",
+        "description": "请选择认证类型",
+        "fieldType": "select",
+        "required": true,
+        "datasource": {
+          "multiple": false,
+          "type": "http",
+          "config": {
+            "url": "/admin/dict/listByDataType",
+            "parameter": "{\"dataType\":\"authType\"}",
+            "method": "get"
+          }
+        }
+      },
+      {
+        "fieldCode": "rateLimit",
+        "fieldName": "限流值（次/分钟）",
+        "description": "",
+        "fieldType": "number",
+        "required": true
+      },
+      {
+        "fieldCode": "requestExample",
+        "fieldName": "请求示例",
+        "description": "请输入请求示例",
+        "fieldType": "textarea",
+        "required": false
+      },
+      {
+        "fieldCode": "responseExample",
+        "fieldName": "响应示例",
+        "description": "请输入响应示例",
+        "fieldType": "textarea",
+        "required": false
+      },
+      {
+        "fieldCode": "description",
+        "fieldName": "接口描述",
+        "description": "请输入接口描述",
+        "fieldType": "textarea",
+        "required": false
+      },
+      {
+        "fieldCode": "requestIsEncrypted",
+        "fieldName": "请求数据类型",
+        "description": "",
+        "required": true,
+        "fieldType": "select",
+        "datasource": {
+          "multiple": false,
+          "type": "http",
+          "config": {
+            "url": "/admin/dict/listByDataType",
+            "parameter": "{\"dataType\":\"encryptStatus\"}",
+            "method": "get"
+          }
+        }
+      },
+      {
+        "fieldCode": "responseIsEncrypted",
+        "fieldName": "响应数据类型",
+        "description": "",
+        "required": true,
+        "fieldType": "select",
+        "datasource": {
+          "multiple": false,
+          "type": "http",
+          "config": {
+            "url": "/admin/dict/listByDataType",
+            "parameter": "{\"dataType\":\"encryptStatus\"}",
+            "method": "get"
+          }
+        }
+      },
+      {
+        "fieldCode": "status",
+        "fieldName": "状态",
+        "description": "",
+        "fieldType": "switch",
+        "required": true
+      }
+    ]
+  },
+  "tableConfig": {
+    "ref": "tableForm",
+    "refreshMethod": "search",
+    "fieldList": [
+      {
+        "fieldCode": "appName",
+        "fieldName": "所属应用名称",
+        "fieldType": "text",
+        "width": 130
+      },
+      {
+        "fieldCode": "modelCode",
+        "fieldName": "接口模型",
+        "fieldType": "text",
+        "width": 130
+      },
+      {
+        "fieldCode": "apiName",
+        "fieldName": "接口名称",
+        "align": "left",
+        "fieldType": "text",
+        "width": 200,
+        "tooltip": true
+      },
+      {
+        "fieldCode": "apiType",
+        "fieldName": "接口请求类型",
+        "align": "center",
+        "fieldType": "text",
+        "width": 100
+      },
+      {
+        "fieldCode": "statusName",
+        "fieldName": "状态",
+        "align": "center",
+        "fieldType": "status",
+        "slotKey": "status",
+        "width": 80
+      },
+      {
+        "fieldCode": "createdAt",
+        "fieldName": "创建时间",
+        "fieldType": "text",
+        "width": 180
+      },
+      {
+        "fieldCode": "operation",
+        "fieldName": "操作",
+        "align": "center",
+        "fieldType": "operation",
+        "width": 120,
+        "buttonList": [
+          {
+            "type": "normal",
+            "eventType": "update",
+            "method": "edit",
+            "label": "编辑",
+            "icon": "",
+            "size": ""
+          },
+          {
+            "type": "danger",
+            "eventType": "delete",
+            "method": "delete",
+            "label": "删除",
+            "icon": "",
+            "size": ""
+          }
+        ]
+      }
+    ],
+    "buttonList": [
+      {
+        "type": "primary",
+        "eventType": "save",
+        "method": "add",
+        "label": "新建",
+        "icon": "plus",
+        "size": "small"
+      },
+      {
+        "type": "primary",
+        "eventType": "save",
+        "method": "upload",
+        "label": "接口导入",
+        "icon": "upload",
+        "size": "small"
+      },
+      {
+        "type": "primary",
+        "eventType": "save",
+        "method": "export",
+        "label": "接口导出",
+        "icon": "download",
+        "size": "small"
+      }
+    ],
+    "pagination": {
+      "total": "total",
+      "range": [
+        5,
+        10,
+        20,
+        30
+      ]
+    }
+  }
+}

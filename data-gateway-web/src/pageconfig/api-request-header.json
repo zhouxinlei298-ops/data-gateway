@@ -1,0 +1,258 @@
+{
+  "queryForm": {
+    "ref": "queryForm",
+    "fieldList": [
+      {
+        "fieldCode": "headerName",
+        "fieldName": "Header键名",
+        "description": "请输入Header键名",
+        "fieldType": "text"
+      },
+      {
+        "fieldCode": "headerName",
+        "fieldName": "Header名称",
+        "description": "请输入Header名称",
+        "fieldType": "text"
+      }
+    ],
+    "buttonList": [
+      {
+        "type": "primary",
+        "eventType": "query",
+        "method": "search",
+        "label": "查询",
+        "icon": "search"
+      },
+      {
+        "method": "reset",
+        "eventType": "reset",
+        "icon": "refresh",
+        "label": "重置"
+      }
+    ]
+  },
+  "editForm": {
+    "ref": "editForm",
+    "eventList": [
+      {
+        "eventType": "load",
+        "type": "http",
+        "config": {
+          "url": "/admin/api-header/getById",
+          "method": "get"
+        }
+      },
+      {
+        "eventType": "submit-save",
+        "type": "http",
+        "config": {
+          "url": "/admin/api-header/save",
+          "method": "post"
+        }
+      },
+      {
+        "eventType": "submit-update",
+        "type": "http",
+        "config": {
+          "url": "/admin/api-header/update",
+          "method": "post"
+        }
+      }
+    ],
+    "fieldList": [
+      {
+        "fieldCode": "id",
+        "fieldName": "主键",
+        "description": "",
+        "fieldType": "text",
+        "required": false,
+        "hidden": true
+      },
+      {
+        "fieldCode": "apiId",
+        "fieldName": "关联接口 ID",
+        "description": "",
+        "fieldType": "text",
+        "required": true,
+        "hidden": true
+      },
+      {
+        "fieldCode": "apiName",
+        "fieldName": "接口名称",
+        "description": "",
+        "fieldType": "text",
+        "required": true,
+        "hidden": false,
+        "disabled": true
+      },
+      {
+        "fieldCode": "headerKey",
+        "fieldName": "Header键名",
+        "description": "请输入Header键名",
+        "fieldType": "text",
+        "required": true,
+        "hidden": false
+      },
+      {
+        "fieldCode": "headerName",
+        "fieldName": "Header名称",
+        "description": "请输入Header名称",
+        "fieldType": "text",
+        "required": true,
+        "hidden": false
+      },
+      {
+        "fieldCode": "valueType",
+        "fieldName": "Header值类型",
+        "description": "请选择Header值类型",
+        "fieldType": "select",
+        "required": true,
+        "datasource": {
+          "multiple": false,
+          "type": "http",
+          "config": {
+            "url": "/admin/dict/listByDataType",
+            "parameter": "{\"dataType\":\"fieldValueType\"}",
+            "method": "get"
+          }
+        }
+      },
+      {
+        "fieldCode": "headerValue",
+        "fieldName": "Header固定值",
+        "description": "请输入Header固定值",
+        "fieldType": "text",
+        "required": false,
+        "hidden": false
+      },
+      {
+        "fieldCode": "generatorExpr",
+        "fieldName": "动态生成表达式",
+        "description": "请输入动态生成表达式",
+        "fieldType": "text",
+        "required": false,
+        "hidden": false
+      },
+      {
+        "fieldCode": "version",
+        "fieldName": "版本号",
+        "description": "",
+        "fieldType": "text",
+        "required": true,
+        "hidden": false
+      },
+      {
+        "fieldCode": "description",
+        "fieldName": "描述",
+        "description": "请输入描述",
+        "fieldType": "textarea",
+        "required": false
+      },
+      {
+        "fieldCode": "required",
+        "fieldName": "是否必填",
+        "description": "",
+        "fieldType": "switch",
+        "required": true
+      },
+      {
+        "fieldCode": "status",
+        "fieldName": "状态",
+        "description": "",
+        "fieldType": "switch",
+        "required": true
+      }
+    ]
+  },
+  "tableConfig": {
+    "ref": "tableForm",
+    "refreshMethod": "search",
+    "fieldList": [
+      {
+        "fieldCode": "headerKey",
+        "fieldName": "Header键名",
+        "fieldType": "text",
+        "width": 180,
+        "tooltip": { "position": "top" }
+      },
+      {
+        "fieldCode": "headerName",
+        "fieldName": "Header名称",
+        "fieldType": "text",
+        "width": 180,
+        "tooltip": { "position": "top" }
+      },
+      {
+        "fieldCode": "headerValue",
+        "fieldName": "Header固定值",
+        "fieldType": "text",
+        "width": 150,
+        "tooltip": { "position": "top" }
+      },
+      {
+        "fieldCode": "valueTypeName",
+        "fieldName": "Header值类型",
+        "fieldType": "text",
+        "tooltip": { "position": "top" }
+      },
+      {
+        "fieldCode": "requiredName",
+        "fieldName": "必填项",
+        "fieldType": "text",
+        "align": "center",
+        "width": 100,
+        "tooltip": { "position": "top" }
+      },
+      {
+        "fieldCode": "version",
+        "fieldName": "版本号",
+        "fieldType": "text"
+      },
+      {
+        "fieldCode": "operation",
+        "fieldName": "操作",
+        "align": "center",
+        "fieldType": "operation",
+        "width": 120,
+        "fixed": "right",
+        "buttonList": [
+          {
+            "type": "normal",
+            "eventType": "update",
+            "method": "edit",
+            "label": "编辑",
+            "icon": "",
+            "size": ""
+          },
+          {
+            "type": "danger",
+            "eventType": "delete",
+            "method": "delete",
+            "label": "删除",
+            "icon": "",
+            "size": ""
+          }
+        ]
+      }
+    ],
+    "buttonList": [
+      {
+        "type": "primary",
+        "eventType": "save",
+        "method": "add",
+        "label": "新建",
+        "icon": "plus",
+        "size": "small"
+      }
+    ],
+    "pagination": {
+      "total": "total",
+      "range": [
+        5,
+        10,
+        20,
+        30
+      ]
+    }
+  }
+}
