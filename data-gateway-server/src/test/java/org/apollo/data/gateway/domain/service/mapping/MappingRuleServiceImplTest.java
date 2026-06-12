@@ -1,6 +1,10 @@
 package org.apollo.data.gateway.domain.service.mapping;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleSaveDTO;
+import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleVO;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.MappingRuleRepository;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
@@ -13,6 +17,8 @@ import org.mockito.ArgumentCaptor;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -24,13 +30,87 @@ import static org.mockito.Mockito.when;
 class MappingRuleServiceImplTest {
 
     @Test
+    void listMarksBuiltinRulesAsNotDeletable() {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        when(mappingRuleRepository.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(
+                new MappingRule()
+                        .setId(30001L)
+                        .setRuleCode("COMPOSE_SEPARATOR_VALUE")
+                        .setRuleName("合成-分隔符拼接")
+                        .setRuleType(MappingRuleType.COMPOSE.name())
+                        .setRuleConfig("{\"type\":\"TEMPLATE\"}")
+                        .setTemplateParams("[]")
+                        .setStatus(true),
+                new MappingRule()
+                        .setId(40001L)
+                        .setRuleCode("CUSTOM_COMPOSE")
+                        .setRuleName("自定义合成")
+                        .setRuleType(MappingRuleType.COMPOSE.name())
+                        .setRuleConfig("{\"type\":\"TEMPLATE\"}")
+                        .setTemplateParams("[]")
+                        .setStatus(true)));
+        MappingRuleServiceImpl service = service(mappingRuleRepository);
+
+        List<MappingRuleVO> result = service.list(new MappingRuleDTO().setRuleType(MappingRuleType.COMPOSE.name()));
+
+        assertThat(result)
+                .extracting(MappingRuleVO::getRuleCode, MappingRuleVO::getBuiltin, MappingRuleVO::getDeletable)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("COMPOSE_SEPARATOR_VALUE", true, false),
+                        org.assertj.core.groups.Tuple.tuple("CUSTOM_COMPOSE", false, true));
+    }
+
+    @Test
+    void pageMarksBuiltinRulesAsNotDeletable() {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        Page<MappingRule> repositoryPage = new Page<>(1, 10);
+        repositoryPage.setRecords(List.of(new MappingRule()
+                .setId(30001L)
+                .setRuleCode("DEFAULT_STATIC_VALUE")
+                .setRuleName("默认值-静态值")
+                .setRuleType(MappingRuleType.DEFAULT.name())
+                .setRuleConfig("{\"type\":\"STATIC\"}")
+                .setTemplateParams("[]")
+                .setStatus(true)));
+        when(mappingRuleRepository.page(any(Page.class), any(LambdaQueryWrapper.class))).thenReturn(repositoryPage);
+        MappingRuleServiceImpl service = service(mappingRuleRepository);
+
+        Page<MappingRuleVO> result = service.page(new Page<>(1, 10), new MappingRuleDTO());
+
+        assertThat(result.getRecords())
+                .singleElement()
+                .satisfies(rule -> {
+                    assertThat(rule.getRuleCode()).isEqualTo("DEFAULT_STATIC_VALUE");
+                    assertThat(rule.getBuiltin()).isTrue();
+                    assertThat(rule.getDeletable()).isFalse();
+                });
+    }
+
+    @Test
+    void getByIdReturnsBuiltinAndDeletableFlags() {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        when(mappingRuleRepository.getById(30001L)).thenReturn(new MappingRule()
+                .setId(30001L)
+                .setRuleCode("TYPE_DATE_FORMAT_VALUE")
+                .setRuleName("转换-日期格式化")
+                .setRuleType(MappingRuleType.TYPE_CONVERSION.name())
+                .setRuleConfig("{\"type\":\"DATE_FORMAT\"}")
+                .setTemplateParams("[]")
+                .setStatus(true));
+        MappingRuleServiceImpl service = service(mappingRuleRepository);
+
+        MappingRuleVO result = service.getById(30001L);
+
+        assertThat(result.getRuleType()).isEqualTo(MappingRuleType.TYPE_CONVERSION.name());
+        assertThat(result.getTemplateParams()).isEqualTo("[]");
+        assertThat(result.getBuiltin()).isTrue();
+        assertThat(result.getDeletable()).isFalse();
+    }
+
+    @Test
     void saveRejectsRuleConfigThatDoesNotMatchRuleType() {
         MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
-        MappingRuleServiceImpl service = new MappingRuleServiceImpl(
-                mappingRuleRepository,
-                mock(FieldMappingRepository.class),
-                new MappingRuleConfigParser(),
-                new MappingRuleTemplateParamResolver());
+        MappingRuleServiceImpl service = service(mappingRuleRepository);
 
         MappingRuleSaveDTO dto = new MappingRuleSaveDTO()
                 .setRuleCode("DEFAULT_UNKNOWN")
@@ -50,11 +130,7 @@ class MappingRuleServiceImplTest {
     void savePersistsTemplateParams() {
         MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
         when(mappingRuleRepository.save(any(MappingRule.class))).thenReturn(true);
-        MappingRuleServiceImpl service = new MappingRuleServiceImpl(
-                mappingRuleRepository,
-                mock(FieldMappingRepository.class),
-                new MappingRuleConfigParser(),
-                new MappingRuleTemplateParamResolver());
+        MappingRuleServiceImpl service = service(mappingRuleRepository);
         String templateParams = """
                 [{"name":"sourceFieldPath","type":"SOURCE_FIELD_PATH","required":true}]
                 """;
@@ -78,11 +154,7 @@ class MappingRuleServiceImplTest {
     void saveGeneratesTemplateParamsWhenMissing() throws Exception {
         MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
         when(mappingRuleRepository.save(any(MappingRule.class))).thenReturn(true);
-        MappingRuleServiceImpl service = new MappingRuleServiceImpl(
-                mappingRuleRepository,
-                mock(FieldMappingRepository.class),
-                new MappingRuleConfigParser(),
-                new MappingRuleTemplateParamResolver());
+        MappingRuleServiceImpl service = service(mappingRuleRepository);
 
         MappingRuleSaveDTO dto = new MappingRuleSaveDTO()
                 .setRuleCode("CONDITION_SOURCE_EQ")
@@ -342,16 +414,20 @@ class MappingRuleServiceImplTest {
         when(mappingRuleRepository.getById(30001L)).thenReturn(new MappingRule()
                 .setId(30001L)
                 .setRuleCode("COMPOSE_SEPARATOR_VALUE"));
-        MappingRuleServiceImpl service = new MappingRuleServiceImpl(
-                mappingRuleRepository,
-                mock(FieldMappingRepository.class),
-                new MappingRuleConfigParser(),
-                new MappingRuleTemplateParamResolver());
+        MappingRuleServiceImpl service = service(mappingRuleRepository);
 
         assertThatThrownBy(() -> service.deleteById(30001L))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("系统内置映射规则不允许删除");
 
         verify(mappingRuleRepository, never()).removeById(30001L);
+    }
+
+    private static MappingRuleServiceImpl service(MappingRuleRepository mappingRuleRepository) {
+        return new MappingRuleServiceImpl(
+                mappingRuleRepository,
+                mock(FieldMappingRepository.class),
+                new MappingRuleConfigParser(),
+                new MappingRuleTemplateParamResolver());
     }
 }

@@ -47,6 +47,12 @@ public class MappingRuleVO implements Serializable {
     @Schema(description = "状态：0-禁用，1-启用")
     private Boolean status;
 
+    @Schema(description = "是否系统内置规则")
+    private Boolean builtin;
+
+    @Schema(description = "是否允许删除")
+    private Boolean deletable;
+
     @Schema(description = "创建人")
     private String createdBy;
 

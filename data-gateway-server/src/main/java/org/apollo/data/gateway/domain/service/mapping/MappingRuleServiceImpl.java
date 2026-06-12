@@ -58,7 +58,9 @@ public class MappingRuleServiceImpl implements MappingRuleService {
         LambdaQueryWrapper<MappingRule> wrapper = buildQueryWrapper(dto);
         wrapper.orderByDesc(MappingRule::getCreatedAt);
         Page<MappingRule> resultPage = mappingRuleRepository.page(page, wrapper);
-        return MappingRuleConvert.INSTANCE.convertMappingRuleVoPage(resultPage);
+        Page<MappingRuleVO> voPage = MappingRuleConvert.INSTANCE.convertMappingRuleVoPage(resultPage);
+        voPage.getRecords().forEach(this::fillBuiltinStatus);
+        return voPage;
     }
 
     @Override
@@ -66,14 +68,18 @@ public class MappingRuleServiceImpl implements MappingRuleService {
         LambdaQueryWrapper<MappingRule> wrapper = buildQueryWrapper(dto);
         wrapper.orderByDesc(MappingRule::getCreatedAt);
         List<MappingRule> list = mappingRuleRepository.list(wrapper);
-        return MappingRuleConvert.INSTANCE.convertMappingRuleVoList(list);
+        List<MappingRuleVO> voList = MappingRuleConvert.INSTANCE.convertMappingRuleVoList(list);
+        voList.forEach(this::fillBuiltinStatus);
+        return voList;
     }
 
     @Override
     public MappingRuleVO getById(Long id) {
         MappingRule entity = mappingRuleRepository.getById(id);
         ArgumentAssert.notNull(entity, "映射规则不存在");
-        return MappingRuleConvert.INSTANCE.convertMappingRuleVo(entity);
+        MappingRuleVO vo = MappingRuleConvert.INSTANCE.convertMappingRuleVo(entity);
+        fillBuiltinStatus(vo);
+        return vo;
     }
 
     @Override
@@ -104,11 +110,23 @@ public class MappingRuleServiceImpl implements MappingRuleService {
     public boolean deleteById(Long id) {
         ArgumentAssert.notNull(id, "id不能为空");
         MappingRule mappingRule = mappingRuleRepository.getById(id);
-        if (mappingRule != null && BUILTIN_RULE_CODES.contains(mappingRule.getRuleCode())) {
+        if (mappingRule != null && isBuiltinRule(mappingRule.getRuleCode())) {
             throw new IllegalArgumentException("系统内置映射规则不允许删除");
         }
         clearAffectedFieldMappingCache(id);
         return mappingRuleRepository.removeById(id);
+    }
+
+    private void fillBuiltinStatus(MappingRuleVO vo) {
+        boolean builtin = vo != null && isBuiltinRule(vo.getRuleCode());
+        if (vo != null) {
+            vo.setBuiltin(builtin);
+            vo.setDeletable(!builtin);
+        }
+    }
+
+    private boolean isBuiltinRule(String ruleCode) {
+        return BUILTIN_RULE_CODES.contains(ruleCode);
     }
 
     private LambdaQueryWrapper<MappingRule> buildQueryWrapper(MappingRuleDTO dto) {
