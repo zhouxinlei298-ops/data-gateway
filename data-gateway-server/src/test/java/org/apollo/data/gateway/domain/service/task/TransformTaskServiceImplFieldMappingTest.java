@@ -460,6 +460,21 @@ class TransformTaskServiceImplFieldMappingTest {
     }
 
     @Test
+    void saveRejectsFieldMappingWithInvalidMappingMode() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("UNKNOWN_MODE");
+
+        assertThatThrownBy(() -> fixture.service.save(saveDTO(fieldMappingDTO)))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("取值模式不合法");
+
+        verify(fixture.fieldMappingRepository, never()).saveBatch(any(Collection.class));
+    }
+
+    @Test
     void saveRejectsStaticValueMappingWithoutStaticValue() {
         ServiceFixture fixture = fixture();
         TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
