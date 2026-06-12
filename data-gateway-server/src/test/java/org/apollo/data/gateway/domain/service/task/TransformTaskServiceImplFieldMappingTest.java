@@ -180,7 +180,8 @@ class TransformTaskServiceImplFieldMappingTest {
                 .setSourceFieldId(10L)
                 .setTargetFieldId(20L)
                 .setMappingMode("VALUE_MAPPING")
-                .setValueMappingId(99L);
+                .setValueMappingId(99L)
+                .setTypeConversionRuleId(104L);
         TransformTaskSaveDTO saveDTO = new TransformTaskSaveDTO()
                 .setTaskName("用户同步")
                 .setSourceAppId("source-app")
@@ -203,6 +204,7 @@ class TransformTaskServiceImplFieldMappingTest {
                 .satisfies(fieldMapping -> {
                     assertThat(fieldMapping.getMappingMode()).isEqualTo("VALUE_MAPPING");
                     assertThat(fieldMapping.getValueMappingId()).isEqualTo(99L);
+                    assertThat(fieldMapping.getTypeConversionRuleId()).isNull();
                 });
     }
 

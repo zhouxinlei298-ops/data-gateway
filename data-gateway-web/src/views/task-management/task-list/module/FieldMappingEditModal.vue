@@ -4,6 +4,7 @@
     width="720px"
     title="字段映射配置"
     title-align="start"
+    :body-style="{ maxHeight: 'calc(80vh - 120px)', overflowY: 'auto' }"
     unmount-on-close
     @ok="handleOk"
     @cancel="emit('update:visible', false)"
@@ -47,6 +48,9 @@
             <span class="rule-label">
               默认值规则
               <a-tooltip position="tl" v-if="formModel.mappingMode === 'SOURCE_VALUE'" content="普通字段的默认值规则仅在源字段为空或缺失时生效，不会覆盖已有源字段值。">
+                <icon-question-circle class="rule-help" />
+              </a-tooltip>
+              <a-tooltip position="tl" v-if="formModel.mappingMode === 'ADVANCED'" content="高级规则的默认值规则在条件通过且合成结果为空或缺失时生效，用于给高级映射结果兜底。">
                 <icon-question-circle class="rule-help" />
               </a-tooltip>
             </span>
@@ -138,7 +142,15 @@
         <a-input v-model="formModel.staticValue" allow-clear placeholder="请输入固定取值" />
       </a-form-item>
 
-      <a-form-item v-if="formModel.mappingMode === 'VALUE_MAPPING'" field="valueMappingId" label="值映射规则">
+      <a-form-item v-if="formModel.mappingMode === 'VALUE_MAPPING'" field="valueMappingId">
+        <template #label>
+          <span class="rule-label">
+            值映射规则
+            <a-tooltip position="tl" content="值映射规则来自 sys_value_mapping，用源字段值查找目标值；值映射结果会直接写入目标字段，不再叠加默认值规则或类型转换规则。">
+              <icon-question-circle class="rule-help" />
+            </a-tooltip>
+          </span>
+        </template>
         <a-select v-model="formModel.valueMappingId" allow-search allow-clear placeholder="请选择值映射规则">
           <a-option v-for="item in valueMappingOptions" :key="item.id" :value="item.id">
             {{ getValueMappingName(item) }}
@@ -147,7 +159,15 @@
       </a-form-item>
 
       <template v-if="formModel.mappingMode === 'ADVANCED'">
-        <a-form-item field="conditionRuleId" label="条件映射规则">
+        <a-form-item field="conditionRuleId">
+          <template #label>
+            <span class="rule-label">
+              条件映射规则
+              <a-tooltip position="tl" content="条件映射规则用于判断本字段映射是否执行；条件不满足时跳过该目标字段写入。">
+                <icon-question-circle class="rule-help" />
+              </a-tooltip>
+            </span>
+          </template>
           <a-select
             v-model="formModel.conditionRuleId"
             allow-search
@@ -222,7 +242,15 @@
           </a-form-item>
         </template>
 
-        <a-form-item field="composeRuleId" label="字段合成规则">
+        <a-form-item field="composeRuleId">
+          <template #label>
+            <span class="rule-label">
+              字段合成规则
+              <a-tooltip position="tl" content="字段合成规则用于生成高级映射的主取值，可将一个或多个源字段按模板或分隔符组合后写入目标字段。">
+                <icon-question-circle class="rule-help" />
+              </a-tooltip>
+            </span>
+          </template>
           <a-select v-model="formModel.composeRuleId" allow-search allow-clear placeholder="请选择字段合成规则">
             <a-option v-for="item in composeRules" :key="item.id" :value="item.id">
               {{ item.ruleName }}
@@ -273,11 +301,14 @@
         </template>
       </template>
 
-      <a-form-item field="typeConversionRuleId">
+      <a-form-item v-if="supportsTypeConversion" field="typeConversionRuleId">
         <template #label>
           <span class="rule-label">
             类型转换规则
             <a-tooltip position="tl" v-if="formModel.mappingMode === 'SOURCE_VALUE'" content="普通字段的类型转换规则在源字段取值和默认值兜底后执行，仅转换值格式，不改变字段来源。">
+              <icon-question-circle class="rule-help" />
+            </a-tooltip>
+            <a-tooltip position="tl" v-if="formModel.mappingMode === 'ADVANCED'" content="高级规则的类型转换规则在条件、合成和默认值处理之后执行，只转换最终值格式。">
               <icon-question-circle class="rule-help" />
             </a-tooltip>
           </span>
@@ -295,7 +326,7 @@
         </a-select>
       </a-form-item>
 
-      <template v-for="param in typeConversionTemplateParams" :key="`type-conversion-${param.name}`">
+      <template v-for="param in supportsTypeConversion ? typeConversionTemplateParams : []" :key="`type-conversion-${param.name}`">
         <a-form-item :label="param.label">
           <a-input-number
             v-if="param.type === 'NUMBER'"
@@ -397,8 +428,6 @@
     typeConversionParams: {},
   });
 
-  const defaultComposeRule = computed(() => props.composeRules.find((item) => item.ruleCode === 'COMPOSE_SEPARATOR_VALUE'));
-
   const selectedDefaultRule = computed(() => props.defaultRules.find((item) => String(item.id) === String(formModel.defaultRuleId)));
 
   const selectedConditionRule = computed(() => props.conditionRules.find((item) => String(item.id) === String(formModel.conditionRuleId)));
@@ -418,6 +447,8 @@
   const typeConversionTemplateParams = computed(() => parseRuleTemplateParams(selectedTypeConversionRule.value?.templateParams));
 
   const supportsDefaultRule = computed(() => formModel.mappingMode === 'SOURCE_VALUE' || formModel.mappingMode === 'ADVANCED');
+
+  const supportsTypeConversion = computed(() => formModel.mappingMode !== 'VALUE_MAPPING');
 
   const sourcePathOptions = computed(() => {
     return props.sourceFields
@@ -472,7 +503,7 @@
       valueMapping: row?.valueMapping,
       defaultRuleId: row?.defaultRuleId,
       conditionRuleId: row?.conditionRuleId,
-      composeRuleId: row?.composeRuleId || defaultComposeRule.value?.id,
+      composeRuleId: row?.composeRuleId,
       typeConversionRuleId: row?.typeConversionRuleId,
       transformExpr: row?.transformExpr,
       sourceFieldPaths: row?.sourceFieldPaths || composeRule.sourceFieldPaths || [],
@@ -517,12 +548,13 @@
       formModel.composeRuleId = undefined;
       formModel.sourceFieldPaths = [];
       formModel.separator = '';
+      formModel.typeConversionRuleId = undefined;
+      formModel.typeConversionParams = {};
     }
 
     if (formModel.mappingMode === 'ADVANCED') {
       formModel.staticValue = undefined;
       formModel.valueMappingId = undefined;
-      formModel.composeRuleId = formModel.composeRuleId || defaultComposeRule.value?.id;
     }
   }
 
@@ -636,7 +668,7 @@
       Message.warning('请完整填写字段合成规则参数');
       return false;
     }
-    if (formModel.typeConversionRuleId && !validateTemplateParams('typeConversion', typeConversionTemplateParams.value)) {
+    if (supportsTypeConversion.value && formModel.typeConversionRuleId && !validateTemplateParams('typeConversion', typeConversionTemplateParams.value)) {
       Message.warning('请完整填写类型转换规则参数');
       return false;
     }
@@ -673,7 +705,7 @@
   }
 
   function buildTypeConversionRuleParams() {
-    if (!formModel.typeConversionRuleId) {
+    if (!supportsTypeConversion.value || !formModel.typeConversionRuleId) {
       return undefined;
     }
     return buildRuleParams('typeConversion', typeConversionTemplateParams.value);
@@ -717,6 +749,9 @@
     if (payload.mappingMode !== 'ADVANCED') {
       payload.conditionRuleId = undefined;
       payload.composeRuleId = undefined;
+    }
+    if (!supportsTypeConversion.value) {
+      payload.typeConversionRuleId = undefined;
     }
     payload.transformExpr = buildCurrentTransformExpr();
 

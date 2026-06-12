@@ -577,7 +577,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         Long defaultRuleId = supportsDefaultRule(mappingMode) ? taskFieldMappingDto.getDefaultRuleId() : null;
         Long conditionRuleId = supportsAdvancedRule(mappingMode) ? taskFieldMappingDto.getConditionRuleId() : null;
         Long composeRuleId = supportsAdvancedRule(mappingMode) ? taskFieldMappingDto.getComposeRuleId() : null;
-        Long typeConversionRuleId = taskFieldMappingDto.getTypeConversionRuleId();
+        Long typeConversionRuleId = supportsTypeConversionRule(mappingMode) ? taskFieldMappingDto.getTypeConversionRuleId() : null;
         fieldMapping.setMappingMode(mappingMode.getCode());
         if (mappingMode == MappingModeEnum.STATIC_VALUE) {
             ArgumentAssert.notEmpty(taskFieldMappingDto.getStaticValue(), "固定值不能为空");
@@ -610,6 +610,10 @@ public class TransformTaskServiceImpl implements TransformTaskService {
 
     private boolean supportsAdvancedRule(MappingModeEnum mappingMode) {
         return mappingMode == MappingModeEnum.ADVANCED;
+    }
+
+    private boolean supportsTypeConversionRule(MappingModeEnum mappingMode) {
+        return mappingMode != MappingModeEnum.VALUE_MAPPING;
     }
 
     private String buildMappingRuleSnapshot(TaskFieldMappingDTO taskFieldMappingDto,
@@ -677,6 +681,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         return !supportsDefaultRule(mappingMode) && taskFieldMappingDto.getDefaultRuleId() != null
                 || !supportsAdvancedRule(mappingMode) && taskFieldMappingDto.getConditionRuleId() != null
                 || !supportsAdvancedRule(mappingMode) && taskFieldMappingDto.getComposeRuleId() != null
+                || !supportsTypeConversionRule(mappingMode) && taskFieldMappingDto.getTypeConversionRuleId() != null
                 || taskFieldMappingDto.getTypeConversionRuleId() == null && hasText(taskFieldMappingDto.getTransformExpr());
     }
 

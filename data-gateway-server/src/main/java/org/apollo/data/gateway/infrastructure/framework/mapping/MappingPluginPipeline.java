@@ -94,7 +94,7 @@ public class MappingPluginPipeline {
             throw new ArgumentException("缺少必填字段: " + formatMissingRequiredFields(step, currentValue));
         }
 
-        if (step.getTypeConversionRule() != null && currentValue != null) {
+        if (canApplyTypeConversion(mappingMode) && step.getTypeConversionRule() != null && currentValue != null) {
             currentValue = findTypeConversionPlugin(step.getTypeConversionRule()).convert(currentValue, context, step);
             typeConversionApplied = true;
         }
@@ -196,6 +196,10 @@ public class MappingPluginPipeline {
 
     private boolean canApplyDefault(MappingModeEnum mappingMode) {
         return mappingMode == MappingModeEnum.SOURCE_VALUE || mappingMode == MappingModeEnum.ADVANCED;
+    }
+
+    private boolean canApplyTypeConversion(MappingModeEnum mappingMode) {
+        return mappingMode != MappingModeEnum.VALUE_MAPPING;
     }
 
     private boolean isMissing(Object value) {

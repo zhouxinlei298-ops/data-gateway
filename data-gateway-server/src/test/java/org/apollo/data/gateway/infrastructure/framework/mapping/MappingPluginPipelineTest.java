@@ -148,6 +148,38 @@ class MappingPluginPipelineTest {
     }
 
     @Test
+    void executeValueMappingModeIgnoresTypeConversionRule() {
+        MappingPluginPipeline pipeline = new MappingPluginPipeline(
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(new LowerCaseTypeConversionPlugin()),
+                valueReader);
+        MappingExecutionContext context = MappingExecutionContext.from(
+                Map.of("status", "1"),
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+        MappingFieldStep step = MappingFieldStep.builder()
+                .sourceFieldPath("/status")
+                .targetCode("status")
+                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .required(false)
+                .mappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
+                .valueMapping(Map.of("1", "PAID"))
+                .typeConversionRule(TypeConversionRule.builder()
+                        .type(TypeConversionType.STRING_LOWER_CASE)
+                        .build())
+                .build();
+
+        MappingPluginResult result = pipeline.execute(context, step);
+
+        assertThat(result.getFinalValue()).isEqualTo("PAID");
+        assertThat(result.isValueMappingApplied()).isTrue();
+        assertThat(result.isTypeConversionApplied()).isFalse();
+    }
+
+    @Test
     void executeAdvancedModeAppliesConditionDefaultValueAndTypeConversionInOrder() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline(
                 List.of(new EqualsConditionEvaluator(valueReader)),

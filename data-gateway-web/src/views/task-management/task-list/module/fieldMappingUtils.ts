@@ -209,9 +209,8 @@ export function cleanFieldMappingForSubmit(row: FieldMappingRow) {
     delete payload.defaultRuleId;
     delete payload.conditionRuleId;
     delete payload.composeRuleId;
-    if (!payload.typeConversionRuleId) {
-      delete payload.transformExpr;
-    }
+    delete payload.typeConversionRuleId;
+    delete payload.transformExpr;
   }
 
   if (payload.mappingMode === 'ADVANCED') {
