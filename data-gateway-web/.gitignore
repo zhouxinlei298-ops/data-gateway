@@ -2,10 +2,12 @@ node_modules
 .DS_Store
 dist
 dist-ssr
+.vite
+coverage
 *.local
 *.history
 package-lock.json
 
-# 忽略编译生成的 JS 和 source map 文件
-**/*.js.map
-**/*.js
+# Ignore accidental TypeScript build output in source directories.
+src/**/*.js
+src/**/*.js.map
