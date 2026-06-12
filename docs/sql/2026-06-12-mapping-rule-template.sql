@@ -20,7 +20,6 @@ CREATE TABLE sys_mapping_rule_template (
 INSERT INTO sys_mapping_rule_template
 (id, template_code, template_name, rule_type, rule_config, template_params, sort, status, remark, created_by, created_at, updated_by, updated_at)
 VALUES
-    (10000, 'DEFAULT_FIELD_MAPPING_VALUE', '字段映射默认值', 'DEFAULT', '{"type":"FIELD_MAPPING","value":"${value}"}', '[{"name":"value","label":"默认值","type":"TEXT","required":false,"placeholder":"请输入字段映射默认值"}]', 10, 1, '默认值规则：兼容字段映射 defaultValue', 'system', NOW(), 'system', NOW()),
     (10001, 'DEFAULT_STATIC_VALUE', '静态默认值', 'DEFAULT', '{"type":"STATIC","value":"${value}"}', '[{"name":"value","label":"默认值","type":"TEXT","required":true,"placeholder":"请输入默认值"}]', 20, 1, '默认值规则：固定值', 'system', NOW(), 'system', NOW()),
     (10002, 'DEFAULT_CONFIG_VALUE', '配置默认值', 'DEFAULT', '{"type":"CONFIG","key":"${key}"}', '[{"name":"key","label":"配置键","type":"TEXT","required":true,"placeholder":"请输入配置键"}]', 30, 1, '默认值规则：从受控配置读取默认值', 'system', NOW(), 'system', NOW()),
     (10003, 'DEFAULT_EXPRESSION_VALUE', '表达式默认值', 'DEFAULT', '{"type":"EXPRESSION","expression":"${expression}"}', '[{"name":"expression","label":"默认值表达式","type":"EXPRESSION","required":true,"placeholder":"请输入白名单表达式"}]', 40, 1, '默认值规则：通过白名单表达式计算默认值', 'system', NOW(), 'system', NOW()),

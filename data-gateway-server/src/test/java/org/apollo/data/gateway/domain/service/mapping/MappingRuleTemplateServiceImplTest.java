@@ -125,10 +125,10 @@ class MappingRuleTemplateServiceImplTest {
     void validateTemplateAcceptsDefaultAndNotEmptyTemplates() {
         MappingRuleTemplateValidator validator = new MappingRuleTemplateValidator();
 
-        assertThatCode(() -> validator.validateTemplate(template(10000L, "DEFAULT_FIELD_MAPPING_VALUE", "字段映射默认值",
+        assertThatCode(() -> validator.validateTemplate(template(10001L, "DEFAULT_STATIC_VALUE", "静态默认值",
                 MappingRuleType.DEFAULT.name(),
-                "{\"type\":\"FIELD_MAPPING\",\"value\":\"${value}\"}",
-                "[{\"name\":\"value\",\"label\":\"默认值\",\"type\":\"TEXT\",\"required\":false}]",
+                "{\"type\":\"STATIC\",\"value\":\"${value}\"}",
+                "[{\"name\":\"value\",\"label\":\"默认值\",\"type\":\"TEXT\",\"required\":true}]",
                 10))).doesNotThrowAnyException();
         assertThatCode(() -> validator.validateTemplate(template(10002L, "DEFAULT_CONFIG_VALUE", "配置默认值",
                 MappingRuleType.DEFAULT.name(),

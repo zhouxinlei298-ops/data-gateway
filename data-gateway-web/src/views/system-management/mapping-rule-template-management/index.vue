@@ -16,14 +16,11 @@
 </template>
 
 <script setup lang="ts">
-  import { Message } from '@arco-design/web-vue';
   import { ref } from 'vue';
   import {
-    getById,
     list,
     MappingRuleTemplateQuery,
     MappingRuleTemplateVO,
-    updateStatus,
   } from '@/api/mapping-rule-template';
   import jsonConfig from '@/pageconfig/mapping-rule-template.json';
   import useEventHandle from '@/hooks/eventHandler';

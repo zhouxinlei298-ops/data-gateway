@@ -36,7 +36,6 @@ import java.util.Set;
 public class MappingRuleServiceImpl implements MappingRuleService {
 
     private static final Set<String> BUILTIN_RULE_CODES = Set.of(
-            "DEFAULT_FIELD_MAPPING_VALUE",
             "DEFAULT_STATIC_VALUE",
             "DEFAULT_CONFIG_VALUE",
             "DEFAULT_EXPRESSION_VALUE",

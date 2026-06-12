@@ -66,7 +66,6 @@ const TEMPLATE_PARAM_TYPE_BY_NAME: Record<string, TemplateParam['type']> = {
 };
 
 export const BUILTIN_RULE_CODES = [
-  'DEFAULT_FIELD_MAPPING_VALUE',
   'DEFAULT_STATIC_VALUE',
   'DEFAULT_CONFIG_VALUE',
   'DEFAULT_EXPRESSION_VALUE',
@@ -88,14 +87,6 @@ export const RULE_CONFIG_TEMPLATES: Record<MappingRuleType, string> = {
 
 export const MAPPING_RULE_TEMPLATES: Record<MappingRuleType, MappingRuleTemplate[]> = {
   DEFAULT: [
-    {
-      id: 10000,
-      templateCode: 'DEFAULT_FIELD_MAPPING_VALUE',
-      templateName: '字段映射默认值',
-      ruleType: 'DEFAULT',
-      ruleConfig: '{"type":"FIELD_MAPPING","value":"${value}"}',
-      templateParams: [{ name: 'value', label: '默认值', type: 'TEXT', required: false, placeholder: '请输入字段映射默认值' }],
-    },
     {
       id: 10001,
       templateCode: 'DEFAULT_STATIC_VALUE',

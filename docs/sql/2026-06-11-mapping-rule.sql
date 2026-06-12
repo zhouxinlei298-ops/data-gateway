@@ -17,7 +17,6 @@ CREATE TABLE sys_mapping_rule (
 
 INSERT INTO sys_mapping_rule (id, rule_code, rule_name, rule_type, source_template_id, rule_config, template_params, status, created_by, created_at, updated_by, updated_at)
 VALUES
-    (10000, 'DEFAULT_FIELD_MAPPING_VALUE', '默认值-字段映射默认值', 'DEFAULT', 10000, '{"type":"FIELD_MAPPING","value":"${value}"}', '[{"name":"value","label":"默认值","type":"TEXT","required":false}]', 1, 'system', NOW(), 'system', NOW()),
     (10001, 'DEFAULT_STATIC_VALUE', '默认值-静态值', 'DEFAULT', 10001, '{"type":"STATIC","value":"${value}"}', '[{"name":"value","label":"默认值","type":"TEXT","required":true}]', 1, 'system', NOW(), 'system', NOW()),
     (10002, 'DEFAULT_CONFIG_VALUE', '默认值-配置键', 'DEFAULT', 10002, '{"type":"CONFIG","key":"${key}"}', '[{"name":"key","label":"配置键","type":"TEXT","required":true}]', 1, 'system', NOW(), 'system', NOW()),
     (10003, 'DEFAULT_EXPRESSION_VALUE', '默认值-表达式', 'DEFAULT', 10003, '{"type":"EXPRESSION","expression":"${expression}"}', '[{"name":"expression","label":"默认值表达式","type":"EXPRESSION","required":true}]', 1, 'system', NOW(), 'system', NOW()),
