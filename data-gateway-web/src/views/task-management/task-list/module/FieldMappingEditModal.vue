@@ -76,7 +76,7 @@
         </a-form-item>
 
         <template v-for="param in defaultTemplateParams" :key="`default-${param.name}`">
-          <a-form-item :label="param.label" :required="isTemplateParamRequired(param)">
+          <a-form-item :label="getTemplateParamLabel(param)" :required="isTemplateParamRequired(param)">
             <a-select
               v-if="param.type === 'SOURCE_FIELD_PATHS'"
               :model-value="getTemplateParamValue('default', param)"
@@ -189,7 +189,7 @@
         </a-form-item>
 
         <template v-for="param in conditionTemplateParams" :key="`condition-${param.name}`">
-          <a-form-item :label="param.label" :required="isTemplateParamRequired(param)">
+          <a-form-item :label="getTemplateParamLabel(param)" :required="isTemplateParamRequired(param)">
             <a-select
               v-if="param.type === 'SOURCE_FIELD_PATHS'"
               :model-value="getTemplateParamValue('condition', param)"
@@ -266,7 +266,7 @@
         </a-form-item>
 
         <template v-for="param in composeTemplateParams" :key="`compose-${param.name}`">
-          <a-form-item :field="param.name" :label="param.label" :required="isTemplateParamRequired(param)">
+          <a-form-item :field="param.name" :label="getTemplateParamLabel(param)" :required="isTemplateParamRequired(param)">
             <a-select
               v-if="param.type === 'SOURCE_FIELD_PATHS'"
               :model-value="getTemplateParamValue('compose', param)"
@@ -330,7 +330,7 @@
         </a-form-item>
 
         <template v-for="param in defaultTemplateParams" :key="`advanced-default-${param.name}`">
-          <a-form-item :label="param.label" :required="isTemplateParamRequired(param)">
+          <a-form-item :label="getTemplateParamLabel(param)" :required="isTemplateParamRequired(param)">
             <a-select
               v-if="param.type === 'SOURCE_FIELD_PATHS'"
               :model-value="getTemplateParamValue('default', param)"
@@ -417,7 +417,7 @@
       </a-form-item>
 
       <template v-for="param in supportsTypeConversion ? typeConversionTemplateParams : []" :key="`type-conversion-${param.name}`">
-        <a-form-item :label="param.label" :required="isTemplateParamRequired(param)">
+        <a-form-item :label="getTemplateParamLabel(param)" :required="isTemplateParamRequired(param)">
           <a-input-number
             v-if="param.type === 'NUMBER'"
             :model-value="getTemplateParamValue('typeConversion', param)"
@@ -471,7 +471,12 @@
   import { Message } from '@arco-design/web-vue';
   import { computed, reactive, watch } from 'vue';
   import { MappingRuleVO } from '@/api/mapping-rule';
-  import { parseTemplateParams, TemplateParam } from '@/views/system-management/mapping-rule-management/utils';
+  import {
+    getTemplateParamDisplayLabel,
+    getTemplateParamDisplayPlaceholder,
+    parseTemplateParams,
+    TemplateParam,
+  } from '@/views/system-management/mapping-rule-management/utils';
   import {
     buildAdvancedTransformExpr,
     FieldMappingRow,
@@ -728,7 +733,11 @@
   }
 
   function getTemplateParamPlaceholder(param: TemplateParam) {
-    return param.placeholder || `请输入${param.label}`;
+    return getTemplateParamDisplayPlaceholder(param);
+  }
+
+  function getTemplateParamLabel(param: TemplateParam) {
+    return getTemplateParamDisplayLabel(param);
   }
 
   function getTemplateParamOptions(param: TemplateParam) {
@@ -780,7 +789,7 @@
     if (!param) {
       return false;
     }
-    Message.warning(`请填写${ruleName}参数：${param.label}`);
+        Message.warning(`请填写${ruleName}参数：${getTemplateParamLabel(param)}`);
     return true;
   }
 

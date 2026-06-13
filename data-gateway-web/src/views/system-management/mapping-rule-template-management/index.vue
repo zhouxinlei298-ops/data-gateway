@@ -7,7 +7,11 @@
         :scroll="tableScroll"
         :data="tableData"
         :loading="loading"
+        pagination
+        :total="pageTotal"
         :config="tableConfig"
+        :page-param="pageParam"
+        @update:page="updatePageParam"
         @event="handleEvent"
       />
       <MappingRuleTemplateDetailModal v-model:visible="detailVisible" :data="detailData" />
@@ -25,9 +29,9 @@
   import { Message } from '@arco-design/web-vue';
   import { ref } from 'vue';
   import {
-    list,
     MappingRuleTemplateQuery,
     MappingRuleTemplateVO,
+    page,
     save,
     update,
     updateStatus,
@@ -36,12 +40,15 @@
   import useEventHandle from '@/hooks/eventHandler';
   import useLoading from '@/hooks/loading';
   import { FormRecord, TableRecord } from '@/types';
+  import { PageParam } from '@/types/global';
   import { getRuleTypeName, getStatusName } from '../mapping-rule-management/utils';
   import MappingRuleTemplateDetailModal from './module/MappingRuleTemplateDetailModal.vue';
   import MappingRuleTemplateEditModal from './module/MappingRuleTemplateEditModal.vue';
 
   const { loading, setLoading } = useLoading(true);
   const queryParam = ref<MappingRuleTemplateQuery>({});
+  const pageParam = ref<PageParam>({ current: 1, size: 10 });
+  const pageTotal = ref(0);
   const tableData = ref<Array<MappingRuleTemplateVO & { ruleTypeName: string; statusName: string }>>([]);
   const detailVisible = ref(false);
   const detailData = ref<MappingRuleTemplateVO>();
@@ -81,12 +88,19 @@
 
   async function fetchData() {
     setLoading(true);
-    const data = await list(normalizeQueryParam());
+    const pageData = await page(pageParam.value, normalizeQueryParam());
     setLoading(false);
-    tableData.value = (data || []).map(normalizeRecord);
+    tableData.value = (pageData.records || []).map(normalizeRecord);
+    pageTotal.value = Number.parseInt(`${pageData.total || 0}`, 10);
   }
 
   function search() {
+    pageParam.value.current = 1;
+    fetchData();
+  }
+
+  function updatePageParam(value: PageParam) {
+    pageParam.value = value;
     fetchData();
   }
 

@@ -3,6 +3,7 @@
  */
 import { requestSecure } from '@sparkzxl/ui-components';
 import { MappingRuleType } from '@/api/mapping-rule';
+import { PageParam, PageRecord } from '@/types/global';
 
 export interface MappingRuleTemplateQuery {
   ruleType?: MappingRuleType;
@@ -22,6 +23,7 @@ export interface MappingRuleTemplateVO {
 }
 
 const api = {
+  page: '/admin/mapping-rule-template/page',
   list: '/admin/mapping-rule-template/list',
   getById: '/admin/mapping-rule-template/getById',
   getByTemplateCode: '/admin/mapping-rule-template/getByTemplateCode',
@@ -29,6 +31,14 @@ const api = {
   update: '/admin/mapping-rule-template/update',
   updateStatus: '/admin/mapping-rule-template/updateStatus',
 };
+
+export function page(pageParam: PageParam, queryParam: MappingRuleTemplateQuery) {
+  return requestSecure.post<PageRecord<MappingRuleTemplateVO>>({
+    url: api.page,
+    params: pageParam,
+    data: queryParam,
+  });
+}
 
 export function list(param: MappingRuleTemplateQuery) {
   return requestSecure.post<MappingRuleTemplateVO[]>({ url: api.list, data: param });

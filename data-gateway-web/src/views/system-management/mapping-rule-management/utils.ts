@@ -99,7 +99,7 @@ const TEMPLATE_PARAM_META_BY_NAME: Record<string, Pick<TemplateParam, 'label' | 
   template: { label: '合成模板', placeholder: '例如 ${firstName}-${lastName}' },
   value: { label: '默认值', placeholder: '请输入默认值' },
   key: { label: '配置键', placeholder: '请输入配置键' },
-  expression: { label: '默认值表达式', placeholder: '请输入默认值达式' },
+  expression: { label: '默认值表达式', placeholder: '请输入默认值表达式' },
   sourcePattern: { label: '源日期格式', placeholder: '例如 yyyyMMdd' },
   targetPattern: { label: '目标日期格式', placeholder: '例如 yyyy-MM-dd' },
   scale: { label: '小数位数', placeholder: '请输入小数位数' },
@@ -108,6 +108,14 @@ const TEMPLATE_PARAM_META_BY_NAME: Record<string, Pick<TemplateParam, 'label' | 
   falseValues: { label: '假值集合', placeholder: '输入后回车添加，例如 false、N、0' },
   numberType: { label: '数字类型', placeholder: '请选择数字类型' },
 };
+
+export function getTemplateParamDisplayLabel(param: Pick<TemplateParam, 'name' | 'label'>) {
+  return param.label || TEMPLATE_PARAM_META_BY_NAME[param.name]?.label || param.name;
+}
+
+export function getTemplateParamDisplayPlaceholder(param: Pick<TemplateParam, 'name' | 'label' | 'placeholder'>) {
+  return param.placeholder || TEMPLATE_PARAM_META_BY_NAME[param.name]?.placeholder || `请输入${getTemplateParamDisplayLabel(param)}`;
+}
 
 const ROUNDING_MODE_OPTIONS: TemplateParamOption[] = [
   { label: '四舍五入', value: 'HALF_UP' },
@@ -726,22 +734,14 @@ export function inferTemplateParamsFromRuleConfig(ruleConfig?: string): Template
 
   return Array.from(paramNames).map((name) => ({
     name,
-    label: getTemplateParamLabel(name),
+    label: getTemplateParamDisplayLabel({ name, label: '' }),
     type: TEMPLATE_PARAM_TYPE_BY_NAME[name] || 'TEXT',
     required: true,
     defaultStrategy: name === 'sourceFieldPath' ? 'CURRENT_SOURCE_FIELD' : '',
-    placeholder: getTemplateParamPlaceholder(name),
+    placeholder: getTemplateParamDisplayPlaceholder({ name, label: '' }),
     defaultValue: '',
     options: getDefaultOptions(name),
   }));
-}
-
-function getTemplateParamLabel(name: string) {
-  return TEMPLATE_PARAM_META_BY_NAME[name]?.label || name;
-}
-
-function getTemplateParamPlaceholder(name: string) {
-  return TEMPLATE_PARAM_META_BY_NAME[name]?.placeholder || `请输入${getTemplateParamLabel(name)}`;
 }
 
 function getDefaultOptions(name: string) {

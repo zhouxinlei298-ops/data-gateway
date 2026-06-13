@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.domain.service.mapping;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,17 +34,16 @@ public class MappingRuleTemplateServiceImpl implements MappingRuleTemplateServic
     private final MappingRuleTemplateValidator mappingRuleTemplateValidator;
 
     @Override
+    public Page<MappingRuleTemplateVO> page(Page<MappingRuleTemplate> page, MappingRuleTemplateQuery query) {
+        LambdaQueryWrapper<MappingRuleTemplate> wrapper = buildQueryWrapper(query);
+        Page<MappingRuleTemplate> resultPage = mappingRuleTemplateRepository.page(page, wrapper);
+        resultPage.getRecords().forEach(mappingRuleTemplateValidator::validateTemplate);
+        return MappingRuleTemplateConvert.INSTANCE.convertMappingRuleTemplateVoPage(resultPage);
+    }
+
+    @Override
     public List<MappingRuleTemplateVO> list(MappingRuleTemplateQuery query) {
-        LambdaQueryWrapper<MappingRuleTemplate> wrapper = new LambdaQueryWrapper<>();
-        if (query != null && query.getRuleType() != null) {
-            validateRuleType(query.getRuleType());
-            wrapper.eq(MappingRuleTemplate::getRuleType, query.getRuleType());
-        }
-        if (query != null && query.getStatus() != null) {
-            wrapper.eq(MappingRuleTemplate::getStatus, query.getStatus());
-        }
-        wrapper.orderByAsc(MappingRuleTemplate::getSort)
-                .orderByAsc(MappingRuleTemplate::getId);
+        LambdaQueryWrapper<MappingRuleTemplate> wrapper = buildQueryWrapper(query);
         List<MappingRuleTemplate> templates = mappingRuleTemplateRepository.list(wrapper);
         templates.forEach(mappingRuleTemplateValidator::validateTemplate);
         return MappingRuleTemplateConvert.INSTANCE.convertMappingRuleTemplateVoList(templates);
@@ -133,6 +133,20 @@ public class MappingRuleTemplateServiceImpl implements MappingRuleTemplateServic
         ArgumentAssert.notEmpty(ruleType, "规则类型不能为空");
         ArgumentAssert.notEmpty(ruleConfig, "规则配置不能为空");
         validateRuleType(ruleType);
+    }
+
+    private LambdaQueryWrapper<MappingRuleTemplate> buildQueryWrapper(MappingRuleTemplateQuery query) {
+        LambdaQueryWrapper<MappingRuleTemplate> wrapper = new LambdaQueryWrapper<>();
+        if (query != null && query.getRuleType() != null) {
+            validateRuleType(query.getRuleType());
+            wrapper.eq(MappingRuleTemplate::getRuleType, query.getRuleType());
+        }
+        if (query != null && query.getStatus() != null) {
+            wrapper.eq(MappingRuleTemplate::getStatus, query.getStatus());
+        }
+        wrapper.orderByAsc(MappingRuleTemplate::getSort)
+                .orderByAsc(MappingRuleTemplate::getId);
+        return wrapper;
     }
 
     private void validateRuleType(String ruleType) {

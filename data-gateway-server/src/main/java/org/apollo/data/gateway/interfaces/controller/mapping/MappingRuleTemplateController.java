@@ -1,8 +1,11 @@
 package org.apollo.data.gateway.interfaces.controller.mapping;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -11,6 +14,7 @@ import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateQuery
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
+import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRuleTemplate;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,6 +37,19 @@ import java.util.List;
 public class MappingRuleTemplateController {
 
     private final MappingRuleTemplateService mappingRuleTemplateService;
+
+    @Operation(summary = "映射规则模板分页查询", method = "POST")
+    @Parameters({
+            @Parameter(name = "current", description = "当前页", example = "1"),
+            @Parameter(name = "size", description = "分页显示数量", example = "10"),
+    })
+    @HttpRequestLog(value = "映射规则模板分页查询")
+    @PostMapping("/page")
+    public Page<MappingRuleTemplateVO> page(@RequestParam(value = "current") Integer current,
+                                            @RequestParam(value = "size") Integer size,
+                                            @RequestBody MappingRuleTemplateQuery query) {
+        return mappingRuleTemplateService.page(new Page<>(current, size), query);
+    }
 
     @Operation(summary = "映射规则模板列表查询", method = "POST")
     @HttpRequestLog(value = "映射规则模板列表查询")

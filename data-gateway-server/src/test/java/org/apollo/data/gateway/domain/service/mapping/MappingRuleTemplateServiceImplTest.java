@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.domain.service.mapping;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.support.ArgumentException;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateQuery;
@@ -46,6 +47,32 @@ class MappingRuleTemplateServiceImplTest {
         assertThat(result)
                 .extracting(MappingRuleTemplateVO::getTemplateCode)
                 .containsExactly("TYPE_DATE_FORMAT_VALUE", "TYPE_DECIMAL_SCALE_VALUE");
+    }
+
+    @Test
+    void pageReturnsTemplatePage() {
+        MappingRuleTemplateRepository repository = mock(MappingRuleTemplateRepository.class);
+        Page<MappingRuleTemplate> resultPage = new Page<MappingRuleTemplate>(2, 10, 21)
+                .setRecords(List.of(
+                        template(10001L, "DEFAULT_STATIC_VALUE", "静态默认值", MappingRuleType.DEFAULT.name(),
+                                "{\"type\":\"STATIC\",\"value\":\"${value}\"}",
+                                "[{\"name\":\"value\",\"type\":\"TEXT\",\"required\":true}]",
+                                10)
+                ));
+        when(repository.page(any(Page.class), any(Wrapper.class))).thenReturn(resultPage);
+        MappingRuleTemplateServiceImpl service = service(repository);
+
+        Page<MappingRuleTemplateVO> result = service.page(new Page<>(2, 10), new MappingRuleTemplateQuery()
+                .setRuleType(MappingRuleType.DEFAULT.name())
+                .setStatus(true));
+
+        assertThat(result.getCurrent()).isEqualTo(2);
+        assertThat(result.getSize()).isEqualTo(10);
+        assertThat(result.getTotal()).isEqualTo(21);
+        assertThat(result.getRecords())
+                .extracting(MappingRuleTemplateVO::getTemplateCode)
+                .containsExactly("DEFAULT_STATIC_VALUE");
+        verify(repository).page(any(Page.class), any(Wrapper.class));
     }
 
     @Test

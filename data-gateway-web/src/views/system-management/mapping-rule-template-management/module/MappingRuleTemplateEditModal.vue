@@ -1,7 +1,8 @@
 <template>
   <a-modal
     :visible="visible"
-    width="980px"
+    :width="modalStyle.width"
+    :body-style="modalBodyStyle"
     title-align="start"
     :title="title"
     ok-text="确定"
@@ -135,6 +136,7 @@
 <script setup lang="ts">
   import { Message } from '@arco-design/web-vue';
   import { computed, reactive, ref, watch } from 'vue';
+  import type { CSSProperties } from 'vue';
   import { MappingRuleTemplateVO } from '@/api/mapping-rule-template';
   import {
     buildRuleConfigFromSkeleton,
@@ -178,6 +180,13 @@
   const templateParamsList = ref<TemplateParam[]>([]);
   const previewVisible = ref(false);
   const skeletonState = reactive<RuleSkeletonState>({});
+  const modalStyle = {
+    width: 'min(980px, calc(100vw - 32px))',
+  };
+  const modalBodyStyle: CSSProperties = {
+    maxHeight: 'calc(80vh - 120px)',
+    overflowY: 'auto',
+  };
   const skeletonConfig = computed(() => getRuleSkeletonConfig(formModel.ruleType));
   const currentSubtype = computed(() => getRuleSkeletonSubtype(formModel.ruleType, skeletonState));
 

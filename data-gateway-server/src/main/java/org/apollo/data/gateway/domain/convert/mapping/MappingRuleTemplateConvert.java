@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.convert.mapping;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateUpdateDTO;
@@ -24,4 +25,6 @@ public interface MappingRuleTemplateConvert {
     MappingRuleTemplate convertMappingRuleTemplate(MappingRuleTemplateUpdateDTO dto);
 
     List<MappingRuleTemplateVO> convertMappingRuleTemplateVoList(List<MappingRuleTemplate> entities);
+
+    Page<MappingRuleTemplateVO> convertMappingRuleTemplateVoPage(Page<MappingRuleTemplate> page);
 }
