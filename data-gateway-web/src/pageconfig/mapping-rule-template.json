@@ -111,10 +111,26 @@
           {
             "type": "normal",
             "eventType": "update",
+            "method": "edit",
+            "label": "编辑"
+          },
+          {
+            "type": "normal",
+            "eventType": "update",
             "method": "toggleStatus",
             "label": "启停"
           }
         ]
+      }
+    ],
+    "buttonList": [
+      {
+        "type": "primary",
+        "eventType": "save",
+        "method": "add",
+        "label": "新建",
+        "icon": "plus",
+        "size": "small"
       }
     ]
   }

@@ -181,6 +181,36 @@ class DataTransformFieldMappingExecutorTest {
                 Map.of("status", "PENDING")));
     }
 
+    @Test
+    void transformResponseAppliesValueMappingFromSavedFieldMapping() {
+        DataTransformFieldMappingExecutor executor = new DataTransformFieldMappingExecutor();
+        FieldMappingRepository fieldMappingRepository = mock(FieldMappingRepository.class);
+        when(fieldMappingRepository.listByMappingId(22L))
+                .thenReturn(List.of(fieldMapping("/statusCode", "status")
+                        .setMappingMode("VALUE_MAPPING")
+                        .setValueMappingId(99L)
+                        .setValueMapping(Map.of("1", "PAID", "0", "PENDING"))));
+        ReflectionTestUtils.setField(executor, "fieldMappingRepository", fieldMappingRepository);
+        ReflectionTestUtils.setField(executor, "mappingPlanCompiler", new MappingPlanCompiler());
+        ReflectionTestUtils.setField(executor, "mappingPlanExecutor", new MappingPlanExecutor());
+
+        DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(new RequestDataParam(), null, null);
+        TransformTask transformTask = new TransformTask()
+                .setTaskName("订单同步")
+                .setResponseMappingId(22L);
+        TaskResponseData responseData = new TaskResponseData();
+        responseData.setTaskId("task-1");
+        responseData.setData(Map.of("statusCode", "1"));
+
+        Object transformed = executor.transformResponse(
+                exchange,
+                transformTask,
+                responseData,
+                List.of(responseField("ignoredBySavedMapping", "/ignored")));
+
+        assertThat(transformed).isEqualTo(Map.of("status", "PAID"));
+    }
+
     private static void mockRepositories(DataTransformFieldMappingExecutor executor) {
         mockRepositories(executor, new MappingPlanCompiler());
     }

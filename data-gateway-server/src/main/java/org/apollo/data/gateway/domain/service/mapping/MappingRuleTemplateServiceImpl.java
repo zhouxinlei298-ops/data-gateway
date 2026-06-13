@@ -7,6 +7,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.mapping.MappingRuleTemplateService;
 import org.apollo.data.gateway.domain.convert.mapping.MappingRuleTemplateConvert;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateQuery;
+import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
 import org.apollo.data.gateway.domain.repository.mapping.MappingRuleTemplateRepository;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRuleTemplate;
@@ -69,6 +71,48 @@ public class MappingRuleTemplateServiceImpl implements MappingRuleTemplateServic
 
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public boolean save(MappingRuleTemplateSaveDTO dto) {
+        validateTemplateFields(dto.getTemplateCode(), dto.getTemplateName(), dto.getRuleType(), dto.getRuleConfig());
+        MappingRuleTemplate exists = mappingRuleTemplateRepository.getOne(new LambdaQueryWrapper<MappingRuleTemplate>()
+                .eq(MappingRuleTemplate::getTemplateCode, dto.getTemplateCode())
+                .last("LIMIT 1"));
+        ArgumentAssert.isNull(exists, "模板编码已存在");
+        MappingRuleTemplate entity = MappingRuleTemplateConvert.INSTANCE.convertMappingRuleTemplate(dto);
+        if (entity.getStatus() == null) {
+            entity.setStatus(true);
+        }
+        if (entity.getSort() == null) {
+            entity.setSort(0);
+        }
+        mappingRuleTemplateValidator.validateTemplate(entity);
+        return mappingRuleTemplateRepository.save(entity);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public boolean updateById(MappingRuleTemplateUpdateDTO dto) {
+        ArgumentAssert.notNull(dto.getId(), "模板ID不能为空");
+        validateTemplateFields(dto.getTemplateCode(), dto.getTemplateName(), dto.getRuleType(), dto.getRuleConfig());
+        MappingRuleTemplate original = mappingRuleTemplateRepository.getById(dto.getId());
+        ArgumentAssert.notNull(original, "映射规则模板不存在");
+        MappingRuleTemplate exists = mappingRuleTemplateRepository.getOne(new LambdaQueryWrapper<MappingRuleTemplate>()
+                .eq(MappingRuleTemplate::getTemplateCode, dto.getTemplateCode())
+                .ne(MappingRuleTemplate::getId, dto.getId())
+                .last("LIMIT 1"));
+        ArgumentAssert.isNull(exists, "模板编码已存在");
+        MappingRuleTemplate entity = MappingRuleTemplateConvert.INSTANCE.convertMappingRuleTemplate(dto);
+        if (entity.getStatus() == null) {
+            entity.setStatus(true);
+        }
+        if (entity.getSort() == null) {
+            entity.setSort(0);
+        }
+        mappingRuleTemplateValidator.validateTemplate(entity);
+        return mappingRuleTemplateRepository.updateById(entity);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateStatus(Long id, Boolean status) {
         ArgumentAssert.notNull(id, "模板ID不能为空");
         ArgumentAssert.notNull(status, "模板状态不能为空");
@@ -81,6 +125,14 @@ public class MappingRuleTemplateServiceImpl implements MappingRuleTemplateServic
                 .setId(id)
                 .setStatus(status);
         return mappingRuleTemplateRepository.updateById(updateEntity);
+    }
+
+    private void validateTemplateFields(String templateCode, String templateName, String ruleType, String ruleConfig) {
+        ArgumentAssert.notEmpty(templateCode, "模板编码不能为空");
+        ArgumentAssert.notEmpty(templateName, "模板名称不能为空");
+        ArgumentAssert.notEmpty(ruleType, "规则类型不能为空");
+        ArgumentAssert.notEmpty(ruleConfig, "规则配置不能为空");
+        validateRuleType(ruleType);
     }
 
     private void validateRuleType(String ruleType) {

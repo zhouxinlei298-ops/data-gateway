@@ -10,7 +10,7 @@ export interface MappingRuleTemplateQuery {
 }
 
 export interface MappingRuleTemplateVO {
-  id: number | string;
+  id?: number | string;
   templateCode: string;
   templateName: string;
   ruleType: MappingRuleType;
@@ -25,6 +25,8 @@ const api = {
   list: '/admin/mapping-rule-template/list',
   getById: '/admin/mapping-rule-template/getById',
   getByTemplateCode: '/admin/mapping-rule-template/getByTemplateCode',
+  save: '/admin/mapping-rule-template/save',
+  update: '/admin/mapping-rule-template/update',
   updateStatus: '/admin/mapping-rule-template/updateStatus',
 };
 
@@ -38,6 +40,14 @@ export function getByTemplateCode(param: { templateCode: string }) {
 
 export function getById(param: { id: number | string }) {
   return requestSecure.get<MappingRuleTemplateVO>({ url: api.getById, params: param });
+}
+
+export function save(param: MappingRuleTemplateVO) {
+  return requestSecure.post<boolean>({ url: api.save, data: param });
+}
+
+export function update(param: MappingRuleTemplateVO) {
+  return requestSecure.post<boolean>({ url: api.update, data: param });
 }
 
 export function updateStatus(param: { id: number | string; status: boolean }) {

@@ -1,7 +1,10 @@
 package org.apollo.data.gateway.domain.service.mapping;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.github.sparkzxl.core.support.ArgumentException;
+import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateQuery;
+import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
 import org.apollo.data.gateway.domain.repository.mapping.MappingRuleTemplateRepository;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRuleTemplate;
@@ -95,6 +98,51 @@ class MappingRuleTemplateServiceImplTest {
 
         assertThat(result).isTrue();
         verify(repository).updateById(any(MappingRuleTemplate.class));
+    }
+
+    @Test
+    void saveValidatesTemplateAndPersistsDefaults() {
+        MappingRuleTemplateRepository repository = mock(MappingRuleTemplateRepository.class);
+        when(repository.save(any(MappingRuleTemplate.class))).thenReturn(true);
+        MappingRuleTemplateServiceImpl service = service(repository);
+
+        boolean result = service.save(new MappingRuleTemplateSaveDTO()
+                .setTemplateCode("CONDITION_SOURCE_NOT_EMPTY")
+                .setTemplateName("源字段非空")
+                .setRuleType(MappingRuleType.CONDITION.name())
+                .setRuleConfig("{\"leftPath\":\"${sourceFieldPath}\",\"operator\":\"NOT_EMPTY\"}")
+                .setTemplateParams("[{\"name\":\"sourceFieldPath\",\"label\":\"条件源字段\",\"type\":\"SOURCE_FIELD_PATH\",\"required\":true}]"));
+
+        assertThat(result).isTrue();
+        verify(repository).save(any(MappingRuleTemplate.class));
+    }
+
+    @Test
+    void updateRejectsDuplicateTemplateCode() {
+        MappingRuleTemplateRepository repository = mock(MappingRuleTemplateRepository.class);
+        when(repository.getById(10001L)).thenReturn(template(10001L, "DEFAULT_STATIC_VALUE",
+                "静态默认值",
+                MappingRuleType.DEFAULT.name(),
+                "{\"type\":\"STATIC\",\"value\":\"${value}\"}",
+                "[{\"name\":\"value\",\"type\":\"TEXT\",\"required\":true}]",
+                20));
+        when(repository.getOne(any(Wrapper.class))).thenReturn(template(10002L, "DEFAULT_STATIC_VALUE",
+                "静态默认值",
+                MappingRuleType.DEFAULT.name(),
+                "{\"type\":\"STATIC\",\"value\":\"${value}\"}",
+                "[{\"name\":\"value\",\"type\":\"TEXT\",\"required\":true}]",
+                20));
+        MappingRuleTemplateServiceImpl service = service(repository);
+
+        assertThatThrownBy(() -> service.updateById(new MappingRuleTemplateUpdateDTO()
+                .setId(10001L)
+                .setTemplateCode("DEFAULT_STATIC_VALUE")
+                .setTemplateName("静态默认值")
+                .setRuleType(MappingRuleType.DEFAULT.name())
+                .setRuleConfig("{\"type\":\"STATIC\",\"value\":\"${value}\"}")
+                .setTemplateParams("[{\"name\":\"value\",\"label\":\"默认值\",\"type\":\"TEXT\",\"required\":true}]")))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("模板编码已存在");
     }
 
     @Test

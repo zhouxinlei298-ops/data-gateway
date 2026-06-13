@@ -1,10 +1,19 @@
 <template>
   <div class="template-params-editor">
+    <div v-if="definitionMode" class="template-params-editor__toolbar">
+      <a-button size="mini" type="outline" @click="addParam">新增参数</a-button>
+    </div>
     <a-table :data="modelValue" :pagination="false" size="small" row-key="name">
       <template #columns>
         <a-table-column title="参数名" data-index="name" :width="160">
-          <template #cell="{ record }">
-            <a-typography-text>{{ record.name }}</a-typography-text>
+          <template #cell="{ record, rowIndex }">
+            <a-input
+              v-if="definitionMode"
+              :model-value="record.name"
+              placeholder="参数名"
+              @update:model-value="updateParam(rowIndex, 'name', $event)"
+            />
+            <a-typography-text v-else>{{ record.name }}</a-typography-text>
           </template>
         </a-table-column>
         <a-table-column title="标签" data-index="label" :width="160">
@@ -13,8 +22,18 @@
           </template>
         </a-table-column>
         <a-table-column title="类型" data-index="type" :width="180">
-          <template #cell="{ record }">
-            <a-typography-text>{{ getTemplateParamTypeLabel(record.type) }}</a-typography-text>
+          <template #cell="{ record, rowIndex }">
+            <a-select
+              v-if="definitionMode"
+              :model-value="record.type"
+              placeholder="请选择类型"
+              @update:model-value="updateParam(rowIndex, 'type', $event)"
+            >
+              <a-option v-for="item in TEMPLATE_PARAM_TYPE_OPTIONS" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </a-option>
+            </a-select>
+            <a-typography-text v-else>{{ getTemplateParamTypeLabel(record.type) }}</a-typography-text>
           </template>
         </a-table-column>
         <a-table-column title="必填" data-index="required" :width="90" align="center">
@@ -69,6 +88,7 @@
 
   const props = defineProps<{
     modelValue: TemplateParam[];
+    definitionMode?: boolean;
   }>();
 
   const emit = defineEmits<{
@@ -86,6 +106,22 @@
       };
     });
     emit('update:modelValue', next);
+  }
+
+  function addParam() {
+    emit('update:modelValue', [
+      ...props.modelValue,
+      {
+        name: '',
+        label: '',
+        type: 'TEXT',
+        required: true,
+        defaultStrategy: '',
+        placeholder: '',
+        defaultValue: '',
+        options: [],
+      },
+    ]);
   }
 
   function getTemplateParamTypeLabel(type: TemplateParam['type']) {
@@ -144,5 +180,11 @@
 <style scoped lang="less">
   .template-params-editor {
     width: 100%;
+
+    &__toolbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 8px;
+    }
   }
 </style>

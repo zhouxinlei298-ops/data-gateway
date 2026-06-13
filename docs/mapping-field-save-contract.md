@@ -10,6 +10,13 @@
 
 前端任务提交入口会在请求/响应映射开启时校验映射列表和每条映射的核心字段。后端新增和更新入口都会拒绝缺少公共必填项或非法 `mappingMode` 的请求，避免绕过前端直接写入无效映射。
 
+## 字段归属边界
+
+- API 字段定义表（`sys_api_request_field` / `sys_api_response_field`）只描述接口字段结构，不保存取值模式、值映射规则或其他任务级映射配置。
+- 值映射规则 ID 归属于字段映射关系表（`sys_field_mapping.value_mapping_id`），由任务保存时的请求/响应字段映射配置产生。
+- API 字段编辑页不展示、不提交 `valueMappingId`；任务字段映射配置页在 `VALUE_MAPPING` 取值模式下展示并提交 `valueMappingId`。
+- 运行时请求映射和响应映射都通过 `requestMappingId` / `responseMappingId` 读取已保存的 `sys_field_mapping`，不能回退读取 API 字段定义上的旧值映射字段。
+
 ## 任务级提交校验
 
 任务保存前，前端需要先完成任务级字段映射校验：

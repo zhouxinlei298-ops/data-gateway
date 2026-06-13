@@ -146,6 +146,7 @@ test('task submit payload converts encrypt flags and cleans request/response map
   assert.equal(payload.requestFieldMappingList.length, 1);
   assert.equal(payload.responseFieldMappingList.length, 1);
   assert.equal('staticValue' in payload.requestFieldMappingList[0], false);
+  assert.equal(payload.responseFieldMappingList[0].valueMappingId, 99);
   assert.equal('transformExpr' in payload.responseFieldMappingList[0], false);
 });
 
@@ -184,8 +185,13 @@ test('task submit validation rejects invalid field mapping rows', () => {
     requestTransform: true,
     requestFieldMappingList: [dirtyRow('VALUE_MAPPING', { valueMappingId: undefined })],
   });
+  const missingResponseValueMapping = validateTaskFieldMappingsForSubmit({
+    responseTransform: true,
+    responseFieldMappingList: [dirtyRow('VALUE_MAPPING', { valueMappingId: undefined })],
+  });
 
   assert.deepEqual(missingSource, { valid: false, message: '第1条请求字段映射请选择源字段' });
   assert.deepEqual(missingStaticValue, { valid: false, message: '第1条请求字段映射请输入静态值' });
   assert.deepEqual(missingValueMapping, { valid: false, message: '第1条请求字段映射请选择值映射规则' });
+  assert.deepEqual(missingResponseValueMapping, { valid: false, message: '第1条响应字段映射请选择值映射规则' });
 });

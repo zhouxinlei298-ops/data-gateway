@@ -8,7 +8,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.mapping.MappingRuleTemplateService;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateQuery;
+import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -50,6 +53,20 @@ public class MappingRuleTemplateController {
     @GetMapping("/getByTemplateCode")
     public MappingRuleTemplateVO getByTemplateCode(@RequestParam(value = "templateCode") String templateCode) {
         return mappingRuleTemplateService.getByTemplateCode(templateCode);
+    }
+
+    @Operation(summary = "新增映射规则模板", method = "POST")
+    @HttpRequestLog(value = "新增映射规则模板")
+    @PostMapping("/save")
+    public boolean save(@Validated @RequestBody MappingRuleTemplateSaveDTO dto) {
+        return mappingRuleTemplateService.save(dto);
+    }
+
+    @Operation(summary = "修改映射规则模板", method = "POST")
+    @HttpRequestLog(value = "修改映射规则模板")
+    @PostMapping("/update")
+    public boolean update(@Validated @RequestBody MappingRuleTemplateUpdateDTO dto) {
+        return mappingRuleTemplateService.updateById(dto);
     }
 
     @Operation(summary = "更新映射规则模板状态", method = "POST")

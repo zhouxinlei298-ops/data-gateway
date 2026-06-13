@@ -11,16 +11,26 @@
         @event="handleEvent"
       />
       <MappingRuleTemplateDetailModal v-model:visible="detailVisible" :data="detailData" />
+      <MappingRuleTemplateEditModal
+        v-model:visible="editFormVisible"
+        :title="editFormTitle"
+        :data="editParam"
+        @save="handleSaveTemplate"
+      />
     </a-card>
   </div>
 </template>
 
 <script setup lang="ts">
+  import { Message } from '@arco-design/web-vue';
   import { ref } from 'vue';
   import {
     list,
     MappingRuleTemplateQuery,
     MappingRuleTemplateVO,
+    save,
+    update,
+    updateStatus,
   } from '@/api/mapping-rule-template';
   import jsonConfig from '@/pageconfig/mapping-rule-template.json';
   import useEventHandle from '@/hooks/eventHandler';
@@ -28,12 +38,16 @@
   import { FormRecord, TableRecord } from '@/types';
   import { getRuleTypeName, getStatusName } from '../mapping-rule-management/utils';
   import MappingRuleTemplateDetailModal from './module/MappingRuleTemplateDetailModal.vue';
+  import MappingRuleTemplateEditModal from './module/MappingRuleTemplateEditModal.vue';
 
   const { loading, setLoading } = useLoading(true);
   const queryParam = ref<MappingRuleTemplateQuery>({});
   const tableData = ref<Array<MappingRuleTemplateVO & { ruleTypeName: string; statusName: string }>>([]);
   const detailVisible = ref(false);
   const detailData = ref<MappingRuleTemplateVO>();
+  const editFormVisible = ref(false);
+  const editFormTitle = ref('新建规则模板');
+  const editParam = ref<Partial<MappingRuleTemplateVO>>({});
 
   const queryFormConfig = jsonConfig.queryForm as unknown as FormRecord;
   const { tableConfig } = jsonConfig as unknown as { tableConfig: TableRecord };
@@ -76,7 +90,59 @@
     fetchData();
   }
 
+  function addData() {
+    editFormTitle.value = '新建规则模板';
+    editParam.value = {
+      ruleType: 'COMPOSE',
+      sort: 0,
+      status: true,
+    };
+    editFormVisible.value = true;
+  }
+
+  function editData(row: MappingRuleTemplateVO) {
+    editFormTitle.value = '修改规则模板';
+    editParam.value = { ...row };
+    editFormVisible.value = true;
+  }
+
+  function detail(row: MappingRuleTemplateVO) {
+    detailData.value = row;
+    detailVisible.value = true;
+  }
+
+  async function toggleStatus(row: MappingRuleTemplateVO) {
+    if (!row.id) {
+      Message.warning('模板ID不能为空');
+      return;
+    }
+    const nextStatus = !row.status;
+    const data = await updateStatus({ id: row.id, status: nextStatus });
+    if (data) {
+      Message.success(nextStatus ? '启用成功' : '禁用成功');
+      await fetchData();
+    } else {
+      Message.error(nextStatus ? '启用失败' : '禁用失败');
+    }
+  }
+
+  async function handleSaveTemplate(payload: MappingRuleTemplateVO) {
+    const data = payload.id ? await update(payload) : await save(payload);
+    if (data) {
+      Message.success('保存成功');
+      editFormVisible.value = false;
+      editParam.value = {};
+      await fetchData();
+    } else {
+      Message.error('保存失败');
+    }
+  }
+
   const handleEvent = useEventHandle({
+    add: addData,
+    edit: editData,
+    detail,
+    toggleStatus,
     search,
   });
 

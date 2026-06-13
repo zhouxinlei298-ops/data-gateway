@@ -25,6 +25,32 @@ export interface MappingRuleTemplate {
   templateParams: TemplateParam[];
 }
 
+export type RuleSkeletonValue = string | number | string[];
+
+export interface RuleSkeletonField {
+  name: string;
+  label: string;
+  component: 'input' | 'number' | 'select' | 'textarea' | 'tags';
+  placeholder?: string;
+  options?: TemplateParamOption[];
+  help?: string;
+}
+
+export interface RuleSkeletonSubtype {
+  value: string;
+  label: string;
+  description?: string;
+  fields: RuleSkeletonField[];
+}
+
+export interface RuleSkeletonConfig {
+  typeField?: string;
+  typeLabel?: string;
+  subtypes: RuleSkeletonSubtype[];
+}
+
+export type RuleSkeletonState = Record<string, RuleSkeletonValue>;
+
 export const RULE_TYPE_OPTIONS: Array<{ label: string; value: MappingRuleType }> = [
   { label: '默认值', value: 'DEFAULT' },
   { label: '条件映射', value: 'CONDITION' },
@@ -47,7 +73,7 @@ export const DEFAULT_STRATEGY_OPTIONS = [
   { label: '当前源字段', value: 'CURRENT_SOURCE_FIELD' },
 ];
 
-const TEMPLATE_PARAM_TYPE_BY_NAME: Record<string, TemplateParam['type']> = {
+export const TEMPLATE_PARAM_TYPE_BY_NAME: Record<string, TemplateParam['type']> = {
   sourceFieldPath: 'SOURCE_FIELD_PATH',
   sourceFieldPaths: 'SOURCE_FIELD_PATHS',
   separator: 'TEXT',
@@ -63,6 +89,153 @@ const TEMPLATE_PARAM_TYPE_BY_NAME: Record<string, TemplateParam['type']> = {
   trueValues: 'TEXT_ARRAY',
   falseValues: 'TEXT_ARRAY',
   numberType: 'SELECT',
+};
+
+const ROUNDING_MODE_OPTIONS: TemplateParamOption[] = [
+  { label: '四舍五入', value: 'HALF_UP' },
+  { label: '直接截断', value: 'DOWN' },
+  { label: '向上进位', value: 'UP' },
+];
+
+const NUMBER_TYPE_OPTIONS: TemplateParamOption[] = [
+  { label: '整数', value: 'INTEGER' },
+  { label: '长整数', value: 'LONG' },
+  { label: '小数', value: 'DECIMAL' },
+];
+
+export const RULE_SKELETON_CONFIGS: Record<MappingRuleType, RuleSkeletonConfig> = {
+  DEFAULT: {
+    typeField: 'type',
+    typeLabel: '默认值来源',
+    subtypes: [
+      {
+        value: 'STATIC',
+        label: '静态值',
+        description: 'DefaultValueRule.type=STATIC，缺值时直接使用 value。',
+        fields: [{ name: 'value', label: '默认值', component: 'input', placeholder: '${value}' }],
+      },
+      {
+        value: 'FIELD_MAPPING',
+        label: '字段映射默认值',
+        description: 'DefaultValueRule.type=FIELD_MAPPING，用于兼容字段映射 defaultValue。',
+        fields: [{ name: 'value', label: '字段默认值', component: 'input', placeholder: '${value}' }],
+      },
+      {
+        value: 'CONFIG',
+        label: '配置默认值',
+        description: 'DefaultValueRule.type=CONFIG，通过受控配置 key 读取默认值。',
+        fields: [{ name: 'key', label: '配置键', component: 'input', placeholder: '${key}' }],
+      },
+      {
+        value: 'EXPRESSION',
+        label: '表达式默认值',
+        description: 'DefaultValueRule.type=EXPRESSION，使用后端白名单表达式。',
+        fields: [{ name: 'expression', label: '表达式', component: 'textarea', placeholder: '${expression}' }],
+      },
+    ],
+  },
+  CONDITION: {
+    typeLabel: '条件结构',
+    subtypes: [
+      {
+        value: 'EQ',
+        label: '源字段等于固定值',
+        description: 'MappingConditionRule.operator=EQ，需要 leftPath 和 rightValue。',
+        fields: [
+          { name: 'leftPath', label: '左侧源字段路径', component: 'input', placeholder: '${sourceFieldPath}' },
+          { name: 'rightValue', label: '比较值', component: 'input', placeholder: '${rightValue}' },
+        ],
+      },
+      {
+        value: 'NE',
+        label: '源字段不等于固定值',
+        description: 'MappingConditionRule.operator=NE，需要 leftPath 和 rightValue。',
+        fields: [
+          { name: 'leftPath', label: '左侧源字段路径', component: 'input', placeholder: '${sourceFieldPath}' },
+          { name: 'rightValue', label: '比较值', component: 'input', placeholder: '${rightValue}' },
+        ],
+      },
+      {
+        value: 'EMPTY',
+        label: '源字段为空',
+        description: 'MappingConditionRule.operator=EMPTY，只需要 leftPath。',
+        fields: [{ name: 'leftPath', label: '左侧源字段路径', component: 'input', placeholder: '${sourceFieldPath}' }],
+      },
+      {
+        value: 'NOT_EMPTY',
+        label: '源字段非空',
+        description: 'MappingConditionRule.operator=NOT_EMPTY，只需要 leftPath。',
+        fields: [{ name: 'leftPath', label: '左侧源字段路径', component: 'input', placeholder: '${sourceFieldPath}' }],
+      },
+    ],
+  },
+  COMPOSE: {
+    typeField: 'type',
+    typeLabel: '合成方式',
+    subtypes: [
+      {
+        value: 'TEMPLATE',
+        label: '模板合成',
+        description: 'ComposeRule.type=TEMPLATE，通过 sourceFieldPaths 读取源值后渲染 template。',
+        fields: [
+          {
+            name: 'sourceFieldPaths',
+            label: '合成源字段路径',
+            component: 'tags',
+            placeholder: '${sourceFieldPaths}',
+            help: '模板参数中会渲染为源字段多选；JSON 中保持数组结构。',
+          },
+          { name: 'separator', label: '分隔符', component: 'input', placeholder: '${separator}' },
+          {
+            name: 'template',
+            label: '合成模板',
+            component: 'textarea',
+            placeholder: '${template}',
+            help: '运行期合成模板支持按源字段末级名称替换，例如 ${firstName}-${lastName}。',
+          },
+        ],
+      },
+    ],
+  },
+  TYPE_CONVERSION: {
+    typeField: 'type',
+    typeLabel: '转换类型',
+    subtypes: [
+      {
+        value: 'DATE_FORMAT',
+        label: '日期格式转换',
+        description: 'TypeConversionRule.type=DATE_FORMAT，需要 sourcePattern 和 targetPattern。',
+        fields: [
+          { name: 'sourcePattern', label: '源日期格式', component: 'input', placeholder: '${sourcePattern}' },
+          { name: 'targetPattern', label: '目标日期格式', component: 'input', placeholder: '${targetPattern}' },
+        ],
+      },
+      {
+        value: 'DECIMAL_SCALE',
+        label: '小数精度转换',
+        description: 'TypeConversionRule.type=DECIMAL_SCALE，需要 scale 和 roundingMode。',
+        fields: [
+          { name: 'scale', label: '小数位数', component: 'input', placeholder: '${scale}' },
+          { name: 'roundingMode', label: '舍入模式', component: 'select', options: ROUNDING_MODE_OPTIONS },
+        ],
+      },
+      {
+        value: 'BOOLEAN_NORMALIZE',
+        label: '布尔值标准化',
+        description: 'TypeConversionRule.type=BOOLEAN_NORMALIZE，需要 trueValues 和 falseValues。',
+        fields: [
+          { name: 'trueValues', label: '真值集合', component: 'tags', placeholder: '${trueValues}' },
+          { name: 'falseValues', label: '假值集合', component: 'tags', placeholder: '${falseValues}' },
+        ],
+      },
+      {
+        value: 'NUMBER_NORMALIZE',
+        label: '数字类型转换',
+        description: 'TypeConversionRule.type=NUMBER_NORMALIZE，需要 numberType。',
+        fields: [{ name: 'numberType', label: '数字类型', component: 'select', options: NUMBER_TYPE_OPTIONS }],
+      },
+    ],
+  },
 };
 
 export const BUILTIN_RULE_CODES = [
@@ -81,7 +254,7 @@ export const BUILTIN_RULE_CODES = [
 export const RULE_CONFIG_TEMPLATES: Record<MappingRuleType, string> = {
   DEFAULT: '{"type":"STATIC","value":"${value}"}',
   CONDITION: '{"leftPath":"${sourceFieldPath}","operator":"EQ","rightValue":"${rightValue}"}',
-  COMPOSE: '{"type":"TEMPLATE","sourceFieldPaths":["${sourceFieldPaths}"],"separator":"${separator}"}',
+  COMPOSE: '{"type":"TEMPLATE","sourceFieldPaths":["${sourceFieldPaths}"],"separator":"${separator}","template":"${template}"}',
   TYPE_CONVERSION: '{"type":"DATE_FORMAT","sourcePattern":"${sourcePattern}","targetPattern":"${targetPattern}"}',
 };
 
@@ -155,10 +328,11 @@ export const MAPPING_RULE_TEMPLATES: Record<MappingRuleType, MappingRuleTemplate
       templateCode: 'COMPOSE_SEPARATOR_VALUE',
       templateName: '按分隔符合成字段',
       ruleType: 'COMPOSE',
-      ruleConfig: '{"type":"TEMPLATE","sourceFieldPaths":["${sourceFieldPaths}"],"separator":"${separator}"}',
+      ruleConfig: '{"type":"TEMPLATE","sourceFieldPaths":["${sourceFieldPaths}"],"separator":"${separator}","template":"${template}"}',
       templateParams: [
         { name: 'sourceFieldPaths', label: '合成源字段', type: 'SOURCE_FIELD_PATHS', required: true, placeholder: '请选择合成源字段' },
         { name: 'separator', label: '分隔符', type: 'TEXT', required: true, placeholder: '例如 .、-、/、空格' },
+        { name: 'template', label: '合成模板', type: 'TEXT', required: true, placeholder: '例如 ${firstName}-${lastName}' },
       ],
     },
   ],
@@ -200,7 +374,7 @@ export const MAPPING_RULE_TEMPLATES: Record<MappingRuleType, MappingRuleTemplate
       templateCode: 'TYPE_BOOLEAN_NORMALIZE_VALUE',
       templateName: '布尔值标准化',
       ruleType: 'TYPE_CONVERSION',
-      ruleConfig: '{"type":"BOOLEAN_NORMALIZE","trueValues":"${trueValues}","falseValues":"${falseValues}"}',
+      ruleConfig: '{"type":"BOOLEAN_NORMALIZE","trueValues":["${trueValues}"],"falseValues":["${falseValues}"]}',
       templateParams: [
         { name: 'trueValues', label: '真值集合', type: 'TEXT_ARRAY', required: true, placeholder: '输入后回车添加，例如 true、Y、1' },
         { name: 'falseValues', label: '假值集合', type: 'TEXT_ARRAY', required: true, placeholder: '输入后回车添加，例如 false、N、0' },
@@ -262,6 +436,102 @@ export function formatJson(value?: string) {
     return '';
   }
   return JSON.stringify(JSON.parse(value), null, 2);
+}
+
+export function getRuleSkeletonConfig(ruleType: MappingRuleType) {
+  return RULE_SKELETON_CONFIGS[ruleType];
+}
+
+export function getDefaultRuleSkeletonState(ruleType: MappingRuleType): RuleSkeletonState {
+  const config = getRuleSkeletonConfig(ruleType);
+  const subtype = config.subtypes[0];
+  const state: RuleSkeletonState = {};
+  if (config.typeField) {
+    state[config.typeField] = subtype.value;
+  } else if (ruleType === 'CONDITION') {
+    state.operator = subtype.value;
+  }
+  subtype.fields.forEach((field) => {
+    state[field.name] = defaultSkeletonFieldValue(field);
+  });
+  return state;
+}
+
+export function getRuleSkeletonSubtype(ruleType: MappingRuleType, state: RuleSkeletonState) {
+  const config = getRuleSkeletonConfig(ruleType);
+  const subtypeValue = String(config.typeField ? state[config.typeField] || '' : state.operator || '');
+  return config.subtypes.find((item) => item.value === subtypeValue) || config.subtypes[0];
+}
+
+export function normalizeRuleSkeletonState(ruleType: MappingRuleType, state: RuleSkeletonState): RuleSkeletonState {
+  const config = getRuleSkeletonConfig(ruleType);
+  const subtype = getRuleSkeletonSubtype(ruleType, state);
+  const next: RuleSkeletonState = {};
+  if (config.typeField) {
+    next[config.typeField] = subtype.value;
+  } else if (ruleType === 'CONDITION') {
+    next.operator = subtype.value;
+  }
+  subtype.fields.forEach((field) => {
+    const value = state[field.name];
+    next[field.name] = value === undefined || value === null || value === '' ? defaultSkeletonFieldValue(field) : value;
+  });
+  return next;
+}
+
+export function buildRuleConfigFromSkeleton(ruleType: MappingRuleType, state: RuleSkeletonState) {
+  const normalizedState = normalizeRuleSkeletonState(ruleType, state);
+  const subtype = getRuleSkeletonSubtype(ruleType, normalizedState);
+  const payload: Record<string, RuleSkeletonValue> = {};
+  const config = getRuleSkeletonConfig(ruleType);
+  if (config.typeField) {
+    payload[config.typeField] = subtype.value;
+  } else if (ruleType === 'CONDITION') {
+    payload.operator = subtype.value;
+  }
+  subtype.fields.forEach((field) => {
+    payload[field.name] = normalizeSkeletonFieldOutput(field, normalizedState[field.name]);
+  });
+  return JSON.stringify(payload, null, 2);
+}
+
+export function parseRuleSkeletonState(ruleType: MappingRuleType, ruleConfig?: string): RuleSkeletonState {
+  if (!ruleConfig) {
+    return getDefaultRuleSkeletonState(ruleType);
+  }
+  try {
+    const parsed = JSON.parse(ruleConfig) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return getDefaultRuleSkeletonState(ruleType);
+    }
+    const config = getRuleSkeletonConfig(ruleType);
+    const state: RuleSkeletonState = {};
+    if (config.typeField) {
+      state[config.typeField] = String(parsed[config.typeField] || config.subtypes[0].value);
+    } else if (ruleType === 'CONDITION') {
+      state.operator = String(parsed.operator || config.subtypes[0].value);
+    }
+    const subtype = getRuleSkeletonSubtype(ruleType, state);
+    subtype.fields.forEach((field) => {
+      state[field.name] = normalizeSkeletonFieldInput(field, parsed[field.name]);
+    });
+    return normalizeRuleSkeletonState(ruleType, state);
+  } catch {
+    return getDefaultRuleSkeletonState(ruleType);
+  }
+}
+
+export function syncTemplateParamsWithRuleConfig(ruleConfig: string, currentParams: TemplateParam[]) {
+  const inferredParams = inferTemplateParamsFromRuleConfig(ruleConfig);
+  const currentParamMap = new Map(currentParams.map((param) => [param.name, param]));
+  return inferredParams.map((param) => ({
+    ...param,
+    ...currentParamMap.get(param.name),
+    name: param.name,
+    type: param.type,
+    defaultStrategy: param.defaultStrategy,
+    options: currentParamMap.get(param.name)?.options?.length ? currentParamMap.get(param.name)?.options : param.options,
+  }));
 }
 
 export function parseTemplateParams(value?: string): TemplateParam[] {
@@ -328,13 +598,59 @@ export function inferTemplateParamsFromRuleConfig(ruleConfig?: string): Template
   return Array.from(paramNames).map((name) => ({
     name,
     label: name,
-    type: 'TEXT',
+    type: TEMPLATE_PARAM_TYPE_BY_NAME[name] || 'TEXT',
     required: true,
+    defaultStrategy: name === 'sourceFieldPath' ? 'CURRENT_SOURCE_FIELD' : '',
     placeholder: `请输入${name}`,
-    defaultStrategy: '',
     defaultValue: '',
-    options: [],
+    options: getDefaultOptions(name),
   }));
+}
+
+function getDefaultOptions(name: string) {
+  if (name === 'roundingMode') {
+    return ROUNDING_MODE_OPTIONS;
+  }
+  if (name === 'numberType') {
+    return NUMBER_TYPE_OPTIONS;
+  }
+  return [];
+}
+
+function defaultSkeletonFieldValue(field: RuleSkeletonField): RuleSkeletonValue {
+  if (field.component === 'tags') {
+    return field.placeholder ? [field.placeholder] : [];
+  }
+  if (field.component === 'select') {
+    return field.options?.[0]?.value || '';
+  }
+  return field.placeholder || '';
+}
+
+function normalizeSkeletonFieldInput(field: RuleSkeletonField, value: unknown): RuleSkeletonValue {
+  if (field.component === 'tags') {
+    if (Array.isArray(value)) {
+      return value.map((item) => String(item));
+    }
+    return value === undefined || value === null || value === '' ? defaultSkeletonFieldValue(field) : [String(value)];
+  }
+  if (field.component === 'number') {
+    if (typeof value === 'number') {
+      return value;
+    }
+    return value === undefined || value === null || value === '' ? defaultSkeletonFieldValue(field) : Number(value);
+  }
+  return value === undefined || value === null || value === '' ? defaultSkeletonFieldValue(field) : String(value);
+}
+
+function normalizeSkeletonFieldOutput(field: RuleSkeletonField, value: RuleSkeletonValue): RuleSkeletonValue {
+  if (field.component === 'tags') {
+    return Array.isArray(value) ? value.filter((item) => item !== '') : [String(value)];
+  }
+  if (field.component === 'number' && typeof value === 'string' && value !== '') {
+    return Number(value);
+  }
+  return value;
 }
 
 export function validateRulePayload(payload: MappingRulePayload) {

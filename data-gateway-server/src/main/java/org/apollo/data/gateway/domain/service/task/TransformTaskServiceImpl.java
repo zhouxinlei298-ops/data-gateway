@@ -1005,6 +1005,9 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     }
 
     private String writeRuleConfig(MappingRuleConfig ruleConfig) {
+        if (isEmptyRuleConfig(ruleConfig)) {
+            return null;
+        }
         try {
             return DataMappingRequestResolver.OBJECT_MAPPER.copy()
                     .setDefaultPropertyInclusion(JsonInclude.Include.NON_NULL)
@@ -1012,6 +1015,14 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         } catch (Exception ex) {
             throw new IllegalArgumentException("生成映射规则快照失败", ex);
         }
+    }
+
+    private boolean isEmptyRuleConfig(MappingRuleConfig ruleConfig) {
+        return ruleConfig == null
+                || ruleConfig.getDefaultValueRule() == null
+                && ruleConfig.getConditionRule() == null
+                && ruleConfig.getComposeRule() == null
+                && ruleConfig.getTypeConversionRule() == null;
     }
 
     /**

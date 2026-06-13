@@ -253,6 +253,42 @@ class TransformTaskServiceImplFieldMappingTest {
     }
 
     @Test
+    void saveResponseMappingRetainsValueMappingIdWhenMappingModeIsValueMapping() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("VALUE_MAPPING")
+                .setValueMappingId(99L)
+                .setTypeConversionRuleId(104L);
+        TransformTaskSaveDTO saveDTO = new TransformTaskSaveDTO()
+                .setTaskName("用户同步")
+                .setSourceAppId("source-app")
+                .setTargetAppId("target-app")
+                .setModelCode("USER")
+                .setRequestTransform(false)
+                .setRequestShouldReEncrypt(false)
+                .setResponseShouldReEncrypt(false)
+                .setResponseTransform(true)
+                .setResponseFieldMappingList(List.of(fieldMappingDTO))
+                .setStatus(true)
+                .setMaxRetries(3);
+
+        fixture.service.save(saveDTO);
+
+        ArgumentCaptor<Collection<FieldMapping>> captor = ArgumentCaptor.forClass(Collection.class);
+        verify(fixture.fieldMappingRepository).saveBatch(captor.capture());
+        assertThat(captor.getValue())
+                .singleElement()
+                .satisfies(fieldMapping -> {
+                    assertThat(fieldMapping.getMappingMode()).isEqualTo("VALUE_MAPPING");
+                    assertThat(fieldMapping.getValueMappingId()).isEqualTo(99L);
+                    assertThat(fieldMapping.getTypeConversionRuleId()).isNull();
+                    assertThat(fieldMapping.getTransformExpr()).isNull();
+                });
+    }
+
+    @Test
     void saveKeepsOnlySourceValueSupportedRules() {
         ServiceFixture fixture = fixture();
         TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()
