@@ -92,16 +92,6 @@
                 <a-input v-model="formModel.enumValues" placeholder="请输入枚举值" />
               </a-form-item>
             </a-col>
-            <a-col :span="12">
-              <a-form-item field="valueMappingId" label="值映射规则">
-                <SelectDS
-                  v-model="formModel.valueMappingId"
-                  :datasource="valueMappingDataSource"
-                  placeholder="请选择值映射规则"
-                  allow-clear
-                />
-              </a-form-item>
-            </a-col>
           </template>
           <a-col :span="12">
             <a-form-item field="version" label="版本号" required>
@@ -198,7 +188,6 @@
         maximum: null,
         minimum: null,
         enumValues: null,
-        valueMappingId: null,
       };
     }
     return baseModel;
@@ -225,7 +214,6 @@
   const fieldTypeDataSource = ref();
   const paramLocationDataSource = ref();
   const fieldDataFormatDataSource = ref();
-  const valueMappingDataSource = ref();
 
   // 根据 fieldType 获取对应的 API
   const getByIdApi = computed(() => {
@@ -358,19 +346,6 @@
       {},
     );
 
-    // 创建valueMappingDataSource（仅请求字段）
-    if (props.fieldType === 'request') {
-      valueMappingDataSource.value = dataSourceManager.createHttpSource(
-        {
-          url: '/admin/value-mapping/list',
-          parameter: '{"status":true}',
-          method: 'post',
-        } as DatasourceConfig,
-        {
-          convert: '{"key":"id","label":"mappingName","value":"id"}',
-        },
-      );
-    }
   };
 
   const resetForm = () => {
