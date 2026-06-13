@@ -1,5 +1,7 @@
 # ApiFilter Blocking Optimization Plan
 
+> **📌 文档定位**　类型：规划记录 · 受众：回溯决策与迁移背景 · 状态：历史规划（实施情况以代码为准）· 真相源：代码
+
 ## Context
 
 This plan tracks the remaining performance and blocking-risk work for the `/openapi/**` ApiFilter data path after the first Mono migration work.

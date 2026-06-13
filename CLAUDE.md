@@ -1,5 +1,8 @@
 # CLAUDE.md
 
+> **📌 文档定位**　类型：AI 协作指南（本仓库权威开发约定）· 受众：AI 编码助手与维护者 · 状态：活文档 · 真相源：代码（冲突时以代码为准）
+> 配套摘要见 [`AGENTS.md`](./AGENTS.md)；后端总览见 [`README.md`](./README.md)；文档索引见 [`docs/README.md`](./docs/README.md)。
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## 项目概述
@@ -48,7 +51,7 @@ cd code-generator && mvn exec:java -Dexec.mainClass="org.apollo.data.gateway.gen
 data-gateway/
 ├── code-generator/        # MyBatis Plus 代码生成器
 ├── data-gateway-common/   # 共享实体、常量、异常
-├── data-gateway-sdk/      # 外部客户端 SDK（基于 Retrofit）
+├── data-gateway-sdk/      # 外部客户端 SDK（基于 Retrofit；面向 Java 8 客户端，独立以 Java 8 编译发布，故不纳入 Java 21 聚合 pom）
 └── data-gateway-server/   # 主 Spring Boot 应用
 ```
 
@@ -91,7 +94,7 @@ org.apollo.data.gateway/
 
 - **框架**: Spring Boot 3.5.13, Spring Cloud
 - **服务发现**: Nacos（服务发现 + 配置中心）
-- **数据库**: MySQL + MyBatis Plus, ShardingSphere 5.5.2
+- **数据库**: MySQL + MyBatis Plus
 - **文档存储**: MongoDB（动态数据源）
 - **弹性**: Sentinel（限流熔断）, Resilience4j（熔断器）
 - **HTTP 客户端**: WebClient（热点链路/目标应用 RPC），Retrofit（SDK/存量外部集成）
@@ -110,7 +113,7 @@ org.apollo.data.gateway/
 - 外部 HTTP/RPC 调用使用 `WebClient + Mono`；同步 MyBatis/Mongo/CPU 密集转换必须通过 `ApiFilterExecutionSupport.callBlocking(...)` 或 `runBlocking(...)` 切到 `boundedElastic`。
 - 运行数据、任务实例、任务日志持久化优先通过 RabbitMQ 异步投递，避免主请求链路同步等待 Mongo 写入。
 - `ServerApiDataExchange` 内部以 `ServerHttpRequest` / `ServerHttpResponse` 为核心抽象；当前 MVC 入口通过 Servlet adapter 适配。
-- 订单匹配、订单工作流、订单实例功能已下线；不要恢复 `order` 分层包、订单 Mapper/XML、订单 Mongo Document/Repository，ApiFilter 链路也不再写入 `OrderData`。
+- 订单匹配、订单工作流、订单实例功能已下线；不要恢复 `order` 分层包、订单 Mapper/XML、订单 Mongo Document/Repository，ApiFilter 链路也不再写入 `OrderData`。订单代码已完全移除，由 `ApiFilterImplementationArchitectureTest.orderFeatureCodeHasBeenRemoved()` 守卫防止回归。
 
 ### TaskRequest Body Role Semantics
 
@@ -156,6 +159,11 @@ org.apollo.data.gateway/
 - **Mapper**: `{Name}Mapper` 继承 `BaseMapper<Entity>`
 - **Repository**: `{Name}Repository`（接口）、`{Name}RepositoryImpl`（实现）
 - **Controller**: `{Name}Controller` 使用 `@RestController` 和 `@RequestMapping`
+
+### SQL 脚本约定
+- **目录**：SQL 脚本独立存放于 `data-gateway/sql/`，**不放在 `docs/` 下**（SQL 是数据库工件，非说明文档；且被测试当契约依赖，如 `FieldMappingPersistenceMetadataTest` 读取校验）。
+- **文件命名**：`{分支名}-{数据库类型}-{ddl|dml}.sql`。分支名为脚本所属 git 分支；数据库类型当前仅 `mysql`；`ddl` 为建表/改结构，`dml` 为数据初始化/迁移。示例：`feat-basic-mapping-mysql-ddl.sql`。
+- **DDL/DML 拆分**：同一分支的 SQL 按 ddl/dml 拆为两个文件；存在"加列 → 迁数据 → 删列"等跨文件顺序依赖时，DDL 文件分 Part 1（建表/加列）与 Part 2（删列），按 **Part 1 → DML → Part 2** 顺序执行。
 
 ### 配置
 - **激活 profile**: 通过 `bootstrap.yaml` 中的 `spring.profiles.active` 设置（默认: dev）

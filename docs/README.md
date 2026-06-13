@@ -1,0 +1,37 @@
+# 后端文档索引
+
+> **📌 文档定位**　类型：导航索引（后端模块）· 受众：后端开发 · 状态：活文档 · 真相源：代码（冲突时以代码为准）
+>
+> 本目录按类别组织后端文档。全仓库文档总索引见仓库根 [`docs/README.md`](../../docs/README.md)。
+
+## 接口契约（活文档）
+
+- [`contract/mapping-field-save-contract.md`](./contract/mapping-field-save-contract.md) — 任务字段映射保存接口契约
+
+## 操作指南（活文档）
+
+- [`operations/mongodb-config.md`](./operations/mongodb-config.md) — MongoDB 动态数据源配置
+
+## 技术分析（历史快照 · 已归档）
+
+> 订单功能下线前的历史快照，**已归档至** `archive/analysis/`，不再更新；**订单相关内容已废弃**，以 [`../CLAUDE.md`](../CLAUDE.md) 与 [`../README.md`](../README.md) 的 ApiFilter 章节为准。
+
+- [`archive/analysis/apifilter-analysis.md`](./archive/analysis/apifilter-analysis.md) — ApiFilter 责任链深度剖析
+
+## 规划记录（历史规划 · 已归档）
+
+> 已归档至 `archive/plans/`，不再更新；实施情况以代码为准。`plans/` 活文档区仅保留"进行中"规划。
+
+- [`archive/plans/request-transform-mono-migration-plan.md`](./archive/plans/request-transform-mono-migration-plan.md) — 请求转换 Mono 化迁移
+- [`archive/plans/api-filter-blocking-optimization-plan.md`](./archive/plans/api-filter-blocking-optimization-plan.md) — ApiFilter 阻塞隔离优化
+- [`archive/plans/2026-06-09-mapping-plan-extension.md`](./archive/plans/2026-06-09-mapping-plan-extension.md) — 字段映射能力扩展
+
+## 其他
+
+- [`../sql/`](../sql/) — 建表与数据初始化 SQL 脚本（DDL/DML，独立于 docs）
+
+## 上级与关联
+
+- 后端总览：[`../README.md`](../README.md)
+- 权威开发约定：[`../CLAUDE.md`](../CLAUDE.md)
+- 仓库文档总索引：[`../../docs/README.md`](../../docs/README.md)

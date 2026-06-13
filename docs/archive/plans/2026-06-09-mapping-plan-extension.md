@@ -1,5 +1,7 @@
 # Mapping Plan Extension Implementation Plan
 
+> **📌 文档定位**　类型：规划记录 · 受众：回溯决策与迁移背景 · 状态：历史规划（实施情况以代码为准）· 真相源：代码
+
 > **For agentic workers:** This plan is intentionally scoped to the current `DataFieldMapping` parameter structure only. Do not expand it into generic JSONPath, expression mapping, or arbitrary nested-object mapping during implementation.
 
 **Goal:** Introduce a compiled mapping plan layer for the existing `DataFieldMapping` structure so request mapping can be cached, tested, and previewed without changing current mapping semantics.

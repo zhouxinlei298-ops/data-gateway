@@ -1,5 +1,7 @@
 # MongoDB 配置说明
 
+> **📌 文档定位**　类型：操作指南 · 受众：运维 / 后端开发 · 状态：活文档 · 真相源：配置文件与代码（冲突时以配置为准）
+
 ## 1. 在 Nacos 中添加 MongoDB 配置
 
 在 Nacos 配置中心（DataID: `data-gateway-server.yaml` 或 `data-gateway-server.properties`）中添加以下配置：

@@ -79,7 +79,7 @@ class FieldMappingPersistenceMetadataTest {
 
     @Test
     void reusableMappingRuleIsGlobalConfiguration() throws IOException {
-        String sql = Files.readString(Path.of("../docs/sql/2026-06-11-mapping-rule.sql"));
+        String sql = Files.readString(Path.of("../sql/feat-basic-mapping-mysql-ddl.sql"));
         InterceptorIgnore interceptorIgnore = MappingRuleMapper.class.getAnnotation(InterceptorIgnore.class);
 
         assertNoDeclaredField(MappingRule.class, "tenantId");
@@ -110,7 +110,7 @@ class FieldMappingPersistenceMetadataTest {
 
     @Test
     void valueMappingMigrationSetsMappingMode() throws IOException {
-        String sql = Files.readString(Path.of("../docs/sql/2026-06-10-field-mapping-mode.sql"));
+        String sql = Files.readString(Path.of("../sql/feat-basic-mapping-mysql-dml.sql"));
 
         assertThat(sql).contains("fm.mapping_mode = 'VALUE_MAPPING'");
     }
