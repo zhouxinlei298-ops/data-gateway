@@ -15,9 +15,11 @@ import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
+import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -286,6 +288,58 @@ class TransformTaskServiceImplFieldMappingTest {
                     assertThat(fieldMapping.getTypeConversionRuleId()).isNull();
                     assertThat(fieldMapping.getTransformExpr()).isNull();
                 });
+    }
+
+    @Test
+    void saveAttachesRequestAndResponseFieldMappingsToSeparateDataMappings() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO requestMapping = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("SOURCE_VALUE");
+        TaskFieldMappingDTO responseMapping = new TaskFieldMappingDTO()
+                .setSourceFieldId(30L)
+                .setTargetFieldId(40L)
+                .setMappingMode("VALUE_MAPPING")
+                .setValueMappingId(99L);
+        TransformTaskSaveDTO saveDTO = new TransformTaskSaveDTO()
+                .setTaskName("用户同步")
+                .setSourceAppId("source-app")
+                .setTargetAppId("target-app")
+                .setModelCode("USER")
+                .setRequestTransform(true)
+                .setRequestShouldReEncrypt(false)
+                .setResponseShouldReEncrypt(false)
+                .setResponseTransform(true)
+                .setRequestFieldMappingList(List.of(requestMapping))
+                .setResponseFieldMappingList(List.of(responseMapping))
+                .setStatus(true)
+                .setMaxRetries(3);
+
+        fixture.service.save(saveDTO);
+
+        ArgumentCaptor<Collection<DataMapping>> dataMappingCaptor = ArgumentCaptor.forClass(Collection.class);
+        verify(fixture.dataMappingRepository).saveBatch(dataMappingCaptor.capture());
+        DataMapping requestDataMapping = dataMappingCaptor.getValue().stream()
+                .filter(dataMapping -> MappingTypeEnum.REQUEST.getCode().equals(dataMapping.getMappingType()))
+                .findFirst()
+                .orElseThrow();
+        DataMapping responseDataMapping = dataMappingCaptor.getValue().stream()
+                .filter(dataMapping -> MappingTypeEnum.RESPONSE.getCode().equals(dataMapping.getMappingType()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(requestDataMapping.getId()).isNotEqualTo(responseDataMapping.getId());
+
+        ArgumentCaptor<Collection<FieldMapping>> fieldMappingCaptor = ArgumentCaptor.forClass(Collection.class);
+        verify(fixture.fieldMappingRepository).saveBatch(fieldMappingCaptor.capture());
+        assertThat(fieldMappingCaptor.getValue())
+                .filteredOn(fieldMapping -> fieldMapping.getSourceFieldId().equals(10L))
+                .singleElement()
+                .satisfies(fieldMapping -> assertThat(fieldMapping.getMappingId()).isEqualTo(requestDataMapping.getId()));
+        assertThat(fieldMappingCaptor.getValue())
+                .filteredOn(fieldMapping -> fieldMapping.getSourceFieldId().equals(30L))
+                .singleElement()
+                .satisfies(fieldMapping -> assertThat(fieldMapping.getMappingId()).isEqualTo(responseDataMapping.getId()));
     }
 
     @Test
@@ -825,7 +879,7 @@ class TransformTaskServiceImplFieldMappingTest {
         when(dataMappingRepository.saveBatch(any(Collection.class))).thenReturn(true);
         when(fieldMappingRepository.saveBatch(any(Collection.class))).thenReturn(true);
         when(transformTaskRepository.save(any())).thenReturn(true);
-        return new ServiceFixture(service, transformTaskRepository, fieldMappingRepository);
+        return new ServiceFixture(service, transformTaskRepository, dataMappingRepository, fieldMappingRepository);
     }
 
     private static TaskFieldMappingDTO fieldMappingDTO() {
@@ -1009,6 +1063,7 @@ class TransformTaskServiceImplFieldMappingTest {
 
     private record ServiceFixture(TransformTaskServiceImpl service,
                                   TransformTaskRepository transformTaskRepository,
+                                  DataMappingRepository dataMappingRepository,
                                   FieldMappingRepository fieldMappingRepository) {
     }
 }

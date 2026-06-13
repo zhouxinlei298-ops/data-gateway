@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.mapping;
 
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
@@ -98,6 +99,45 @@ public class MappingRuleSkeletonProvider {
 
     public Optional<RuleConfigSpec> findRuleConfigSpec(String ruleType, String subtype) {
         return Optional.ofNullable(ruleConfigSpecs().get(specKey(ruleType, subtype)));
+    }
+
+    public boolean isTemplateParamResolved(String name, MappingRuleConfig ruleConfig) {
+        return switch (name) {
+            case PARAM_SOURCE_FIELD_PATH, FIELD_LEFT_PATH -> ruleConfig.getConditionRule() != null
+                    && hasText(ruleConfig.getConditionRule().getLeftPath())
+                    && !placeholder(PARAM_SOURCE_FIELD_PATH).equals(ruleConfig.getConditionRule().getLeftPath());
+            case PARAM_RIGHT_VALUE -> ruleConfig.getConditionRule() != null
+                    && hasText(ruleConfig.getConditionRule().getRightValue());
+            case PARAM_SOURCE_FIELD_PATHS -> ruleConfig.getComposeRule() != null
+                    && CollectionUtils.isNotEmpty(ruleConfig.getComposeRule().getSourceFieldPaths())
+                    && ruleConfig.getComposeRule().getSourceFieldPaths().stream()
+                    .allMatch(value -> hasText(value) && !placeholder(PARAM_SOURCE_FIELD_PATHS).equals(value));
+            case PARAM_SEPARATOR -> ruleConfig.getComposeRule() != null
+                    && ruleConfig.getComposeRule().getSeparator() != null;
+            case PARAM_TEMPLATE -> ruleConfig.getComposeRule() != null
+                    && hasText(ruleConfig.getComposeRule().getTemplate());
+            case PARAM_VALUE -> ruleConfig.getDefaultValueRule() != null
+                    && ruleConfig.getDefaultValueRule().getValue() != null;
+            case PARAM_KEY -> ruleConfig.getDefaultValueRule() != null
+                    && hasText(ruleConfig.getDefaultValueRule().getKey());
+            case PARAM_EXPRESSION -> ruleConfig.getDefaultValueRule() != null
+                    && hasText(ruleConfig.getDefaultValueRule().getExpression());
+            case PARAM_SOURCE_PATTERN -> ruleConfig.getTypeConversionRule() != null
+                    && hasText(ruleConfig.getTypeConversionRule().getSourcePattern());
+            case PARAM_TARGET_PATTERN -> ruleConfig.getTypeConversionRule() != null
+                    && hasText(ruleConfig.getTypeConversionRule().getTargetPattern());
+            case PARAM_SCALE -> ruleConfig.getTypeConversionRule() != null
+                    && ruleConfig.getTypeConversionRule().getScale() != null;
+            case PARAM_ROUNDING_MODE -> ruleConfig.getTypeConversionRule() != null
+                    && hasText(ruleConfig.getTypeConversionRule().getRoundingMode());
+            case PARAM_TRUE_VALUES -> ruleConfig.getTypeConversionRule() != null
+                    && CollectionUtils.isNotEmpty(ruleConfig.getTypeConversionRule().getTrueValues());
+            case PARAM_FALSE_VALUES -> ruleConfig.getTypeConversionRule() != null
+                    && CollectionUtils.isNotEmpty(ruleConfig.getTypeConversionRule().getFalseValues());
+            case PARAM_NUMBER_TYPE -> ruleConfig.getTypeConversionRule() != null
+                    && hasText(ruleConfig.getTypeConversionRule().getNumberType());
+            default -> true;
+        };
     }
 
     public Map<String, RuleConfigSpec> ruleConfigSpecs() {
@@ -289,6 +329,10 @@ public class MappingRuleSkeletonProvider {
 
     private static String specKey(String ruleType, String subtype) {
         return ruleType + ":" + subtype;
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 
     private static MappingRuleSkeletonVO.Option option(String label, String value) {
