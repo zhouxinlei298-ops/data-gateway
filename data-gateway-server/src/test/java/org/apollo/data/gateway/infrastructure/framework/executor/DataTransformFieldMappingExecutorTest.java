@@ -5,9 +5,11 @@ import org.apollo.data.gateway.domain.repository.application.ApplicationReposito
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
+import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanCompiler;
@@ -17,6 +19,7 @@ import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyData
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.ApplicationData;
+import org.apollo.gateway.common.entity.ResponseFieldData;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -119,6 +122,65 @@ class DataTransformFieldMappingExecutorTest {
                 .isEqualTo(fullUserDataInfoBody());
     }
 
+    @Test
+    void transformResponseUsesSavedResponseMappingPlanAndMappingPluginPipeline() {
+        DataTransformFieldMappingExecutor executor = new DataTransformFieldMappingExecutor();
+        FieldMappingRepository fieldMappingRepository = mock(FieldMappingRepository.class);
+        when(fieldMappingRepository.listByMappingId(20L))
+                .thenReturn(List.of(fieldMappingWithStaticDefault("/statusText", "status", "PAID")));
+        ReflectionTestUtils.setField(executor, "fieldMappingRepository", fieldMappingRepository);
+        ReflectionTestUtils.setField(executor, "mappingPlanCompiler", new MappingPlanCompiler());
+        ReflectionTestUtils.setField(executor, "mappingPlanExecutor", new MappingPlanExecutor());
+
+        DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(new RequestDataParam(), null, null);
+        TransformTask transformTask = new TransformTask()
+                .setTaskName("订单同步")
+                .setResponseMappingId(20L);
+        TaskResponseData responseData = new TaskResponseData();
+        responseData.setTaskId("task-1");
+        responseData.setData(Map.of("statusText", ""));
+
+        Object transformed = executor.transformResponse(
+                exchange,
+                transformTask,
+                responseData,
+                List.of(responseField("ignoredBySavedMapping", "/ignored")));
+
+        assertThat(transformed).isEqualTo(Map.of("status", "PAID"));
+        verify(fieldMappingRepository, times(1)).listByMappingId(20L);
+    }
+
+    @Test
+    void transformResponseSupportsArrayBodyThroughMappingPluginPipeline() {
+        DataTransformFieldMappingExecutor executor = new DataTransformFieldMappingExecutor();
+        FieldMappingRepository fieldMappingRepository = mock(FieldMappingRepository.class);
+        when(fieldMappingRepository.listByMappingId(21L))
+                .thenReturn(List.of(fieldMapping("/statusText", "status")));
+        ReflectionTestUtils.setField(executor, "fieldMappingRepository", fieldMappingRepository);
+        ReflectionTestUtils.setField(executor, "mappingPlanCompiler", new MappingPlanCompiler());
+        ReflectionTestUtils.setField(executor, "mappingPlanExecutor", new MappingPlanExecutor());
+
+        DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(new RequestDataParam(), null, null);
+        TransformTask transformTask = new TransformTask()
+                .setTaskName("订单同步")
+                .setResponseMappingId(21L);
+        TaskResponseData responseData = new TaskResponseData();
+        responseData.setTaskId("task-1");
+        responseData.setData(List.of(
+                Map.of("statusText", "PAID"),
+                Map.of("statusText", "PENDING")));
+
+        Object transformed = executor.transformResponse(
+                exchange,
+                transformTask,
+                responseData,
+                List.of(responseField("ignoredBySavedMapping", "/ignored")));
+
+        assertThat(transformed).isEqualTo(List.of(
+                Map.of("status", "PAID"),
+                Map.of("status", "PENDING")));
+    }
+
     private static void mockRepositories(DataTransformFieldMappingExecutor executor) {
         mockRepositories(executor, new MappingPlanCompiler());
     }
@@ -166,6 +228,23 @@ class DataTransformFieldMappingExecutorTest {
                         .setFieldCode(targetCode)
                         .setFieldType(targetType.getCode())
                         .setRequired(true));
+    }
+
+    private static FieldMapping fieldMappingWithStaticDefault(String sourcePath, String targetCode, String defaultValue) {
+        return fieldMapping(sourcePath, targetCode)
+                .setMappingMode("SOURCE_VALUE")
+                .setDefaultRuleId(1L)
+                .setDefaultRule(new MappingRule()
+                        .setRuleType(MappingRuleType.DEFAULT.name())
+                        .setRuleConfig("{\"type\":\"STATIC\",\"value\":\"" + defaultValue + "\"}"));
+    }
+
+    private static ResponseFieldData responseField(String fieldCode, String fieldPath) {
+        return new ResponseFieldData()
+                .setFieldCode(fieldCode)
+                .setFieldPath(fieldPath)
+                .setFieldType(SchemaFieldTypeEnum.STRING.getCode())
+                .setRequired(false);
     }
 
     private static DefaultServerApiDataExchange exchangeWithMappedBodyAndFullDecryptBody() {

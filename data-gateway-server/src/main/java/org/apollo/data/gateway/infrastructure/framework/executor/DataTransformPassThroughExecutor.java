@@ -85,7 +85,10 @@ public class DataTransformPassThroughExecutor extends AbstractDataTransformExecu
      * @return 目标接口的原始响应数据，响应为空时返回null
      */
     @Override
-    public Object transformResponse(ServerApiDataExchange exchange, TaskResponseData taskResponseData, List<ResponseFieldData> responseSchemaFields) {
+    public Object transformResponse(ServerApiDataExchange exchange,
+                                    TransformTask transformTask,
+                                    TaskResponseData taskResponseData,
+                                    List<ResponseFieldData> responseSchemaFields) {
         if (ObjectUtils.isEmpty(taskResponseData) || ObjectUtils.isEmpty(taskResponseData.getData())) {
             return null;
         }

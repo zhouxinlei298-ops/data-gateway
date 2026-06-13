@@ -7,7 +7,6 @@ import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
 import com.github.sparkzxl.core.support.ExceptionAssert;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.core.util.StrPool;
-import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -35,7 +34,6 @@ import org.apollo.gateway.common.constant.AppConstant;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.gateway.common.entity.HeaderData;
-import org.apollo.gateway.common.entity.ResponseFieldData;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 
@@ -340,30 +338,6 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
         EncryptAlgorithm<String> algorithm = encryptAlgorithmFactory.getAlgorithm(targetApplicationData.getCryptoType());
         algorithm.validateForEncrypt(context);
         return algorithm.encrypt(bodyData, context);
-    }
-
-
-    /**
-     * 将API响应字段定义列表转换为数据字段映射列表。
-     * <p>
-     * 遍历响应字段定义集合，将每个字段的编码、类型、路径、是否必填、默认值等信息
-     * 映射为统一的 {@link DataFieldMapping} 对象。
-     *
-     * @param responseFieldList API响应字段定义集合
-     * @return 转换后的数据字段映射列表
-     */
-    protected List<DataFieldMapping> responseFieldToDataFieldMappingList(List<ResponseFieldData> responseFieldList) {
-        List<DataFieldMapping> dataFieldMappingList = Lists.newArrayList();
-        for (ResponseFieldData responseField : responseFieldList) {
-            dataFieldMappingList.add(DataFieldMapping.builder()
-                    .paramCode(responseField.getFieldCode())
-                    .paramType(responseField.getFieldType())
-                    .paramPath(responseField.getFieldPath())
-                    .required(responseField.getRequired())
-                    .defaultValue(responseField.getDefaultValue())
-                    .build());
-        }
-        return dataFieldMappingList;
     }
 
 }

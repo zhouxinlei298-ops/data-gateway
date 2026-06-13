@@ -408,7 +408,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             dataMappingList.add(dataMapping);
             transformTask.setRequestMappingId(requestMappingId);
             List<TaskFieldMappingDTO> requestFieldMappingList = transformTaskSaveDto.getRequestFieldMappingList();
-            ArgumentAssert.notNull(requestFieldMappingList, "请求字段映射列表不能为空");
+            ArgumentAssert.notEmpty(requestFieldMappingList, "请求字段映射列表不能为空");
             for (TaskFieldMappingDTO taskFieldMappingDto : requestFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(requestMappingId);
@@ -429,7 +429,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             dataMappingList.add(dataMapping);
             transformTask.setResponseMappingId(dataMapping.getId());
             List<TaskFieldMappingDTO> responseFieldMappingList = transformTaskSaveDto.getResponseFieldMappingList();
-            ArgumentAssert.notNull(responseFieldMappingList, "响应字段映射列表不能为空");
+            ArgumentAssert.notEmpty(responseFieldMappingList, "响应字段映射列表不能为空");
             for (TaskFieldMappingDTO taskFieldMappingDto : responseFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(requestMappingId);
@@ -523,7 +523,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             dataMappingList.add(dataMapping);
             transformTask.setRequestMappingId(requestMappingId);
             List<TaskFieldMappingDTO> requestFieldMappingList = transformTaskUpdateDto.getRequestFieldMappingList();
-            ArgumentAssert.notNull(requestFieldMappingList, "请求字段映射列表不能为空");
+            ArgumentAssert.notEmpty(requestFieldMappingList, "请求字段映射列表不能为空");
             for (TaskFieldMappingDTO taskFieldMappingDto : requestFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(requestMappingId);
@@ -544,7 +544,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             dataMappingList.add(dataMapping);
             transformTask.setResponseMappingId(dataMapping.getId());
             List<TaskFieldMappingDTO> responseFieldMappingList = transformTaskUpdateDto.getResponseFieldMappingList();
-            ArgumentAssert.notNull(responseFieldMappingList, "响应字段映射列表不能为空");
+            ArgumentAssert.notEmpty(responseFieldMappingList, "响应字段映射列表不能为空");
             for (TaskFieldMappingDTO taskFieldMappingDto : responseFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(requestMappingId);

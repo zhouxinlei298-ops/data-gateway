@@ -39,6 +39,7 @@ public interface DataTransformExecutor {
      * @return Object
      */
     Object transformResponse(ServerApiDataExchange exchange,
+                             TransformTask transformTask,
                              TaskResponseData taskResponseData,
                              List<ResponseFieldData> responseSchemaFields);
 

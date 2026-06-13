@@ -472,6 +472,29 @@ class TransformTaskServiceImplFieldMappingTest {
     }
 
     @Test
+    void saveRejectsEmptyResponseFieldMappingListWhenResponseTransformEnabled() {
+        ServiceFixture fixture = fixture();
+        TransformTaskSaveDTO saveDTO = new TransformTaskSaveDTO()
+                .setTaskName("用户同步")
+                .setSourceAppId("source-app")
+                .setTargetAppId("target-app")
+                .setModelCode("USER")
+                .setRequestTransform(false)
+                .setRequestShouldReEncrypt(false)
+                .setResponseShouldReEncrypt(false)
+                .setResponseTransform(true)
+                .setResponseFieldMappingList(List.of())
+                .setStatus(true)
+                .setMaxRetries(3);
+
+        assertThatThrownBy(() -> fixture.service.save(saveDTO))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("响应字段映射列表不能为空");
+
+        verify(fixture.fieldMappingRepository, never()).saveBatch(any(Collection.class));
+    }
+
+    @Test
     void saveRejectsStaticValueMappingWithoutStaticValue() {
         ServiceFixture fixture = fixture();
         TaskFieldMappingDTO fieldMappingDTO = new TaskFieldMappingDTO()

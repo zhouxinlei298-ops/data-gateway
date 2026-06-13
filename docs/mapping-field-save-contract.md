@@ -41,6 +41,7 @@
 - 前端在选择规则后，按模板参数 `required` 渲染必填标识并校验具体参数。
 - 后端保存时会基于规则模板校验参数是否已解析，并把实际规则配置写入 `transformExpr` 快照。
 - 运行时使用 `sys_field_mapping`/`sys_mapping_rule` 保存的快照，不依赖 `sys_mapping_rule_template`。
+- 请求映射和响应映射都必须通过 `requestMappingId` / `responseMappingId` 加载保存后的字段映射并进入 `MappingPluginPipeline`；目标 API 响应字段结构只用于响应转换前的结构配置校验，不替代任务保存的响应字段映射。
 
 ## 回归验证
 
@@ -55,4 +56,10 @@ pnpm run test:field-mapping-contract
 
 ```bash
 mvn test -pl data-gateway-server -am -Dtest=TransformTaskServiceImplFieldMappingTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+后端运行链路契约：
+
+```bash
+mvn test -pl data-gateway-server -am -Dtest=MappingPluginPipelineTest,DataTransformFieldMappingExecutorTest,TransformTaskInstanceRpcResponseHandleApiFilterTest -Dsurefire.failIfNoSpecifiedTests=false
 ```

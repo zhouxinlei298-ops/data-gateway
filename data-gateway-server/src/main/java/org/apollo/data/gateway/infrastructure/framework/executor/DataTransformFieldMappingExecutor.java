@@ -15,7 +15,6 @@ import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.CompiledMappingPlan;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanCompiler;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanExecutor;
-import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.ApplicationData;
@@ -129,16 +128,23 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
      * @return 映射后的响应数据Map
      */
     @Override
-    public Object transformResponse(ServerApiDataExchange exchange, TaskResponseData taskResponseData, List<ResponseFieldData> responseSchemaFields) {
+    public Object transformResponse(ServerApiDataExchange exchange,
+                                    TransformTask transformTask,
+                                    TaskResponseData taskResponseData,
+                                    List<ResponseFieldData> responseSchemaFields) {
         Object data = taskResponseData.getData();
         if (ObjectUtils.isEmpty(data)) {
             return data;
         }
         ArgumentAssert.notNull(responseSchemaFields, "响应体结构字段集合配置为空");
 
-        // 将响应字段定义转换为数据字段映射
-        List<DataFieldMapping> dataFieldMappingList = responseFieldToDataFieldMappingList(responseSchemaFields);
-        return transformResponseBody(data, dataFieldMappingList);
+        List<FieldMapping> fieldMappingList = getOrLoadFieldMappingList(exchange, transformTask.getResponseMappingId());
+        ArgumentAssert.notEmpty(fieldMappingList, "{}响应数据转换已开启，缺失字段映射关系，请检查配置", transformTask.getTaskName());
+        CompiledMappingPlan mappingPlan = getOrCompileMappingPlan(
+                exchange,
+                transformTask.getResponseMappingId(),
+                fieldMappingList);
+        return mappingPlanExecutor.execute(data, resolveResponseBodyType(data), mappingPlan);
     }
 
     /**
@@ -169,15 +175,14 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
         return cache.computeIfAbsent(cacheKey, key -> mappingPlanCompiler.compile(mappingId, fieldMappingList));
     }
 
-    @SuppressWarnings("unchecked")
-    private Object transformResponseBody(Object data, List<DataFieldMapping> dataFieldMappingList) {
-        if (data instanceof Map<?, ?> map) {
-            return DataMappingRequestResolver.parseJsonToMap((Map<String, Object>) map, dataFieldMappingList);
+    private SchemaFieldTypeEnum resolveResponseBodyType(Object data) {
+        if (data instanceof List<?> || data instanceof JsonNode jsonNode && jsonNode.isArray()) {
+            return SchemaFieldTypeEnum.JSON_ARRAY;
         }
-        if (data instanceof JsonNode jsonNode) {
-            return DataMappingRequestResolver.parseJsonToMap(jsonNode, dataFieldMappingList);
+        if (data instanceof String text && text.stripLeading().startsWith("[")) {
+            return SchemaFieldTypeEnum.JSON_ARRAY;
         }
-        JsonNode jsonNode = DataMappingRequestResolver.OBJECT_MAPPER.valueToTree(data);
-        return DataMappingRequestResolver.parseJsonToMap(jsonNode, dataFieldMappingList);
+        return SchemaFieldTypeEnum.JSON;
     }
+
 }

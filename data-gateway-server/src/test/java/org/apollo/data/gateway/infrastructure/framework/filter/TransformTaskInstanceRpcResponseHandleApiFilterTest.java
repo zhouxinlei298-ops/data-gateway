@@ -29,8 +29,8 @@ class TransformTaskInstanceRpcResponseHandleApiFilterTest {
         DataTransformExecutorFactory executorFactory = mock(DataTransformExecutorFactory.class);
         DataTransformExecutor executor = mock(DataTransformExecutor.class);
         when(executorFactory.getResponseExecutor(any())).thenReturn(executor);
-        when(executor.transformResponse(any(), any(), isNull()))
-                .thenAnswer(invocation -> invocation.getArgument(1, TaskResponseData.class).getData());
+        when(executor.transformResponse(any(), any(), any(), isNull()))
+                .thenAnswer(invocation -> invocation.getArgument(2, TaskResponseData.class).getData());
         ReflectionTestUtils.setField(filter, "dataTransformExecutorFactory", executorFactory);
 
         TaskRpcInvocation firstInvocation = invocation("task-1");

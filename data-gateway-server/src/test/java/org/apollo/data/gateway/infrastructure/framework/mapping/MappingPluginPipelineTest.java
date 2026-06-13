@@ -220,6 +220,203 @@ class MappingPluginPipelineTest {
     }
 
     @Test
+    void sourceValueChainAppliesSourceDefaultTypeConversionThenTarget() {
+        MappingPluginPipeline pipeline = new MappingPluginPipeline(
+                List.of(),
+                List.of(new StaticDefaultValueProvider()),
+                List.of(),
+                List.of(new LowerCaseTypeConversionPlugin()),
+                valueReader);
+        MappingExecutionContext context = MappingExecutionContext.from(
+                Map.of("statusText", ""),
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+        MappingFieldStep step = MappingFieldStep.builder()
+                .sourceFieldPath("/statusText")
+                .targetCode("statusText")
+                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .required(false)
+                .mappingMode(MappingModeEnum.SOURCE_VALUE.getCode())
+                .defaultValueRule(DefaultValueRule.staticValue("PAID"))
+                .typeConversionRule(TypeConversionRule.builder()
+                        .type(TypeConversionType.STRING_LOWER_CASE)
+                        .build())
+                .build();
+
+        MappingPluginResult result = pipeline.execute(context, step);
+
+        assertThat(result.getSourceValue()).isEqualTo("");
+        assertThat(result.getFinalValue()).isEqualTo("paid");
+        assertThat(result.isDefaultApplied()).isTrue();
+        assertThat(result.isTypeConversionApplied()).isTrue();
+        assertThat(result.isValueMappingApplied()).isFalse();
+        assertThat(result.isComposeApplied()).isFalse();
+    }
+
+    @Test
+    void staticValueChainAppliesStaticValueTypeConversionThenTargetWithoutReadingSourceAsValue() {
+        MappingPluginPipeline pipeline = new MappingPluginPipeline(
+                List.of(),
+                List.of(new StaticDefaultValueProvider()),
+                List.of(),
+                List.of(new LowerCaseTypeConversionPlugin()),
+                valueReader);
+        MappingExecutionContext context = MappingExecutionContext.from(
+                Map.of("statusText", "SOURCE"),
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+        MappingFieldStep step = MappingFieldStep.builder()
+                .sourceFieldPath("/statusText")
+                .targetCode("statusText")
+                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .required(false)
+                .mappingMode(MappingModeEnum.STATIC_VALUE.getCode())
+                .staticValue("STATIC")
+                .defaultValueRule(DefaultValueRule.staticValue("DEFAULT"))
+                .typeConversionRule(TypeConversionRule.builder()
+                        .type(TypeConversionType.STRING_LOWER_CASE)
+                        .build())
+                .build();
+
+        MappingPluginResult result = pipeline.execute(context, step);
+
+        assertThat(result.getSourceValue()).isEqualTo("SOURCE");
+        assertThat(result.getFinalValue()).isEqualTo("static");
+        assertThat(result.isDefaultApplied()).isFalse();
+        assertThat(result.isTypeConversionApplied()).isTrue();
+        assertThat(result.isValueMappingApplied()).isFalse();
+        assertThat(result.isComposeApplied()).isFalse();
+    }
+
+    @Test
+    void valueMappingChainAppliesValueMappingThenTargetWithoutDefaultOrTypeConversion() {
+        MappingPluginPipeline pipeline = new MappingPluginPipeline(
+                List.of(),
+                List.of(new StaticDefaultValueProvider()),
+                List.of(),
+                List.of(new LowerCaseTypeConversionPlugin()),
+                valueReader);
+        MappingExecutionContext context = MappingExecutionContext.from(
+                Map.of("status", "1"),
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+        MappingFieldStep step = MappingFieldStep.builder()
+                .sourceFieldPath("/status")
+                .targetCode("status")
+                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .required(false)
+                .mappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
+                .valueMapping(Map.of("1", "PAID"))
+                .defaultValueRule(DefaultValueRule.staticValue("DEFAULT"))
+                .typeConversionRule(TypeConversionRule.builder()
+                        .type(TypeConversionType.STRING_LOWER_CASE)
+                        .build())
+                .build();
+
+        MappingPluginResult result = pipeline.execute(context, step);
+
+        assertThat(result.getSourceValue()).isEqualTo("1");
+        assertThat(result.getFinalValue()).isEqualTo("PAID");
+        assertThat(result.isValueMappingApplied()).isTrue();
+        assertThat(result.isDefaultApplied()).isFalse();
+        assertThat(result.isTypeConversionApplied()).isFalse();
+        assertThat(result.isComposeApplied()).isFalse();
+    }
+
+    @Test
+    void advancedChainAppliesConditionComposeDefaultTypeConversionThenTarget() {
+        MappingPluginPipeline pipeline = new MappingPluginPipeline(
+                List.of(new EqualsConditionEvaluator(valueReader)),
+                List.of(new StaticDefaultValueProvider()),
+                List.of(new TemplateValueComposer()),
+                List.of(new LowerCaseTypeConversionPlugin()),
+                valueReader);
+        MappingExecutionContext context = MappingExecutionContext.from(
+                Map.of("status", "PAID", "firstName", "", "lastName", ""),
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+        MappingFieldStep step = MappingFieldStep.builder()
+                .sourceFieldPath("/fallbackName")
+                .targetCode("fullName")
+                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .required(false)
+                .mappingMode(MappingModeEnum.ADVANCED.getCode())
+                .conditionRule(MappingConditionRule.builder()
+                        .leftPath("/status")
+                        .operator(MappingConditionOperator.EQ)
+                        .rightValue("PAID")
+                        .build())
+                .composeRule(ComposeRule.builder()
+                        .type(ComposeRuleType.TEMPLATE)
+                        .sourceFieldPaths(List.of("/firstName", "/lastName"))
+                        .template("${firstName}${lastName}")
+                        .build())
+                .defaultValueRule(DefaultValueRule.staticValue("UNKNOWN"))
+                .typeConversionRule(TypeConversionRule.builder()
+                        .type(TypeConversionType.STRING_LOWER_CASE)
+                        .build())
+                .build();
+
+        MappingPluginResult result = pipeline.execute(context, step);
+
+        assertThat(result.isSkipped()).isFalse();
+        assertThat(result.getFinalValue()).isEqualTo("unknown");
+        assertThat(result.isComposeApplied()).isTrue();
+        assertThat(result.isDefaultApplied()).isTrue();
+        assertThat(result.isTypeConversionApplied()).isTrue();
+        assertThat(result.isValueMappingApplied()).isFalse();
+    }
+
+    @Test
+    void advancedChainSkipsTargetWhenConditionDoesNotMatch() {
+        MappingPluginPipeline pipeline = new MappingPluginPipeline(
+                List.of(new EqualsConditionEvaluator(valueReader)),
+                List.of(new StaticDefaultValueProvider()),
+                List.of(new TemplateValueComposer()),
+                List.of(new LowerCaseTypeConversionPlugin()),
+                valueReader);
+        MappingExecutionContext context = MappingExecutionContext.from(
+                Map.of("status", "PENDING", "firstName", "ADA", "lastName", "LOVELACE"),
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+        MappingFieldStep step = MappingFieldStep.builder()
+                .sourceFieldPath("/fallbackName")
+                .targetCode("fullName")
+                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .required(false)
+                .mappingMode(MappingModeEnum.ADVANCED.getCode())
+                .conditionRule(MappingConditionRule.builder()
+                        .leftPath("/status")
+                        .operator(MappingConditionOperator.EQ)
+                        .rightValue("PAID")
+                        .build())
+                .composeRule(ComposeRule.builder()
+                        .type(ComposeRuleType.TEMPLATE)
+                        .sourceFieldPaths(List.of("/firstName", "/lastName"))
+                        .template("${firstName} ${lastName}")
+                        .build())
+                .defaultValueRule(DefaultValueRule.staticValue("UNKNOWN"))
+                .typeConversionRule(TypeConversionRule.builder()
+                        .type(TypeConversionType.STRING_LOWER_CASE)
+                        .build())
+                .build();
+
+        MappingPluginResult result = pipeline.execute(context, step);
+
+        assertThat(result.isSkipped()).isTrue();
+        assertThat(result.getSkipReason()).isEqualTo("CONDITION_NOT_MATCHED");
+        assertThat(result.getFinalValue()).isNull();
+        assertThat(result.isComposeApplied()).isFalse();
+        assertThat(result.isDefaultApplied()).isFalse();
+        assertThat(result.isTypeConversionApplied()).isFalse();
+    }
+
+    @Test
     void executeUsesConfigDefaultValueFromAllowedNamespace() {
         MockEnvironment environment = new MockEnvironment()
                 .withProperty("gateway.mapping.defaults.defaultLimit", "1001");

@@ -144,7 +144,7 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
         if (task.getResponseTransform()) {
             return processTransformedResponse(exchange, invocation, response, executor);
         } else {
-            Object transformed = executor.transformResponse(exchange, response, null);
+            Object transformed = executor.transformResponse(exchange, task, response, null);
             return buildFinalResponse(invocation, transformed);
         }
     }
@@ -176,7 +176,7 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
         List<ResponseFieldData> responseFields = targetApiData.getResponseFields();
         ArgumentAssert.notNull(responseFields, "响应体结构字段集合配置为空");
 
-        Object transformed = executor.transformResponse(exchange, responseData, responseFields);
+        Object transformed = executor.transformResponse(exchange, invocation.getTransformTask(), responseData, responseFields);
         if (ObjectUtils.isEmpty(transformed)) {
             return null;
         }
