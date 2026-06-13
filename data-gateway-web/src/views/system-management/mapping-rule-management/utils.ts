@@ -91,6 +91,24 @@ export const TEMPLATE_PARAM_TYPE_BY_NAME: Record<string, TemplateParam['type']> 
   numberType: 'SELECT',
 };
 
+const TEMPLATE_PARAM_META_BY_NAME: Record<string, Pick<TemplateParam, 'label' | 'placeholder'>> = {
+  sourceFieldPath: { label: '条件源字段', placeholder: '请选择条件源字段' },
+  sourceFieldPaths: { label: '合成源字段', placeholder: '请选择合成源字段' },
+  separator: { label: '分隔符', placeholder: '例如 .、-、/、空格' },
+  rightValue: { label: '比较值', placeholder: '请输入比较值' },
+  template: { label: '合成模板', placeholder: '例如 ${firstName}-${lastName}' },
+  value: { label: '默认值', placeholder: '请输入默认值' },
+  key: { label: '配置键', placeholder: '请输入配置键' },
+  expression: { label: '默认值表达式', placeholder: '请输入默认值达式' },
+  sourcePattern: { label: '源日期格式', placeholder: '例如 yyyyMMdd' },
+  targetPattern: { label: '目标日期格式', placeholder: '例如 yyyy-MM-dd' },
+  scale: { label: '小数位数', placeholder: '请输入小数位数' },
+  roundingMode: { label: '舍入模式', placeholder: '请选择舍入模式' },
+  trueValues: { label: '真值集合', placeholder: '输入后回车添加，例如 true、Y、1' },
+  falseValues: { label: '假值集合', placeholder: '输入后回车添加，例如 false、N、0' },
+  numberType: { label: '数字类型', placeholder: '请选择数字类型' },
+};
+
 const ROUNDING_MODE_OPTIONS: TemplateParamOption[] = [
   { label: '四舍五入', value: 'HALF_UP' },
   { label: '直接截断', value: 'DOWN' },
@@ -153,6 +171,60 @@ export const RULE_SKELETON_CONFIGS: Record<MappingRuleType, RuleSkeletonConfig> 
         fields: [
           { name: 'leftPath', label: '左侧源字段路径', component: 'input', placeholder: '${sourceFieldPath}' },
           { name: 'rightValue', label: '比较值', component: 'input', placeholder: '${rightValue}' },
+        ],
+      },
+      {
+        value: 'IN',
+        label: '源字段在候选集合中',
+        description: 'MappingConditionRule.operator=IN，rightValue 使用逗号分隔候选值。',
+        fields: [
+          { name: 'leftPath', label: '左侧源字段路径', component: 'input', placeholder: '${sourceFieldPath}' },
+          { name: 'rightValue', label: '候选值集合', component: 'input', placeholder: '${rightValue}', help: '多个候选值使用英文逗号分隔，例如 PAID,PENDING。' },
+        ],
+      },
+      {
+        value: 'NOT_IN',
+        label: '源字段不在候选集合中',
+        description: 'MappingConditionRule.operator=NOT_IN，rightValue 使用逗号分隔候选值。',
+        fields: [
+          { name: 'leftPath', label: '左侧源字段路径', component: 'input', placeholder: '${sourceFieldPath}' },
+          { name: 'rightValue', label: '候选值集合', component: 'input', placeholder: '${rightValue}', help: '多个候选值使用英文逗号分隔，例如 PAID,PENDING。' },
+        ],
+      },
+      {
+        value: 'CONTAINS',
+        label: '源字段包含固定值',
+        description: 'MappingConditionRule.operator=CONTAINS，需要 leftPath 和 rightValue。',
+        fields: [
+          { name: 'leftPath', label: '左侧源字段路径', component: 'input', placeholder: '${sourceFieldPath}' },
+          { name: 'rightValue', label: '包含值', component: 'input', placeholder: '${rightValue}' },
+        ],
+      },
+      {
+        value: 'NOT_CONTAINS',
+        label: '源字段不包含固定值',
+        description: 'MappingConditionRule.operator=NOT_CONTAINS，需要 leftPath 和 rightValue。',
+        fields: [
+          { name: 'leftPath', label: '左侧源字段路径', component: 'input', placeholder: '${sourceFieldPath}' },
+          { name: 'rightValue', label: '包含值', component: 'input', placeholder: '${rightValue}' },
+        ],
+      },
+      {
+        value: 'STARTS_WITH',
+        label: '源字段以前缀开头',
+        description: 'MappingConditionRule.operator=STARTS_WITH，需要 leftPath 和 rightValue。',
+        fields: [
+          { name: 'leftPath', label: '左侧源字段路径', component: 'input', placeholder: '${sourceFieldPath}' },
+          { name: 'rightValue', label: '前缀值', component: 'input', placeholder: '${rightValue}' },
+        ],
+      },
+      {
+        value: 'ENDS_WITH',
+        label: '源字段以后缀结尾',
+        description: 'MappingConditionRule.operator=ENDS_WITH，需要 leftPath 和 rightValue。',
+        fields: [
+          { name: 'leftPath', label: '左侧源字段路径', component: 'input', placeholder: '${sourceFieldPath}' },
+          { name: 'rightValue', label: '后缀值', component: 'input', placeholder: '${rightValue}' },
         ],
       },
       {
@@ -244,6 +316,9 @@ export const BUILTIN_RULE_CODES = [
   'DEFAULT_EXPRESSION_VALUE',
   'CONDITION_SOURCE_EQ_VALUE',
   'CONDITION_SOURCE_NOT_EMPTY',
+  'CONDITION_SOURCE_CONTAINS_VALUE',
+  'CONDITION_SOURCE_IN_VALUES',
+  'CONDITION_SOURCE_STARTS_WITH_VALUE',
   'COMPOSE_SEPARATOR_VALUE',
   'TYPE_DATE_FORMAT_VALUE',
   'TYPE_DECIMAL_SCALE_VALUE',
@@ -282,7 +357,7 @@ export const MAPPING_RULE_TEMPLATES: Record<MappingRuleType, MappingRuleTemplate
       templateName: '表达式默认值',
       ruleType: 'DEFAULT',
       ruleConfig: '{"type":"EXPRESSION","expression":"${expression}"}',
-      templateParams: [{ name: 'expression', label: '默认值表达式', type: 'EXPRESSION', required: true, placeholder: '请输入白名单表达式' }],
+      templateParams: [{ name: 'expression', label: '默认值表达式', type: 'EXPRESSION', required: true, placeholder: '请输入默认值达式' }],
     },
   ],
   CONDITION: [
@@ -319,6 +394,60 @@ export const MAPPING_RULE_TEMPLATES: Record<MappingRuleType, MappingRuleTemplate
           defaultStrategy: 'CURRENT_SOURCE_FIELD',
           placeholder: '请选择条件源字段',
         },
+      ],
+    },
+    {
+      id: 20003,
+      templateCode: 'CONDITION_SOURCE_CONTAINS_VALUE',
+      templateName: '源字段包含固定值',
+      ruleType: 'CONDITION',
+      ruleConfig: '{"leftPath":"${sourceFieldPath}","operator":"CONTAINS","rightValue":"${rightValue}"}',
+      templateParams: [
+        {
+          name: 'sourceFieldPath',
+          label: '条件源字段',
+          type: 'SOURCE_FIELD_PATH',
+          required: true,
+          defaultStrategy: 'CURRENT_SOURCE_FIELD',
+          placeholder: '请选择条件源字段',
+        },
+        { name: 'rightValue', label: '包含值', type: 'TEXT', required: true, placeholder: '请输入包含值' },
+      ],
+    },
+    {
+      id: 20004,
+      templateCode: 'CONDITION_SOURCE_IN_VALUES',
+      templateName: '源字段在候选集合中',
+      ruleType: 'CONDITION',
+      ruleConfig: '{"leftPath":"${sourceFieldPath}","operator":"IN","rightValue":"${rightValue}"}',
+      templateParams: [
+        {
+          name: 'sourceFieldPath',
+          label: '条件源字段',
+          type: 'SOURCE_FIELD_PATH',
+          required: true,
+          defaultStrategy: 'CURRENT_SOURCE_FIELD',
+          placeholder: '请选择条件源字段',
+        },
+        { name: 'rightValue', label: '候选值集合', type: 'TEXT', required: true, placeholder: '多个值使用英文逗号分隔，例如 PAID,PENDING' },
+      ],
+    },
+    {
+      id: 20005,
+      templateCode: 'CONDITION_SOURCE_STARTS_WITH_VALUE',
+      templateName: '源字段以前缀开头',
+      ruleType: 'CONDITION',
+      ruleConfig: '{"leftPath":"${sourceFieldPath}","operator":"STARTS_WITH","rightValue":"${rightValue}"}',
+      templateParams: [
+        {
+          name: 'sourceFieldPath',
+          label: '条件源字段',
+          type: 'SOURCE_FIELD_PATH',
+          required: true,
+          defaultStrategy: 'CURRENT_SOURCE_FIELD',
+          placeholder: '请选择条件源字段',
+        },
+        { name: 'rightValue', label: '前缀值', type: 'TEXT', required: true, placeholder: '请输入前缀值' },
       ],
     },
   ],
@@ -597,14 +726,22 @@ export function inferTemplateParamsFromRuleConfig(ruleConfig?: string): Template
 
   return Array.from(paramNames).map((name) => ({
     name,
-    label: name,
+    label: getTemplateParamLabel(name),
     type: TEMPLATE_PARAM_TYPE_BY_NAME[name] || 'TEXT',
     required: true,
     defaultStrategy: name === 'sourceFieldPath' ? 'CURRENT_SOURCE_FIELD' : '',
-    placeholder: `请输入${name}`,
+    placeholder: getTemplateParamPlaceholder(name),
     defaultValue: '',
     options: getDefaultOptions(name),
   }));
+}
+
+function getTemplateParamLabel(name: string) {
+  return TEMPLATE_PARAM_META_BY_NAME[name]?.label || name;
+}
+
+function getTemplateParamPlaceholder(name: string) {
+  return TEMPLATE_PARAM_META_BY_NAME[name]?.placeholder || `请输入${getTemplateParamLabel(name)}`;
 }
 
 function getDefaultOptions(name: string) {

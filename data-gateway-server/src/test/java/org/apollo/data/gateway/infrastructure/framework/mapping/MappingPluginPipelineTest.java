@@ -10,6 +10,7 @@ import java.time.ZoneId;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -624,6 +625,111 @@ class MappingPluginPipelineTest {
     }
 
     @Test
+    void executeMapsFieldWhenDefaultConditionEvaluatorMatchesInCandidates() {
+        MappingPluginPipeline pipeline = new MappingPluginPipeline();
+        MappingExecutionContext context = MappingExecutionContext.from(
+                Map.of("status", "PAID", "paymentTime", "2026-06-09 10:30:00"),
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+        MappingFieldStep step = MappingFieldStep.builder()
+                .sourceFieldPath("/paymentTime")
+                .targetCode("paymentTime")
+                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .required(false)
+                .mappingMode(MappingModeEnum.ADVANCED.getCode())
+                .conditionRule(MappingConditionRule.builder()
+                        .leftPath("/status")
+                        .operator(MappingConditionOperator.IN)
+                        .rightValue("PENDING, PAID")
+                        .build())
+                .build();
+
+        MappingPluginResult result = pipeline.execute(context, step);
+
+        assertThat(result.isSkipped()).isFalse();
+        assertThat(result.getFinalValue()).isEqualTo("2026-06-09 10:30:00");
+    }
+
+    @Test
+    void executeSkipsFieldWhenDefaultConditionEvaluatorMatchesNotInCandidates() {
+        MappingPluginPipeline pipeline = new MappingPluginPipeline();
+        MappingExecutionContext context = MappingExecutionContext.from(
+                Map.of("status", "PAID", "paymentTime", "2026-06-09 10:30:00"),
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+        MappingFieldStep step = MappingFieldStep.builder()
+                .sourceFieldPath("/paymentTime")
+                .targetCode("paymentTime")
+                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .required(false)
+                .mappingMode(MappingModeEnum.ADVANCED.getCode())
+                .conditionRule(MappingConditionRule.builder()
+                        .leftPath("/status")
+                        .operator(MappingConditionOperator.NOT_IN)
+                        .rightValue("PENDING, PAID")
+                        .build())
+                .build();
+
+        MappingPluginResult result = pipeline.execute(context, step);
+
+        assertThat(result.isSkipped()).isTrue();
+        assertThat(result.getSkipReason()).isEqualTo("CONDITION_NOT_MATCHED");
+    }
+
+    @Test
+    void executeMapsFieldWhenDefaultConditionEvaluatorMatchesStringOperators() {
+        MappingPluginPipeline pipeline = new MappingPluginPipeline();
+        MappingExecutionContext context = MappingExecutionContext.from(
+                Map.of("orderNo", "ORD-20260609-001", "paymentTime", "2026-06-09 10:30:00"),
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+
+        assertThat(executeCondition(pipeline, context, "/orderNo", MappingConditionOperator.CONTAINS, "20260609").isSkipped()).isFalse();
+        assertThat(executeCondition(pipeline, context, "/orderNo", MappingConditionOperator.STARTS_WITH, "ORD-").isSkipped()).isFalse();
+        assertThat(executeCondition(pipeline, context, "/orderNo", MappingConditionOperator.ENDS_WITH, "-001").isSkipped()).isFalse();
+        assertThat(executeCondition(pipeline, context, "/orderNo", MappingConditionOperator.NOT_CONTAINS, "REFUND").isSkipped()).isFalse();
+    }
+
+    @Test
+    void executeMapsFieldWhenDefaultConditionEvaluatorMatchesAnyListValue() {
+        MappingPluginPipeline pipeline = new MappingPluginPipeline();
+        MappingExecutionContext context = MappingExecutionContext.from(
+                Map.of("tags", List.of("vip", "paid"), "paymentTime", "2026-06-09 10:30:00"),
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+
+        assertThat(executeCondition(pipeline, context, "/tags", MappingConditionOperator.IN, "paid,refunded").isSkipped()).isFalse();
+        assertThat(executeCondition(pipeline, context, "/tags", MappingConditionOperator.CONTAINS, "ai").isSkipped()).isFalse();
+    }
+
+    @Test
+    void defaultConditionEvaluatorSupportsOnlyBuiltInOperators() {
+        DefaultMappingConditionEvaluator evaluator = new DefaultMappingConditionEvaluator(valueReader);
+        Set<MappingConditionOperator> supportedOperators = Set.of(
+                MappingConditionOperator.EQ,
+                MappingConditionOperator.NE,
+                MappingConditionOperator.IN,
+                MappingConditionOperator.NOT_IN,
+                MappingConditionOperator.CONTAINS,
+                MappingConditionOperator.NOT_CONTAINS,
+                MappingConditionOperator.STARTS_WITH,
+                MappingConditionOperator.ENDS_WITH,
+                MappingConditionOperator.EMPTY,
+                MappingConditionOperator.NOT_EMPTY);
+
+        for (MappingConditionOperator operator : MappingConditionOperator.values()) {
+            assertThat(evaluator.supports(MappingConditionRule.builder().operator(operator).build()))
+                    .as("operator %s", operator)
+                    .isEqualTo(supportedOperators.contains(operator));
+        }
+        assertThat(evaluator.supports(MappingConditionRule.builder().build())).isFalse();
+    }
+
+    @Test
     void executeComposesTemplateValueFromMultipleSourceFields() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline();
         MappingExecutionContext context = MappingExecutionContext.from(
@@ -647,6 +753,26 @@ class MappingPluginPipelineTest {
 
         assertThat(result.getFinalValue()).isEqualTo("Ada Lovelace");
         assertThat(result.isComposeApplied()).isTrue();
+    }
+
+    private MappingPluginResult executeCondition(MappingPluginPipeline pipeline,
+                                                 MappingExecutionContext context,
+                                                 String leftPath,
+                                                 MappingConditionOperator operator,
+                                                 String rightValue) {
+        MappingFieldStep step = MappingFieldStep.builder()
+                .sourceFieldPath("/paymentTime")
+                .targetCode("paymentTime")
+                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .required(false)
+                .mappingMode(MappingModeEnum.ADVANCED.getCode())
+                .conditionRule(MappingConditionRule.builder()
+                        .leftPath(leftPath)
+                        .operator(operator)
+                        .rightValue(rightValue)
+                        .build())
+                .build();
+        return pipeline.execute(context, step);
     }
 
     @Test

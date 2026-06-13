@@ -31,12 +31,12 @@
             </a-select>
           </a-form-item>
         </a-col>
-        <a-col :span="6">
+        <a-col :span="12">
           <a-form-item field="sort" label="排序">
             <a-input-number v-model="formModel.sort" :min="0" placeholder="请输入排序" />
           </a-form-item>
         </a-col>
-        <a-col :span="6">
+        <a-col :span="24">
           <a-form-item field="status" label="状态" required>
             <a-switch v-model="formModel.status" type="round" />
           </a-form-item>
