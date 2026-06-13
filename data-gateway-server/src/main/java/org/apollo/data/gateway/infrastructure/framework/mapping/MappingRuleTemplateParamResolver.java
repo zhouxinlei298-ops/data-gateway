@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashSet;
@@ -26,6 +27,7 @@ public class MappingRuleTemplateParamResolver {
         this(new MappingRuleSkeletonProvider());
     }
 
+    @Autowired
     public MappingRuleTemplateParamResolver(MappingRuleSkeletonProvider mappingRuleSkeletonProvider) {
         this.mappingRuleSkeletonProvider = mappingRuleSkeletonProvider;
     }

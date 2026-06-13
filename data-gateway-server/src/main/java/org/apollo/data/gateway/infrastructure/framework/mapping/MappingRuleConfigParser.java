@@ -4,11 +4,11 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 /**
  * 字段扩展映射规则解析器。
@@ -16,25 +16,27 @@ import java.util.Set;
 @Component
 public class MappingRuleConfigParser {
 
-    private static final Set<String> TYPE_CONVERSION_FIELDS = Set.of(
-            "type",
-            "sourcePattern",
-            "targetPattern",
-            "scale",
-            "roundingMode",
-            "trueValues",
-            "falseValues",
-            "numberType"
-    );
-
     private final ObjectMapper objectMapper;
+    private final MappingRuleSkeletonSpecValidator mappingRuleSkeletonSpecValidator;
 
     public MappingRuleConfigParser() {
-        this(new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, true));
+        this(new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, true),
+                new MappingRuleSkeletonSpecValidator(new MappingRuleSkeletonProvider()));
     }
 
     MappingRuleConfigParser(ObjectMapper objectMapper) {
+        this(objectMapper, new MappingRuleSkeletonSpecValidator(new MappingRuleSkeletonProvider()));
+    }
+
+    @Autowired
+    public MappingRuleConfigParser(MappingRuleSkeletonSpecValidator mappingRuleSkeletonSpecValidator) {
+        this(new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, true),
+                mappingRuleSkeletonSpecValidator);
+    }
+
+    MappingRuleConfigParser(ObjectMapper objectMapper, MappingRuleSkeletonSpecValidator mappingRuleSkeletonSpecValidator) {
         this.objectMapper = objectMapper;
+        this.mappingRuleSkeletonSpecValidator = mappingRuleSkeletonSpecValidator;
     }
 
     public MappingRuleConfig parse(String transformExpr) {
@@ -67,7 +69,7 @@ public class MappingRuleConfigParser {
         validateRuleType(rule, MappingRuleType.TYPE_CONVERSION);
         try {
             JsonNode ruleNode = objectMapper.readTree(rule.getRuleConfig());
-            validateObjectFields(ruleNode, TYPE_CONVERSION_FIELDS);
+            mappingRuleSkeletonSpecValidator.validate(MappingRuleType.TYPE_CONVERSION, ruleNode);
             return TypeConversionRule.builder()
                     .type(enumValue(ruleNode, "type", TypeConversionType.class))
                     .sourcePattern(textValue(ruleNode, "sourcePattern"))
@@ -89,7 +91,9 @@ public class MappingRuleConfigParser {
         }
         validateRuleType(rule, expectedType);
         try {
-            return objectMapper.readValue(rule.getRuleConfig(), targetType);
+            JsonNode ruleNode = objectMapper.readTree(rule.getRuleConfig());
+            mappingRuleSkeletonSpecValidator.validate(expectedType, ruleNode);
+            return objectMapper.treeToValue(ruleNode, targetType);
         } catch (Exception ex) {
             throw new IllegalArgumentException("非法映射规则配置", ex);
         }
@@ -99,17 +103,6 @@ public class MappingRuleConfigParser {
         if (rule.getRuleType() == null || !expectedType.name().equals(rule.getRuleType())) {
             throw new IllegalArgumentException("映射规则类型不匹配");
         }
-    }
-
-    private void validateObjectFields(JsonNode ruleNode, Set<String> allowedFields) {
-        if (ruleNode == null || !ruleNode.isObject()) {
-            throw new IllegalArgumentException("规则配置必须是JSON对象");
-        }
-        ruleNode.fieldNames().forEachRemaining(fieldName -> {
-            if (!allowedFields.contains(fieldName)) {
-                throw new IllegalArgumentException("不支持的规则配置字段：" + fieldName);
-            }
-        });
     }
 
     private <E extends Enum<E>> E enumValue(JsonNode node, String fieldName, Class<E> enumType) {

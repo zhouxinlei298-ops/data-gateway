@@ -129,6 +129,44 @@ class MappingRuleServiceImplTest {
     }
 
     @Test
+    void saveRejectsRuleConfigWithUnsupportedField() {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        MappingRuleServiceImpl service = service(mappingRuleRepository);
+
+        MappingRuleSaveDTO dto = new MappingRuleSaveDTO()
+                .setRuleCode("CONDITION_SOURCE_NOT_EMPTY_WITH_RIGHT_VALUE")
+                .setRuleName("条件-源字段非空")
+                .setRuleType(MappingRuleType.CONDITION.name())
+                .setRuleConfig("{\"leftPath\":\"${sourceFieldPath}\",\"operator\":\"NOT_EMPTY\",\"rightValue\":\"PAID\"}")
+                .setStatus(true);
+
+        assertThatThrownBy(() -> service.save(dto))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("不支持的规则配置字段：rightValue");
+
+        verify(mappingRuleRepository, never()).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void saveRejectsRuleConfigMissingRequiredField() {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        MappingRuleServiceImpl service = service(mappingRuleRepository);
+
+        MappingRuleSaveDTO dto = new MappingRuleSaveDTO()
+                .setRuleCode("TYPE_DECIMAL_SCALE_MISSING_ROUNDING")
+                .setRuleName("转换-小数精度")
+                .setRuleType(MappingRuleType.TYPE_CONVERSION.name())
+                .setRuleConfig("{\"type\":\"DECIMAL_SCALE\",\"scale\":\"${scale}\"}")
+                .setStatus(true);
+
+        assertThatThrownBy(() -> service.save(dto))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("规则配置缺少必填字段：roundingMode");
+
+        verify(mappingRuleRepository, never()).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void savePersistsTemplateParams() {
         MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
         when(mappingRuleRepository.save(any(MappingRule.class))).thenReturn(true);

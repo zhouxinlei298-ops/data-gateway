@@ -253,6 +253,34 @@ class MappingRuleTemplateServiceImplTest {
     }
 
     @Test
+    void validateTemplateRejectsUnsupportedRuleConfigField() {
+        MappingRuleTemplateValidator validator = new MappingRuleTemplateValidator();
+        MappingRuleTemplate template = template(20002L, "CONDITION_SOURCE_NOT_EMPTY", "源字段非空",
+                MappingRuleType.CONDITION.name(),
+                "{\"leftPath\":\"${sourceFieldPath}\",\"operator\":\"NOT_EMPTY\",\"rightValue\":\"PAID\"}",
+                "[{\"name\":\"sourceFieldPath\",\"type\":\"SOURCE_FIELD_PATH\",\"required\":true}]",
+                20);
+
+        assertThatThrownBy(() -> validator.validateTemplate(template))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("不支持的规则配置字段：rightValue");
+    }
+
+    @Test
+    void validateTemplateRejectsMissingRuleConfigField() {
+        MappingRuleTemplateValidator validator = new MappingRuleTemplateValidator();
+        MappingRuleTemplate template = template(40002L, "TYPE_DECIMAL_SCALE_VALUE", "小数精度转换",
+                MappingRuleType.TYPE_CONVERSION.name(),
+                "{\"type\":\"DECIMAL_SCALE\",\"scale\":\"${scale}\"}",
+                "[{\"name\":\"scale\",\"type\":\"NUMBER\",\"required\":true}]",
+                20);
+
+        assertThatThrownBy(() -> validator.validateTemplate(template))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("规则配置缺少必填字段：roundingMode");
+    }
+
+    @Test
     void validateTemplateAcceptsDefaultAndNotEmptyTemplates() {
         MappingRuleTemplateValidator validator = new MappingRuleTemplateValidator();
 

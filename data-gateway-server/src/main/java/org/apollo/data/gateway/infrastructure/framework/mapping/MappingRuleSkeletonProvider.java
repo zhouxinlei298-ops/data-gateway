@@ -4,10 +4,13 @@ import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * 映射规则骨架定义提供器。
@@ -90,6 +93,46 @@ public class MappingRuleSkeletonProvider {
                 "输入后回车添加，例如 false、N、0", null, null);
         put(specs, PARAM_NUMBER_TYPE, "数字类型", MappingRuleTemplateParamType.SELECT,
                 "请选择数字类型", null, NUMBER_TYPE_OPTIONS);
+        return specs;
+    }
+
+    public Optional<RuleConfigSpec> findRuleConfigSpec(String ruleType, String subtype) {
+        return Optional.ofNullable(ruleConfigSpecs().get(specKey(ruleType, subtype)));
+    }
+
+    public Map<String, RuleConfigSpec> ruleConfigSpecs() {
+        Map<String, RuleConfigSpec> specs = new LinkedHashMap<>();
+        putRuleSpec(specs, MappingRuleType.DEFAULT.name(), DefaultValueType.STATIC.name(),
+                List.of(FIELD_TYPE, PARAM_VALUE), List.of(FIELD_TYPE, PARAM_VALUE));
+        putRuleSpec(specs, MappingRuleType.DEFAULT.name(), DefaultValueType.FIELD_MAPPING.name(),
+                List.of(FIELD_TYPE, PARAM_VALUE), List.of(FIELD_TYPE, PARAM_VALUE));
+        putRuleSpec(specs, MappingRuleType.DEFAULT.name(), DefaultValueType.CONFIG.name(),
+                List.of(FIELD_TYPE, PARAM_KEY), List.of(FIELD_TYPE, PARAM_KEY));
+        putRuleSpec(specs, MappingRuleType.DEFAULT.name(), DefaultValueType.EXPRESSION.name(),
+                List.of(FIELD_TYPE, PARAM_EXPRESSION), List.of(FIELD_TYPE, PARAM_EXPRESSION));
+        for (MappingConditionOperator operator : MappingConditionOperator.values()) {
+            if (operator == MappingConditionOperator.EMPTY || operator == MappingConditionOperator.NOT_EMPTY) {
+                putRuleSpec(specs, MappingRuleType.CONDITION.name(), operator.name(),
+                        List.of(FIELD_LEFT_PATH, "operator"), List.of(FIELD_LEFT_PATH, "operator"));
+            } else {
+                putRuleSpec(specs, MappingRuleType.CONDITION.name(), operator.name(),
+                        List.of(FIELD_LEFT_PATH, "operator", PARAM_RIGHT_VALUE), List.of(FIELD_LEFT_PATH, "operator", PARAM_RIGHT_VALUE));
+            }
+        }
+        putRuleSpec(specs, MappingRuleType.COMPOSE.name(), ComposeRuleType.TEMPLATE.name(),
+                List.of(FIELD_TYPE, PARAM_SOURCE_FIELD_PATHS, PARAM_SEPARATOR, PARAM_TEMPLATE),
+                List.of(FIELD_TYPE, PARAM_SOURCE_FIELD_PATHS));
+        putRuleSpec(specs, MappingRuleType.TYPE_CONVERSION.name(), TypeConversionType.DATE_FORMAT.name(),
+                List.of(FIELD_TYPE, PARAM_SOURCE_PATTERN, PARAM_TARGET_PATTERN),
+                List.of(FIELD_TYPE, PARAM_SOURCE_PATTERN, PARAM_TARGET_PATTERN));
+        putRuleSpec(specs, MappingRuleType.TYPE_CONVERSION.name(), TypeConversionType.DECIMAL_SCALE.name(),
+                List.of(FIELD_TYPE, PARAM_SCALE, PARAM_ROUNDING_MODE),
+                List.of(FIELD_TYPE, PARAM_SCALE, PARAM_ROUNDING_MODE));
+        putRuleSpec(specs, MappingRuleType.TYPE_CONVERSION.name(), TypeConversionType.BOOLEAN_NORMALIZE.name(),
+                List.of(FIELD_TYPE, PARAM_TRUE_VALUES, PARAM_FALSE_VALUES),
+                List.of(FIELD_TYPE, PARAM_TRUE_VALUES, PARAM_FALSE_VALUES));
+        putRuleSpec(specs, MappingRuleType.TYPE_CONVERSION.name(), TypeConversionType.NUMBER_NORMALIZE.name(),
+                List.of(FIELD_TYPE, PARAM_NUMBER_TYPE), List.of(FIELD_TYPE, PARAM_NUMBER_TYPE));
         return specs;
     }
 
@@ -235,6 +278,19 @@ public class MappingRuleSkeletonProvider {
         specs.put(name, new ParamSpec(name, label, type, placeholder, defaultStrategy, options));
     }
 
+    private static void putRuleSpec(Map<String, RuleConfigSpec> specs,
+                                    String ruleType,
+                                    String subtype,
+                                    Collection<String> allowedFields,
+                                    Collection<String> requiredFields) {
+        specs.put(specKey(ruleType, subtype), new RuleConfigSpec(ruleType, subtype,
+                new LinkedHashSet<>(allowedFields), new LinkedHashSet<>(requiredFields)));
+    }
+
+    private static String specKey(String ruleType, String subtype) {
+        return ruleType + ":" + subtype;
+    }
+
     private static MappingRuleSkeletonVO.Option option(String label, String value) {
         return new MappingRuleSkeletonVO.Option().setLabel(label).setValue(value);
     }
@@ -245,5 +301,11 @@ public class MappingRuleSkeletonProvider {
                             String placeholder,
                             MappingRuleTemplateDefaultStrategy defaultStrategy,
                             List<MappingRuleSkeletonVO.Option> options) {
+    }
+
+    public record RuleConfigSpec(String ruleType,
+                                 String subtype,
+                                 Set<String> allowedFields,
+                                 Set<String> requiredFields) {
     }
 }

@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.mapping;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRuleTemplate;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashSet;
@@ -17,16 +18,24 @@ import java.util.regex.Pattern;
 public class MappingRuleTemplateValidator {
 
     private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\$\\{([A-Za-z][A-Za-z0-9_]*)}");
+    private final MappingRuleSkeletonSpecValidator mappingRuleSkeletonSpecValidator;
+
+    public MappingRuleTemplateValidator() {
+        this(new MappingRuleSkeletonSpecValidator(new MappingRuleSkeletonProvider()));
+    }
+
+    @Autowired
+    public MappingRuleTemplateValidator(MappingRuleSkeletonSpecValidator mappingRuleSkeletonSpecValidator) {
+        this.mappingRuleSkeletonSpecValidator = mappingRuleSkeletonSpecValidator;
+    }
 
     public void validateTemplate(MappingRuleTemplate template) {
         if (template == null) {
             return;
         }
-        validateRuleType(template.getRuleType());
+        MappingRuleType ruleType = validateRuleType(template.getRuleType());
         JsonNode ruleConfigNode = parseJson(template.getRuleConfig(), "规则配置");
-        if (!ruleConfigNode.isObject()) {
-            throw new IllegalArgumentException("规则配置必须是JSON对象");
-        }
+        mappingRuleSkeletonSpecValidator.validate(ruleType, ruleConfigNode);
         JsonNode paramsNode = parseTemplateParams(template.getTemplateParams());
         Set<String> placeholders = extractPlaceholders(template.getRuleConfig());
         for (JsonNode paramNode : paramsNode) {
@@ -45,9 +54,9 @@ public class MappingRuleTemplateValidator {
         }
     }
 
-    private void validateRuleType(String ruleType) {
+    private MappingRuleType validateRuleType(String ruleType) {
         try {
-            MappingRuleType.valueOf(ruleType);
+            return MappingRuleType.valueOf(ruleType);
         } catch (Exception ex) {
             throw new IllegalArgumentException("不支持的映射规则类型：" + ruleType, ex);
         }
