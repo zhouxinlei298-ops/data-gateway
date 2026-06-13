@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateQuery;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRuleTemplate;
 
@@ -21,6 +22,8 @@ public interface MappingRuleTemplateService {
     MappingRuleTemplateVO getById(Long id);
 
     MappingRuleTemplateVO getByTemplateCode(String templateCode);
+
+    List<MappingRuleSkeletonVO> listSkeletons();
 
     boolean save(MappingRuleTemplateSaveDTO dto);
 

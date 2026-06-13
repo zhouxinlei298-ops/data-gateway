@@ -52,7 +52,7 @@ public class MappingRuleTemplateParamResolver {
     private ArrayNode defaultTemplateParams(String ruleType, String ruleConfig, Set<String> placeholders) {
         ArrayNode params = DataMappingRequestResolver.OBJECT_MAPPER.createArrayNode();
         for (String placeholder : placeholders) {
-            params.add(templateParam(placeholder, label(placeholder), type(placeholder), true));
+            params.add(templateParam(placeholder, true));
         }
         addTypeSpecificParams(params, ruleType, ruleConfig);
         return params;
@@ -65,25 +65,25 @@ public class MappingRuleTemplateParamResolver {
             if (type == MappingRuleType.TYPE_CONVERSION) {
                 String conversionType = text(ruleNode, "type");
                 if (TypeConversionType.DATE_FORMAT.name().equals(conversionType)) {
-                    addIfAbsent(params, "sourcePattern", "源日期格式", "TEXT", true);
-                    addIfAbsent(params, "targetPattern", "目标日期格式", "TEXT", true);
+                    addIfAbsent(params, "sourcePattern", true);
+                    addIfAbsent(params, "targetPattern", true);
                 } else if (TypeConversionType.DECIMAL_SCALE.name().equals(conversionType)) {
-                    addIfAbsent(params, "scale", "小数位数", "NUMBER", true);
-                    addIfAbsent(params, "roundingMode", "舍入模式", "SELECT", true);
+                    addIfAbsent(params, "scale", true);
+                    addIfAbsent(params, "roundingMode", true);
                 } else if (TypeConversionType.BOOLEAN_NORMALIZE.name().equals(conversionType)) {
-                    addIfAbsent(params, "trueValues", "真值集合", "TEXT_ARRAY", true);
-                    addIfAbsent(params, "falseValues", "假值集合", "TEXT_ARRAY", true);
+                    addIfAbsent(params, "trueValues", true);
+                    addIfAbsent(params, "falseValues", true);
                 } else if (TypeConversionType.NUMBER_NORMALIZE.name().equals(conversionType)) {
-                    addIfAbsent(params, "numberType", "数字类型", "SELECT", true);
+                    addIfAbsent(params, "numberType", true);
                 }
             } else if (type == MappingRuleType.DEFAULT) {
                 String defaultType = text(ruleNode, "type");
                 if (DefaultValueType.STATIC.name().equals(defaultType)) {
-                    addIfAbsent(params, "value", "默认值", "TEXT", true);
+                    addIfAbsent(params, "value", true);
                 } else if (DefaultValueType.CONFIG.name().equals(defaultType)) {
-                    addIfAbsent(params, "key", "配置键", "TEXT", true);
+                    addIfAbsent(params, "key", true);
                 } else if (DefaultValueType.EXPRESSION.name().equals(defaultType)) {
-                    addIfAbsent(params, "expression", "默认值表达式", "EXPRESSION", true);
+                    addIfAbsent(params, "expression", true);
                 }
             }
         } catch (Exception ex) {
@@ -155,21 +155,22 @@ public class MappingRuleTemplateParamResolver {
         }
     }
 
-    private void addIfAbsent(ArrayNode params, String name, String label, String type, boolean required) {
+    private void addIfAbsent(ArrayNode params, String name, boolean required) {
         for (JsonNode param : params) {
             if (name.equals(text(param, "name"))) {
                 return;
             }
         }
-        params.add(templateParam(name, label, type, required));
+        params.add(templateParam(name, required));
     }
 
-    private ObjectNode templateParam(String name, String label, String type, boolean required) {
+    private ObjectNode templateParam(String name, boolean required) {
         ObjectNode param = DataMappingRequestResolver.OBJECT_MAPPER.createObjectNode();
         param.put("name", name);
-        param.put("label", label);
-        param.put("type", type);
+        param.put("label", label(name));
+        param.put("type", type(name));
         param.put("required", required);
+        param.put("placeholder", placeholder(name));
         if ("sourceFieldPath".equals(name)) {
             param.put("defaultStrategy", "CURRENT_SOURCE_FIELD");
         }
@@ -186,22 +187,43 @@ public class MappingRuleTemplateParamResolver {
 
     private String label(String name) {
         return switch (name) {
-            case "sourceFieldPath" -> "源字段";
-            case "sourceFieldPaths" -> "源字段集合";
+            case "sourceFieldPath" -> "条件源字段";
+            case "sourceFieldPaths" -> "合成源字段";
             case "separator" -> "分隔符";
             case "rightValue" -> "比较值";
             case "template" -> "合成模板";
             case "value" -> "默认值";
             case "key" -> "配置键";
             case "expression" -> "默认值表达式";
-            case "sourcePattern" -> "源格式";
-            case "targetPattern" -> "目标格式";
+            case "sourcePattern" -> "源日期格式";
+            case "targetPattern" -> "目标日期格式";
             case "scale" -> "小数位数";
             case "roundingMode" -> "舍入模式";
             case "trueValues" -> "真值集合";
             case "falseValues" -> "假值集合";
             case "numberType" -> "数字类型";
             default -> name;
+        };
+    }
+
+    private String placeholder(String name) {
+        return switch (name) {
+            case "sourceFieldPath" -> "请选择条件源字段";
+            case "sourceFieldPaths" -> "请选择合成源字段";
+            case "separator" -> "例如 .、-、/、空格";
+            case "rightValue" -> "请输入比较值";
+            case "template" -> "例如 ${firstName}-${lastName}";
+            case "value" -> "请输入默认值";
+            case "key" -> "请输入配置键";
+            case "expression" -> "请输入默认值表达式";
+            case "sourcePattern" -> "例如 yyyyMMdd";
+            case "targetPattern" -> "例如 yyyy-MM-dd";
+            case "scale" -> "请输入小数位数";
+            case "roundingMode" -> "请选择舍入模式";
+            case "trueValues" -> "输入后回车添加，例如 true、Y、1";
+            case "falseValues" -> "输入后回车添加，例如 false、N、0";
+            case "numberType" -> "请选择数字类型";
+            default -> "请输入" + label(name);
         };
     }
 

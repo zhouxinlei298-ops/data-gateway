@@ -6,9 +6,11 @@ import com.github.sparkzxl.core.support.ArgumentException;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateQuery;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
 import org.apollo.data.gateway.domain.repository.mapping.MappingRuleTemplateRepository;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRuleTemplate;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonProvider;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateValidator;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
 import org.junit.jupiter.api.Test;
@@ -107,6 +109,28 @@ class MappingRuleTemplateServiceImplTest {
 
         assertThat(result.getTemplateCode()).isEqualTo("DEFAULT_STATIC_VALUE");
         assertThat(result.getRuleType()).isEqualTo(MappingRuleType.DEFAULT.name());
+    }
+
+    @Test
+    void listSkeletonsReturnsServerDefinedRuleSkeletons() {
+        MappingRuleTemplateServiceImpl service = service(mock(MappingRuleTemplateRepository.class));
+
+        List<MappingRuleSkeletonVO> result = service.listSkeletons();
+
+        assertThat(result)
+                .extracting(MappingRuleSkeletonVO::getRuleType)
+                .containsExactly(
+                        MappingRuleType.DEFAULT.name(),
+                        MappingRuleType.CONDITION.name(),
+                        MappingRuleType.COMPOSE.name(),
+                        MappingRuleType.TYPE_CONVERSION.name()
+                );
+        assertThat(result)
+                .filteredOn(item -> MappingRuleType.CONDITION.name().equals(item.getRuleType()))
+                .first()
+                .satisfies(item -> assertThat(item.getSubtypes())
+                        .extracting(MappingRuleSkeletonVO.Subtype::getValue)
+                        .contains("EQ", "NE", "IN", "NOT_IN", "EMPTY", "NOT_EMPTY"));
     }
 
     @Test
@@ -223,7 +247,7 @@ class MappingRuleTemplateServiceImplTest {
     }
 
     private MappingRuleTemplateServiceImpl service(MappingRuleTemplateRepository repository) {
-        return new MappingRuleTemplateServiceImpl(repository, new MappingRuleTemplateValidator());
+        return new MappingRuleTemplateServiceImpl(repository, new MappingRuleTemplateValidator(), new MappingRuleSkeletonProvider());
     }
 
     private MappingRuleTemplate template(Long id,

@@ -13,6 +13,7 @@ import org.apollo.data.gateway.application.service.mapping.MappingRuleTemplateSe
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateQuery;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRuleTemplate;
 import org.springframework.validation.annotation.Validated;
@@ -70,6 +71,13 @@ public class MappingRuleTemplateController {
     @GetMapping("/getByTemplateCode")
     public MappingRuleTemplateVO getByTemplateCode(@RequestParam(value = "templateCode") String templateCode) {
         return mappingRuleTemplateService.getByTemplateCode(templateCode);
+    }
+
+    @Operation(summary = "查询映射规则骨架", method = "GET")
+    @HttpRequestLog(value = "查询映射规则骨架")
+    @GetMapping("/skeleton/list")
+    public List<MappingRuleSkeletonVO> listSkeletons() {
+        return mappingRuleTemplateService.listSkeletons();
     }
 
     @Operation(summary = "新增映射规则模板", method = "POST")

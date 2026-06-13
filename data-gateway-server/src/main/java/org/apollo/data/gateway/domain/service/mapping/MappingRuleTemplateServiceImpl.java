@@ -10,9 +10,11 @@ import org.apollo.data.gateway.domain.convert.mapping.MappingRuleTemplateConvert
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateQuery;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
 import org.apollo.data.gateway.domain.repository.mapping.MappingRuleTemplateRepository;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRuleTemplate;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonProvider;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateValidator;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
 import org.springframework.stereotype.Service;
@@ -32,6 +34,7 @@ public class MappingRuleTemplateServiceImpl implements MappingRuleTemplateServic
 
     private final MappingRuleTemplateRepository mappingRuleTemplateRepository;
     private final MappingRuleTemplateValidator mappingRuleTemplateValidator;
+    private final MappingRuleSkeletonProvider mappingRuleSkeletonProvider;
 
     @Override
     public Page<MappingRuleTemplateVO> page(Page<MappingRuleTemplate> page, MappingRuleTemplateQuery query) {
@@ -67,6 +70,11 @@ public class MappingRuleTemplateServiceImpl implements MappingRuleTemplateServic
         ArgumentAssert.notNull(template, "映射规则模板不存在");
         mappingRuleTemplateValidator.validateTemplate(template);
         return MappingRuleTemplateConvert.INSTANCE.convertMappingRuleTemplateVo(template);
+    }
+
+    @Override
+    public List<MappingRuleSkeletonVO> listSkeletons() {
+        return mappingRuleSkeletonProvider.list();
     }
 
     @Override
