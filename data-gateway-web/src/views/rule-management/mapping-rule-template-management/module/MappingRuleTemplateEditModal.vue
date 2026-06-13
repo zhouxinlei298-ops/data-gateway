@@ -152,9 +152,9 @@
     TemplateParam,
     validateRulePayload,
     validateTemplateParamsList,
-  } from '@/views/system-management/mapping-rule-management/utils';
-  import TemplateParamsEditor from '@/views/system-management/mapping-rule-management/module/TemplateParamsEditor.vue';
-  import TemplateParamsPreviewModal from '@/views/system-management/mapping-rule-management/module/TemplateParamsPreviewModal.vue';
+  } from '@/views/rule-management/mapping-rule-management/utils';
+  import TemplateParamsEditor from '@/views/rule-management/mapping-rule-management/module/TemplateParamsEditor.vue';
+  import TemplateParamsPreviewModal from '@/views/rule-management/mapping-rule-management/module/TemplateParamsPreviewModal.vue';
 
   const props = defineProps<{
     visible: boolean;

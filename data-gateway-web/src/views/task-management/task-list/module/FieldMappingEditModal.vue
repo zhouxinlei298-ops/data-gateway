@@ -476,7 +476,7 @@
     getTemplateParamDisplayPlaceholder,
     parseTemplateParams,
     TemplateParam,
-  } from '@/views/system-management/mapping-rule-management/utils';
+  } from '@/views/rule-management/mapping-rule-management/utils';
   import {
     buildAdvancedTransformExpr,
     FieldMappingRow,

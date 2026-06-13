@@ -27,7 +27,7 @@
 
 <script setup lang="ts">
   import { MappingRuleTemplateVO } from '@/api/mapping-rule-template';
-  import { formatJson, getRuleTypeName, getStatusName } from '@/views/system-management/mapping-rule-management/utils';
+  import { formatJson, getRuleTypeName, getStatusName } from '@/views/rule-management/mapping-rule-management/utils';
 
   defineProps<{
     visible: boolean;
