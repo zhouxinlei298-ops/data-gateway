@@ -216,7 +216,7 @@ export const RULE_SKELETON_CONFIGS: Record<MappingRuleType, RuleSkeletonConfig> 
         description: 'TypeConversionRule.type=DECIMAL_SCALE，需要 scale 和 roundingMode。',
         fields: [
           { name: 'scale', label: '小数位数', component: 'input', placeholder: '${scale}' },
-          { name: 'roundingMode', label: '舍入模式', component: 'select', options: ROUNDING_MODE_OPTIONS },
+          { name: 'roundingMode', label: '舍入模式', component: 'select', placeholder: '${roundingMode}', options: ROUNDING_MODE_OPTIONS },
         ],
       },
       {
@@ -232,7 +232,7 @@ export const RULE_SKELETON_CONFIGS: Record<MappingRuleType, RuleSkeletonConfig> 
         value: 'NUMBER_NORMALIZE',
         label: '数字类型转换',
         description: 'TypeConversionRule.type=NUMBER_NORMALIZE，需要 numberType。',
-        fields: [{ name: 'numberType', label: '数字类型', component: 'select', options: NUMBER_TYPE_OPTIONS }],
+        fields: [{ name: 'numberType', label: '数字类型', component: 'select', placeholder: '${numberType}', options: NUMBER_TYPE_OPTIONS }],
       },
     ],
   },
@@ -591,7 +591,7 @@ export function inferTemplateParamsFromRuleConfig(ruleConfig?: string): Template
   let match = placeholderPattern.exec(ruleConfig);
 
   while (match) {
-    paramNames.add(match[1]);
+    paramNames.add(normalizePlaceholderParamName(match[1]));
     match = placeholderPattern.exec(ruleConfig);
   }
 
@@ -617,12 +617,16 @@ function getDefaultOptions(name: string) {
   return [];
 }
 
+function normalizePlaceholderParamName(name: string) {
+  return name === 'leftPath' ? 'sourceFieldPath' : name;
+}
+
 function defaultSkeletonFieldValue(field: RuleSkeletonField): RuleSkeletonValue {
   if (field.component === 'tags') {
     return field.placeholder ? [field.placeholder] : [];
   }
   if (field.component === 'select') {
-    return field.options?.[0]?.value || '';
+    return field.placeholder || field.options?.[0]?.value || '';
   }
   return field.placeholder || '';
 }

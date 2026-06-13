@@ -1,6 +1,6 @@
 <template>
   <div class="template-params-editor">
-    <div v-if="definitionMode" class="template-params-editor__toolbar">
+    <div v-if="definitionMode && !schemaLocked" class="template-params-editor__toolbar">
       <a-button size="mini" type="outline" @click="addParam">新增参数</a-button>
     </div>
     <a-table :data="modelValue" :pagination="false" size="small" row-key="name">
@@ -8,7 +8,7 @@
         <a-table-column title="参数名" data-index="name" :width="160">
           <template #cell="{ record, rowIndex }">
             <a-input
-              v-if="definitionMode"
+              v-if="definitionMode && !schemaLocked"
               :model-value="record.name"
               placeholder="参数名"
               @update:model-value="updateParam(rowIndex, 'name', $event)"
@@ -24,7 +24,7 @@
         <a-table-column title="类型" data-index="type" :width="180">
           <template #cell="{ record, rowIndex }">
             <a-select
-              v-if="definitionMode"
+              v-if="definitionMode && !schemaLocked"
               :model-value="record.type"
               placeholder="请选择类型"
               @update:model-value="updateParam(rowIndex, 'type', $event)"
@@ -89,6 +89,7 @@
   const props = defineProps<{
     modelValue: TemplateParam[];
     definitionMode?: boolean;
+    schemaLocked?: boolean;
   }>();
 
   const emit = defineEmits<{

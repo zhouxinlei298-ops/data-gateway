@@ -62,6 +62,7 @@
               placeholder="请选择"
               @update:model-value="updateSkeletonField(field.name, $event)"
             >
+              <a-option v-if="field.placeholder" :value="field.placeholder">模板参数 {{ field.placeholder }}</a-option>
               <a-option v-for="item in field.options || []" :key="item.value" :value="item.value">
                 {{ item.label }}
               </a-option>
@@ -116,7 +117,7 @@
             <template #extra>
               <a-button size="mini" type="text" @click="openPreviewModal">预览表单模板</a-button>
             </template>
-            <TemplateParamsEditor v-model="templateParamsList" definition-mode />
+            <TemplateParamsEditor v-model="templateParamsList" definition-mode schema-locked />
             <template #help>模板参数由规则骨架里的 ${参数名} 占位符生成；参数名和类型跟随骨架，标签、必填、提示、选项和默认策略可调整。</template>
           </a-form-item>
         </a-col>
