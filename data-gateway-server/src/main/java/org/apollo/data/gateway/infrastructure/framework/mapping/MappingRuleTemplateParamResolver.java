@@ -3,11 +3,13 @@ package org.apollo.data.gateway.infrastructure.framework.mapping;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -18,26 +20,18 @@ import java.util.regex.Pattern;
 public class MappingRuleTemplateParamResolver {
 
     private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\$\\{([A-Za-z][A-Za-z0-9_]*)}");
-    private static final Set<String> SUPPORTED_RULE_PLACEHOLDERS = Set.of(
-            "sourceFieldPath",
-            "sourceFieldPaths",
-            "separator",
-            "rightValue",
-            "template",
-            "value",
-            "key",
-            "expression",
-            "sourcePattern",
-            "targetPattern",
-            "scale",
-            "roundingMode",
-            "trueValues",
-            "falseValues",
-            "numberType"
-    );
+    private final MappingRuleSkeletonProvider mappingRuleSkeletonProvider;
+
+    public MappingRuleTemplateParamResolver() {
+        this(new MappingRuleSkeletonProvider());
+    }
+
+    public MappingRuleTemplateParamResolver(MappingRuleSkeletonProvider mappingRuleSkeletonProvider) {
+        this.mappingRuleSkeletonProvider = mappingRuleSkeletonProvider;
+    }
 
     public String resolve(String ruleType, String ruleConfig, String templateParams) {
-        Set<String> placeholders = extractPlaceholders(ruleConfig);
+        LinkedHashSet<String> placeholders = extractPlaceholders(ruleConfig);
         if (templateParams == null || templateParams.isBlank()) {
             return writeTemplateParams(defaultTemplateParams(ruleType, ruleConfig, placeholders));
         }
@@ -49,7 +43,7 @@ public class MappingRuleTemplateParamResolver {
         return templateParams;
     }
 
-    private ArrayNode defaultTemplateParams(String ruleType, String ruleConfig, Set<String> placeholders) {
+    private ArrayNode defaultTemplateParams(String ruleType, String ruleConfig, LinkedHashSet<String> placeholders) {
         ArrayNode params = DataMappingRequestResolver.OBJECT_MAPPER.createArrayNode();
         for (String placeholder : placeholders) {
             params.add(templateParam(placeholder, true));
@@ -65,25 +59,25 @@ public class MappingRuleTemplateParamResolver {
             if (type == MappingRuleType.TYPE_CONVERSION) {
                 String conversionType = text(ruleNode, "type");
                 if (TypeConversionType.DATE_FORMAT.name().equals(conversionType)) {
-                    addIfAbsent(params, "sourcePattern", true);
-                    addIfAbsent(params, "targetPattern", true);
+                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_SOURCE_PATTERN, true);
+                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_TARGET_PATTERN, true);
                 } else if (TypeConversionType.DECIMAL_SCALE.name().equals(conversionType)) {
-                    addIfAbsent(params, "scale", true);
-                    addIfAbsent(params, "roundingMode", true);
+                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_SCALE, true);
+                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_ROUNDING_MODE, true);
                 } else if (TypeConversionType.BOOLEAN_NORMALIZE.name().equals(conversionType)) {
-                    addIfAbsent(params, "trueValues", true);
-                    addIfAbsent(params, "falseValues", true);
+                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_TRUE_VALUES, true);
+                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_FALSE_VALUES, true);
                 } else if (TypeConversionType.NUMBER_NORMALIZE.name().equals(conversionType)) {
-                    addIfAbsent(params, "numberType", true);
+                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_NUMBER_TYPE, true);
                 }
             } else if (type == MappingRuleType.DEFAULT) {
                 String defaultType = text(ruleNode, "type");
-                if (DefaultValueType.STATIC.name().equals(defaultType)) {
-                    addIfAbsent(params, "value", true);
+                if (DefaultValueType.STATIC.name().equals(defaultType) || DefaultValueType.FIELD_MAPPING.name().equals(defaultType)) {
+                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_VALUE, true);
                 } else if (DefaultValueType.CONFIG.name().equals(defaultType)) {
-                    addIfAbsent(params, "key", true);
+                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_KEY, true);
                 } else if (DefaultValueType.EXPRESSION.name().equals(defaultType)) {
-                    addIfAbsent(params, "expression", true);
+                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_EXPRESSION, true);
                 }
             }
         } catch (Exception ex) {
@@ -91,12 +85,13 @@ public class MappingRuleTemplateParamResolver {
         }
     }
 
-    private Set<String> extractPlaceholders(String ruleConfig) {
-        Set<String> placeholders = new LinkedHashSet<>();
+    private LinkedHashSet<String> extractPlaceholders(String ruleConfig) {
+        LinkedHashSet<String> placeholders = new LinkedHashSet<>();
+        Map<String, MappingRuleSkeletonProvider.ParamSpec> paramSpecs = mappingRuleSkeletonProvider.paramSpecs();
         Matcher matcher = PLACEHOLDER_PATTERN.matcher(ruleConfig == null ? "" : ruleConfig);
         while (matcher.find()) {
             String placeholder = matcher.group(1);
-            if (SUPPORTED_RULE_PLACEHOLDERS.contains(placeholder)) {
+            if (paramSpecs.containsKey(placeholder)) {
                 placeholders.add(placeholder);
             }
         }
@@ -111,8 +106,8 @@ public class MappingRuleTemplateParamResolver {
         }
     }
 
-    private void validateTemplateParams(Set<String> placeholders, JsonNode paramsNode) {
-        Set<String> paramNames = new LinkedHashSet<>();
+    private void validateTemplateParams(LinkedHashSet<String> placeholders, JsonNode paramsNode) {
+        LinkedHashSet<String> paramNames = new LinkedHashSet<>();
         if (paramsNode.isArray()) {
             for (JsonNode paramNode : paramsNode) {
                 String name = text(paramNode, "name");
@@ -123,7 +118,7 @@ public class MappingRuleTemplateParamResolver {
                 }
             }
         }
-        Set<String> missing = new LinkedHashSet<>(placeholders);
+        LinkedHashSet<String> missing = new LinkedHashSet<>(placeholders);
         missing.removeAll(paramNames);
         if (!missing.isEmpty()) {
             throw new IllegalArgumentException("模板参数缺少规则占位符：" + missing);
@@ -131,15 +126,15 @@ public class MappingRuleTemplateParamResolver {
     }
 
     private void validateParamType(String name, String paramType) {
-        if (!SUPPORTED_RULE_PLACEHOLDERS.contains(name)) {
+        MappingRuleSkeletonProvider.ParamSpec spec = mappingRuleSkeletonProvider.findParamSpec(name).orElse(null);
+        if (spec == null) {
             return;
         }
-        String expectedType = type(name);
         if (paramType == null || paramType.isBlank()) {
             throw new IllegalArgumentException("模板参数类型不能为空：" + name);
         }
-        if (!expectedType.equals(paramType)) {
-            throw new IllegalArgumentException("模板参数类型不匹配：" + name + " 应为 " + expectedType);
+        if (!spec.type().name().equals(paramType)) {
+            throw new IllegalArgumentException("模板参数类型不匹配：" + name + " 应为 " + spec.type().name());
         }
     }
 
@@ -147,10 +142,12 @@ public class MappingRuleTemplateParamResolver {
         if (defaultStrategy == null || defaultStrategy.isBlank()) {
             return;
         }
-        if (!"CURRENT_SOURCE_FIELD".equals(defaultStrategy)) {
+        if (!MappingRuleTemplateDefaultStrategy.CURRENT_SOURCE_FIELD.name().equals(defaultStrategy)) {
             throw new IllegalArgumentException("不支持的模板参数默认策略：" + defaultStrategy);
         }
-        if (!"SOURCE_FIELD_PATH".equals(type(name))) {
+        MappingRuleSkeletonProvider.ParamSpec spec = mappingRuleSkeletonProvider.findParamSpec(name)
+                .orElseThrow(() -> new IllegalArgumentException("不支持的模板参数默认策略：" + defaultStrategy));
+        if (spec.type() != MappingRuleTemplateParamType.SOURCE_FIELD_PATH) {
             throw new IllegalArgumentException("模板参数默认策略 CURRENT_SOURCE_FIELD 仅支持源字段路径参数：" + name);
         }
     }
@@ -165,14 +162,19 @@ public class MappingRuleTemplateParamResolver {
     }
 
     private ObjectNode templateParam(String name, boolean required) {
+        MappingRuleSkeletonProvider.ParamSpec spec = mappingRuleSkeletonProvider.findParamSpec(name)
+                .orElseThrow(() -> new IllegalArgumentException("不支持的模板参数：" + name));
         ObjectNode param = DataMappingRequestResolver.OBJECT_MAPPER.createObjectNode();
         param.put("name", name);
-        param.put("label", label(name));
-        param.put("type", type(name));
+        param.put("label", spec.label());
+        param.put("type", spec.type().name());
         param.put("required", required);
-        param.put("placeholder", placeholder(name));
-        if ("sourceFieldPath".equals(name)) {
-            param.put("defaultStrategy", "CURRENT_SOURCE_FIELD");
+        param.put("placeholder", spec.placeholder());
+        if (spec.defaultStrategy() != null) {
+            param.put("defaultStrategy", spec.defaultStrategy().name());
+        }
+        if (spec.options() != null && !spec.options().isEmpty()) {
+            param.set("options", optionsNode(spec.options()));
         }
         return param;
     }
@@ -185,59 +187,15 @@ public class MappingRuleTemplateParamResolver {
         }
     }
 
-    private String label(String name) {
-        return switch (name) {
-            case "sourceFieldPath" -> "条件源字段";
-            case "sourceFieldPaths" -> "合成源字段";
-            case "separator" -> "分隔符";
-            case "rightValue" -> "比较值";
-            case "template" -> "合成模板";
-            case "value" -> "默认值";
-            case "key" -> "配置键";
-            case "expression" -> "默认值表达式";
-            case "sourcePattern" -> "源日期格式";
-            case "targetPattern" -> "目标日期格式";
-            case "scale" -> "小数位数";
-            case "roundingMode" -> "舍入模式";
-            case "trueValues" -> "真值集合";
-            case "falseValues" -> "假值集合";
-            case "numberType" -> "数字类型";
-            default -> name;
-        };
-    }
-
-    private String placeholder(String name) {
-        return switch (name) {
-            case "sourceFieldPath" -> "请选择条件源字段";
-            case "sourceFieldPaths" -> "请选择合成源字段";
-            case "separator" -> "例如 .、-、/、空格";
-            case "rightValue" -> "请输入比较值";
-            case "template" -> "例如 ${firstName}-${lastName}";
-            case "value" -> "请输入默认值";
-            case "key" -> "请输入配置键";
-            case "expression" -> "请输入默认值表达式";
-            case "sourcePattern" -> "例如 yyyyMMdd";
-            case "targetPattern" -> "例如 yyyy-MM-dd";
-            case "scale" -> "请输入小数位数";
-            case "roundingMode" -> "请选择舍入模式";
-            case "trueValues" -> "输入后回车添加，例如 true、Y、1";
-            case "falseValues" -> "输入后回车添加，例如 false、N、0";
-            case "numberType" -> "请选择数字类型";
-            default -> "请输入" + label(name);
-        };
-    }
-
-    private String type(String name) {
-        return switch (name) {
-            case "sourceFieldPath" -> "SOURCE_FIELD_PATH";
-            case "sourceFieldPaths" -> "SOURCE_FIELD_PATHS";
-            case "separator" -> "TEXT";
-            case "expression" -> "EXPRESSION";
-            case "scale" -> "NUMBER";
-            case "trueValues", "falseValues" -> "TEXT_ARRAY";
-            case "roundingMode", "numberType" -> "SELECT";
-            default -> "TEXT";
-        };
+    private ArrayNode optionsNode(List<MappingRuleSkeletonVO.Option> options) {
+        ArrayNode arrayNode = DataMappingRequestResolver.OBJECT_MAPPER.createArrayNode();
+        for (MappingRuleSkeletonVO.Option option : options) {
+            ObjectNode optionNode = DataMappingRequestResolver.OBJECT_MAPPER.createObjectNode();
+            optionNode.put("label", option.getLabel());
+            optionNode.put("value", option.getValue());
+            arrayNode.add(optionNode);
+        }
+        return arrayNode;
     }
 
     private String text(JsonNode node, String fieldName) {

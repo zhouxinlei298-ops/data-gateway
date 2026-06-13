@@ -5,6 +5,19 @@ import { requestSecure } from '@sparkzxl/ui-components';
 import { MappingRuleType } from '@/api/mapping-rule';
 import { PageParam, PageRecord } from '@/types/global';
 
+export type MappingRuleSkeletonComponent = 'input' | 'number' | 'select' | 'textarea' | 'tags';
+
+export type MappingRuleTemplateParamType =
+  | 'SOURCE_FIELD_PATHS'
+  | 'SOURCE_FIELD_PATH'
+  | 'TEXT'
+  | 'NUMBER'
+  | 'SELECT'
+  | 'TEXT_ARRAY'
+  | 'EXPRESSION';
+
+export type MappingRuleTemplateDefaultStrategy = 'CURRENT_SOURCE_FIELD';
+
 export interface MappingRuleTemplateQuery {
   ruleType?: MappingRuleType;
   status?: boolean;
@@ -22,11 +35,40 @@ export interface MappingRuleTemplateVO {
   remark?: string;
 }
 
+export interface MappingRuleSkeletonOption {
+  label: string;
+  value: string;
+}
+
+export interface MappingRuleSkeletonField {
+  name: string;
+  label: string;
+  component: MappingRuleSkeletonComponent;
+  placeholder?: string;
+  help?: string;
+  options?: MappingRuleSkeletonOption[];
+}
+
+export interface MappingRuleSkeletonSubtype {
+  value: string;
+  label: string;
+  description?: string;
+  fields: MappingRuleSkeletonField[];
+}
+
+export interface MappingRuleSkeletonVO {
+  ruleType: MappingRuleType;
+  typeField?: string;
+  typeLabel?: string;
+  subtypes: MappingRuleSkeletonSubtype[];
+}
+
 const api = {
   page: '/admin/mapping-rule-template/page',
   list: '/admin/mapping-rule-template/list',
   getById: '/admin/mapping-rule-template/getById',
   getByTemplateCode: '/admin/mapping-rule-template/getByTemplateCode',
+  listSkeletons: '/admin/mapping-rule-template/skeleton/list',
   save: '/admin/mapping-rule-template/save',
   update: '/admin/mapping-rule-template/update',
   updateStatus: '/admin/mapping-rule-template/updateStatus',
@@ -50,6 +92,10 @@ export function getByTemplateCode(param: { templateCode: string }) {
 
 export function getById(param: { id: number | string }) {
   return requestSecure.get<MappingRuleTemplateVO>({ url: api.getById, params: param });
+}
+
+export function listSkeletons() {
+  return requestSecure.get<MappingRuleSkeletonVO[]>({ url: api.listSkeletons });
 }
 
 export function save(param: MappingRuleTemplateVO) {

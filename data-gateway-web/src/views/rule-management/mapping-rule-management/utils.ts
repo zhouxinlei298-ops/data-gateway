@@ -1,4 +1,10 @@
 import { MappingRulePayload, MappingRuleType } from '@/api/mapping-rule';
+import {
+  MappingRuleSkeletonComponent,
+  MappingRuleSkeletonVO,
+  MappingRuleTemplateDefaultStrategy,
+  MappingRuleTemplateParamType,
+} from '@/api/mapping-rule-template';
 
 export interface TemplateParamOption {
   label: string;
@@ -8,9 +14,9 @@ export interface TemplateParamOption {
 export interface TemplateParam {
   name: string;
   label: string;
-  type: 'SOURCE_FIELD_PATHS' | 'SOURCE_FIELD_PATH' | 'TEXT' | 'NUMBER' | 'SELECT' | 'TEXT_ARRAY' | 'EXPRESSION';
+  type: MappingRuleTemplateParamType;
   required?: boolean;
-  defaultStrategy?: string;
+  defaultStrategy?: MappingRuleTemplateDefaultStrategy | '';
   placeholder?: string;
   defaultValue?: string | number | string[];
   options?: TemplateParamOption[];
@@ -30,7 +36,7 @@ export type RuleSkeletonValue = string | number | string[];
 export interface RuleSkeletonField {
   name: string;
   label: string;
-  component: 'input' | 'number' | 'select' | 'textarea' | 'tags';
+  component: MappingRuleSkeletonComponent;
   placeholder?: string;
   options?: TemplateParamOption[];
   help?: string;
@@ -48,6 +54,8 @@ export interface RuleSkeletonConfig {
   typeLabel?: string;
   subtypes: RuleSkeletonSubtype[];
 }
+
+export type RuleSkeletonConfigMap = Record<MappingRuleType, RuleSkeletonConfig>;
 
 export type RuleSkeletonState = Record<string, RuleSkeletonValue>;
 
@@ -70,7 +78,7 @@ export const TEMPLATE_PARAM_TYPE_OPTIONS = [
 
 export const DEFAULT_STRATEGY_OPTIONS = [
   { label: '无', value: '' },
-  { label: '当前源字段', value: 'CURRENT_SOURCE_FIELD' },
+  { label: '当前源字段', value: 'CURRENT_SOURCE_FIELD' satisfies MappingRuleTemplateDefaultStrategy },
 ];
 
 export const TEMPLATE_PARAM_TYPE_BY_NAME: Record<string, TemplateParam['type']> = {
@@ -129,7 +137,7 @@ const NUMBER_TYPE_OPTIONS: TemplateParamOption[] = [
   { label: '小数', value: 'DECIMAL' },
 ];
 
-export const RULE_SKELETON_CONFIGS: Record<MappingRuleType, RuleSkeletonConfig> = {
+export const RULE_SKELETON_CONFIGS: RuleSkeletonConfigMap = {
   DEFAULT: {
     typeField: 'type',
     typeLabel: '默认值来源',
@@ -365,7 +373,7 @@ export const MAPPING_RULE_TEMPLATES: Record<MappingRuleType, MappingRuleTemplate
       templateName: '表达式默认值',
       ruleType: 'DEFAULT',
       ruleConfig: '{"type":"EXPRESSION","expression":"${expression}"}',
-      templateParams: [{ name: 'expression', label: '默认值表达式', type: 'EXPRESSION', required: true, placeholder: '请输入默认值达式' }],
+      templateParams: [{ name: 'expression', label: '默认值表达式', type: 'EXPRESSION', required: true, placeholder: '请输入默认值表达式' }],
     },
   ],
   CONDITION: [
@@ -498,6 +506,7 @@ export const MAPPING_RULE_TEMPLATES: Record<MappingRuleType, MappingRuleTemplate
           label: '舍入模式',
           type: 'SELECT',
           required: true,
+          placeholder: '请选择舍入模式',
           options: [
             { label: '四舍五入', value: 'HALF_UP' },
             { label: '直接截断', value: 'DOWN' },
@@ -529,6 +538,7 @@ export const MAPPING_RULE_TEMPLATES: Record<MappingRuleType, MappingRuleTemplate
           label: '数字类型',
           type: 'SELECT',
           required: true,
+          placeholder: '请选择数字类型',
           options: [
             { label: '整数', value: 'INTEGER' },
             { label: '长整数', value: 'LONG' },
@@ -541,6 +551,8 @@ export const MAPPING_RULE_TEMPLATES: Record<MappingRuleType, MappingRuleTemplate
 };
 
 const MAPPING_RULE_TEMPLATE_LIST = Object.values(MAPPING_RULE_TEMPLATES).flat();
+
+let activeRuleSkeletonConfigs: RuleSkeletonConfigMap = RULE_SKELETON_CONFIGS;
 
 export const RULE_CONFIG_CODE_TEMPLATES = MAPPING_RULE_TEMPLATE_LIST.reduce<Record<string, string>>((templates, item) => {
   templates[item.templateCode] = item.ruleConfig;
@@ -575,8 +587,37 @@ export function formatJson(value?: string) {
   return JSON.stringify(JSON.parse(value), null, 2);
 }
 
+export function setRuleSkeletonConfigs(skeletons?: MappingRuleSkeletonVO[]) {
+  const nextConfigs: RuleSkeletonConfigMap = { ...RULE_SKELETON_CONFIGS };
+
+  (skeletons || []).forEach((skeleton) => {
+    if (!isMappingRuleType(skeleton.ruleType) || !Array.isArray(skeleton.subtypes) || skeleton.subtypes.length === 0) {
+      return;
+    }
+    nextConfigs[skeleton.ruleType] = {
+      typeField: skeleton.typeField || undefined,
+      typeLabel: skeleton.typeLabel || undefined,
+      subtypes: skeleton.subtypes.map((subtype) => ({
+        value: subtype.value,
+        label: subtype.label,
+        description: subtype.description,
+        fields: (subtype.fields || []).map((field) => ({
+          name: field.name,
+          label: field.label,
+          component: field.component || 'input',
+          placeholder: field.placeholder,
+          help: field.help,
+          options: field.options || [],
+        })),
+      })),
+    };
+  });
+
+  activeRuleSkeletonConfigs = nextConfigs;
+}
+
 export function getRuleSkeletonConfig(ruleType: MappingRuleType) {
-  return RULE_SKELETON_CONFIGS[ruleType];
+  return activeRuleSkeletonConfigs[ruleType] || RULE_SKELETON_CONFIGS[ruleType];
 }
 
 export function getDefaultRuleSkeletonState(ruleType: MappingRuleType): RuleSkeletonState {
@@ -658,8 +699,8 @@ export function parseRuleSkeletonState(ruleType: MappingRuleType, ruleConfig?: s
   }
 }
 
-export function syncTemplateParamsWithRuleConfig(ruleConfig: string, currentParams: TemplateParam[]) {
-  const inferredParams = inferTemplateParamsFromRuleConfig(ruleConfig);
+export function syncTemplateParamsWithRuleConfig(ruleConfig: string, currentParams: TemplateParam[], skeletonFields: RuleSkeletonField[] = []) {
+  const inferredParams = inferTemplateParamsFromRuleConfig(ruleConfig, skeletonFields);
   const currentParamMap = new Map(currentParams.map((param) => [param.name, param]));
   return inferredParams.map((param) => ({
     ...param,
@@ -718,12 +759,17 @@ export function validateTemplateParamsList(params: TemplateParam[]) {
   return '';
 }
 
-export function inferTemplateParamsFromRuleConfig(ruleConfig?: string): TemplateParam[] {
+export function inferTemplateParamsFromRuleConfig(ruleConfig?: string, skeletonFields: RuleSkeletonField[] = []): TemplateParam[] {
   if (!ruleConfig) {
     return [];
   }
 
   const paramNames = new Set<string>();
+  const skeletonFieldMap = new Map(
+    skeletonFields
+      .map((field) => [normalizePlaceholderParamName(extractPlaceholderName(field.placeholder) || field.name), field] as const)
+      .filter(([name]) => !!name),
+  );
   const placeholderPattern = /\$\{([a-zA-Z_][\w]*)\}/g;
   let match = placeholderPattern.exec(ruleConfig);
 
@@ -734,8 +780,8 @@ export function inferTemplateParamsFromRuleConfig(ruleConfig?: string): Template
 
   return Array.from(paramNames).map((name) => ({
     name,
-    label: getTemplateParamDisplayLabel({ name, label: '' }),
-    type: TEMPLATE_PARAM_TYPE_BY_NAME[name] || 'TEXT',
+    label: getTemplateParamDisplayLabel({ name, label: skeletonFieldMap.get(name)?.label || '' }),
+    type: TEMPLATE_PARAM_TYPE_BY_NAME[name] || getTemplateParamTypeFromSkeletonField(skeletonFieldMap.get(name)),
     required: true,
     defaultStrategy: name === 'sourceFieldPath' ? 'CURRENT_SOURCE_FIELD' : '',
     placeholder: getTemplateParamDisplayPlaceholder({ name, label: '' }),
@@ -756,6 +802,34 @@ function getDefaultOptions(name: string) {
 
 function normalizePlaceholderParamName(name: string) {
   return name === 'leftPath' ? 'sourceFieldPath' : name;
+}
+
+function extractPlaceholderName(placeholder?: string) {
+  const match = placeholder?.match(/^\$\{([a-zA-Z_][\w]*)}$/);
+  return match?.[1] || '';
+}
+
+function getTemplateParamTypeFromSkeletonField(field?: RuleSkeletonField): TemplateParam['type'] {
+  if (!field) {
+    return 'TEXT';
+  }
+  if (field.component === 'tags') {
+    return 'TEXT_ARRAY';
+  }
+  if (field.component === 'select') {
+    return 'SELECT';
+  }
+  if (field.component === 'number') {
+    return 'NUMBER';
+  }
+  if (field.component === 'textarea' && field.name === 'expression') {
+    return 'EXPRESSION';
+  }
+  return 'TEXT';
+}
+
+function isMappingRuleType(ruleType?: string): ruleType is MappingRuleType {
+  return RULE_TYPE_OPTIONS.some((item) => item.value === ruleType);
 }
 
 function defaultSkeletonFieldValue(field: RuleSkeletonField): RuleSkeletonValue {

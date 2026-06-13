@@ -26,7 +26,7 @@ public class MappingRuleSkeletonVO implements Serializable {
     @Schema(description = "规则类型")
     private String ruleType;
 
-    @Schema(description = "类型字段名")
+    @Schema(description = "类型字段名，由服务端规则骨架声明")
     private String typeField;
 
     @Schema(description = "类型字段标签")
@@ -68,13 +68,13 @@ public class MappingRuleSkeletonVO implements Serializable {
         @Serial
         private static final long serialVersionUID = 2661254198710130267L;
 
-        @Schema(description = "字段名")
+        @Schema(description = "字段名，由服务端规则骨架声明；字段占位符对应模板参数规格")
         private String name;
 
         @Schema(description = "字段标签")
         private String label;
 
-        @Schema(description = "前端组件类型")
+        @Schema(description = "前端组件类型，可选值由 MappingRuleSkeletonComponent 约束")
         private String component;
 
         @Schema(description = "占位模板")

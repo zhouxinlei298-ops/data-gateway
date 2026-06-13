@@ -137,7 +137,7 @@
   import { Message } from '@arco-design/web-vue';
   import { computed, reactive, ref, watch } from 'vue';
   import type { CSSProperties } from 'vue';
-  import { MappingRuleTemplateVO } from '@/api/mapping-rule-template';
+  import { listSkeletons, MappingRuleTemplateVO } from '@/api/mapping-rule-template';
   import {
     buildRuleConfigFromSkeleton,
     formatJson,
@@ -148,6 +148,7 @@
     parseTemplateParams,
     RuleSkeletonState,
     RULE_TYPE_OPTIONS,
+    setRuleSkeletonConfigs,
     syncTemplateParamsWithRuleConfig,
     TemplateParam,
     validateRulePayload,
@@ -179,6 +180,7 @@
   });
   const templateParamsList = ref<TemplateParam[]>([]);
   const previewVisible = ref(false);
+  const skeletonLoaded = ref(false);
   const skeletonState = reactive<RuleSkeletonState>({});
   const modalStyle = {
     width: 'min(980px, calc(100vw - 32px))',
@@ -189,6 +191,21 @@
   };
   const skeletonConfig = computed(() => getRuleSkeletonConfig(formModel.ruleType));
   const currentSubtype = computed(() => getRuleSkeletonSubtype(formModel.ruleType, skeletonState));
+  const currentSkeletonFields = computed(() => currentSubtype.value.fields || []);
+
+  async function ensureSkeletonsLoaded() {
+    if (skeletonLoaded.value) {
+      return;
+    }
+    try {
+      const skeletons = await listSkeletons();
+      setRuleSkeletonConfigs(skeletons);
+    } catch {
+      setRuleSkeletonConfigs();
+    } finally {
+      skeletonLoaded.value = true;
+    }
+  }
 
   function resetForm() {
     Object.assign(formModel, {
@@ -252,7 +269,7 @@
   }
 
   function syncTemplateParams() {
-    templateParamsList.value = syncTemplateParamsWithRuleConfig(formModel.ruleConfig, templateParamsList.value);
+    templateParamsList.value = syncTemplateParamsWithRuleConfig(formModel.ruleConfig, templateParamsList.value, currentSkeletonFields.value);
   }
 
   function formatRuleConfig() {
@@ -296,8 +313,9 @@
 
   watch(
     () => props.visible,
-    (visible) => {
+    async (visible) => {
       if (visible) {
+        await ensureSkeletonsLoaded();
         resetForm();
       }
     },

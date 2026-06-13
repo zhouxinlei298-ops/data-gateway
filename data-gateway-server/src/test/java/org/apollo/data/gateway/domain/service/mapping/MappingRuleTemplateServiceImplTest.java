@@ -10,12 +10,17 @@ import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
 import org.apollo.data.gateway.domain.repository.mapping.MappingRuleTemplateRepository;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRuleTemplate;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonComponent;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonProvider;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateValidator;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -131,6 +136,33 @@ class MappingRuleTemplateServiceImplTest {
                 .satisfies(item -> assertThat(item.getSubtypes())
                         .extracting(MappingRuleSkeletonVO.Subtype::getValue)
                         .contains("EQ", "NE", "IN", "NOT_IN", "EMPTY", "NOT_EMPTY"));
+    }
+
+    @Test
+    void listSkeletonsUsesDeclaredComponentsAndParamSpecs() {
+        MappingRuleTemplateServiceImpl service = service(mock(MappingRuleTemplateRepository.class));
+        List<String> components = Stream.of(MappingRuleSkeletonComponent.values())
+                .map(MappingRuleSkeletonComponent::value)
+                .toList();
+        Set<String> paramNames = new MappingRuleSkeletonProvider().paramSpecs().keySet();
+
+        List<MappingRuleSkeletonVO> result = service.listSkeletons();
+
+        assertThat(result.stream()
+                .flatMap(item -> item.getSubtypes().stream())
+                .flatMap(item -> item.getFields().stream())
+                .map(MappingRuleSkeletonVO.Field::getComponent)
+                .collect(Collectors.toList()))
+                .allMatch(components::contains);
+        assertThat(result.stream()
+                .flatMap(item -> item.getSubtypes().stream())
+                .flatMap(item -> item.getFields().stream())
+                .map(MappingRuleSkeletonVO.Field::getPlaceholder)
+                .filter(Objects::nonNull)
+                .map(item -> item.replaceAll("^\\$\\{(.+)}$", "$1"))
+                .filter(item -> !"leftPath".equals(item))
+                .collect(Collectors.toList()))
+                .allMatch(paramNames::contains);
     }
 
     @Test

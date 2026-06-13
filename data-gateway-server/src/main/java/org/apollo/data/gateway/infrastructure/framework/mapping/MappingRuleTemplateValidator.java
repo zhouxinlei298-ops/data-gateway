@@ -37,7 +37,9 @@ public class MappingRuleTemplateValidator {
             if (!placeholders.contains(name)) {
                 throw new IllegalArgumentException("模板参数 " + name + " 未在规则配置中声明");
             }
-            if ("SELECT".equals(text(paramNode, "type")) && !hasOptions(paramNode)) {
+            MappingRuleTemplateParamType paramType = validateParamType(name, text(paramNode, "type"));
+            validateDefaultStrategy(name, text(paramNode, "defaultStrategy"), paramType);
+            if (paramType == MappingRuleTemplateParamType.SELECT && !hasOptions(paramNode)) {
                 throw new IllegalArgumentException("下拉参数 " + name + " 必须配置选项");
             }
         }
@@ -85,6 +87,31 @@ public class MappingRuleTemplateValidator {
     private boolean hasOptions(JsonNode paramNode) {
         JsonNode optionsNode = paramNode == null ? null : paramNode.get("options");
         return optionsNode != null && optionsNode.isArray() && !optionsNode.isEmpty();
+    }
+
+    private MappingRuleTemplateParamType validateParamType(String name, String paramType) {
+        if (paramType == null || paramType.isBlank()) {
+            throw new IllegalArgumentException("模板参数类型不能为空：" + name);
+        }
+        try {
+            return MappingRuleTemplateParamType.valueOf(paramType);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("不支持的模板参数类型：" + paramType, ex);
+        }
+    }
+
+    private void validateDefaultStrategy(String name, String defaultStrategy, MappingRuleTemplateParamType paramType) {
+        if (defaultStrategy == null || defaultStrategy.isBlank()) {
+            return;
+        }
+        try {
+            MappingRuleTemplateDefaultStrategy.valueOf(defaultStrategy);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("不支持的模板参数默认策略：" + defaultStrategy, ex);
+        }
+        if (paramType != MappingRuleTemplateParamType.SOURCE_FIELD_PATH) {
+            throw new IllegalArgumentException("模板参数默认策略 CURRENT_SOURCE_FIELD 仅支持源字段路径参数：" + name);
+        }
     }
 
     private String text(JsonNode node, String fieldName) {

@@ -3,7 +3,6 @@ package org.apollo.data.gateway.infrastructure.framework.mapping;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 
 /**
  * 小数精度转换插件。
@@ -23,9 +22,7 @@ public class DecimalScaleTypeConversionPlugin extends AbstractTypeConversionPlug
         }
         TypeConversionRule rule = step.getTypeConversionRule();
         int scale = rule.getScale() == null ? 2 : rule.getScale();
-        RoundingMode roundingMode = rule.getRoundingMode() == null
-                ? RoundingMode.HALF_UP
-                : RoundingMode.valueOf(rule.getRoundingMode());
-        return new BigDecimal(String.valueOf(value)).setScale(scale, roundingMode);
+        return new BigDecimal(String.valueOf(value))
+                .setScale(scale, MappingRuleRoundingMode.fromName(rule.getRoundingMode()).roundingMode());
     }
 }

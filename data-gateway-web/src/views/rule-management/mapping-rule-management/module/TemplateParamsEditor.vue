@@ -103,10 +103,17 @@
       }
       return {
         ...item,
-        [key]: value,
+        [key]: normalizeParamValue(key, value),
       };
     });
     emit('update:modelValue', next);
+  }
+
+  function normalizeParamValue(key: keyof TemplateParam, value: unknown) {
+    if (key === 'defaultStrategy') {
+      return value === 'CURRENT_SOURCE_FIELD' ? 'CURRENT_SOURCE_FIELD' : '';
+    }
+    return value;
   }
 
   function addParam() {
@@ -168,7 +175,7 @@
   watch(
     () => props.modelValue,
     (params) => {
-      const next = params.map((item) => (supportsDefaultStrategy(item) ? item : { ...item, defaultStrategy: '' }));
+      const next: TemplateParam[] = params.map((item) => (supportsDefaultStrategy(item) ? item : { ...item, defaultStrategy: '' as const }));
       const changed = next.some((item, index) => item.defaultStrategy !== params[index]?.defaultStrategy);
       if (changed) {
         emit('update:modelValue', next);
