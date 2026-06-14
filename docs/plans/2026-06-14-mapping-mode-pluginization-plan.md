@@ -468,18 +468,18 @@ mvn test -pl data-gateway-server -am -Dtest=MappingPluginStructureTest,MappingRu
 本轮字段映射前端适配已完成聚焦验证：
 
 ```bash
-mvn test -pl data-gateway-server -am -Dtest=MappingRuleTemplateStructureTest,MappingModeEnumTest -Dsurefire.failIfNoSpecifiedTests=false
+mvn test -pl data-gateway-server -am -Dtest=MappingRuleTemplateServiceImplTest,MappingRuleTemplateStructureTest,MappingModeEnumTest -Dsurefire.failIfNoSpecifiedTests=false
 npx vue-tsc --noEmit --skipLibCheck
 npm run build
 ```
 
 结果：
 
-- 后端聚焦测试：5 个测试通过，0 失败，0 错误。
+- 后端聚焦测试：20 个测试通过，0 失败，0 错误。
 - 前端类型检查通过。
 - 前端生产构建通过。
 
 ## 剩余待办
 
-1. 补充一次前后端联调验证，重点覆盖模式能力矩阵加载、模板参数默认生成、绑定参数解析状态和 subtype 表单渲染。
+1. 补充一次运行态前后端联调验证，重点覆盖页面实际加载 `/admin/mapping-rule-template/mode/list`、模式能力矩阵加载失败回退、模板参数默认生成、绑定参数解析状态和 subtype 表单渲染。
 2. 下一次新增规则时，以阶段四流程作为验收模板，确认普通规则扩展不再修改 `MappingRuleSkeletonProvider`。

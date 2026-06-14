@@ -6,10 +6,13 @@ import com.github.sparkzxl.core.support.ArgumentException;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateQuery;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.mapping.MappingModeVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
 import org.apollo.data.gateway.domain.repository.mapping.MappingRuleTemplateRepository;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRuleTemplate;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingModeCapability;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingModeEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonComponent;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonProvider;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateValidator;
@@ -166,6 +169,26 @@ class MappingRuleTemplateServiceImplTest {
     }
 
     @Test
+    void listMappingModesReturnsEnumCapabilities() {
+        MappingRuleTemplateServiceImpl service = service(mock(MappingRuleTemplateRepository.class));
+
+        List<MappingModeVO> result = service.listMappingModes();
+
+        assertThat(result)
+                .extracting(MappingModeVO::getCode)
+                .containsExactly(
+                        MappingModeEnum.SOURCE_VALUE.getCode(),
+                        MappingModeEnum.STATIC_VALUE.getCode(),
+                        MappingModeEnum.VALUE_MAPPING.getCode(),
+                        MappingModeEnum.ADVANCED.getCode()
+                );
+        assertMappingModeVO(result.get(0), MappingModeEnum.SOURCE_VALUE);
+        assertMappingModeVO(result.get(1), MappingModeEnum.STATIC_VALUE);
+        assertMappingModeVO(result.get(2), MappingModeEnum.VALUE_MAPPING);
+        assertMappingModeVO(result.get(3), MappingModeEnum.ADVANCED);
+    }
+
+    @Test
     void updateStatusValidatesTemplateWhenEnabling() {
         MappingRuleTemplateRepository repository = mock(MappingRuleTemplateRepository.class);
         when(repository.getById(10001L)).thenReturn(template(10001L, "DEFAULT_STATIC_VALUE",
@@ -308,6 +331,23 @@ class MappingRuleTemplateServiceImplTest {
 
     private MappingRuleTemplateServiceImpl service(MappingRuleTemplateRepository repository) {
         return new MappingRuleTemplateServiceImpl(repository, new MappingRuleTemplateValidator(), new MappingRuleSkeletonProvider());
+    }
+
+    private void assertMappingModeVO(MappingModeVO actual, MappingModeEnum expected) {
+        MappingModeCapability capability = expected.getCapability();
+        assertThat(actual.getCode()).isEqualTo(expected.getCode());
+        assertThat(actual.getLabel()).isEqualTo(expected.getMessage());
+        assertThat(actual.getCapability().isSourceValue()).isEqualTo(capability.sourceValue());
+        assertThat(actual.getCapability().isStaticValue()).isEqualTo(capability.staticValue());
+        assertThat(actual.getCapability().isValueMapping()).isEqualTo(capability.valueMapping());
+        assertThat(actual.getCapability().isDefaultRule()).isEqualTo(capability.defaultRule());
+        assertThat(actual.getCapability().isConditionRule()).isEqualTo(capability.conditionRule());
+        assertThat(actual.getCapability().isComposeRule()).isEqualTo(capability.composeRule());
+        assertThat(actual.getCapability().isTypeConversionRule()).isEqualTo(capability.typeConversionRule());
+        assertThat(actual.getSupportedRuleTypes())
+                .containsExactlyInAnyOrderElementsOf(capability.supportedRuleTypes().stream()
+                        .map(Enum::name)
+                        .toList());
     }
 
     private MappingRuleTemplate template(Long id,
