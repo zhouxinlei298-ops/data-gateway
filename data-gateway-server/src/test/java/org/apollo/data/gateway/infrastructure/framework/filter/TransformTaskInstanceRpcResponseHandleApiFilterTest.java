@@ -8,17 +8,22 @@ import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApiData;
+import org.apollo.gateway.common.entity.ResponseFieldData;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TransformTaskInstanceRpcResponseHandleApiFilterTest {
@@ -49,6 +54,40 @@ class TransformTaskInstanceRpcResponseHandleApiFilterTest {
         assertThat(result).isEqualTo(List.of("response-1", "response-2"));
     }
 
+    @Test
+    void filterUsesResponseFieldMappingExecutorWhenResponseTransformEnabled() {
+        TransformTaskInstanceRpcResponseHandleApiFilter filter = new TransformTaskInstanceRpcResponseHandleApiFilter();
+        DataTransformExecutorFactory executorFactory = mock(DataTransformExecutorFactory.class);
+        DataTransformExecutor executor = mock(DataTransformExecutor.class);
+        when(executorFactory.getResponseExecutor(any())).thenReturn(executor);
+
+        TransformTask task = new TransformTask()
+                .setTaskId("task-1")
+                .setResponseTransform(true)
+                .setResponseShouldReEncrypt(false);
+        TaskResponseData responseData = response("task-1", Map.of("statusCode", "1"));
+        List<ResponseFieldData> responseFields = List.of(responseField("status", "/status"));
+        when(executor.transformResponse(any(), eq(task), eq(responseData), eq(responseFields)))
+                .thenReturn(Map.of("status", "PAID"));
+
+        TaskRpcInvocation invocation = new TaskRpcInvocation()
+                .setTransformTask(task)
+                .setTargetApiData(new ApiData()
+                        .setResponseIsEncrypted(false)
+                        .setResponseFields(responseFields))
+                .setRpcRequest(new TaskRpcRequest());
+
+        DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(new RequestDataParam(), null, null);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TASK_RPC_INVOCATION_LIST, List.of(invocation));
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_DATA_LIST, List.of(responseData));
+        ReflectionTestUtils.setField(filter, "dataTransformExecutorFactory", executorFactory);
+
+        Object result = filter.filter(exchange, null).block();
+
+        assertThat(result).isEqualTo(List.of(Map.of("status", "PAID")));
+        verify(executor).transformResponse(exchange, task, responseData, responseFields);
+    }
+
     private static TaskRpcInvocation invocation(String taskId) {
         return new TaskRpcInvocation()
                 .setTransformTask(new TransformTask()
@@ -64,5 +103,13 @@ class TransformTaskInstanceRpcResponseHandleApiFilterTest {
         response.setTaskId(taskId);
         response.setData(data);
         return response;
+    }
+
+    private static ResponseFieldData responseField(String fieldCode, String fieldPath) {
+        return new ResponseFieldData()
+                .setFieldCode(fieldCode)
+                .setFieldPath(fieldPath)
+                .setFieldType(SchemaFieldTypeEnum.STRING.getCode())
+                .setRequired(false);
     }
 }

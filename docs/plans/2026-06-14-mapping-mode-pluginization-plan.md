@@ -479,7 +479,24 @@ npm run build
 - 前端类型检查通过。
 - 前端生产构建通过。
 
+已完成 apiFilter 数据映射链路聚焦验证：
+
+```bash
+mvn test -pl data-gateway-server -am -Dtest=RpcRequestDataSchemaMappingApiFilterTest,TransformTaskInstanceRpcResponseDataFilterTest,TransformTaskInstanceRpcResponseHandleApiFilterTest,DefaultApiFilterChainTest,DataTransformFieldMappingExecutorTest,DataTransformPassThroughExecutorRequestBodyTest,MappingPlanCompilerTest,MappingPlanExecutorTest,MappingPluginPipelineTest,MappingResolverCompatibilityTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+覆盖范围：
+
+- `RequestDataSchemaMappingApiFilter` 将解密请求体标准化为 schema body。
+- `TransformTaskInstanceCreateApiFilter` 通过 `DataTransformFieldMappingExecutor` 构建目标 RPC 请求体。
+- `DataTransformFieldMappingExecutor` 覆盖请求映射、响应映射、数组响应、值映射、默认值规则和映射计划缓存。
+- `TransformTaskInstanceRpcResponseDataFilter` 校验 RPC 批量响应并写入响应数据上下文。
+- `TransformTaskInstanceRpcResponseHandleApiFilter` 覆盖按 taskId 匹配响应、`responseTransform=true` 时调用响应映射执行器并返回转换结果。
+- `DefaultApiFilterChainTest` 固定过滤器顺序，确保属性生产者先于消费者执行。
+
+结果：106 个测试通过，0 失败，0 错误。
+
 ## 剩余待办
 
-1. 补充一次运行态前后端联调验证，重点覆盖页面实际加载 `/admin/mapping-rule-template/mode/list`、模式能力矩阵加载失败回退、模板参数默认生成、绑定参数解析状态和 subtype 表单渲染。
+1. 本地环境恢复后补充一次运行态前后端联调验证，重点覆盖页面实际加载 `/admin/mapping-rule-template/mode/list`、模式能力矩阵加载失败回退、模板参数默认生成、绑定参数解析状态和 subtype 表单渲染。
 2. 下一次新增规则时，以阶段四流程作为验收模板，确认普通规则扩展不再修改 `MappingRuleSkeletonProvider`。
