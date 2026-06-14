@@ -17,6 +17,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * <p>
+ * 默认值规则骨架插件。
+ * 维护 {@link DefaultValueRule} 的子类型、字段配置约束和模板参数绑定规则。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
+ */
 @Component
 public class DefaultRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin {
 

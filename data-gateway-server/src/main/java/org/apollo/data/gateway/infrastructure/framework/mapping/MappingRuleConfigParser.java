@@ -8,7 +8,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
+ * <p>
  * 字段扩展映射规则解析器。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 @Component
 public class MappingRuleConfigParser {
@@ -26,6 +31,11 @@ public class MappingRuleConfigParser {
         this(objectMapper, new MappingRuleSkeletonProvider());
     }
 
+    /**
+     * 创建规则配置解析器。
+     *
+     * @param mappingRuleSkeletonProvider 规则骨架聚合入口，用于按规则类型解析和校验配置
+     */
     @Autowired
     public MappingRuleConfigParser(MappingRuleSkeletonProvider mappingRuleSkeletonProvider) {
         this(new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, true),
@@ -38,6 +48,13 @@ public class MappingRuleConfigParser {
         this.mappingRuleSkeletonSpecValidator = new MappingRuleSkeletonSpecValidator(mappingRuleSkeletonProvider);
     }
 
+    /**
+     * 解析字段映射内联规则 JSON。
+     *
+     * @param transformExpr 字段映射中的 transformExpr JSON
+     * @return 解析后的规则配置；空字符串返回空配置对象
+     * @throws IllegalArgumentException 当 JSON 非法或包含未知字段时抛出
+     */
     public MappingRuleConfig parse(String transformExpr) {
         if (transformExpr == null || transformExpr.isBlank()) {
             return new MappingRuleConfig();
@@ -49,10 +66,25 @@ public class MappingRuleConfigParser {
         }
     }
 
+    /**
+     * 按期望规则类型解析可复用规则配置。
+     *
+     * @param rule 可复用映射规则实体
+     * @param expectedType 调用方期望的规则类型
+     * @return 解析后的规则配置
+     * @throws IllegalArgumentException 当规则类型不匹配或规则配置非法时抛出
+     */
     public MappingRuleConfig parseRule(MappingRule rule, MappingRuleType expectedType) {
         return parseRuleConfig(rule, expectedType);
     }
 
+    /**
+     * 当目标配置尚未包含指定类型规则时，合并可复用规则配置。
+     *
+     * @param targetRuleConfig 待补充的目标规则配置
+     * @param rule 可复用规则实体
+     * @param expectedType 需要合并的规则类型
+     */
     public void mergeRuleIfAbsent(MappingRuleConfig targetRuleConfig, MappingRule rule, MappingRuleType expectedType) {
         if (targetRuleConfig == null || rule == null
                 || mappingRuleSkeletonProvider.hasRuleConfig(expectedType, targetRuleConfig)) {
@@ -61,6 +93,12 @@ public class MappingRuleConfigParser {
         mappingRuleSkeletonProvider.mergeRuleConfig(expectedType, targetRuleConfig, parseRuleConfig(rule, expectedType));
     }
 
+    /**
+     * 校验可复用规则配置是否符合其声明的规则类型和骨架字段规格。
+     *
+     * @param rule 待校验的规则实体；为空时直接忽略
+     * @throws IllegalArgumentException 当规则类型未知、规则配置非法或字段规格不匹配时抛出
+     */
     public void validateRule(MappingRule rule) {
         if (rule == null) {
             return;

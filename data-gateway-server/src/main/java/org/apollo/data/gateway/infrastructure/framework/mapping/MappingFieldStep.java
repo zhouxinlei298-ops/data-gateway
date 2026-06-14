@@ -8,7 +8,12 @@ import java.io.Serializable;
 import java.util.Map;
 
 /**
+ * <p>
  * 单个字段映射运行步骤，保留源字段 fieldPath 与目标字段元数据。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 @Getter
 @Builder

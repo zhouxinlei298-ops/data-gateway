@@ -3,7 +3,12 @@ package org.apollo.data.gateway.infrastructure.framework.mapping;
 import java.math.RoundingMode;
 
 /**
+ * <p>
  * 映射规则小数舍入模式。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 public enum MappingRuleRoundingMode {
     HALF_UP("四舍五入", RoundingMode.HALF_UP),
@@ -18,14 +23,30 @@ public enum MappingRuleRoundingMode {
         this.roundingMode = roundingMode;
     }
 
+    /**
+     * 获取前端展示标签。
+     *
+     * @return 舍入模式中文标签
+     */
     public String label() {
         return label;
     }
 
+    /**
+     * 获取 Java 标准库舍入模式。
+     *
+     * @return 对应的 {@link RoundingMode}
+     */
     public RoundingMode roundingMode() {
         return roundingMode;
     }
 
+    /**
+     * 按名称解析舍入模式。
+     *
+     * @param name 舍入模式名称
+     * @return 解析后的舍入模式；空值默认返回 {@link #HALF_UP}
+     */
     public static MappingRuleRoundingMode fromName(String name) {
         return name == null || name.isBlank() ? HALF_UP : valueOf(name);
     }

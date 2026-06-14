@@ -12,28 +12,53 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 模板字段合成插件。
  * <p>
+ * 模板字段合成插件。
  * 仅支持 ${fieldName} 占位符替换，不执行表达式。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 @Component
 public class TemplateValueComposerPlugin implements ValueComposerPlugin {
 
     private final MappingValueReader valueReader;
 
+    /**
+     * 创建使用默认源值读取器的模板合成插件。
+     */
     public TemplateValueComposerPlugin() {
         this(new MappingValueReader());
     }
 
+    /**
+     * 创建模板合成插件。
+     *
+     * @param valueReader 源字段值读取器
+     */
     public TemplateValueComposerPlugin(MappingValueReader valueReader) {
         this.valueReader = valueReader;
     }
 
+    /**
+     * 判断该插件是否支持指定合成规则。
+     *
+     * @param rule 合成规则
+     * @return 合成类型为 TEMPLATE 时返回 true
+     */
     @Override
     public boolean supports(ComposeRule rule) {
         return rule != null && rule.getType() == ComposeRuleType.TEMPLATE;
     }
 
+    /**
+     * 读取规则声明的源字段并渲染模板。
+     *
+     * @param context 当前映射执行上下文
+     * @param step    当前目标字段的编译后映射步骤
+     * @return 渲染后的字符串；源值包含数组时返回逐项渲染的字符串列表
+     */
     @Override
     public Object compose(MappingExecutionContext context, MappingFieldStep step) {
         Map<String, Object> sourceValues = readSourceValues(context, step);

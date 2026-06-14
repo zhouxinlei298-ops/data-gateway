@@ -3,10 +3,15 @@ package org.apollo.data.gateway.infrastructure.framework.mapping;
 import org.apollo.data.gateway.infrastructure.framework.mapping.skeleton.RuleTemplateBindingParams;
 
 /**
+ * <p>
  * 映射规则字段名兼容入口。
- *
+ * </p>
  * @deprecated 稳定 JSON 字段名应引用对应规则类的 {@code Fields}，模板绑定参数应引用
  * {@link RuleTemplateBindingParams}。
+ * 
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 @Deprecated(since = "1.0", forRemoval = false)
 public final class MappingRuleSkeletonFieldNames {

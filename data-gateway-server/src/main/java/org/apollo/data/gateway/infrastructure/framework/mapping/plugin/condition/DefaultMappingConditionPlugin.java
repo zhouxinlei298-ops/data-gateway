@@ -14,7 +14,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
+ * <p>
  * 内置条件映射插件。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 @Component
 public class DefaultMappingConditionPlugin implements MappingConditionPlugin {
@@ -34,14 +39,28 @@ public class DefaultMappingConditionPlugin implements MappingConditionPlugin {
 
     private final MappingValueReader valueReader;
 
+    /**
+     * 创建使用默认源值读取器的条件插件。
+     */
     public DefaultMappingConditionPlugin() {
         this(new MappingValueReader());
     }
 
+    /**
+     * 创建条件插件。
+     *
+     * @param valueReader 源字段值读取器
+     */
     public DefaultMappingConditionPlugin(MappingValueReader valueReader) {
         this.valueReader = valueReader;
     }
 
+    /**
+     * 判断该插件是否支持指定条件规则。
+     *
+     * @param rule 条件规则
+     * @return 操作符属于内置支持集合时返回 true
+     */
     @Override
     public boolean supports(MappingConditionRule rule) {
         return rule != null
@@ -49,6 +68,13 @@ public class DefaultMappingConditionPlugin implements MappingConditionPlugin {
                 && SUPPORTED_OPERATORS.contains(rule.getOperator());
     }
 
+    /**
+     * 执行条件判断，决定当前字段映射步骤是否继续写入目标值。
+     *
+     * @param context 当前映射执行上下文
+     * @param step    当前目标字段的编译后映射步骤
+     * @return 条件成立时返回 true
+     */
     @Override
     public boolean shouldMap(MappingExecutionContext context, MappingFieldStep step) {
         MappingConditionRule rule = step.getConditionRule();

@@ -15,10 +15,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 执行编译后的字段映射计划。
  * <p>
+ * 执行编译后的字段映射计划。
  * 启用插件映射时由 {@link MappingPluginPipeline} 和 {@link MappingPluginBodyAssembler} 接管输出；
  * 未启用时仍委托 {@link DataMappingRequestResolver} 作为兼容路径。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 @Component
 public class MappingPlanExecutor {
@@ -32,6 +36,14 @@ public class MappingPlanExecutor {
         this(new MappingValueReader(), new MappingTargetReader(), new MappingPluginPipeline(), new MappingPluginBodyAssembler());
     }
 
+    /**
+     * 创建字段映射计划执行器。
+     *
+     * @param valueReader 源请求体字段读取器
+     * @param targetReader 目标请求体字段读取器
+     * @param pluginPipeline 字段映射插件执行管线
+     * @param pluginBodyAssembler 插件执行结果组装器
+     */
     @Autowired
     public MappingPlanExecutor(MappingValueReader valueReader,
                                MappingTargetReader targetReader,
@@ -43,6 +55,14 @@ public class MappingPlanExecutor {
         this.pluginBodyAssembler = pluginBodyAssembler;
     }
 
+    /**
+     * 执行编译后的字段映射计划并返回目标请求体。
+     *
+     * @param sourceBody 源请求体，支持 JSON 字符串、Map、List 或 JsonNode
+     * @param sourceBodyType 源请求体结构类型
+     * @param plan 已编译的字段映射计划
+     * @return 映射后的目标请求体；对象请求返回 Map，数组请求返回 List
+     */
     public Object execute(Object sourceBody, SchemaFieldTypeEnum sourceBodyType, CompiledMappingPlan plan) {
         if (sourceBodyType == null) {
             return Collections.emptyMap();
@@ -61,6 +81,14 @@ public class MappingPlanExecutor {
         return executeObject(sourceBody, requestFields);
     }
 
+    /**
+     * 执行字段映射并返回每个字段步骤的追踪信息。
+     *
+     * @param sourceBody 源请求体
+     * @param sourceBodyType 源请求体结构类型
+     * @param plan 已编译的字段映射计划
+     * @return 包含目标请求体和字段级追踪信息的执行结果
+     */
     public MappingExecutionResult executeWithTrace(Object sourceBody,
                                                    SchemaFieldTypeEnum sourceBodyType,
                                                    CompiledMappingPlan plan) {

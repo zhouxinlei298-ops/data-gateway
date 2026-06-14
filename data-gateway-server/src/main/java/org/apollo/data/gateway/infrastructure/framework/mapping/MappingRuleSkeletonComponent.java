@@ -1,7 +1,12 @@
 package org.apollo.data.gateway.infrastructure.framework.mapping;
 
 /**
+ * <p>
  * 映射规则骨架前端组件类型。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 public enum MappingRuleSkeletonComponent {
     INPUT("input"),

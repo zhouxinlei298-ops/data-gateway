@@ -18,6 +18,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * <p>
+ * 条件规则骨架插件。
+ * 维护 {@link MappingConditionRule} 的操作符骨架、字段配置约束和源字段模板绑定规则。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
+ */
 @Component
 public class ConditionRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin {
 

@@ -26,10 +26,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
+ * <p>
  * 字段级映射插件管线。
- * <p>
  * 当编译计划启用插件映射时，本管线接管字段取值、默认值、值映射和扩展转换处理。
- * <p>
  * 执行顺序：
  * <ol>
  *   <li>高级条件映射：仅 {@link MappingModeEnum#ADVANCED} 下条件不满足时跳过字段。</li>
@@ -37,6 +36,10 @@ import java.util.Map;
  *   <li>默认值：仅源值/高级模式在候选值缺失时兜底。</li>
  *   <li>类型转换：最后执行类型转换插件，保证转换看到的是最终候选值。</li>
  * </ol>
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 @Component
 public class MappingPluginPipeline {
@@ -60,6 +63,15 @@ public class MappingPluginPipeline {
                 new MappingModePluginRegistry());
     }
 
+    /**
+     * 使用插件列表创建字段映射管线。
+     *
+     * @param conditionPlugins 条件规则插件列表
+     * @param defaultValuePlugins 默认值规则插件列表
+     * @param valueComposerPlugins 值合成规则插件列表
+     * @param typeConversionPlugins 类型转换规则插件列表
+     * @param valueReader 源字段值读取器
+     */
     public MappingPluginPipeline(List<MappingConditionPlugin> conditionPlugins,
                                  List<DefaultValuePlugin> defaultValuePlugins,
                                  List<ValueComposerPlugin> valueComposerPlugins,
@@ -73,6 +85,16 @@ public class MappingPluginPipeline {
                 new MappingModePluginRegistry());
     }
 
+    /**
+     * 使用插件列表和映射模式注册表创建字段映射管线。
+     *
+     * @param conditionPlugins 条件规则插件列表
+     * @param defaultValuePlugins 默认值规则插件列表
+     * @param valueComposerPlugins 值合成规则插件列表
+     * @param typeConversionPlugins 类型转换规则插件列表
+     * @param valueReader 源字段值读取器
+     * @param mappingModePluginRegistry 映射模式插件注册表
+     */
     public MappingPluginPipeline(List<MappingConditionPlugin> conditionPlugins,
                                  List<DefaultValuePlugin> defaultValuePlugins,
                                  List<ValueComposerPlugin> valueComposerPlugins,
@@ -87,6 +109,16 @@ public class MappingPluginPipeline {
                 mappingModePluginRegistry);
     }
 
+    /**
+     * 使用分类插件注册表创建字段映射管线。
+     *
+     * @param conditionPluginRegistry 条件规则插件注册表
+     * @param defaultValuePluginRegistry 默认值插件注册表
+     * @param valueComposerPluginRegistry 值合成插件注册表
+     * @param typeConversionPluginRegistry 类型转换插件注册表
+     * @param valueReader 源字段值读取器
+     * @param mappingModePluginRegistry 映射模式插件注册表
+     */
     @Autowired
     public MappingPluginPipeline(MappingConditionPluginRegistry conditionPluginRegistry,
                                  DefaultValuePluginRegistry defaultValuePluginRegistry,
@@ -102,6 +134,13 @@ public class MappingPluginPipeline {
         this.mappingModePluginRegistry = mappingModePluginRegistry;
     }
 
+    /**
+     * 执行单个字段映射步骤。
+     *
+     * @param context 映射执行上下文
+     * @param step 字段映射步骤
+     * @return 字段插件执行结果，包含最终值、跳过原因和插件应用标记
+     */
     public MappingPluginResult execute(MappingExecutionContext context, MappingFieldStep step) {
         MappingModeEnum mappingMode = MappingModeEnum.getOrDefault(step.getMappingMode());
         MappingModePlugin mappingModePlugin = mappingModePluginRegistry.get(mappingMode);

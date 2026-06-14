@@ -8,7 +8,12 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
+ * <p>
  * 单个映射规则在请求运行期的编译结果。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 @Getter
 @Builder

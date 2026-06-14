@@ -6,7 +6,12 @@ import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnu
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 
 /**
+ * <p>
  * 单次映射执行的上下文快照。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  *
  * @param sourceNode     源请求体 JsonNode 视图
  * @param sourceBodyType 源请求体类型
@@ -18,6 +23,15 @@ public record MappingExecutionContext(JsonNode sourceNode,
                                       Object mappedBody,
                                       CompiledMappingPlan plan) {
 
+    /**
+     * 根据原始源请求体创建执行上下文。
+     *
+     * @param sourceBody     原始源请求体，支持 JsonNode、JSON 字符串或普通对象
+     * @param sourceBodyType 源请求体类型
+     * @param mappedBody     当前映射结果对象
+     * @param plan           编译后的映射计划
+     * @return 单次映射执行上下文
+     */
     public static MappingExecutionContext from(Object sourceBody,
                                                SchemaFieldTypeEnum sourceBodyType,
                                                Object mappedBody,

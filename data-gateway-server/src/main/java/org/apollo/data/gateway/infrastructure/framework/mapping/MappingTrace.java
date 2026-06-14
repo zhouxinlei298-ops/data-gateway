@@ -4,7 +4,12 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
+ * <p>
  * 单个字段映射步骤的预览追踪结果。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 @Getter
 @Builder

@@ -9,7 +9,12 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
+ * <p>
  * 多源字段合成规则。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 @Getter
 @Builder

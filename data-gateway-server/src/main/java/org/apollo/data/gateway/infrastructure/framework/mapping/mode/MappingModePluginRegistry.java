@@ -12,7 +12,12 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
+ * <p>
  * 字段映射取值模式插件注册表。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 @Component
 public class MappingModePluginRegistry {
@@ -27,12 +32,24 @@ public class MappingModePluginRegistry {
                 new AdvancedMappingModePlugin()));
     }
 
+    /**
+     * 创建映射模式插件注册表。
+     *
+     * @param plugins 映射模式插件列表，按 {@link MappingModePlugin#mode()} 建立索引
+     */
     @Autowired
     public MappingModePluginRegistry(List<MappingModePlugin> plugins) {
         this.plugins = plugins.stream()
                 .collect(Collectors.toUnmodifiableMap(MappingModePlugin::mode, Function.identity()));
     }
 
+    /**
+     * 获取指定模式的插件。
+     *
+     * @param mode 映射模式
+     * @return 对应模式插件
+     * @throws IllegalArgumentException 当模式没有注册插件时抛出
+     */
     public MappingModePlugin get(MappingModeEnum mode) {
         MappingModePlugin plugin = plugins.get(mode);
         if (plugin == null) {
@@ -41,6 +58,14 @@ public class MappingModePluginRegistry {
         return plugin;
     }
 
+    /**
+     * 委托对应模式插件清理字段映射保存参数。
+     *
+     * @param source 保存请求 DTO
+     * @param target 待保存字段映射实体
+     * @param mode 映射模式
+     * @return 清理后的字段映射实体
+     */
     public FieldMapping sanitize(TaskFieldMappingDTO source, FieldMapping target, MappingModeEnum mode) {
         return get(mode).sanitize(source, target);
     }

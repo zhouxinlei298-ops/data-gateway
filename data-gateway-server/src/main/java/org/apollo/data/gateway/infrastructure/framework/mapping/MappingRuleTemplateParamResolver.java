@@ -15,7 +15,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
+ * <p>
  * 映射通用规则模板参数解析器。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 @Component
 public class MappingRuleTemplateParamResolver {
@@ -27,11 +32,25 @@ public class MappingRuleTemplateParamResolver {
         this(new MappingRuleSkeletonProvider());
     }
 
+    /**
+     * 创建模板参数解析器。
+     *
+     * @param mappingRuleSkeletonProvider 规则骨架聚合入口，用于读取参数规格和默认模板参数
+     */
     @Autowired
     public MappingRuleTemplateParamResolver(MappingRuleSkeletonProvider mappingRuleSkeletonProvider) {
         this.mappingRuleSkeletonProvider = mappingRuleSkeletonProvider;
     }
 
+    /**
+     * 解析或校验规则模板参数配置。
+     *
+     * @param ruleType 规则类型名称
+     * @param ruleConfig 规则配置 JSON
+     * @param templateParams 已配置的模板参数 JSON；为空时按规则配置自动生成
+     * @return 可保存的模板参数 JSON
+     * @throws IllegalArgumentException 当模板参数 JSON 非法、类型不匹配或缺少占位符参数时抛出
+     */
     public String resolve(String ruleType, String ruleConfig, String templateParams) {
         LinkedHashSet<String> placeholders = extractPlaceholders(ruleConfig);
         if (templateParams == null || templateParams.isBlank()) {

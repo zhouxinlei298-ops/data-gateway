@@ -9,7 +9,12 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 /**
+ * <p>
  * 将数据库字段映射关系编译为请求运行期计划。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 @Component
 public class MappingPlanCompiler {
@@ -20,11 +25,23 @@ public class MappingPlanCompiler {
         this(new MappingRuleConfigParser());
     }
 
+    /**
+     * 创建字段映射计划编译器。
+     *
+     * @param ruleConfigParser 规则配置解析器，用于解析字段内联规则和可复用规则配置
+     */
     @Autowired
     public MappingPlanCompiler(MappingRuleConfigParser ruleConfigParser) {
         this.ruleConfigParser = ruleConfigParser;
     }
 
+    /**
+     * 将字段映射实体编译为运行期可直接执行的映射计划。
+     *
+     * @param mappingId 映射配置 ID
+     * @param mappings 字段映射实体列表，顺序会保留为执行步骤顺序
+     * @return 编译后的字段映射计划
+     */
     public CompiledMappingPlan compile(Long mappingId, List<FieldMapping> mappings) {
         List<MappingRuleConfig> ruleConfigs = mappings.stream()
                 .map(this::compileRuleConfig)

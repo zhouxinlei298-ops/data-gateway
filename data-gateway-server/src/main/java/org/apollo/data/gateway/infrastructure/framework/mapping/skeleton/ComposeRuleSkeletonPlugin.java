@@ -18,6 +18,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * <p>
+ * 字段合成规则骨架插件。
+ * 维护 {@link ComposeRule} 的合成方式、字段配置约束和多源字段模板绑定规则。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
+ */
 @Component
 public class ComposeRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin {
 

@@ -8,18 +8,35 @@ import java.util.Iterator;
 import java.util.Set;
 
 /**
+ * <p>
  * 基于服务端规则骨架校验规则配置结构。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 @Component
 public class MappingRuleSkeletonSpecValidator {
 
     private final MappingRuleSkeletonProvider mappingRuleSkeletonProvider;
 
+    /**
+     * 创建规则配置结构校验器。
+     *
+     * @param mappingRuleSkeletonProvider 规则骨架聚合入口
+     */
     @Autowired
     public MappingRuleSkeletonSpecValidator(MappingRuleSkeletonProvider mappingRuleSkeletonProvider) {
         this.mappingRuleSkeletonProvider = mappingRuleSkeletonProvider;
     }
 
+    /**
+     * 校验规则配置 JSON 是否符合服务端骨架声明。
+     *
+     * @param ruleType 规则类型
+     * @param ruleNode 规则配置 JSON 节点
+     * @throws IllegalArgumentException 当配置不是对象、子类型未知、包含非法字段或缺少必填字段时抛出
+     */
     public void validate(MappingRuleType ruleType, JsonNode ruleNode) {
         if (ruleNode == null || !ruleNode.isObject()) {
             throw new IllegalArgumentException("规则配置必须是JSON对象");

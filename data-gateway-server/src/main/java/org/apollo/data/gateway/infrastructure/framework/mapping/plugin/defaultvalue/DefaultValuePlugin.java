@@ -5,11 +5,29 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecution
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
 
 /**
+ * <p>
  * 默认值提供插件。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 public interface DefaultValuePlugin {
 
+    /**
+     * 判断插件是否支持指定默认值规则。
+     *
+     * @param rule 默认值规则配置
+     * @return 支持该默认值规则时返回 true
+     */
     boolean supports(DefaultValueRule rule);
 
+    /**
+     * 生成默认值。
+     *
+     * @param context 映射执行上下文
+     * @param step 字段映射步骤
+     * @return 当前规则生成的默认值
+     */
     Object provide(MappingExecutionContext context, MappingFieldStep step);
 }

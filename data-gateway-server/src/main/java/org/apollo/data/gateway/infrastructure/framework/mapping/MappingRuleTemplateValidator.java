@@ -12,7 +12,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
+ * <p>
  * 映射规则模板校验器。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 @Component
 public class MappingRuleTemplateValidator {
@@ -24,11 +29,22 @@ public class MappingRuleTemplateValidator {
         this(new MappingRuleSkeletonSpecValidator(new MappingRuleSkeletonProvider()));
     }
 
+    /**
+     * 创建映射规则模板校验器。
+     *
+     * @param mappingRuleSkeletonSpecValidator 规则配置结构校验器
+     */
     @Autowired
     public MappingRuleTemplateValidator(MappingRuleSkeletonSpecValidator mappingRuleSkeletonSpecValidator) {
         this.mappingRuleSkeletonSpecValidator = mappingRuleSkeletonSpecValidator;
     }
 
+    /**
+     * 校验规则模板的规则类型、规则配置和模板参数声明。
+     *
+     * @param template 待校验的规则模板；为空时直接忽略
+     * @throws IllegalArgumentException 当规则类型未知、规则配置非法、模板参数缺失或参数类型不匹配时抛出
+     */
     public void validateTemplate(MappingRuleTemplate template) {
         if (template == null) {
             return;

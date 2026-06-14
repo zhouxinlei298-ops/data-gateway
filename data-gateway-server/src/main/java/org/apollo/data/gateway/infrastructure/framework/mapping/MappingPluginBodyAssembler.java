@@ -12,13 +12,25 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 将字段插件管线结果组装为目标请求体。
  * <p>
+ * 将字段插件管线结果组装为目标请求体。
  * 仅支持当前字段映射结构：平铺字段、JSON_ARRAY 平铺聚合、一层数组对象子字段（如 files.fileId）。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 @Component
 public class MappingPluginBodyAssembler {
 
+    /**
+     * 将字段步骤与插件结果组装为目标请求体。
+     *
+     * @param context 映射执行上下文
+     * @param steps 字段映射步骤列表
+     * @param pluginResults 与步骤一一对应的插件执行结果
+     * @return 目标请求体；源为数组时返回行列表，否则返回对象 Map
+     */
     public Object assemble(MappingExecutionContext context,
                            List<MappingFieldStep> steps,
                            List<MappingPluginResult> pluginResults) {

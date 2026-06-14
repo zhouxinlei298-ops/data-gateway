@@ -6,7 +6,12 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleBindingSlot;
 
 /**
+ * <p>
  * 字段映射取值模式插件公共清洗逻辑。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 public abstract class AbstractMappingModePlugin implements MappingModePlugin {
 

@@ -17,7 +17,12 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
+ * <p>
  * 映射规则骨架插件公共声明工具。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
  */
 public abstract class AbstractMappingRuleSkeletonPlugin implements MappingRuleSkeletonPlugin {
 
