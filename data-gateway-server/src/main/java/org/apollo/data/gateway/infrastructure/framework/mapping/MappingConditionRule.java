@@ -18,6 +18,16 @@ public class MappingConditionRule implements Serializable {
     @Serial
     private static final long serialVersionUID = -3591532389578238964L;
 
+    public static final class Fields {
+
+        public static final String LEFT_PATH = "leftPath";
+        public static final String OPERATOR = "operator";
+        public static final String RIGHT_VALUE = "rightValue";
+
+        private Fields() {
+        }
+    }
+
     private final String leftPath;
     private final MappingConditionOperator operator;
     private final String rightValue;

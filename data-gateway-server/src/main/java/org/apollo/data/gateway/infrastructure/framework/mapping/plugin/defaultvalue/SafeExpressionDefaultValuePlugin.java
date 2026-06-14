@@ -1,5 +1,9 @@
-package org.apollo.data.gateway.infrastructure.framework.mapping;
+package org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue;
 
+import org.apollo.data.gateway.infrastructure.framework.mapping.DefaultValueRule;
+import org.apollo.data.gateway.infrastructure.framework.mapping.DefaultValueType;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecutionContext;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -15,18 +19,18 @@ import java.util.regex.Pattern;
  * 不使用 SpEL，仅支持明确允许的轻量表达式。
  */
 @Component
-public class SafeExpressionDefaultValueProvider implements DefaultValueProvider {
+public class SafeExpressionDefaultValuePlugin implements DefaultValuePlugin {
 
     private static final Pattern NOW_PATTERN = Pattern.compile("^now\\('([^']+)'\\)$");
     private static final String UUID_EXPRESSION = "uuid()";
 
     private final Clock clock;
 
-    public SafeExpressionDefaultValueProvider() {
+    public SafeExpressionDefaultValuePlugin() {
         this(Clock.systemDefaultZone());
     }
 
-    public SafeExpressionDefaultValueProvider(Clock clock) {
+    public SafeExpressionDefaultValuePlugin(Clock clock) {
         this.clock = clock;
     }
 

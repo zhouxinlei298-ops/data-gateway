@@ -1,5 +1,10 @@
-package org.apollo.data.gateway.infrastructure.framework.mapping;
+package org.apollo.data.gateway.infrastructure.framework.mapping.plugin.condition;
 
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingConditionOperator;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingConditionRule;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecutionContext;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingValueReader;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
@@ -12,7 +17,7 @@ import java.util.stream.Collectors;
  * 内置条件映射插件。
  */
 @Component
-public class DefaultMappingConditionEvaluator implements MappingConditionEvaluator {
+public class DefaultMappingConditionPlugin implements MappingConditionPlugin {
 
     private static final Set<MappingConditionOperator> SUPPORTED_OPERATORS = Set.of(
             MappingConditionOperator.EQ,
@@ -29,11 +34,11 @@ public class DefaultMappingConditionEvaluator implements MappingConditionEvaluat
 
     private final MappingValueReader valueReader;
 
-    public DefaultMappingConditionEvaluator() {
+    public DefaultMappingConditionPlugin() {
         this(new MappingValueReader());
     }
 
-    public DefaultMappingConditionEvaluator(MappingValueReader valueReader) {
+    public DefaultMappingConditionPlugin(MappingValueReader valueReader) {
         this.valueReader = valueReader;
     }
 

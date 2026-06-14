@@ -7,7 +7,6 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfi
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleNumberType;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleRoundingMode;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonComponent;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonFieldNames;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateParamType;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
 import org.apollo.data.gateway.infrastructure.framework.mapping.ParamSpec;
@@ -41,29 +40,34 @@ public class TypeConversionRuleSkeletonPlugin extends AbstractMappingRuleSkeleto
     }
 
     @Override
+    public Class<?> ruleClass() {
+        return TypeConversionRule.class;
+    }
+
+    @Override
     public MappingRuleSkeletonVO skeleton() {
         return new MappingRuleSkeletonVO()
                 .setRuleType(ruleType().name())
-                .setTypeField(MappingRuleSkeletonFieldNames.FIELD_TYPE)
+                .setTypeField(TypeConversionRule.Fields.TYPE)
                 .setTypeLabel("转换类型")
                 .setSubtypes(List.of(
                         subtype(TypeConversionType.DATE_FORMAT.name(), "日期格式转换", "TypeConversionRule.type=DATE_FORMAT，需要 sourcePattern 和 targetPattern。",
                                 List.of(
-                                        field(MappingRuleSkeletonFieldNames.PARAM_SOURCE_PATTERN, "源日期格式", MappingRuleSkeletonComponent.INPUT, null, null),
-                                        field(MappingRuleSkeletonFieldNames.PARAM_TARGET_PATTERN, "目标日期格式", MappingRuleSkeletonComponent.INPUT, null, null)
+                                        field(TypeConversionRule.Fields.SOURCE_PATTERN, "源日期格式", MappingRuleSkeletonComponent.INPUT, null, null),
+                                        field(TypeConversionRule.Fields.TARGET_PATTERN, "目标日期格式", MappingRuleSkeletonComponent.INPUT, null, null)
                                 )),
                         subtype(TypeConversionType.DECIMAL_SCALE.name(), "小数精度转换", "TypeConversionRule.type=DECIMAL_SCALE，需要 scale 和 roundingMode。",
                                 List.of(
-                                        field(MappingRuleSkeletonFieldNames.PARAM_SCALE, "小数位数", MappingRuleSkeletonComponent.INPUT, null, null),
-                                        field(MappingRuleSkeletonFieldNames.PARAM_ROUNDING_MODE, "舍入模式", MappingRuleSkeletonComponent.SELECT, null, ROUNDING_MODE_OPTIONS)
+                                        field(TypeConversionRule.Fields.SCALE, "小数位数", MappingRuleSkeletonComponent.INPUT, null, null),
+                                        field(TypeConversionRule.Fields.ROUNDING_MODE, "舍入模式", MappingRuleSkeletonComponent.SELECT, null, ROUNDING_MODE_OPTIONS)
                                 )),
                         subtype(TypeConversionType.BOOLEAN_NORMALIZE.name(), "布尔值标准化", "TypeConversionRule.type=BOOLEAN_NORMALIZE，需要 trueValues 和 falseValues。",
                                 List.of(
-                                        field(MappingRuleSkeletonFieldNames.PARAM_TRUE_VALUES, "真值集合", MappingRuleSkeletonComponent.TAGS, null, null),
-                                        field(MappingRuleSkeletonFieldNames.PARAM_FALSE_VALUES, "假值集合", MappingRuleSkeletonComponent.TAGS, null, null)
+                                        field(TypeConversionRule.Fields.TRUE_VALUES, "真值集合", MappingRuleSkeletonComponent.TAGS, null, null),
+                                        field(TypeConversionRule.Fields.FALSE_VALUES, "假值集合", MappingRuleSkeletonComponent.TAGS, null, null)
                                 )),
                         subtype(TypeConversionType.NUMBER_NORMALIZE.name(), "数字类型转换", "TypeConversionRule.type=NUMBER_NORMALIZE，需要 numberType。",
-                                List.of(field(MappingRuleSkeletonFieldNames.PARAM_NUMBER_TYPE, "数字类型", MappingRuleSkeletonComponent.SELECT, null, NUMBER_TYPE_OPTIONS)))
+                                List.of(field(TypeConversionRule.Fields.NUMBER_TYPE, "数字类型", MappingRuleSkeletonComponent.SELECT, null, NUMBER_TYPE_OPTIONS)))
                 ));
     }
 
@@ -71,69 +75,69 @@ public class TypeConversionRuleSkeletonPlugin extends AbstractMappingRuleSkeleto
     public Map<String, RuleConfigSpec> ruleConfigSpecs() {
         Map<String, RuleConfigSpec> specs = new LinkedHashMap<>();
         putRuleSpec(specs, ruleType().name(), TypeConversionType.DATE_FORMAT.name(),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE,
-                        MappingRuleSkeletonFieldNames.PARAM_SOURCE_PATTERN,
-                        MappingRuleSkeletonFieldNames.PARAM_TARGET_PATTERN),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE,
-                        MappingRuleSkeletonFieldNames.PARAM_SOURCE_PATTERN,
-                        MappingRuleSkeletonFieldNames.PARAM_TARGET_PATTERN));
+                List.of(TypeConversionRule.Fields.TYPE,
+                        TypeConversionRule.Fields.SOURCE_PATTERN,
+                        TypeConversionRule.Fields.TARGET_PATTERN),
+                List.of(TypeConversionRule.Fields.TYPE,
+                        TypeConversionRule.Fields.SOURCE_PATTERN,
+                        TypeConversionRule.Fields.TARGET_PATTERN));
         putRuleSpec(specs, ruleType().name(), TypeConversionType.DECIMAL_SCALE.name(),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE,
-                        MappingRuleSkeletonFieldNames.PARAM_SCALE,
-                        MappingRuleSkeletonFieldNames.PARAM_ROUNDING_MODE),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE,
-                        MappingRuleSkeletonFieldNames.PARAM_SCALE,
-                        MappingRuleSkeletonFieldNames.PARAM_ROUNDING_MODE));
+                List.of(TypeConversionRule.Fields.TYPE,
+                        TypeConversionRule.Fields.SCALE,
+                        TypeConversionRule.Fields.ROUNDING_MODE),
+                List.of(TypeConversionRule.Fields.TYPE,
+                        TypeConversionRule.Fields.SCALE,
+                        TypeConversionRule.Fields.ROUNDING_MODE));
         putRuleSpec(specs, ruleType().name(), TypeConversionType.BOOLEAN_NORMALIZE.name(),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE,
-                        MappingRuleSkeletonFieldNames.PARAM_TRUE_VALUES,
-                        MappingRuleSkeletonFieldNames.PARAM_FALSE_VALUES),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE,
-                        MappingRuleSkeletonFieldNames.PARAM_TRUE_VALUES,
-                        MappingRuleSkeletonFieldNames.PARAM_FALSE_VALUES));
+                List.of(TypeConversionRule.Fields.TYPE,
+                        TypeConversionRule.Fields.TRUE_VALUES,
+                        TypeConversionRule.Fields.FALSE_VALUES),
+                List.of(TypeConversionRule.Fields.TYPE,
+                        TypeConversionRule.Fields.TRUE_VALUES,
+                        TypeConversionRule.Fields.FALSE_VALUES));
         putRuleSpec(specs, ruleType().name(), TypeConversionType.NUMBER_NORMALIZE.name(),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE, MappingRuleSkeletonFieldNames.PARAM_NUMBER_TYPE),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE, MappingRuleSkeletonFieldNames.PARAM_NUMBER_TYPE));
+                List.of(TypeConversionRule.Fields.TYPE, TypeConversionRule.Fields.NUMBER_TYPE),
+                List.of(TypeConversionRule.Fields.TYPE, TypeConversionRule.Fields.NUMBER_TYPE));
         return specs;
     }
 
     @Override
     public Map<String, ParamSpec> paramSpecs() {
         Map<String, ParamSpec> specs = new LinkedHashMap<>();
-        putParamSpec(specs, MappingRuleSkeletonFieldNames.PARAM_SOURCE_PATTERN, "源日期格式", MappingRuleTemplateParamType.TEXT,
+        putParamSpec(specs, TypeConversionRule.Fields.SOURCE_PATTERN, "源日期格式", MappingRuleTemplateParamType.TEXT,
                 "例如 yyyyMMdd", null, null);
-        putParamSpec(specs, MappingRuleSkeletonFieldNames.PARAM_TARGET_PATTERN, "目标日期格式", MappingRuleTemplateParamType.TEXT,
+        putParamSpec(specs, TypeConversionRule.Fields.TARGET_PATTERN, "目标日期格式", MappingRuleTemplateParamType.TEXT,
                 "例如 yyyy-MM-dd", null, null);
-        putParamSpec(specs, MappingRuleSkeletonFieldNames.PARAM_SCALE, "小数位数", MappingRuleTemplateParamType.NUMBER,
+        putParamSpec(specs, TypeConversionRule.Fields.SCALE, "小数位数", MappingRuleTemplateParamType.NUMBER,
                 "请输入小数位数", null, null);
-        putParamSpec(specs, MappingRuleSkeletonFieldNames.PARAM_ROUNDING_MODE, "舍入模式", MappingRuleTemplateParamType.SELECT,
+        putParamSpec(specs, TypeConversionRule.Fields.ROUNDING_MODE, "舍入模式", MappingRuleTemplateParamType.SELECT,
                 "请选择舍入模式", null, ROUNDING_MODE_OPTIONS);
-        putParamSpec(specs, MappingRuleSkeletonFieldNames.PARAM_TRUE_VALUES, "真值集合", MappingRuleTemplateParamType.TEXT_ARRAY,
+        putParamSpec(specs, TypeConversionRule.Fields.TRUE_VALUES, "真值集合", MappingRuleTemplateParamType.TEXT_ARRAY,
                 "输入后回车添加，例如 true、Y、1", null, null);
-        putParamSpec(specs, MappingRuleSkeletonFieldNames.PARAM_FALSE_VALUES, "假值集合", MappingRuleTemplateParamType.TEXT_ARRAY,
+        putParamSpec(specs, TypeConversionRule.Fields.FALSE_VALUES, "假值集合", MappingRuleTemplateParamType.TEXT_ARRAY,
                 "输入后回车添加，例如 false、N、0", null, null);
-        putParamSpec(specs, MappingRuleSkeletonFieldNames.PARAM_NUMBER_TYPE, "数字类型", MappingRuleTemplateParamType.SELECT,
+        putParamSpec(specs, TypeConversionRule.Fields.NUMBER_TYPE, "数字类型", MappingRuleTemplateParamType.SELECT,
                 "请选择数字类型", null, NUMBER_TYPE_OPTIONS);
         return specs;
     }
 
     @Override
     public List<String> defaultTemplateParamNames(JsonNode ruleNode) {
-        String conversionType = text(ruleNode, MappingRuleSkeletonFieldNames.FIELD_TYPE);
+        String conversionType = text(ruleNode, TypeConversionRule.Fields.TYPE);
         if (TypeConversionType.DATE_FORMAT.name().equals(conversionType)) {
-            return List.of(MappingRuleSkeletonFieldNames.PARAM_SOURCE_PATTERN,
-                    MappingRuleSkeletonFieldNames.PARAM_TARGET_PATTERN);
+            return List.of(TypeConversionRule.Fields.SOURCE_PATTERN,
+                    TypeConversionRule.Fields.TARGET_PATTERN);
         }
         if (TypeConversionType.DECIMAL_SCALE.name().equals(conversionType)) {
-            return List.of(MappingRuleSkeletonFieldNames.PARAM_SCALE,
-                    MappingRuleSkeletonFieldNames.PARAM_ROUNDING_MODE);
+            return List.of(TypeConversionRule.Fields.SCALE,
+                    TypeConversionRule.Fields.ROUNDING_MODE);
         }
         if (TypeConversionType.BOOLEAN_NORMALIZE.name().equals(conversionType)) {
-            return List.of(MappingRuleSkeletonFieldNames.PARAM_TRUE_VALUES,
-                    MappingRuleSkeletonFieldNames.PARAM_FALSE_VALUES);
+            return List.of(TypeConversionRule.Fields.TRUE_VALUES,
+                    TypeConversionRule.Fields.FALSE_VALUES);
         }
         if (TypeConversionType.NUMBER_NORMALIZE.name().equals(conversionType)) {
-            return List.of(MappingRuleSkeletonFieldNames.PARAM_NUMBER_TYPE);
+            return List.of(TypeConversionRule.Fields.NUMBER_TYPE);
         }
         return List.of();
     }
@@ -141,19 +145,19 @@ public class TypeConversionRuleSkeletonPlugin extends AbstractMappingRuleSkeleto
     @Override
     public boolean isTemplateParamResolved(String name, MappingRuleConfig ruleConfig) {
         return switch (name) {
-            case MappingRuleSkeletonFieldNames.PARAM_SOURCE_PATTERN -> ruleConfig.getTypeConversionRule() != null
+            case TypeConversionRule.Fields.SOURCE_PATTERN -> ruleConfig.getTypeConversionRule() != null
                     && hasText(ruleConfig.getTypeConversionRule().getSourcePattern());
-            case MappingRuleSkeletonFieldNames.PARAM_TARGET_PATTERN -> ruleConfig.getTypeConversionRule() != null
+            case TypeConversionRule.Fields.TARGET_PATTERN -> ruleConfig.getTypeConversionRule() != null
                     && hasText(ruleConfig.getTypeConversionRule().getTargetPattern());
-            case MappingRuleSkeletonFieldNames.PARAM_SCALE -> ruleConfig.getTypeConversionRule() != null
+            case TypeConversionRule.Fields.SCALE -> ruleConfig.getTypeConversionRule() != null
                     && ruleConfig.getTypeConversionRule().getScale() != null;
-            case MappingRuleSkeletonFieldNames.PARAM_ROUNDING_MODE -> ruleConfig.getTypeConversionRule() != null
+            case TypeConversionRule.Fields.ROUNDING_MODE -> ruleConfig.getTypeConversionRule() != null
                     && hasText(ruleConfig.getTypeConversionRule().getRoundingMode());
-            case MappingRuleSkeletonFieldNames.PARAM_TRUE_VALUES -> ruleConfig.getTypeConversionRule() != null
+            case TypeConversionRule.Fields.TRUE_VALUES -> ruleConfig.getTypeConversionRule() != null
                     && CollectionUtils.isNotEmpty(ruleConfig.getTypeConversionRule().getTrueValues());
-            case MappingRuleSkeletonFieldNames.PARAM_FALSE_VALUES -> ruleConfig.getTypeConversionRule() != null
+            case TypeConversionRule.Fields.FALSE_VALUES -> ruleConfig.getTypeConversionRule() != null
                     && CollectionUtils.isNotEmpty(ruleConfig.getTypeConversionRule().getFalseValues());
-            case MappingRuleSkeletonFieldNames.PARAM_NUMBER_TYPE -> ruleConfig.getTypeConversionRule() != null
+            case TypeConversionRule.Fields.NUMBER_TYPE -> ruleConfig.getTypeConversionRule() != null
                     && hasText(ruleConfig.getTypeConversionRule().getNumberType());
             default -> true;
         };
@@ -162,14 +166,14 @@ public class TypeConversionRuleSkeletonPlugin extends AbstractMappingRuleSkeleto
     @Override
     public void parseRuleConfig(JsonNode ruleNode, ObjectMapper objectMapper, MappingRuleConfig ruleConfig) {
         ruleConfig.setTypeConversionRule(TypeConversionRule.builder()
-                .type(enumValue(ruleNode, MappingRuleSkeletonFieldNames.FIELD_TYPE, TypeConversionType.class))
-                .sourcePattern(textValue(ruleNode, MappingRuleSkeletonFieldNames.PARAM_SOURCE_PATTERN))
-                .targetPattern(textValue(ruleNode, MappingRuleSkeletonFieldNames.PARAM_TARGET_PATTERN))
-                .scale(integerValue(ruleNode, MappingRuleSkeletonFieldNames.PARAM_SCALE))
-                .roundingMode(textValue(ruleNode, MappingRuleSkeletonFieldNames.PARAM_ROUNDING_MODE))
-                .trueValues(listValue(ruleNode, MappingRuleSkeletonFieldNames.PARAM_TRUE_VALUES))
-                .falseValues(listValue(ruleNode, MappingRuleSkeletonFieldNames.PARAM_FALSE_VALUES))
-                .numberType(textValue(ruleNode, MappingRuleSkeletonFieldNames.PARAM_NUMBER_TYPE))
+                .type(enumValue(ruleNode, TypeConversionRule.Fields.TYPE, TypeConversionType.class))
+                .sourcePattern(textValue(ruleNode, TypeConversionRule.Fields.SOURCE_PATTERN))
+                .targetPattern(textValue(ruleNode, TypeConversionRule.Fields.TARGET_PATTERN))
+                .scale(integerValue(ruleNode, TypeConversionRule.Fields.SCALE))
+                .roundingMode(textValue(ruleNode, TypeConversionRule.Fields.ROUNDING_MODE))
+                .trueValues(listValue(ruleNode, TypeConversionRule.Fields.TRUE_VALUES))
+                .falseValues(listValue(ruleNode, TypeConversionRule.Fields.FALSE_VALUES))
+                .numberType(textValue(ruleNode, TypeConversionRule.Fields.NUMBER_TYPE))
                 .build());
     }
 
@@ -199,31 +203,31 @@ public class TypeConversionRuleSkeletonPlugin extends AbstractMappingRuleSkeleto
                 .sourcePattern(resolveStringTemplate(
                         templateRule.getSourcePattern(),
                         bindingRule == null ? null : bindingRule.getSourcePattern(),
-                        placeholder(MappingRuleSkeletonFieldNames.PARAM_SOURCE_PATTERN)))
+                        placeholder(TypeConversionRule.Fields.SOURCE_PATTERN)))
                 .targetPattern(resolveStringTemplate(
                         templateRule.getTargetPattern(),
                         bindingRule == null ? null : bindingRule.getTargetPattern(),
-                        placeholder(MappingRuleSkeletonFieldNames.PARAM_TARGET_PATTERN)))
+                        placeholder(TypeConversionRule.Fields.TARGET_PATTERN)))
                 .scale(resolveIntegerTemplate(
-                        context != null && context.isRuleFieldPlaceholder(MappingRuleSkeletonFieldNames.PARAM_SCALE),
+                        context != null && context.isRuleFieldPlaceholder(TypeConversionRule.Fields.SCALE),
                         templateRule.getScale(),
                         bindingRule == null ? null : bindingRule.getScale()))
                 .roundingMode(resolveStringTemplate(
                         templateRule.getRoundingMode(),
                         bindingRule == null ? null : bindingRule.getRoundingMode(),
-                        placeholder(MappingRuleSkeletonFieldNames.PARAM_ROUNDING_MODE)))
+                        placeholder(TypeConversionRule.Fields.ROUNDING_MODE)))
                 .trueValues(resolveListTemplate(
                         templateRule.getTrueValues(),
                         bindingRule == null ? null : bindingRule.getTrueValues(),
-                        placeholder(MappingRuleSkeletonFieldNames.PARAM_TRUE_VALUES)))
+                        placeholder(TypeConversionRule.Fields.TRUE_VALUES)))
                 .falseValues(resolveListTemplate(
                         templateRule.getFalseValues(),
                         bindingRule == null ? null : bindingRule.getFalseValues(),
-                        placeholder(MappingRuleSkeletonFieldNames.PARAM_FALSE_VALUES)))
+                        placeholder(TypeConversionRule.Fields.FALSE_VALUES)))
                 .numberType(resolveStringTemplate(
                         templateRule.getNumberType(),
                         bindingRule == null ? null : bindingRule.getNumberType(),
-                        placeholder(MappingRuleSkeletonFieldNames.PARAM_NUMBER_TYPE)))
+                        placeholder(TypeConversionRule.Fields.NUMBER_TYPE)))
                 .build());
     }
 

@@ -7,7 +7,6 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRule;
 import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRuleType;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfig;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonComponent;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonFieldNames;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateParamType;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
 import org.apollo.data.gateway.infrastructure.framework.mapping.ParamSpec;
@@ -28,18 +27,23 @@ public class ComposeRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin
     }
 
     @Override
+    public Class<?> ruleClass() {
+        return ComposeRule.class;
+    }
+
+    @Override
     public MappingRuleSkeletonVO skeleton() {
         return new MappingRuleSkeletonVO()
                 .setRuleType(ruleType().name())
-                .setTypeField(MappingRuleSkeletonFieldNames.FIELD_TYPE)
+                .setTypeField(ComposeRule.Fields.TYPE)
                 .setTypeLabel("合成方式")
                 .setSubtypes(List.of(
                         subtype(ComposeRuleType.TEMPLATE.name(), "模板合成", "ComposeRule.type=TEMPLATE，通过 sourceFieldPaths 读取源值后渲染 template。",
                                 List.of(
-                                        field(MappingRuleSkeletonFieldNames.PARAM_SOURCE_FIELD_PATHS, "合成源字段路径", MappingRuleSkeletonComponent.TAGS,
+                                        field(RuleTemplateBindingParams.SOURCE_FIELD_PATHS, "合成源字段路径", MappingRuleSkeletonComponent.TAGS,
                                                 "模板参数中会渲染为源字段多选；JSON 中保持数组结构。", null),
-                                        field(MappingRuleSkeletonFieldNames.PARAM_SEPARATOR, "分隔符", MappingRuleSkeletonComponent.INPUT, null, null),
-                                        field(MappingRuleSkeletonFieldNames.PARAM_TEMPLATE, "合成模板", MappingRuleSkeletonComponent.TEXTAREA,
+                                        field(ComposeRule.Fields.SEPARATOR, "分隔符", MappingRuleSkeletonComponent.INPUT, null, null),
+                                        field(ComposeRule.Fields.TEMPLATE, "合成模板", MappingRuleSkeletonComponent.TEXTAREA,
                                                 "运行期合成模板支持按源字段末级名称替换，例如 ${firstName}-${lastName}。", null)
                                 ))
                 ));
@@ -49,23 +53,23 @@ public class ComposeRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin
     public Map<String, RuleConfigSpec> ruleConfigSpecs() {
         Map<String, RuleConfigSpec> specs = new LinkedHashMap<>();
         putRuleSpec(specs, ruleType().name(), ComposeRuleType.TEMPLATE.name(),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE,
-                        MappingRuleSkeletonFieldNames.PARAM_SOURCE_FIELD_PATHS,
-                        MappingRuleSkeletonFieldNames.PARAM_SEPARATOR,
-                        MappingRuleSkeletonFieldNames.PARAM_TEMPLATE),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE,
-                        MappingRuleSkeletonFieldNames.PARAM_SOURCE_FIELD_PATHS));
+                List.of(ComposeRule.Fields.TYPE,
+                        RuleTemplateBindingParams.SOURCE_FIELD_PATHS,
+                        ComposeRule.Fields.SEPARATOR,
+                        ComposeRule.Fields.TEMPLATE),
+                List.of(ComposeRule.Fields.TYPE,
+                        RuleTemplateBindingParams.SOURCE_FIELD_PATHS));
         return specs;
     }
 
     @Override
     public Map<String, ParamSpec> paramSpecs() {
         Map<String, ParamSpec> specs = new LinkedHashMap<>();
-        putParamSpec(specs, MappingRuleSkeletonFieldNames.PARAM_SOURCE_FIELD_PATHS, "合成源字段", MappingRuleTemplateParamType.SOURCE_FIELD_PATHS,
+        putParamSpec(specs, RuleTemplateBindingParams.SOURCE_FIELD_PATHS, "合成源字段", MappingRuleTemplateParamType.SOURCE_FIELD_PATHS,
                 "请选择合成源字段", null, null);
-        putParamSpec(specs, MappingRuleSkeletonFieldNames.PARAM_SEPARATOR, "分隔符", MappingRuleTemplateParamType.TEXT,
+        putParamSpec(specs, ComposeRule.Fields.SEPARATOR, "分隔符", MappingRuleTemplateParamType.TEXT,
                 "例如 .、-、/、空格", null, null);
-        putParamSpec(specs, MappingRuleSkeletonFieldNames.PARAM_TEMPLATE, "合成模板", MappingRuleTemplateParamType.TEXT,
+        putParamSpec(specs, ComposeRule.Fields.TEMPLATE, "合成模板", MappingRuleTemplateParamType.TEXT,
                 "例如 ${firstName}-${lastName}", null, null);
         return specs;
     }
@@ -73,13 +77,13 @@ public class ComposeRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin
     @Override
     public boolean isTemplateParamResolved(String name, MappingRuleConfig ruleConfig) {
         return switch (name) {
-            case MappingRuleSkeletonFieldNames.PARAM_SOURCE_FIELD_PATHS -> ruleConfig.getComposeRule() != null
+            case RuleTemplateBindingParams.SOURCE_FIELD_PATHS -> ruleConfig.getComposeRule() != null
                     && CollectionUtils.isNotEmpty(ruleConfig.getComposeRule().getSourceFieldPaths())
                     && ruleConfig.getComposeRule().getSourceFieldPaths().stream()
-                    .allMatch(value -> hasText(value) && !placeholder(MappingRuleSkeletonFieldNames.PARAM_SOURCE_FIELD_PATHS).equals(value));
-            case MappingRuleSkeletonFieldNames.PARAM_SEPARATOR -> ruleConfig.getComposeRule() != null
+                    .allMatch(value -> hasText(value) && !placeholder(RuleTemplateBindingParams.SOURCE_FIELD_PATHS).equals(value));
+            case ComposeRule.Fields.SEPARATOR -> ruleConfig.getComposeRule() != null
                     && ruleConfig.getComposeRule().getSeparator() != null;
-            case MappingRuleSkeletonFieldNames.PARAM_TEMPLATE -> ruleConfig.getComposeRule() != null
+            case ComposeRule.Fields.TEMPLATE -> ruleConfig.getComposeRule() != null
                     && hasText(ruleConfig.getComposeRule().getTemplate());
             default -> true;
         };
@@ -118,7 +122,7 @@ public class ComposeRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin
         String separator = resolveStringTemplate(
                 templateRule.getSeparator(),
                 bindingRule == null ? null : bindingRule.getSeparator(),
-                placeholder(MappingRuleSkeletonFieldNames.PARAM_SEPARATOR));
+                placeholder(ComposeRule.Fields.SEPARATOR));
         String template = resolveComposeTemplate(
                 templateRule.getTemplate(),
                 bindingRule == null ? null : bindingRule.getTemplate(),

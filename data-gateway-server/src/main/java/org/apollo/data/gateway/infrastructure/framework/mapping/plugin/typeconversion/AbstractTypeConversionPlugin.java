@@ -1,4 +1,7 @@
-package org.apollo.data.gateway.infrastructure.framework.mapping;
+package org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion;
+
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecutionContext;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
 
 import java.util.List;
 

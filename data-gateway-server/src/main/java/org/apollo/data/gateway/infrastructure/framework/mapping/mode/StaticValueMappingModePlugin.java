@@ -6,7 +6,7 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecutionContext;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingModeEnum;
-import org.apollo.data.gateway.infrastructure.framework.mapping.ValueComposerResolver;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.ValueComposerResolver;
 import org.springframework.stereotype.Component;
 
 @Component

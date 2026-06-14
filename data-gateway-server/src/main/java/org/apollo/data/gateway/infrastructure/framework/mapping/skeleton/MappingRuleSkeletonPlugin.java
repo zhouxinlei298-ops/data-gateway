@@ -19,6 +19,8 @@ public interface MappingRuleSkeletonPlugin {
 
     MappingRuleType ruleType();
 
+    Class<?> ruleClass();
+
     MappingRuleSkeletonVO skeleton();
 
     Map<String, RuleConfigSpec> ruleConfigSpecs();

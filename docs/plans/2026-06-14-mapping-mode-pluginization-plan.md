@@ -37,6 +37,30 @@ mapping/
   MappingModeEnum.java
   MappingModeCapability.java
   MappingRuleSkeletonProvider.java
+  plugin/
+    condition/
+      MappingConditionPlugin.java
+      MappingConditionPluginRegistry.java
+      DefaultMappingConditionPlugin.java
+    defaultvalue/
+      DefaultValuePlugin.java
+      DefaultValuePluginRegistry.java
+      StaticDefaultValuePlugin.java
+      ConfigDefaultValuePlugin.java
+      SafeExpressionDefaultValuePlugin.java
+    compose/
+      ValueComposerPlugin.java
+      ValueComposerResolver.java
+      ValueComposerPluginRegistry.java
+      TemplateValueComposerPlugin.java
+    typeconversion/
+      TypeConversionPlugin.java
+      TypeConversionPluginRegistry.java
+      AbstractTypeConversionPlugin.java
+      DateFormatTypeConversionPlugin.java
+      DecimalScaleTypeConversionPlugin.java
+      BooleanNormalizeTypeConversionPlugin.java
+      NumberNormalizeTypeConversionPlugin.java
   mode/
     MappingModePlugin.java
     MappingModePluginRegistry.java
@@ -124,9 +148,9 @@ mapping/
 
 ## 规则字段契约收紧
 
-状态：待实施。
+状态：已实施。
 
-当前 `MappingRuleSkeletonFieldNames` 同时承载了两类内容：
+原 `MappingRuleSkeletonFieldNames` 同时承载了两类内容：
 
 1. 规则配置模型的稳定 JSON 字段名，例如 `MappingConditionRule.leftPath`、`operator`、`rightValue`。
 2. 规则骨架或模板绑定使用的参数名，例如 `sourceFieldPath`、`sourceFieldPaths`。
@@ -137,7 +161,7 @@ mapping/
 
 规则类的 JSON 字段名属于稳定契约，应在对应规则类旁边定义，避免骨架层重新声明一份。
 
-建议形态：
+已落地形态：
 
 ```java
 public class MappingConditionRule {
@@ -170,7 +194,7 @@ putRuleSpec(specs, ruleType().name(), MappingConditionOperator.EQ.name(),
                 MappingConditionRule.Fields.RIGHT_VALUE));
 ```
 
-同理：
+已归位：
 
 - `DefaultValueRule.Fields.TYPE / VALUE / KEY / EXPRESSION`
 - `ComposeRule.Fields.TYPE / SOURCE_FIELD_PATHS / SEPARATOR / TEMPLATE`
@@ -194,7 +218,7 @@ putRuleSpec(specs, ruleType().name(), MappingConditionOperator.EQ.name(),
 
 `sourceFieldPath`、`sourceFieldPaths` 这类名称不是某个规则类字段本身，而是模板绑定语义。它们不应和规则模型字段混在 `MappingRuleSkeletonFieldNames` 中。
 
-建议后续拆出：
+已拆出：
 
 ```java
 public final class RuleTemplateBindingParams {
@@ -207,27 +231,44 @@ public final class RuleTemplateBindingParams {
 }
 ```
 
-迁移后，`MappingRuleSkeletonFieldNames` 可以逐步缩小为仅保留兼容入口，最终删除或改名为更准确的模板工具类。
+迁移后，`MappingRuleSkeletonFieldNames` 已缩小为兼容转发入口并标记 `@Deprecated`。生产骨架插件不再直接引用该类，后续可在确认外部调用方没有依赖后删除。
 
-### 泛型化作为第二阶段
+### 规则类字段契约校验作为第二阶段
 
-可以进一步把骨架插件定义成带规则模型类型的接口：
+已落地规则类字段契约校验，骨架插件显式声明自己对应的规则配置模型：
 
 ```java
-public interface MappingRuleSkeletonPlugin<T> {
+public interface MappingRuleSkeletonPlugin {
     MappingRuleType ruleType();
 
-    Class<T> ruleClass();
+    Class<?> ruleClass();
 }
 ```
 
-但泛型只能表达“插件对应哪个规则类”，不能天然解决字段名稳定契约问题。字段名仍需要规则类字段常量、字段描述符或注解元数据承载。
+当前对应关系：
+
+- `DEFAULT` -> `DefaultValueRule`
+- `CONDITION` -> `MappingConditionRule`
+- `COMPOSE` -> `ComposeRule`
+- `TYPE_CONVERSION` -> `TypeConversionRule`
+
+注册表已校验每个 `MappingRuleType` 有且仅有一个骨架插件，并且不能有多个骨架插件绑定同一个规则类。这样新增规则时，`MappingRuleType`、规则配置模型、骨架插件三者的关系会被测试和启动校验共同约束。
+
+`ruleClass()` 不只是绑定声明，还用于注册表启动校验：
+
+1. 规则类必须有 `Fields` 内部类。
+2. `Fields` 中声明的字符串常量必须和规则类真实实例属性一一对应。
+3. `skeleton().typeField`、子类型字段、`RuleConfigSpec.allowedFields/requiredFields` 中声明的规则字段必须来自该规则类 `Fields`。
+4. `sourceFieldPath`、`sourceFieldPaths` 这类模板绑定参数允许作为骨架字段出现，但不要求存在于规则类属性中。
+
+暂不强制把接口泛型化为 `MappingRuleSkeletonPlugin<T>`。泛型只能表达“插件对应哪个规则类”，不能天然约束字段名；当前字段名约束由 `ruleClass()` + `Fields` 反射校验承担。
 
 因此推荐顺序：
 
-1. 先把字段名常量归位到规则类。
-2. 再考虑 `MappingRuleSkeletonPlugin<T>` 泛型化。
-3. 最后再评估是否用字段描述符或注解自动生成 `RuleConfigSpec`。
+1. 字段名常量已归位到规则类。
+2. 规则类字段契约校验已通过 `ruleClass()` + `Fields` 落地。
+3. 后续如需要进一步类型安全，再考虑 `MappingRuleSkeletonPlugin<T>` 泛型化。
+4. 最后再评估是否用字段描述符或注解自动生成 `RuleConfigSpec`。
 
 ## 实施步骤
 
@@ -261,41 +302,53 @@ public interface MappingRuleSkeletonPlugin<T> {
 - 保存字段映射时，不同模式的无效配置由对应模式插件清理。
 - 执行字段映射时，默认值、条件、组合、类型转换由模式能力矩阵控制。
 
-### 阶段三：目录边界收敛
+### 阶段三：运行时规则插件分类收紧
 
-状态：待确认后实施。
+状态：已实施。
 
-当前仍有一部分执行插件类位于 `mapping/` 根包，例如：
-
-- `TypeConversionPlugin`
-- `DefaultMappingConditionEvaluator`
-- `TemplateValueComposer`
-- `DefaultValueProvider`
-- 各类型转换插件
-
-后续可继续收敛目录：
+执行期规则插件已从 `mapping/` 根包迁入 `mapping/plugin/*` 分类目录：
 
 ```text
 mapping/plugin/
-  condition/
-  compose/
-  defaultvalue/
-  typeconversion/
+  condition/       条件判断插件与注册表
+  defaultvalue/    默认值提供插件与注册表
+  compose/         多源字段合成插件与注册表
+  typeconversion/  类型转换插件与注册表
 ```
 
-建议迁移策略：
+当前分类：
 
-1. 先新增目标 package，迁移接口和实现类。
-2. 保持类名不变，批量修正 import。
-3. 不改变 public API、JSON 协议与执行顺序。
-4. 补结构测试，确保 Spring 扫描到所有插件。
-5. 跑映射相关单测后，再清理旧 package 遗留 import。
+- `condition`：`MappingConditionPluginRegistry`、`MappingConditionPlugin`、`DefaultMappingConditionPlugin`
+- `defaultvalue`：`DefaultValuePluginRegistry`、`DefaultValuePlugin`、`StaticDefaultValuePlugin`、`ConfigDefaultValuePlugin`、`SafeExpressionDefaultValuePlugin`
+- `compose`：`ValueComposerPluginRegistry`、`ValueComposerPlugin`、`ValueComposerResolver`、`TemplateValueComposerPlugin`
+- `typeconversion`：`TypeConversionPluginRegistry`、`TypeConversionPlugin`、`AbstractTypeConversionPlugin`、各类型转换实现
 
-是否立即迁移需要权衡：目录会更清晰，但会产生较多 import 变更。若当前目标是降低设计风险，建议先完成计划文档和结构测试；若当前目标是统一插件目录，则进入该阶段。
+约束：
+
+1. `mapping/plugin/*` 只承载运行时规则行为插件，不承载模式行为插件和规则骨架插件。
+2. `mapping/mode/*` 继续围绕 `MappingModeEnum` 承载模式行为。
+3. `mapping/skeleton/*` 继续围绕 `MappingRuleType` 承载规则骨架与模板参数定义。
+4. 运行时插件使用显式 import 依赖规则模型，避免通过 `mapping.*` 通配导入扩大根包耦合。
+5. `MappingPluginPipeline` 只编排执行顺序，不直接遍历插件集合；具体插件选择由各分类 `*PluginRegistry` 负责。
+6. 结构测试固定插件包名与 Spring Component 扫描，防止后续插件重新回流到根包。
+
+运行时规则插件命名规范：
+
+1. `mapping/plugin/*` 下的扩展点接口统一以 `Plugin` 结尾，强调它们是可插拔执行行为，而不是普通领域服务。
+2. 类名格式为 `<RuleBehavior><Plugin>` 或 `<Subtype><RuleBehavior><Plugin>`，其中 `RuleBehavior` 对应运行时规则行为，例如 `MappingCondition`、`DefaultValue`、`ValueComposer`、`TypeConversion`。
+3. 具体执行动作放在方法名中表达，例如 `shouldMap`、`provide`、`compose`、`convert`，类名不再用 `Evaluator`、`Provider`、`Composer`、`Converter` 混合作为扩展点后缀。
+4. `Default` 只表示内置默认实现，不表示默认值规则；默认值规则实现应使用 `StaticDefaultValuePlugin`、`ConfigDefaultValuePlugin`、`SafeExpressionDefaultValuePlugin` 这类 subtype 前缀。
+
+当前命名：
+
+- `MappingConditionPluginRegistry` 查找 `MappingConditionPlugin`，实现类 `DefaultMappingConditionPlugin`。
+- `DefaultValuePluginRegistry` 查找 `DefaultValuePlugin`，实现类 `StaticDefaultValuePlugin`、`ConfigDefaultValuePlugin`、`SafeExpressionDefaultValuePlugin`。
+- `ValueComposerPluginRegistry` 查找 `ValueComposerPlugin`，实现类 `TemplateValueComposerPlugin`。
+- `TypeConversionPluginRegistry` 查找 `TypeConversionPlugin`，`AbstractTypeConversionPlugin` 和各类型转换实现继续沿用 `<Subtype>TypeConversionPlugin`。
 
 ### 阶段四：新增规则骨架开发流程固化
 
-状态：待实施。
+状态：已实施。
 
 新增规则时按以下流程：
 
@@ -314,6 +367,16 @@ mapping/plugin/
 - 新增模式支持关系时，只修改 `MappingModeEnum` / `MappingModeCapability` 与对应模式插件。
 - 新增执行行为时，只新增或接入对应执行期插件。
 
+已落地护栏：
+
+1. `MappingRuleSkeletonPluginRegistry` 构造时校验所有 `MappingRuleType` 都有且仅有一个 `MappingRuleSkeletonPlugin` 覆盖。
+2. `MappingRuleSkeletonPluginRegistry` 构造时校验不同骨架插件不能绑定同一个规则配置模型。
+3. `MappingRuleSkeletonPluginRegistry` 构造时校验规则类 `Fields` 与真实属性一致。
+4. `MappingRuleSkeletonPluginRegistry` 构造时校验骨架字段和规则配置规格不能声明规则类 `Fields` 之外的字段。
+5. `MappingPluginStructureTest` 固定 `MappingRuleSkeletonProvider` 只能作为规则无关门面，不能重新写入具体规则类型、规则字段常量或骨架 VO 定义。
+6. `MappingPluginStructureTest` 固定稳定字段名继续跟随规则模型的 `Fields` 内部类。
+7. `MappingRuleSkeletonPluginRegistryTest` 覆盖缺失规则骨架插件、重复规则骨架插件、重复规则类绑定、规则类字段契约不一致、骨架字段越界的失败场景。
+
 ## 风险与约束
 
 - `MappingModeEnum` 是保存和执行的主轴，能力矩阵调整会改变线上映射行为，必须有回归测试。
@@ -321,16 +384,14 @@ mapping/plugin/
 - `isTemplateParamResolved` 不能只放在模板解析器里，否则新增规则时会出现解析器感知所有规则结构的问题。
 - 执行插件目录迁移会引入较多 package/import 变更，应独立提交，避免和行为修改混在一起。
 - 规则类字段常量迁移时，必须保证 JSON 字段名不变；这是代码收紧，不是协议变更。
-- `MappingRuleSkeletonFieldNames` 不能一次性删除，应先保持兼容，再逐步迁移引用到规则类字段常量和模板绑定参数类。
+- `MappingRuleSkeletonFieldNames` 已保留为兼容入口，删除前需要确认外部调用方没有直接依赖。
 
 ## 当前建议
 
-短期先以当前实现为基线：
+短期以当前实现为基线：
 
 - 保留 `MappingRuleSkeletonProvider` 作为统一入口。
 - 保留 `skeleton` 目录承载规则骨架插件。
 - 保留 `mode` 目录承载模式行为插件。
-- 下一步优先做规则字段契约收紧：把稳定字段名迁回对应规则类，`MappingRuleSkeletonFieldNames` 只保留模板绑定工具或逐步退场。
-- 暂不强制迁移执行插件到统一 `plugin` 目录，先通过文档和测试固定边界。
-
-下一步如果继续推进目录统一，再单独执行阶段三，避免把结构迁移和行为调整耦合在一次变更里。
+- 保留 `plugin` 目录承载运行时规则行为插件，并按 `condition/defaultvalue/compose/typeconversion` 分类。
+- 后续新增普通规则骨架时，按阶段四流程新增规则模型、骨架插件、能力矩阵与执行插件；如果需要修改 `MappingRuleSkeletonProvider` 或 `MappingRuleSkeletonFieldNames`，应先确认是不是新增了跨规则聚合能力或兼容协议迁移，而不是普通规则扩展。

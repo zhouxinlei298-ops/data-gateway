@@ -19,6 +19,21 @@ public class TypeConversionRule implements Serializable {
     @Serial
     private static final long serialVersionUID = 2185680241919921044L;
 
+    public static final class Fields {
+
+        public static final String TYPE = "type";
+        public static final String SOURCE_PATTERN = "sourcePattern";
+        public static final String TARGET_PATTERN = "targetPattern";
+        public static final String SCALE = "scale";
+        public static final String ROUNDING_MODE = "roundingMode";
+        public static final String TRUE_VALUES = "trueValues";
+        public static final String FALSE_VALUES = "falseValues";
+        public static final String NUMBER_TYPE = "numberType";
+
+        private Fields() {
+        }
+    }
+
     private final TypeConversionType type;
     private final String sourcePattern;
     private final String targetPattern;

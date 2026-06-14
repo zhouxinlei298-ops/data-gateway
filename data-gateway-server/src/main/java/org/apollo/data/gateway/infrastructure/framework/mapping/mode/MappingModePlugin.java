@@ -9,7 +9,7 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingModeCapability;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingModeEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.ValueComposerResolver;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.ValueComposerResolver;
 
 /**
  * 字段映射取值模式插件。

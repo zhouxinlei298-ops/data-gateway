@@ -19,6 +19,17 @@ public class ComposeRule implements Serializable {
     @Serial
     private static final long serialVersionUID = 9132572206503494997L;
 
+    public static final class Fields {
+
+        public static final String TYPE = "type";
+        public static final String SOURCE_FIELD_PATHS = "sourceFieldPaths";
+        public static final String SEPARATOR = "separator";
+        public static final String TEMPLATE = "template";
+
+        private Fields() {
+        }
+    }
+
     private final ComposeRuleType type;
     private final List<String> sourceFieldPaths;
     private final String separator;

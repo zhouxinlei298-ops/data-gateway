@@ -1,31 +1,37 @@
 package org.apollo.data.gateway.infrastructure.framework.mapping;
 
+import org.apollo.data.gateway.infrastructure.framework.mapping.skeleton.RuleTemplateBindingParams;
+
 /**
- * 映射规则骨架字段名协议常量。
+ * 映射规则字段名兼容入口。
+ *
+ * @deprecated 稳定 JSON 字段名应引用对应规则类的 {@code Fields}，模板绑定参数应引用
+ * {@link RuleTemplateBindingParams}。
  */
+@Deprecated(since = "1.0", forRemoval = false)
 public final class MappingRuleSkeletonFieldNames {
 
-    public static final String FIELD_TYPE = "type";
-    public static final String FIELD_OPERATOR = "operator";
-    public static final String FIELD_LEFT_PATH = "leftPath";
-    public static final String PARAM_SOURCE_FIELD_PATH = "sourceFieldPath";
-    public static final String PARAM_SOURCE_FIELD_PATHS = "sourceFieldPaths";
-    public static final String PARAM_SEPARATOR = "separator";
-    public static final String PARAM_RIGHT_VALUE = "rightValue";
-    public static final String PARAM_TEMPLATE = "template";
-    public static final String PARAM_VALUE = "value";
-    public static final String PARAM_KEY = "key";
-    public static final String PARAM_EXPRESSION = "expression";
-    public static final String PARAM_SOURCE_PATTERN = "sourcePattern";
-    public static final String PARAM_TARGET_PATTERN = "targetPattern";
-    public static final String PARAM_SCALE = "scale";
-    public static final String PARAM_ROUNDING_MODE = "roundingMode";
-    public static final String PARAM_TRUE_VALUES = "trueValues";
-    public static final String PARAM_FALSE_VALUES = "falseValues";
-    public static final String PARAM_NUMBER_TYPE = "numberType";
+    public static final String FIELD_TYPE = DefaultValueRule.Fields.TYPE;
+    public static final String FIELD_OPERATOR = MappingConditionRule.Fields.OPERATOR;
+    public static final String FIELD_LEFT_PATH = MappingConditionRule.Fields.LEFT_PATH;
+    public static final String PARAM_SOURCE_FIELD_PATH = RuleTemplateBindingParams.SOURCE_FIELD_PATH;
+    public static final String PARAM_SOURCE_FIELD_PATHS = RuleTemplateBindingParams.SOURCE_FIELD_PATHS;
+    public static final String PARAM_SEPARATOR = ComposeRule.Fields.SEPARATOR;
+    public static final String PARAM_RIGHT_VALUE = MappingConditionRule.Fields.RIGHT_VALUE;
+    public static final String PARAM_TEMPLATE = ComposeRule.Fields.TEMPLATE;
+    public static final String PARAM_VALUE = DefaultValueRule.Fields.VALUE;
+    public static final String PARAM_KEY = DefaultValueRule.Fields.KEY;
+    public static final String PARAM_EXPRESSION = DefaultValueRule.Fields.EXPRESSION;
+    public static final String PARAM_SOURCE_PATTERN = TypeConversionRule.Fields.SOURCE_PATTERN;
+    public static final String PARAM_TARGET_PATTERN = TypeConversionRule.Fields.TARGET_PATTERN;
+    public static final String PARAM_SCALE = TypeConversionRule.Fields.SCALE;
+    public static final String PARAM_ROUNDING_MODE = TypeConversionRule.Fields.ROUNDING_MODE;
+    public static final String PARAM_TRUE_VALUES = TypeConversionRule.Fields.TRUE_VALUES;
+    public static final String PARAM_FALSE_VALUES = TypeConversionRule.Fields.FALSE_VALUES;
+    public static final String PARAM_NUMBER_TYPE = TypeConversionRule.Fields.NUMBER_TYPE;
 
     public static String placeholder(String name) {
-        return "${" + name + "}";
+        return RuleTemplateBindingParams.placeholder(name);
     }
 
     private MappingRuleSkeletonFieldNames() {

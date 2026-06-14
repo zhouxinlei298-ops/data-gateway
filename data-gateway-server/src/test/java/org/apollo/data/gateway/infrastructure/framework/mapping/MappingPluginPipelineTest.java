@@ -2,6 +2,14 @@ package org.apollo.data.gateway.infrastructure.framework.mapping;
 
 import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.condition.DefaultMappingConditionPlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.condition.MappingConditionPlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.ConfigDefaultValuePlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.DefaultValuePlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.SafeExpressionDefaultValuePlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.StaticDefaultValuePlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.TemplateValueComposerPlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.TypeConversionPlugin;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -94,7 +102,7 @@ class MappingPluginPipelineTest {
     void executeStaticValueModeIgnoresSourceAndDefaultButAllowsTypeConversion() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline(
                 List.of(),
-                List.of(new StaticDefaultValueProvider()),
+                List.of(new TestStaticDefaultValuePlugin()),
                 List.of(),
                 List.of(new LowerCaseTypeConversionPlugin()),
                 valueReader);
@@ -183,8 +191,8 @@ class MappingPluginPipelineTest {
     @Test
     void executeAdvancedModeAppliesConditionDefaultValueAndTypeConversionInOrder() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline(
-                List.of(new EqualsConditionEvaluator(valueReader)),
-                List.of(new StaticDefaultValueProvider()),
+                List.of(new EqualsConditionPlugin(valueReader)),
+                List.of(new TestStaticDefaultValuePlugin()),
                 List.of(),
                 List.of(new LowerCaseTypeConversionPlugin()),
                 valueReader);
@@ -224,7 +232,7 @@ class MappingPluginPipelineTest {
     void sourceValueChainAppliesSourceDefaultTypeConversionThenTarget() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline(
                 List.of(),
-                List.of(new StaticDefaultValueProvider()),
+                List.of(new TestStaticDefaultValuePlugin()),
                 List.of(),
                 List.of(new LowerCaseTypeConversionPlugin()),
                 valueReader);
@@ -259,7 +267,7 @@ class MappingPluginPipelineTest {
     void staticValueChainAppliesStaticValueTypeConversionThenTargetWithoutReadingSourceAsValue() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline(
                 List.of(),
-                List.of(new StaticDefaultValueProvider()),
+                List.of(new TestStaticDefaultValuePlugin()),
                 List.of(),
                 List.of(new LowerCaseTypeConversionPlugin()),
                 valueReader);
@@ -295,7 +303,7 @@ class MappingPluginPipelineTest {
     void valueMappingChainAppliesValueMappingThenTargetWithoutDefaultOrTypeConversion() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline(
                 List.of(),
-                List.of(new StaticDefaultValueProvider()),
+                List.of(new TestStaticDefaultValuePlugin()),
                 List.of(),
                 List.of(new LowerCaseTypeConversionPlugin()),
                 valueReader);
@@ -330,9 +338,9 @@ class MappingPluginPipelineTest {
     @Test
     void advancedChainAppliesConditionComposeDefaultTypeConversionThenTarget() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline(
-                List.of(new EqualsConditionEvaluator(valueReader)),
-                List.of(new StaticDefaultValueProvider()),
-                List.of(new TemplateValueComposer()),
+                List.of(new EqualsConditionPlugin(valueReader)),
+                List.of(new TestStaticDefaultValuePlugin()),
+                List.of(new TemplateValueComposerPlugin()),
                 List.of(new LowerCaseTypeConversionPlugin()),
                 valueReader);
         MappingExecutionContext context = MappingExecutionContext.from(
@@ -375,9 +383,9 @@ class MappingPluginPipelineTest {
     @Test
     void advancedChainSkipsTargetWhenConditionDoesNotMatch() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline(
-                List.of(new EqualsConditionEvaluator(valueReader)),
-                List.of(new StaticDefaultValueProvider()),
-                List.of(new TemplateValueComposer()),
+                List.of(new EqualsConditionPlugin(valueReader)),
+                List.of(new TestStaticDefaultValuePlugin()),
+                List.of(new TemplateValueComposerPlugin()),
                 List.of(new LowerCaseTypeConversionPlugin()),
                 valueReader);
         MappingExecutionContext context = MappingExecutionContext.from(
@@ -423,8 +431,8 @@ class MappingPluginPipelineTest {
                 .withProperty("gateway.mapping.defaults.defaultLimit", "1001");
         MappingPluginPipeline pipeline = new MappingPluginPipeline(
                 List.of(),
-                List.of(new org.apollo.data.gateway.infrastructure.framework.mapping.StaticDefaultValueProvider(),
-                        new ConfigDefaultValueProvider(environment)),
+                List.of(new TestStaticDefaultValuePlugin(),
+                        new ConfigDefaultValuePlugin(environment)),
                 List.of(),
                 List.of(),
                 valueReader);
@@ -454,7 +462,7 @@ class MappingPluginPipelineTest {
                 .withProperty("gateway.mapping.defaults.defaultLimit", "1001");
         MappingPluginPipeline pipeline = new MappingPluginPipeline(
                 List.of(),
-                List.of(new StaticDefaultValueProvider(), new ConfigDefaultValueProvider(environment)),
+                List.of(new TestStaticDefaultValuePlugin(), new ConfigDefaultValuePlugin(environment)),
                 List.of(),
                 List.of(),
                 valueReader);
@@ -479,8 +487,8 @@ class MappingPluginPipelineTest {
     }
 
     @Test
-    void configDefaultValueProviderRejectsArbitraryConfigKey() {
-        ConfigDefaultValueProvider provider = new ConfigDefaultValueProvider(new MockEnvironment()
+    void configDefaultValuePluginRejectsArbitraryConfigKey() {
+        ConfigDefaultValuePlugin provider = new ConfigDefaultValuePlugin(new MockEnvironment()
                 .withProperty("spring.datasource.password", "secret"));
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/password")
@@ -501,7 +509,7 @@ class MappingPluginPipelineTest {
     }
 
     @Test
-    void executeMapsFieldWhenDefaultConditionEvaluatorMatches() {
+    void executeMapsFieldWhenDefaultConditionPluginMatches() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline();
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of("status", "PAID", "paymentTime", "2026-06-09 10:30:00"),
@@ -528,7 +536,7 @@ class MappingPluginPipelineTest {
     }
 
     @Test
-    void executeSkipsFieldWhenDefaultConditionEvaluatorDoesNotMatch() {
+    void executeSkipsFieldWhenDefaultConditionPluginDoesNotMatch() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline();
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of("status", "PENDING", "paymentTime", "2026-06-09 10:30:00"),
@@ -556,7 +564,7 @@ class MappingPluginPipelineTest {
     }
 
     @Test
-    void executeMapsFieldWhenDefaultConditionEvaluatorMatchesNotEquals() {
+    void executeMapsFieldWhenDefaultConditionPluginMatchesNotEquals() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline();
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of("status", "PENDING", "paymentTime", "2026-06-09 10:30:00"),
@@ -583,7 +591,7 @@ class MappingPluginPipelineTest {
     }
 
     @Test
-    void executeMapsFieldWhenDefaultConditionEvaluatorMatchesEmptyAndNotEmpty() {
+    void executeMapsFieldWhenDefaultConditionPluginMatchesEmptyAndNotEmpty() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline();
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of("status", "PAID"),
@@ -625,7 +633,7 @@ class MappingPluginPipelineTest {
     }
 
     @Test
-    void executeMapsFieldWhenDefaultConditionEvaluatorMatchesInCandidates() {
+    void executeMapsFieldWhenDefaultConditionPluginMatchesInCandidates() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline();
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of("status", "PAID", "paymentTime", "2026-06-09 10:30:00"),
@@ -652,7 +660,7 @@ class MappingPluginPipelineTest {
     }
 
     @Test
-    void executeSkipsFieldWhenDefaultConditionEvaluatorMatchesNotInCandidates() {
+    void executeSkipsFieldWhenDefaultConditionPluginMatchesNotInCandidates() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline();
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of("status", "PAID", "paymentTime", "2026-06-09 10:30:00"),
@@ -679,7 +687,7 @@ class MappingPluginPipelineTest {
     }
 
     @Test
-    void executeMapsFieldWhenDefaultConditionEvaluatorMatchesStringOperators() {
+    void executeMapsFieldWhenDefaultConditionPluginMatchesStringOperators() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline();
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of("orderNo", "ORD-20260609-001", "paymentTime", "2026-06-09 10:30:00"),
@@ -694,7 +702,7 @@ class MappingPluginPipelineTest {
     }
 
     @Test
-    void executeMapsFieldWhenDefaultConditionEvaluatorMatchesAnyListValue() {
+    void executeMapsFieldWhenDefaultConditionPluginMatchesAnyListValue() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline();
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of("tags", List.of("vip", "paid"), "paymentTime", "2026-06-09 10:30:00"),
@@ -707,8 +715,8 @@ class MappingPluginPipelineTest {
     }
 
     @Test
-    void defaultConditionEvaluatorSupportsOnlyBuiltInOperators() {
-        DefaultMappingConditionEvaluator evaluator = new DefaultMappingConditionEvaluator(valueReader);
+    void defaultConditionPluginSupportsOnlyBuiltInOperators() {
+        DefaultMappingConditionPlugin evaluator = new DefaultMappingConditionPlugin(valueReader);
         Set<MappingConditionOperator> supportedOperators = Set.of(
                 MappingConditionOperator.EQ,
                 MappingConditionOperator.NE,
@@ -833,8 +841,8 @@ class MappingPluginPipelineTest {
     @Test
     void executeSkipsFieldWhenConditionDoesNotMatch() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline(
-                List.of(new EqualsConditionEvaluator(valueReader)),
-                List.of(new StaticDefaultValueProvider()),
+                List.of(new EqualsConditionPlugin(valueReader)),
+                List.of(new TestStaticDefaultValuePlugin()),
                 List.of(),
                 List.of(),
                 valueReader);
@@ -866,8 +874,8 @@ class MappingPluginPipelineTest {
     }
 
     @Test
-    void safeExpressionDefaultProviderRejectsArbitrarySpelExpressions() {
-        SafeExpressionDefaultValueProvider provider = new SafeExpressionDefaultValueProvider(
+    void safeExpressionDefaultPluginRejectsArbitrarySpelExpressions() {
+        SafeExpressionDefaultValuePlugin provider = new SafeExpressionDefaultValuePlugin(
                 Clock.fixed(Instant.parse("2026-06-09T02:30:00Z"), ZoneId.of("Asia/Shanghai")));
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/createdAt")
@@ -889,8 +897,8 @@ class MappingPluginPipelineTest {
     }
 
     @Test
-    void safeExpressionDefaultProviderEvaluatesWhitelistedNowExpression() {
-        SafeExpressionDefaultValueProvider provider = new SafeExpressionDefaultValueProvider(
+    void safeExpressionDefaultPluginEvaluatesWhitelistedNowExpression() {
+        SafeExpressionDefaultValuePlugin provider = new SafeExpressionDefaultValuePlugin(
                 Clock.fixed(Instant.parse("2026-06-09T02:30:00Z"), ZoneId.of("Asia/Shanghai")));
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/createdAt")
@@ -909,8 +917,8 @@ class MappingPluginPipelineTest {
     }
 
     @Test
-    void safeExpressionDefaultProviderEvaluatesWhitelistedUuidExpression() {
-        SafeExpressionDefaultValueProvider provider = new SafeExpressionDefaultValueProvider(
+    void safeExpressionDefaultPluginEvaluatesWhitelistedUuidExpression() {
+        SafeExpressionDefaultValuePlugin provider = new SafeExpressionDefaultValuePlugin(
                 Clock.fixed(Instant.parse("2026-06-09T02:30:00Z"), ZoneId.of("Asia/Shanghai")));
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/requestId")
@@ -1077,7 +1085,7 @@ class MappingPluginPipelineTest {
                 .containsExactly(new BigDecimal("1.23"), new BigDecimal("5.68"));
     }
 
-    private record EqualsConditionEvaluator(MappingValueReader valueReader) implements MappingConditionEvaluator {
+    private record EqualsConditionPlugin(MappingValueReader valueReader) implements MappingConditionPlugin {
 
         @Override
         public boolean supports(MappingConditionRule rule) {
@@ -1092,7 +1100,7 @@ class MappingPluginPipelineTest {
         }
     }
 
-    private static class StaticDefaultValueProvider implements DefaultValueProvider {
+    private static class TestStaticDefaultValuePlugin implements DefaultValuePlugin {
 
         @Override
         public boolean supports(DefaultValueRule rule) {

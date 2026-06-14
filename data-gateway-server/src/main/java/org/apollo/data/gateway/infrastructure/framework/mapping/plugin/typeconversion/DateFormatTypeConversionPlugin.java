@@ -1,5 +1,9 @@
-package org.apollo.data.gateway.infrastructure.framework.mapping;
+package org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion;
 
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecutionContext;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
+import org.apollo.data.gateway.infrastructure.framework.mapping.TypeConversionRule;
+import org.apollo.data.gateway.infrastructure.framework.mapping.TypeConversionType;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;

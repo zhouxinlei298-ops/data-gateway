@@ -3,11 +3,25 @@ package org.apollo.data.gateway.infrastructure.framework.mapping;
 import com.github.sparkzxl.core.support.ArgumentException;
 import org.apollo.data.gateway.infrastructure.framework.mapping.mode.MappingModePlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.mode.MappingModePluginRegistry;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.TemplateValueComposerPlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.ValueComposerPlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.ValueComposerPluginRegistry;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.condition.DefaultMappingConditionPlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.condition.MappingConditionPlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.condition.MappingConditionPluginRegistry;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.DefaultValuePlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.DefaultValuePluginRegistry;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.StaticDefaultValuePlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.BooleanNormalizeTypeConversionPlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.DateFormatTypeConversionPlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.DecimalScaleTypeConversionPlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.NumberNormalizeTypeConversionPlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.TypeConversionPlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.TypeConversionPluginRegistry;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -27,17 +41,17 @@ import java.util.Map;
 @Component
 public class MappingPluginPipeline {
 
-    private final List<MappingConditionEvaluator> conditionEvaluators;
-    private final List<DefaultValueProvider> defaultValueProviders;
-    private final List<ValueComposer> valueComposers;
-    private final List<TypeConversionPlugin> typeConversionPlugins;
+    private final MappingConditionPluginRegistry conditionPluginRegistry;
+    private final DefaultValuePluginRegistry defaultValuePluginRegistry;
+    private final ValueComposerPluginRegistry valueComposerPluginRegistry;
+    private final TypeConversionPluginRegistry typeConversionPluginRegistry;
     private final MappingValueReader valueReader;
     private final MappingModePluginRegistry mappingModePluginRegistry;
 
     public MappingPluginPipeline() {
-        this(List.of(new DefaultMappingConditionEvaluator()),
-                List.of(new StaticDefaultValueProvider()),
-                List.of(new TemplateValueComposer()),
+        this(List.of(new DefaultMappingConditionPlugin()),
+                List.of(new StaticDefaultValuePlugin()),
+                List.of(new TemplateValueComposerPlugin()),
                 List.of(new DateFormatTypeConversionPlugin(),
                         new DecimalScaleTypeConversionPlugin(),
                         new BooleanNormalizeTypeConversionPlugin(),
@@ -46,30 +60,44 @@ public class MappingPluginPipeline {
                 new MappingModePluginRegistry());
     }
 
-    public MappingPluginPipeline(List<MappingConditionEvaluator> conditionEvaluators,
-                                 List<DefaultValueProvider> defaultValueProviders,
-                                 List<ValueComposer> valueComposers,
+    public MappingPluginPipeline(List<MappingConditionPlugin> conditionPlugins,
+                                 List<DefaultValuePlugin> defaultValuePlugins,
+                                 List<ValueComposerPlugin> valueComposerPlugins,
                                  List<TypeConversionPlugin> typeConversionPlugins,
                                  MappingValueReader valueReader) {
-        this(conditionEvaluators,
-                defaultValueProviders,
-                valueComposers,
+        this(conditionPlugins,
+                defaultValuePlugins,
+                valueComposerPlugins,
                 typeConversionPlugins,
                 valueReader,
                 new MappingModePluginRegistry());
     }
 
-    @Autowired
-    public MappingPluginPipeline(List<MappingConditionEvaluator> conditionEvaluators,
-                                 List<DefaultValueProvider> defaultValueProviders,
-                                 List<ValueComposer> valueComposers,
+    public MappingPluginPipeline(List<MappingConditionPlugin> conditionPlugins,
+                                 List<DefaultValuePlugin> defaultValuePlugins,
+                                 List<ValueComposerPlugin> valueComposerPlugins,
                                  List<TypeConversionPlugin> typeConversionPlugins,
                                  MappingValueReader valueReader,
                                  MappingModePluginRegistry mappingModePluginRegistry) {
-        this.conditionEvaluators = conditionEvaluators == null ? Collections.emptyList() : conditionEvaluators;
-        this.defaultValueProviders = defaultValueProviders == null ? Collections.emptyList() : defaultValueProviders;
-        this.valueComposers = valueComposers == null ? Collections.emptyList() : valueComposers;
-        this.typeConversionPlugins = typeConversionPlugins == null ? Collections.emptyList() : typeConversionPlugins;
+        this(new MappingConditionPluginRegistry(conditionPlugins),
+                new DefaultValuePluginRegistry(defaultValuePlugins),
+                new ValueComposerPluginRegistry(valueComposerPlugins),
+                new TypeConversionPluginRegistry(typeConversionPlugins),
+                valueReader,
+                mappingModePluginRegistry);
+    }
+
+    @Autowired
+    public MappingPluginPipeline(MappingConditionPluginRegistry conditionPluginRegistry,
+                                 DefaultValuePluginRegistry defaultValuePluginRegistry,
+                                 ValueComposerPluginRegistry valueComposerPluginRegistry,
+                                 TypeConversionPluginRegistry typeConversionPluginRegistry,
+                                 MappingValueReader valueReader,
+                                 MappingModePluginRegistry mappingModePluginRegistry) {
+        this.conditionPluginRegistry = conditionPluginRegistry;
+        this.defaultValuePluginRegistry = defaultValuePluginRegistry;
+        this.valueComposerPluginRegistry = valueComposerPluginRegistry;
+        this.typeConversionPluginRegistry = typeConversionPluginRegistry;
         this.valueReader = valueReader;
         this.mappingModePluginRegistry = mappingModePluginRegistry;
     }
@@ -101,10 +129,10 @@ public class MappingPluginPipeline {
             throw new ArgumentException("缺少必填字段: " + formatMissingRequiredFields(step, sourceValue));
         }
         if (mappingModePlugin.shouldApplyDefault(step) && isMissing(currentValue) && defaultValueRule != null) {
-            currentValue = findDefaultValueProvider(defaultValueRule).provide(context, step);
+            currentValue = findDefaultValuePlugin(defaultValueRule).provide(context, step);
             defaultApplied = true;
         } else if (mappingModePlugin.shouldApplyDefault(step) && currentValue instanceof List<?> values && containsMissing(values) && defaultValueRule != null) {
-            Object defaultValue = findDefaultValueProvider(defaultValueRule).provide(context, step);
+            Object defaultValue = findDefaultValuePlugin(defaultValueRule).provide(context, step);
             currentValue = values.stream()
                     .map(value -> isMissing(value) ? defaultValue : value)
                     .toList();
@@ -135,25 +163,19 @@ public class MappingPluginPipeline {
         if (rule == null) {
             return true;
         }
-        return findConditionEvaluator(rule).shouldMap(context, step);
+        return findConditionPlugin(rule).shouldMap(context, step);
     }
 
     private Object composeValue(MappingExecutionContext context, MappingFieldStep step) {
-        return findValueComposer(step.getComposeRule()).compose(context, step);
+        return findValueComposerPlugin(step.getComposeRule()).compose(context, step);
     }
 
-    private MappingConditionEvaluator findConditionEvaluator(MappingConditionRule rule) {
-        return conditionEvaluators.stream()
-                .filter(evaluator -> evaluator.supports(rule))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("未找到条件映射插件: " + rule.getOperator()));
+    private MappingConditionPlugin findConditionPlugin(MappingConditionRule rule) {
+        return conditionPluginRegistry.find(rule);
     }
 
-    private DefaultValueProvider findDefaultValueProvider(DefaultValueRule rule) {
-        return defaultValueProviders.stream()
-                .filter(provider -> provider.supports(rule))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("未找到默认值插件: " + rule.getType()));
+    private DefaultValuePlugin findDefaultValuePlugin(DefaultValueRule rule) {
+        return defaultValuePluginRegistry.find(rule);
     }
 
     private DefaultValueRule resolveDefaultValueRule(MappingModePlugin mappingModePlugin, MappingFieldStep step) {
@@ -166,18 +188,12 @@ public class MappingPluginPipeline {
         return DefaultValueRule.fieldMappingValue(step.getDefaultValue());
     }
 
-    private ValueComposer findValueComposer(ComposeRule rule) {
-        return valueComposers.stream()
-                .filter(composer -> composer.supports(rule))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("未找到字段合成插件: " + rule.getType()));
+    private ValueComposerPlugin findValueComposerPlugin(ComposeRule rule) {
+        return valueComposerPluginRegistry.find(rule);
     }
 
     private TypeConversionPlugin findTypeConversionPlugin(TypeConversionRule rule) {
-        return typeConversionPlugins.stream()
-                .filter(plugin -> plugin.supports(rule))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("未找到类型转换插件: " + rule.getType()));
+        return typeConversionPluginRegistry.find(rule);
     }
 
     private ValueMappingResult applyValueMapping(Object value, Map<String, String> valueMapping) {

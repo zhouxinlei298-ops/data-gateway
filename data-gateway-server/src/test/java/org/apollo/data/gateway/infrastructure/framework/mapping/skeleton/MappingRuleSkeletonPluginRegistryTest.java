@@ -9,7 +9,6 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRuleType;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingConditionOperator;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingConditionRule;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfig;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonFieldNames;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonProvider;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
 import org.apollo.data.gateway.infrastructure.framework.mapping.ParamSpec;
@@ -23,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class MappingRuleSkeletonPluginRegistryTest {
 
@@ -42,6 +42,80 @@ class MappingRuleSkeletonPluginRegistryTest {
     }
 
     @Test
+    void defaultRegistryCoversEveryRuleTypeExactlyOnce() {
+        assertThat(registry.ruleTypes())
+                .containsExactly(MappingRuleType.values());
+    }
+
+    @Test
+    void ruleClassIsBoundToOwningRuleTypePlugin() {
+        assertThat(registry.ruleClass(MappingRuleType.DEFAULT)).contains(DefaultValueRule.class);
+        assertThat(registry.ruleClass(MappingRuleType.CONDITION)).contains(MappingConditionRule.class);
+        assertThat(registry.ruleClass(MappingRuleType.COMPOSE)).contains(ComposeRule.class);
+        assertThat(registry.ruleClass(MappingRuleType.TYPE_CONVERSION)).contains(TypeConversionRule.class);
+    }
+
+    @Test
+    void registryRejectsMissingRuleTypePlugin() {
+        assertThatThrownBy(() -> new MappingRuleSkeletonPluginRegistry(List.of(
+                new DefaultRuleSkeletonPlugin(),
+                new ConditionRuleSkeletonPlugin(),
+                new ComposeRuleSkeletonPlugin())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("映射规则骨架插件缺失")
+                .hasMessageContaining(MappingRuleType.TYPE_CONVERSION.name());
+    }
+
+    @Test
+    void registryRejectsDuplicateRuleTypePlugin() {
+        assertThatThrownBy(() -> new MappingRuleSkeletonPluginRegistry(List.of(
+                new DefaultRuleSkeletonPlugin(),
+                new DefaultRuleSkeletonPlugin(),
+                new ConditionRuleSkeletonPlugin(),
+                new ComposeRuleSkeletonPlugin(),
+                new TypeConversionRuleSkeletonPlugin())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("映射规则骨架插件重复")
+                .hasMessageContaining(MappingRuleType.DEFAULT.name());
+    }
+
+    @Test
+    void registryRejectsDuplicateRuleClassBinding() {
+        assertThatThrownBy(() -> new MappingRuleSkeletonPluginRegistry(List.of(
+                new DefaultRuleSkeletonPlugin(),
+                new ConditionRuleSkeletonPlugin(),
+                new ComposeRuleSkeletonPlugin(),
+                new DuplicateDefaultRuleClassSkeletonPlugin())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("映射规则骨架规则类重复")
+                .hasMessageContaining(DefaultValueRule.class.getName());
+    }
+
+    @Test
+    void registryRejectsRuleFieldsThatDoNotMatchActualRuleProperties() {
+        assertThatThrownBy(() -> new MappingRuleSkeletonPluginRegistry(List.of(
+                new DefaultRuleSkeletonPlugin(),
+                new ConditionRuleSkeletonPlugin(),
+                new ComposeRuleSkeletonPlugin(),
+                new BrokenRuleFieldContractSkeletonPlugin())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("映射规则字段契约不一致")
+                .hasMessageContaining(BrokenRuleFieldContract.class.getName());
+    }
+
+    @Test
+    void registryRejectsSkeletonFieldsOutsideRuleFieldsContract() {
+        assertThatThrownBy(() -> new MappingRuleSkeletonPluginRegistry(List.of(
+                new DefaultRuleSkeletonPlugin(),
+                new ConditionRuleSkeletonPlugin(),
+                new ComposeRuleSkeletonPlugin(),
+                new WrongSkeletonFieldContractPlugin())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("规则骨架字段未在规则类 Fields 中声明")
+                .hasMessageContaining(DefaultValueRule.Fields.VALUE);
+    }
+
+    @Test
     void ruleConfigSpecsAreAggregatedFromPlugins() {
         Map<String, RuleConfigSpec> specs = registry.ruleConfigSpecs();
 
@@ -52,8 +126,8 @@ class MappingRuleSkeletonPluginRegistryTest {
                 "TYPE_CONVERSION:DECIMAL_SCALE");
         assertThat(specs.get("CONDITION:NOT_EMPTY").allowedFields())
                 .containsExactly(
-                        MappingRuleSkeletonFieldNames.FIELD_LEFT_PATH,
-                        MappingRuleSkeletonFieldNames.FIELD_OPERATOR);
+                        MappingConditionRule.Fields.LEFT_PATH,
+                        MappingConditionRule.Fields.OPERATOR);
         assertThat(specs.get("CONDITION:NOT_EMPTY").key()).isEqualTo("CONDITION:NOT_EMPTY");
         assertThat(specs.get("TYPE_CONVERSION:DECIMAL_SCALE").requiredFields())
                 .containsExactly("type", "scale", "roundingMode");
@@ -103,30 +177,30 @@ class MappingRuleSkeletonPluginRegistryTest {
     @Test
     void defaultTemplateParamNamesAreDelegatedToRuleTypePlugin() {
         ObjectNode staticDefaultRule = DataMappingRequestResolver.OBJECT_MAPPER.createObjectNode()
-                .put(MappingRuleSkeletonFieldNames.FIELD_TYPE, DefaultValueType.STATIC.name());
+                .put(DefaultValueRule.Fields.TYPE, DefaultValueType.STATIC.name());
         ObjectNode configDefaultRule = DataMappingRequestResolver.OBJECT_MAPPER.createObjectNode()
-                .put(MappingRuleSkeletonFieldNames.FIELD_TYPE, DefaultValueType.CONFIG.name());
+                .put(DefaultValueRule.Fields.TYPE, DefaultValueType.CONFIG.name());
         ObjectNode decimalScaleRule = DataMappingRequestResolver.OBJECT_MAPPER.createObjectNode()
-                .put(MappingRuleSkeletonFieldNames.FIELD_TYPE, TypeConversionType.DECIMAL_SCALE.name());
+                .put(TypeConversionRule.Fields.TYPE, TypeConversionType.DECIMAL_SCALE.name());
 
         assertThat(registry.defaultTemplateParamNames(MappingRuleType.DEFAULT, staticDefaultRule))
-                .containsExactly(MappingRuleSkeletonFieldNames.PARAM_VALUE);
+                .containsExactly(DefaultValueRule.Fields.VALUE);
         assertThat(registry.defaultTemplateParamNames(MappingRuleType.DEFAULT, configDefaultRule))
-                .containsExactly(MappingRuleSkeletonFieldNames.PARAM_KEY);
+                .containsExactly(DefaultValueRule.Fields.KEY);
         assertThat(registry.defaultTemplateParamNames(MappingRuleType.TYPE_CONVERSION, decimalScaleRule))
                 .containsExactly(
-                        MappingRuleSkeletonFieldNames.PARAM_SCALE,
-                        MappingRuleSkeletonFieldNames.PARAM_ROUNDING_MODE);
+                        TypeConversionRule.Fields.SCALE,
+                        TypeConversionRule.Fields.ROUNDING_MODE);
     }
 
     @Test
     void typeFieldIsDeclaredByRuleTypePlugin() {
         assertThat(registry.typeField(MappingRuleType.DEFAULT))
-                .contains(MappingRuleSkeletonFieldNames.FIELD_TYPE);
+                .contains(DefaultValueRule.Fields.TYPE);
         assertThat(registry.typeField(MappingRuleType.CONDITION))
-                .contains(MappingRuleSkeletonFieldNames.FIELD_OPERATOR);
+                .contains(MappingConditionRule.Fields.OPERATOR);
         assertThat(registry.typeField(MappingRuleType.TYPE_CONVERSION))
-                .contains(MappingRuleSkeletonFieldNames.FIELD_TYPE);
+                .contains(TypeConversionRule.Fields.TYPE);
     }
 
     @Test
@@ -182,7 +256,7 @@ class MappingRuleSkeletonPluginRegistryTest {
     @Test
     void mergeTemplateRuleDelegatesToTypeConversionPlugin() {
         ObjectNode templateRuleNode = DataMappingRequestResolver.OBJECT_MAPPER.createObjectNode()
-                .put(MappingRuleSkeletonFieldNames.PARAM_SCALE, "${scale}");
+                .put(TypeConversionRule.Fields.SCALE, "${scale}");
         MappingRuleConfig bindingRuleConfig = new MappingRuleConfig()
                 .setTypeConversionRule(TypeConversionRule.builder()
                         .scale(4)
@@ -220,5 +294,49 @@ class MappingRuleSkeletonPluginRegistryTest {
 
         assertThat(registry.hasRuleConfig(MappingRuleType.DEFAULT, targetRuleConfig)).isTrue();
         assertThat(targetRuleConfig.getDefaultValueRule().getValue()).isEqualTo("UNKNOWN");
+    }
+
+    private static class DuplicateDefaultRuleClassSkeletonPlugin extends DefaultRuleSkeletonPlugin {
+
+        @Override
+        public MappingRuleType ruleType() {
+            return MappingRuleType.TYPE_CONVERSION;
+        }
+    }
+
+    private static class BrokenRuleFieldContractSkeletonPlugin extends TypeConversionRuleSkeletonPlugin {
+
+        @Override
+        public Class<?> ruleClass() {
+            return BrokenRuleFieldContract.class;
+        }
+    }
+
+    private static class WrongSkeletonFieldContractPlugin extends DefaultRuleSkeletonPlugin {
+
+        @Override
+        public MappingRuleType ruleType() {
+            return MappingRuleType.TYPE_CONVERSION;
+        }
+
+        @Override
+        public Class<?> ruleClass() {
+            return TypeConversionRule.class;
+        }
+    }
+
+    private static class BrokenRuleFieldContract {
+
+        public static final class Fields {
+
+            public static final String TYPE = "type";
+            public static final String MISSING = "missing";
+
+            private Fields() {
+            }
+        }
+
+        private String type;
+        private String actual;
     }
 }

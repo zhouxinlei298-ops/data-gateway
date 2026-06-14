@@ -7,7 +7,6 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.DefaultValueRule
 import org.apollo.data.gateway.infrastructure.framework.mapping.DefaultValueType;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfig;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonComponent;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonFieldNames;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateParamType;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
 import org.apollo.data.gateway.infrastructure.framework.mapping.ParamSpec;
@@ -27,20 +26,25 @@ public class DefaultRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin
     }
 
     @Override
+    public Class<?> ruleClass() {
+        return DefaultValueRule.class;
+    }
+
+    @Override
     public MappingRuleSkeletonVO skeleton() {
         return new MappingRuleSkeletonVO()
                 .setRuleType(ruleType().name())
-                .setTypeField(MappingRuleSkeletonFieldNames.FIELD_TYPE)
+                .setTypeField(DefaultValueRule.Fields.TYPE)
                 .setTypeLabel("默认值来源")
                 .setSubtypes(List.of(
                         subtype(DefaultValueType.STATIC.name(), "静态值", "DefaultValueRule.type=STATIC，缺值时直接使用 value。",
-                                List.of(field(MappingRuleSkeletonFieldNames.PARAM_VALUE, "默认值", MappingRuleSkeletonComponent.INPUT, null, null))),
+                                List.of(field(DefaultValueRule.Fields.VALUE, "默认值", MappingRuleSkeletonComponent.INPUT, null, null))),
                         subtype(DefaultValueType.FIELD_MAPPING.name(), "字段映射默认值", "DefaultValueRule.type=FIELD_MAPPING，用于兼容字段映射 defaultValue。",
-                                List.of(field(MappingRuleSkeletonFieldNames.PARAM_VALUE, "字段默认值", MappingRuleSkeletonComponent.INPUT, null, null))),
+                                List.of(field(DefaultValueRule.Fields.VALUE, "字段默认值", MappingRuleSkeletonComponent.INPUT, null, null))),
                         subtype(DefaultValueType.CONFIG.name(), "配置默认值", "DefaultValueRule.type=CONFIG，通过受控配置 key 读取默认值。",
-                                List.of(field(MappingRuleSkeletonFieldNames.PARAM_KEY, "配置键", MappingRuleSkeletonComponent.INPUT, null, null))),
+                                List.of(field(DefaultValueRule.Fields.KEY, "配置键", MappingRuleSkeletonComponent.INPUT, null, null))),
                         subtype(DefaultValueType.EXPRESSION.name(), "表达式默认值", "DefaultValueRule.type=EXPRESSION，使用后端白名单表达式。",
-                                List.of(field(MappingRuleSkeletonFieldNames.PARAM_EXPRESSION, "表达式", MappingRuleSkeletonComponent.TEXTAREA, null, null)))
+                                List.of(field(DefaultValueRule.Fields.EXPRESSION, "表达式", MappingRuleSkeletonComponent.TEXTAREA, null, null)))
                 ));
     }
 
@@ -48,43 +52,43 @@ public class DefaultRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin
     public Map<String, RuleConfigSpec> ruleConfigSpecs() {
         Map<String, RuleConfigSpec> specs = new LinkedHashMap<>();
         putRuleSpec(specs, ruleType().name(), DefaultValueType.STATIC.name(),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE, MappingRuleSkeletonFieldNames.PARAM_VALUE),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE, MappingRuleSkeletonFieldNames.PARAM_VALUE));
+                List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.VALUE),
+                List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.VALUE));
         putRuleSpec(specs, ruleType().name(), DefaultValueType.FIELD_MAPPING.name(),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE, MappingRuleSkeletonFieldNames.PARAM_VALUE),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE, MappingRuleSkeletonFieldNames.PARAM_VALUE));
+                List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.VALUE),
+                List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.VALUE));
         putRuleSpec(specs, ruleType().name(), DefaultValueType.CONFIG.name(),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE, MappingRuleSkeletonFieldNames.PARAM_KEY),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE, MappingRuleSkeletonFieldNames.PARAM_KEY));
+                List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.KEY),
+                List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.KEY));
         putRuleSpec(specs, ruleType().name(), DefaultValueType.EXPRESSION.name(),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE, MappingRuleSkeletonFieldNames.PARAM_EXPRESSION),
-                List.of(MappingRuleSkeletonFieldNames.FIELD_TYPE, MappingRuleSkeletonFieldNames.PARAM_EXPRESSION));
+                List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.EXPRESSION),
+                List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.EXPRESSION));
         return specs;
     }
 
     @Override
     public Map<String, ParamSpec> paramSpecs() {
         Map<String, ParamSpec> specs = new LinkedHashMap<>();
-        putParamSpec(specs, MappingRuleSkeletonFieldNames.PARAM_VALUE, "默认值", MappingRuleTemplateParamType.TEXT,
+        putParamSpec(specs, DefaultValueRule.Fields.VALUE, "默认值", MappingRuleTemplateParamType.TEXT,
                 "请输入默认值", null, null);
-        putParamSpec(specs, MappingRuleSkeletonFieldNames.PARAM_KEY, "配置键", MappingRuleTemplateParamType.TEXT,
+        putParamSpec(specs, DefaultValueRule.Fields.KEY, "配置键", MappingRuleTemplateParamType.TEXT,
                 "请输入配置键", null, null);
-        putParamSpec(specs, MappingRuleSkeletonFieldNames.PARAM_EXPRESSION, "默认值表达式", MappingRuleTemplateParamType.EXPRESSION,
+        putParamSpec(specs, DefaultValueRule.Fields.EXPRESSION, "默认值表达式", MappingRuleTemplateParamType.EXPRESSION,
                 "请输入默认值表达式", null, null);
         return specs;
     }
 
     @Override
     public List<String> defaultTemplateParamNames(JsonNode ruleNode) {
-        String defaultType = text(ruleNode, MappingRuleSkeletonFieldNames.FIELD_TYPE);
+        String defaultType = text(ruleNode, DefaultValueRule.Fields.TYPE);
         if (DefaultValueType.STATIC.name().equals(defaultType) || DefaultValueType.FIELD_MAPPING.name().equals(defaultType)) {
-            return List.of(MappingRuleSkeletonFieldNames.PARAM_VALUE);
+            return List.of(DefaultValueRule.Fields.VALUE);
         }
         if (DefaultValueType.CONFIG.name().equals(defaultType)) {
-            return List.of(MappingRuleSkeletonFieldNames.PARAM_KEY);
+            return List.of(DefaultValueRule.Fields.KEY);
         }
         if (DefaultValueType.EXPRESSION.name().equals(defaultType)) {
-            return List.of(MappingRuleSkeletonFieldNames.PARAM_EXPRESSION);
+            return List.of(DefaultValueRule.Fields.EXPRESSION);
         }
         return List.of();
     }
@@ -92,11 +96,11 @@ public class DefaultRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin
     @Override
     public boolean isTemplateParamResolved(String name, MappingRuleConfig ruleConfig) {
         return switch (name) {
-            case MappingRuleSkeletonFieldNames.PARAM_VALUE -> ruleConfig.getDefaultValueRule() != null
+            case DefaultValueRule.Fields.VALUE -> ruleConfig.getDefaultValueRule() != null
                     && ruleConfig.getDefaultValueRule().getValue() != null;
-            case MappingRuleSkeletonFieldNames.PARAM_KEY -> ruleConfig.getDefaultValueRule() != null
+            case DefaultValueRule.Fields.KEY -> ruleConfig.getDefaultValueRule() != null
                     && hasText(ruleConfig.getDefaultValueRule().getKey());
-            case MappingRuleSkeletonFieldNames.PARAM_EXPRESSION -> ruleConfig.getDefaultValueRule() != null
+            case DefaultValueRule.Fields.EXPRESSION -> ruleConfig.getDefaultValueRule() != null
                     && hasText(ruleConfig.getDefaultValueRule().getExpression());
             default -> true;
         };
@@ -133,15 +137,15 @@ public class DefaultRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin
                 .value(resolveStringTemplate(
                         templateRule.getValue(),
                         bindingRule == null ? null : bindingRule.getValue(),
-                        placeholder(MappingRuleSkeletonFieldNames.PARAM_VALUE)))
+                        placeholder(DefaultValueRule.Fields.VALUE)))
                 .key(resolveStringTemplate(
                         templateRule.getKey(),
                         bindingRule == null ? null : bindingRule.getKey(),
-                        placeholder(MappingRuleSkeletonFieldNames.PARAM_KEY)))
+                        placeholder(DefaultValueRule.Fields.KEY)))
                 .expression(resolveStringTemplate(
                         templateRule.getExpression(),
                         bindingRule == null ? null : bindingRule.getExpression(),
-                        placeholder(MappingRuleSkeletonFieldNames.PARAM_EXPRESSION)))
+                        placeholder(DefaultValueRule.Fields.EXPRESSION)))
                 .build());
     }
 }

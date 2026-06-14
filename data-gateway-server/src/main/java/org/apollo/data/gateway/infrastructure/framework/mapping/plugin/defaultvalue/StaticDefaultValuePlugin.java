@@ -1,5 +1,9 @@
-package org.apollo.data.gateway.infrastructure.framework.mapping;
+package org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue;
 
+import org.apollo.data.gateway.infrastructure.framework.mapping.DefaultValueRule;
+import org.apollo.data.gateway.infrastructure.framework.mapping.DefaultValueType;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecutionContext;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.springframework.stereotype.Component;
 
@@ -9,7 +13,7 @@ import org.springframework.stereotype.Component;
  * 同时承接现有 DataFieldMapping.defaultValue 和扩展规则 STATIC 默认值。
  */
 @Component
-public class StaticDefaultValueProvider implements DefaultValueProvider {
+public class StaticDefaultValuePlugin implements DefaultValuePlugin {
 
     @Override
     public boolean supports(DefaultValueRule rule) {

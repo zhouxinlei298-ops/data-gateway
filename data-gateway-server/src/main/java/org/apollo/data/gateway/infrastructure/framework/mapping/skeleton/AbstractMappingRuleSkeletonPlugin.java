@@ -2,8 +2,8 @@ package org.apollo.data.gateway.infrastructure.framework.mapping.skeleton;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
+import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRule;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonComponent;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonFieldNames;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateDefaultStrategy;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateParamType;
 import org.apollo.data.gateway.infrastructure.framework.mapping.ParamSpec;
@@ -80,7 +80,7 @@ public abstract class AbstractMappingRuleSkeletonPlugin implements MappingRuleSk
     }
 
     protected String placeholder(String name) {
-        return MappingRuleSkeletonFieldNames.placeholder(name);
+        return RuleTemplateBindingParams.placeholder(name);
     }
 
     protected MappingRuleSkeletonVO.Option option(String label, String value) {
@@ -93,7 +93,7 @@ public abstract class AbstractMappingRuleSkeletonPlugin implements MappingRuleSk
     }
 
     protected String resolveSourceFieldPathTemplate(String templateValue, String bindingValue, String sourceFieldPath) {
-        if (placeholder(MappingRuleSkeletonFieldNames.PARAM_SOURCE_FIELD_PATH).equals(templateValue)) {
+        if (placeholder(RuleTemplateBindingParams.SOURCE_FIELD_PATH).equals(templateValue)) {
             return firstNotBlank(bindingValue, sourceFieldPath);
         }
         return firstNotBlank(bindingValue, sourceFieldPath, templateValue);
@@ -102,7 +102,7 @@ public abstract class AbstractMappingRuleSkeletonPlugin implements MappingRuleSk
     protected List<String> resolveSourceFieldPathsTemplate(List<String> templateValues,
                                                            List<String> bindingValues,
                                                            List<String> sourceFieldPaths) {
-        String placeholder = placeholder(MappingRuleSkeletonFieldNames.PARAM_SOURCE_FIELD_PATHS);
+        String placeholder = placeholder(RuleTemplateBindingParams.SOURCE_FIELD_PATHS);
         if (containsPlaceholder(templateValues, placeholder)) {
             List<String> replacementValues = firstNotEmpty(bindingValues, sourceFieldPaths);
             if (CollectionUtils.isNotEmpty(replacementValues)) {
@@ -143,7 +143,7 @@ public abstract class AbstractMappingRuleSkeletonPlugin implements MappingRuleSk
                                             List<String> sourceFieldPaths,
                                             String separator) {
         String resolvedTemplate = resolveStringTemplate(templateValue, bindingValue,
-                placeholder(MappingRuleSkeletonFieldNames.PARAM_TEMPLATE));
+                placeholder(ComposeRule.Fields.TEMPLATE));
         if (hasText(resolvedTemplate)) {
             return resolvedTemplate;
         }

@@ -7,7 +7,6 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfi
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingConditionOperator;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingConditionRule;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonComponent;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonFieldNames;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateDefaultStrategy;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateParamType;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
@@ -28,10 +27,15 @@ public class ConditionRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlug
     }
 
     @Override
+    public Class<?> ruleClass() {
+        return MappingConditionRule.class;
+    }
+
+    @Override
     public MappingRuleSkeletonVO skeleton() {
         return new MappingRuleSkeletonVO()
                 .setRuleType(ruleType().name())
-                .setTypeField(MappingRuleSkeletonFieldNames.FIELD_OPERATOR)
+                .setTypeField(MappingConditionRule.Fields.OPERATOR)
                 .setTypeLabel("条件结构")
                 .setSubtypes(List.of(
                         conditionSubtype(MappingConditionOperator.EQ, "源字段等于固定值", "MappingConditionRule.operator=EQ，需要 leftPath 和 rightValue。", "比较值", null),
@@ -43,11 +47,11 @@ public class ConditionRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlug
                         conditionSubtype(MappingConditionOperator.STARTS_WITH, "源字段以前缀开头", "MappingConditionRule.operator=STARTS_WITH，需要 leftPath 和 rightValue。", "前缀值", null),
                         conditionSubtype(MappingConditionOperator.ENDS_WITH, "源字段以后缀结尾", "MappingConditionRule.operator=ENDS_WITH，需要 leftPath 和 rightValue。", "后缀值", null),
                         subtype(MappingConditionOperator.EMPTY.name(), "源字段为空", "MappingConditionRule.operator=EMPTY，只需要 leftPath。",
-                                List.of(field(MappingRuleSkeletonFieldNames.FIELD_LEFT_PATH, "左侧源字段路径", MappingRuleSkeletonComponent.INPUT,
-                                        placeholder(MappingRuleSkeletonFieldNames.PARAM_SOURCE_FIELD_PATH), null, null))),
+                                List.of(field(MappingConditionRule.Fields.LEFT_PATH, "左侧源字段路径", MappingRuleSkeletonComponent.INPUT,
+                                        placeholder(RuleTemplateBindingParams.SOURCE_FIELD_PATH), null, null))),
                         subtype(MappingConditionOperator.NOT_EMPTY.name(), "源字段非空", "MappingConditionRule.operator=NOT_EMPTY，只需要 leftPath。",
-                                List.of(field(MappingRuleSkeletonFieldNames.FIELD_LEFT_PATH, "左侧源字段路径", MappingRuleSkeletonComponent.INPUT,
-                                        placeholder(MappingRuleSkeletonFieldNames.PARAM_SOURCE_FIELD_PATH), null, null)))
+                                List.of(field(MappingConditionRule.Fields.LEFT_PATH, "左侧源字段路径", MappingRuleSkeletonComponent.INPUT,
+                                        placeholder(RuleTemplateBindingParams.SOURCE_FIELD_PATH), null, null)))
                 ));
     }
 
@@ -57,16 +61,16 @@ public class ConditionRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlug
         for (MappingConditionOperator operator : MappingConditionOperator.values()) {
             if (operator == MappingConditionOperator.EMPTY || operator == MappingConditionOperator.NOT_EMPTY) {
                 putRuleSpec(specs, ruleType().name(), operator.name(),
-                        List.of(MappingRuleSkeletonFieldNames.FIELD_LEFT_PATH, MappingRuleSkeletonFieldNames.FIELD_OPERATOR),
-                        List.of(MappingRuleSkeletonFieldNames.FIELD_LEFT_PATH, MappingRuleSkeletonFieldNames.FIELD_OPERATOR));
+                        List.of(MappingConditionRule.Fields.LEFT_PATH, MappingConditionRule.Fields.OPERATOR),
+                        List.of(MappingConditionRule.Fields.LEFT_PATH, MappingConditionRule.Fields.OPERATOR));
             } else {
                 putRuleSpec(specs, ruleType().name(), operator.name(),
-                        List.of(MappingRuleSkeletonFieldNames.FIELD_LEFT_PATH,
-                                MappingRuleSkeletonFieldNames.FIELD_OPERATOR,
-                                MappingRuleSkeletonFieldNames.PARAM_RIGHT_VALUE),
-                        List.of(MappingRuleSkeletonFieldNames.FIELD_LEFT_PATH,
-                                MappingRuleSkeletonFieldNames.FIELD_OPERATOR,
-                                MappingRuleSkeletonFieldNames.PARAM_RIGHT_VALUE));
+                        List.of(MappingConditionRule.Fields.LEFT_PATH,
+                                MappingConditionRule.Fields.OPERATOR,
+                                MappingConditionRule.Fields.RIGHT_VALUE),
+                        List.of(MappingConditionRule.Fields.LEFT_PATH,
+                                MappingConditionRule.Fields.OPERATOR,
+                                MappingConditionRule.Fields.RIGHT_VALUE));
             }
         }
         return specs;
@@ -75,26 +79,26 @@ public class ConditionRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlug
     @Override
     public Map<String, ParamSpec> paramSpecs() {
         Map<String, ParamSpec> specs = new LinkedHashMap<>();
-        putParamSpec(specs, MappingRuleSkeletonFieldNames.PARAM_SOURCE_FIELD_PATH, "条件源字段", MappingRuleTemplateParamType.SOURCE_FIELD_PATH,
+        putParamSpec(specs, RuleTemplateBindingParams.SOURCE_FIELD_PATH, "条件源字段", MappingRuleTemplateParamType.SOURCE_FIELD_PATH,
                 "请选择条件源字段", MappingRuleTemplateDefaultStrategy.CURRENT_SOURCE_FIELD, null);
-        putParamSpec(specs, MappingRuleSkeletonFieldNames.PARAM_RIGHT_VALUE, "比较值", MappingRuleTemplateParamType.TEXT,
+        putParamSpec(specs, MappingConditionRule.Fields.RIGHT_VALUE, "比较值", MappingRuleTemplateParamType.TEXT,
                 "请输入比较值", null, null);
         return specs;
     }
 
     @Override
     public boolean supportsTemplateParam(String name) {
-        return super.supportsTemplateParam(name) || MappingRuleSkeletonFieldNames.FIELD_LEFT_PATH.equals(name);
+        return super.supportsTemplateParam(name) || MappingConditionRule.Fields.LEFT_PATH.equals(name);
     }
 
     @Override
     public boolean isTemplateParamResolved(String name, MappingRuleConfig ruleConfig) {
         return switch (name) {
-            case MappingRuleSkeletonFieldNames.PARAM_SOURCE_FIELD_PATH, MappingRuleSkeletonFieldNames.FIELD_LEFT_PATH ->
+            case RuleTemplateBindingParams.SOURCE_FIELD_PATH, MappingConditionRule.Fields.LEFT_PATH ->
                     ruleConfig.getConditionRule() != null
                             && hasText(ruleConfig.getConditionRule().getLeftPath())
-                            && !placeholder(MappingRuleSkeletonFieldNames.PARAM_SOURCE_FIELD_PATH).equals(ruleConfig.getConditionRule().getLeftPath());
-            case MappingRuleSkeletonFieldNames.PARAM_RIGHT_VALUE -> ruleConfig.getConditionRule() != null
+                            && !placeholder(RuleTemplateBindingParams.SOURCE_FIELD_PATH).equals(ruleConfig.getConditionRule().getLeftPath());
+            case MappingConditionRule.Fields.RIGHT_VALUE -> ruleConfig.getConditionRule() != null
                     && hasText(ruleConfig.getConditionRule().getRightValue());
             default -> true;
         };
@@ -136,7 +140,7 @@ public class ConditionRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlug
                 .rightValue(resolveStringTemplate(
                         templateRule.getRightValue(),
                         bindingRule == null ? null : bindingRule.getRightValue(),
-                        placeholder(MappingRuleSkeletonFieldNames.PARAM_RIGHT_VALUE)))
+                        placeholder(MappingConditionRule.Fields.RIGHT_VALUE)))
                 .build());
     }
 
@@ -146,9 +150,9 @@ public class ConditionRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlug
                                                            String rightValueLabel,
                                                            String rightValueHelp) {
         return subtype(operator.name(), label, description, List.of(
-                field(MappingRuleSkeletonFieldNames.FIELD_LEFT_PATH, "左侧源字段路径", MappingRuleSkeletonComponent.INPUT,
-                        placeholder(MappingRuleSkeletonFieldNames.PARAM_SOURCE_FIELD_PATH), null, null),
-                field(MappingRuleSkeletonFieldNames.PARAM_RIGHT_VALUE, rightValueLabel, MappingRuleSkeletonComponent.INPUT, rightValueHelp, null)
+                field(MappingConditionRule.Fields.LEFT_PATH, "左侧源字段路径", MappingRuleSkeletonComponent.INPUT,
+                        placeholder(RuleTemplateBindingParams.SOURCE_FIELD_PATH), null, null),
+                field(MappingConditionRule.Fields.RIGHT_VALUE, rightValueLabel, MappingRuleSkeletonComponent.INPUT, rightValueHelp, null)
         ));
     }
 }

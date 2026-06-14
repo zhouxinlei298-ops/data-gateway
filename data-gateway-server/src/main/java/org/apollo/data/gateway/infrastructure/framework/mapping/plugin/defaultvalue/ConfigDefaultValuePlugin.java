@@ -1,5 +1,9 @@
-package org.apollo.data.gateway.infrastructure.framework.mapping;
+package org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue;
 
+import org.apollo.data.gateway.infrastructure.framework.mapping.DefaultValueRule;
+import org.apollo.data.gateway.infrastructure.framework.mapping.DefaultValueType;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecutionContext;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
@@ -12,14 +16,14 @@ import java.util.regex.Pattern;
  * 仅允许读取 gateway.mapping.defaults.* 命名空间下的简单 key。
  */
 @Component
-public class ConfigDefaultValueProvider implements DefaultValueProvider {
+public class ConfigDefaultValuePlugin implements DefaultValuePlugin {
 
     static final String DEFAULT_VALUE_CONFIG_PREFIX = "gateway.mapping.defaults.";
     private static final Pattern SIMPLE_KEY_PATTERN = Pattern.compile("^[A-Za-z0-9_-]+$");
 
     private final Environment environment;
 
-    public ConfigDefaultValueProvider(Environment environment) {
+    public ConfigDefaultValuePlugin(Environment environment) {
         this.environment = environment;
     }
 

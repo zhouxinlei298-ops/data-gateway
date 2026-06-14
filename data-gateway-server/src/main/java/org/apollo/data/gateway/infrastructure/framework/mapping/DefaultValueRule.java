@@ -18,6 +18,17 @@ public class DefaultValueRule implements Serializable {
     @Serial
     private static final long serialVersionUID = 1397034592322372964L;
 
+    public static final class Fields {
+
+        public static final String TYPE = "type";
+        public static final String VALUE = "value";
+        public static final String KEY = "key";
+        public static final String EXPRESSION = "expression";
+
+        private Fields() {
+        }
+    }
+
     private final DefaultValueType type;
     private final String value;
     private final String key;

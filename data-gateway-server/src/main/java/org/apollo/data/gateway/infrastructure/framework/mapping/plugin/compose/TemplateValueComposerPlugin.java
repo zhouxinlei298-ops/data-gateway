@@ -1,5 +1,10 @@
-package org.apollo.data.gateway.infrastructure.framework.mapping;
+package org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose;
 
+import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRule;
+import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRuleType;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecutionContext;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingValueReader;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -12,15 +17,15 @@ import java.util.Map;
  * 仅支持 ${fieldName} 占位符替换，不执行表达式。
  */
 @Component
-public class TemplateValueComposer implements ValueComposer {
+public class TemplateValueComposerPlugin implements ValueComposerPlugin {
 
     private final MappingValueReader valueReader;
 
-    public TemplateValueComposer() {
+    public TemplateValueComposerPlugin() {
         this(new MappingValueReader());
     }
 
-    public TemplateValueComposer(MappingValueReader valueReader) {
+    public TemplateValueComposerPlugin(MappingValueReader valueReader) {
         this.valueReader = valueReader;
     }
 
