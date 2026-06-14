@@ -22,6 +22,7 @@ import org.apollo.data.gateway.infrastructure.mapper.MappingRuleMapper;
 import com.github.sparkzxl.cache.service.CacheService;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleBindingSlot;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
@@ -200,12 +201,8 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
      */
     private void loadReusableMappingRules(List<FieldMapping> fieldMappingList) {
         List<Long> ruleIds = fieldMappingList.stream()
-                .flatMap(fieldMapping -> Stream.of(
-                        fieldMapping.getDefaultRuleId(),
-                        fieldMapping.getConditionRuleId(),
-                        fieldMapping.getComposeRuleId(),
-                        fieldMapping.getTypeConversionRuleId()
-                ))
+                .flatMap(fieldMapping -> MappingRuleBindingSlot.list().stream()
+                        .map(slot -> slot.ruleId(fieldMapping)))
                 .filter(Objects::nonNull)
                 .distinct()
                 .collect(Collectors.toList());
@@ -217,10 +214,9 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
         Map<Long, MappingRule> ruleMap = mappingRuleMapper.selectByIds(ruleIds).stream()
                 .collect(Collectors.toMap(MappingRule::getId, Function.identity(), (k1, k2) -> k2));
         fieldMappingList.forEach(fieldMapping -> {
-            fieldMapping.setDefaultRule(ruleMap.get(fieldMapping.getDefaultRuleId()));
-            fieldMapping.setConditionRule(ruleMap.get(fieldMapping.getConditionRuleId()));
-            fieldMapping.setComposeRule(ruleMap.get(fieldMapping.getComposeRuleId()));
-            fieldMapping.setTypeConversionRule(ruleMap.get(fieldMapping.getTypeConversionRuleId()));
+            for (MappingRuleBindingSlot slot : MappingRuleBindingSlot.list()) {
+                slot.setRule(fieldMapping, ruleMap.get(slot.ruleId(fieldMapping)));
+            }
         });
     }
 }

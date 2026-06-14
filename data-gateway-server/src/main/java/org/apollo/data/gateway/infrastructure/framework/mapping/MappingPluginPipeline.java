@@ -1,6 +1,8 @@
 package org.apollo.data.gateway.infrastructure.framework.mapping;
 
 import com.github.sparkzxl.core.support.ArgumentException;
+import org.apollo.data.gateway.infrastructure.framework.mapping.mode.MappingModePlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.mode.MappingModePluginRegistry;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -30,6 +32,7 @@ public class MappingPluginPipeline {
     private final List<ValueComposer> valueComposers;
     private final List<TypeConversionPlugin> typeConversionPlugins;
     private final MappingValueReader valueReader;
+    private final MappingModePluginRegistry mappingModePluginRegistry;
 
     public MappingPluginPipeline() {
         this(List.of(new DefaultMappingConditionEvaluator()),
@@ -39,7 +42,21 @@ public class MappingPluginPipeline {
                         new DecimalScaleTypeConversionPlugin(),
                         new BooleanNormalizeTypeConversionPlugin(),
                         new NumberNormalizeTypeConversionPlugin()),
-                new MappingValueReader());
+                new MappingValueReader(),
+                new MappingModePluginRegistry());
+    }
+
+    public MappingPluginPipeline(List<MappingConditionEvaluator> conditionEvaluators,
+                                 List<DefaultValueProvider> defaultValueProviders,
+                                 List<ValueComposer> valueComposers,
+                                 List<TypeConversionPlugin> typeConversionPlugins,
+                                 MappingValueReader valueReader) {
+        this(conditionEvaluators,
+                defaultValueProviders,
+                valueComposers,
+                typeConversionPlugins,
+                valueReader,
+                new MappingModePluginRegistry());
     }
 
     @Autowired
@@ -47,17 +64,20 @@ public class MappingPluginPipeline {
                                  List<DefaultValueProvider> defaultValueProviders,
                                  List<ValueComposer> valueComposers,
                                  List<TypeConversionPlugin> typeConversionPlugins,
-                                 MappingValueReader valueReader) {
+                                 MappingValueReader valueReader,
+                                 MappingModePluginRegistry mappingModePluginRegistry) {
         this.conditionEvaluators = conditionEvaluators == null ? Collections.emptyList() : conditionEvaluators;
         this.defaultValueProviders = defaultValueProviders == null ? Collections.emptyList() : defaultValueProviders;
         this.valueComposers = valueComposers == null ? Collections.emptyList() : valueComposers;
         this.typeConversionPlugins = typeConversionPlugins == null ? Collections.emptyList() : typeConversionPlugins;
         this.valueReader = valueReader;
+        this.mappingModePluginRegistry = mappingModePluginRegistry;
     }
 
     public MappingPluginResult execute(MappingExecutionContext context, MappingFieldStep step) {
         MappingModeEnum mappingMode = MappingModeEnum.getOrDefault(step.getMappingMode());
-        if (mappingMode == MappingModeEnum.ADVANCED && !shouldMap(context, step)) {
+        MappingModePlugin mappingModePlugin = mappingModePluginRegistry.get(mappingMode);
+        if (mappingModePlugin.shouldEvaluateCondition(step) && !shouldMap(context, step)) {
             return MappingPluginResult.builder()
                     .skipped(true)
                     .skipReason("CONDITION_NOT_MATCHED")
@@ -65,25 +85,25 @@ public class MappingPluginPipeline {
         }
 
         Object sourceValue = valueReader.readSourceValue(context, step.getSourceFieldPath());
-        ValueMappingResult valueMappingResult = mappingMode == MappingModeEnum.VALUE_MAPPING
+        ValueMappingResult valueMappingResult = mappingModePlugin.shouldApplyValueMapping(step)
                 ? applyValueMapping(sourceValue, step.getValueMapping())
                 : null;
         Object currentValue = valueMappingResult == null
-                ? initialValue(mappingMode, sourceValue, context, step)
+                ? mappingModePlugin.initialValue(sourceValue, context, step, this::composeValue)
                 : valueMappingResult.value();
         boolean defaultApplied = false;
-        boolean composeApplied = mappingMode == MappingModeEnum.ADVANCED && step.getComposeRule() != null;
+        boolean composeApplied = mappingModePlugin.shouldMarkComposeApplied(step);
         boolean valueMappingApplied = valueMappingResult != null && valueMappingResult.applied();
         boolean typeConversionApplied = false;
 
-        DefaultValueRule defaultValueRule = resolveDefaultValueRule(mappingMode, step);
-        if (step.isRequired() && shouldValidateSourceBeforeDefault(mappingMode, step) && isRequiredSourceMissing(sourceValue)) {
+        DefaultValueRule defaultValueRule = resolveDefaultValueRule(mappingModePlugin, step);
+        if (step.isRequired() && mappingModePlugin.shouldValidateSourceBeforeDefault(step) && isRequiredSourceMissing(sourceValue)) {
             throw new ArgumentException("缺少必填字段: " + formatMissingRequiredFields(step, sourceValue));
         }
-        if (canApplyDefault(mappingMode) && isMissing(currentValue) && defaultValueRule != null) {
+        if (mappingModePlugin.shouldApplyDefault(step) && isMissing(currentValue) && defaultValueRule != null) {
             currentValue = findDefaultValueProvider(defaultValueRule).provide(context, step);
             defaultApplied = true;
-        } else if (canApplyDefault(mappingMode) && currentValue instanceof List<?> values && containsMissing(values) && defaultValueRule != null) {
+        } else if (mappingModePlugin.shouldApplyDefault(step) && currentValue instanceof List<?> values && containsMissing(values) && defaultValueRule != null) {
             Object defaultValue = findDefaultValueProvider(defaultValueRule).provide(context, step);
             currentValue = values.stream()
                     .map(value -> isMissing(value) ? defaultValue : value)
@@ -94,7 +114,7 @@ public class MappingPluginPipeline {
             throw new ArgumentException("缺少必填字段: " + formatMissingRequiredFields(step, currentValue));
         }
 
-        if (canApplyTypeConversion(mappingMode) && step.getTypeConversionRule() != null && currentValue != null) {
+        if (mappingModePlugin.shouldApplyTypeConversion(step) && step.getTypeConversionRule() != null && currentValue != null) {
             currentValue = findTypeConversionPlugin(step.getTypeConversionRule()).convert(currentValue, context, step);
             typeConversionApplied = true;
         }
@@ -118,18 +138,8 @@ public class MappingPluginPipeline {
         return findConditionEvaluator(rule).shouldMap(context, step);
     }
 
-    private Object initialValue(MappingModeEnum mappingMode,
-                                Object sourceValue,
-                                MappingExecutionContext context,
-                                MappingFieldStep step) {
-        return switch (mappingMode) {
-            case STATIC_VALUE -> step.getStaticValue();
-            case VALUE_MAPPING -> sourceValue;
-            case ADVANCED -> step.getComposeRule() == null
-                    ? sourceValue
-                    : findValueComposer(step.getComposeRule()).compose(context, step);
-            case SOURCE_VALUE -> sourceValue;
-        };
+    private Object composeValue(MappingExecutionContext context, MappingFieldStep step) {
+        return findValueComposer(step.getComposeRule()).compose(context, step);
     }
 
     private MappingConditionEvaluator findConditionEvaluator(MappingConditionRule rule) {
@@ -146,21 +156,14 @@ public class MappingPluginPipeline {
                 .orElseThrow(() -> new IllegalArgumentException("未找到默认值插件: " + rule.getType()));
     }
 
-    private DefaultValueRule resolveDefaultValueRule(MappingModeEnum mappingMode, MappingFieldStep step) {
+    private DefaultValueRule resolveDefaultValueRule(MappingModePlugin mappingModePlugin, MappingFieldStep step) {
         if (step.getDefaultValueRule() != null) {
-            return supportsDefaultValueRule(mappingMode, step.getDefaultValueRule()) ? step.getDefaultValueRule() : null;
+            return mappingModePlugin.supportsDefaultValueRule(step.getDefaultValueRule()) ? step.getDefaultValueRule() : null;
         }
         if (step.getDefaultValue() == null || step.getDefaultValue().isEmpty()) {
             return null;
         }
         return DefaultValueRule.fieldMappingValue(step.getDefaultValue());
-    }
-
-    private boolean supportsDefaultValueRule(MappingModeEnum mappingMode, DefaultValueRule rule) {
-        if (mappingMode == MappingModeEnum.ADVANCED) {
-            return true;
-        }
-        return rule.getType() == DefaultValueType.FIELD_MAPPING || rule.getType() == DefaultValueType.STATIC;
     }
 
     private ValueComposer findValueComposer(ComposeRule rule) {
@@ -194,14 +197,6 @@ public class MappingPluginPipeline {
                 : new ValueMappingResult(mappedValue, true);
     }
 
-    private boolean canApplyDefault(MappingModeEnum mappingMode) {
-        return mappingMode == MappingModeEnum.SOURCE_VALUE || mappingMode == MappingModeEnum.ADVANCED;
-    }
-
-    private boolean canApplyTypeConversion(MappingModeEnum mappingMode) {
-        return mappingMode != MappingModeEnum.VALUE_MAPPING;
-    }
-
     private boolean isMissing(Object value) {
         return value == null
                 || (value instanceof String str && str.isEmpty())
@@ -210,11 +205,6 @@ public class MappingPluginPipeline {
 
     private boolean containsMissing(List<?> values) {
         return values.stream().anyMatch(this::isMissing);
-    }
-
-    private boolean shouldValidateSourceBeforeDefault(MappingModeEnum mappingMode, MappingFieldStep step) {
-        return mappingMode == MappingModeEnum.SOURCE_VALUE
-                || (mappingMode == MappingModeEnum.ADVANCED && step.getComposeRule() == null);
     }
 
     private boolean isRequiredSourceMissing(Object value) {

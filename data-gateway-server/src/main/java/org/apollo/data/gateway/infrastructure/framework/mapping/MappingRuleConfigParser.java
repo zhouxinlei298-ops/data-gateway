@@ -7,9 +7,6 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * 字段扩展映射规则解析器。
  */
@@ -18,25 +15,27 @@ public class MappingRuleConfigParser {
 
     private final ObjectMapper objectMapper;
     private final MappingRuleSkeletonSpecValidator mappingRuleSkeletonSpecValidator;
+    private final MappingRuleSkeletonProvider mappingRuleSkeletonProvider;
 
     public MappingRuleConfigParser() {
         this(new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, true),
-                new MappingRuleSkeletonSpecValidator(new MappingRuleSkeletonProvider()));
+                new MappingRuleSkeletonProvider());
     }
 
     MappingRuleConfigParser(ObjectMapper objectMapper) {
-        this(objectMapper, new MappingRuleSkeletonSpecValidator(new MappingRuleSkeletonProvider()));
+        this(objectMapper, new MappingRuleSkeletonProvider());
     }
 
     @Autowired
-    public MappingRuleConfigParser(MappingRuleSkeletonSpecValidator mappingRuleSkeletonSpecValidator) {
+    public MappingRuleConfigParser(MappingRuleSkeletonProvider mappingRuleSkeletonProvider) {
         this(new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, true),
-                mappingRuleSkeletonSpecValidator);
+                mappingRuleSkeletonProvider);
     }
 
-    MappingRuleConfigParser(ObjectMapper objectMapper, MappingRuleSkeletonSpecValidator mappingRuleSkeletonSpecValidator) {
+    MappingRuleConfigParser(ObjectMapper objectMapper, MappingRuleSkeletonProvider mappingRuleSkeletonProvider) {
         this.objectMapper = objectMapper;
-        this.mappingRuleSkeletonSpecValidator = mappingRuleSkeletonSpecValidator;
+        this.mappingRuleSkeletonProvider = mappingRuleSkeletonProvider;
+        this.mappingRuleSkeletonSpecValidator = new MappingRuleSkeletonSpecValidator(mappingRuleSkeletonProvider);
     }
 
     public MappingRuleConfig parse(String transformExpr) {
@@ -46,57 +45,51 @@ public class MappingRuleConfigParser {
         try {
             return objectMapper.readValue(transformExpr, MappingRuleConfig.class);
         } catch (Exception ex) {
-            throw new IllegalArgumentException("非法映射规则配置", ex);
+            throw invalidRuleConfig(ex);
         }
     }
 
-    public DefaultValueRule parseDefaultValueRule(MappingRule rule) {
-        return parseRule(rule, MappingRuleType.DEFAULT, DefaultValueRule.class);
+    public MappingRuleConfig parseRule(MappingRule rule, MappingRuleType expectedType) {
+        return parseRuleConfig(rule, expectedType);
     }
 
-    public MappingConditionRule parseConditionRule(MappingRule rule) {
-        return parseRule(rule, MappingRuleType.CONDITION, MappingConditionRule.class);
+    public void mergeRuleIfAbsent(MappingRuleConfig targetRuleConfig, MappingRule rule, MappingRuleType expectedType) {
+        if (targetRuleConfig == null || rule == null
+                || mappingRuleSkeletonProvider.hasRuleConfig(expectedType, targetRuleConfig)) {
+            return;
+        }
+        mappingRuleSkeletonProvider.mergeRuleConfig(expectedType, targetRuleConfig, parseRuleConfig(rule, expectedType));
     }
 
-    public ComposeRule parseComposeRule(MappingRule rule) {
-        return parseRule(rule, MappingRuleType.COMPOSE, ComposeRule.class);
-    }
-
-    public TypeConversionRule parseTypeConversionRule(MappingRule rule) {
+    public void validateRule(MappingRule rule) {
         if (rule == null) {
-            return null;
+            return;
         }
-        validateRuleType(rule, MappingRuleType.TYPE_CONVERSION);
-        try {
-            JsonNode ruleNode = objectMapper.readTree(rule.getRuleConfig());
-            mappingRuleSkeletonSpecValidator.validate(MappingRuleType.TYPE_CONVERSION, ruleNode);
-            return TypeConversionRule.builder()
-                    .type(enumValue(ruleNode, "type", TypeConversionType.class))
-                    .sourcePattern(textValue(ruleNode, "sourcePattern"))
-                    .targetPattern(textValue(ruleNode, "targetPattern"))
-                    .scale(integerValue(ruleNode, "scale"))
-                    .roundingMode(textValue(ruleNode, "roundingMode"))
-                    .trueValues(listValue(ruleNode, "trueValues"))
-                    .falseValues(listValue(ruleNode, "falseValues"))
-                    .numberType(textValue(ruleNode, "numberType"))
-                    .build();
-        } catch (Exception ex) {
-            throw new IllegalArgumentException("非法映射规则配置", ex);
-        }
+        parseRuleConfig(rule, ruleType(rule.getRuleType()));
     }
 
-    private <T> T parseRule(MappingRule rule, MappingRuleType expectedType, Class<T> targetType) {
+    private MappingRuleConfig parseRuleConfig(MappingRule rule, MappingRuleType expectedType) {
         if (rule == null) {
-            return null;
+            return new MappingRuleConfig();
         }
         validateRuleType(rule, expectedType);
         try {
             JsonNode ruleNode = objectMapper.readTree(rule.getRuleConfig());
             mappingRuleSkeletonSpecValidator.validate(expectedType, ruleNode);
-            return objectMapper.treeToValue(ruleNode, targetType);
+            MappingRuleConfig ruleConfig = new MappingRuleConfig();
+            mappingRuleSkeletonProvider.parseRuleConfig(expectedType, ruleNode, objectMapper, ruleConfig);
+            return ruleConfig;
         } catch (Exception ex) {
-            throw new IllegalArgumentException("非法映射规则配置", ex);
+            throw invalidRuleConfig(ex);
         }
+    }
+
+    private IllegalArgumentException invalidRuleConfig(Exception ex) {
+        String message = ex.getMessage();
+        if (message == null || message.isBlank()) {
+            return new IllegalArgumentException("非法映射规则配置", ex);
+        }
+        return new IllegalArgumentException("非法映射规则配置：" + message, ex);
     }
 
     private void validateRuleType(MappingRule rule, MappingRuleType expectedType) {
@@ -105,69 +98,11 @@ public class MappingRuleConfigParser {
         }
     }
 
-    private <E extends Enum<E>> E enumValue(JsonNode node, String fieldName, Class<E> enumType) {
-        JsonNode fieldNode = node.get(fieldName);
-        if (fieldNode == null || fieldNode.isNull()) {
-            return null;
+    private MappingRuleType ruleType(String ruleType) {
+        try {
+            return MappingRuleType.valueOf(ruleType);
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("不支持的映射规则类型：" + ruleType, ex);
         }
-        return Enum.valueOf(enumType, fieldNode.asText());
-    }
-
-    private String textValue(JsonNode node, String fieldName) {
-        JsonNode fieldNode = node.get(fieldName);
-        if (fieldNode == null || fieldNode.isNull()) {
-            return null;
-        }
-        if (fieldNode.isContainerNode()) {
-            throw new IllegalArgumentException("规则配置字段不是合法文本：" + fieldName);
-        }
-        return fieldNode.asText();
-    }
-
-    private Integer integerValue(JsonNode node, String fieldName) {
-        JsonNode fieldNode = node.get(fieldName);
-        if (fieldNode == null || fieldNode.isNull()) {
-            return null;
-        }
-        if (fieldNode.canConvertToInt()) {
-            return fieldNode.asInt();
-        }
-        if (fieldNode.isTextual()) {
-            String text = fieldNode.asText();
-            if (isPlaceholder(text)) {
-                return null;
-            }
-            try {
-                return Integer.valueOf(text);
-            } catch (NumberFormatException ex) {
-                throw new IllegalArgumentException("规则配置字段不是合法数字：" + fieldName, ex);
-            }
-        }
-        throw new IllegalArgumentException("规则配置字段不是合法数字：" + fieldName);
-    }
-
-    private List<String> listValue(JsonNode node, String fieldName) {
-        JsonNode fieldNode = node.get(fieldName);
-        if (fieldNode == null || fieldNode.isNull()) {
-            return null;
-        }
-        if (fieldNode.isTextual() && isPlaceholder(fieldNode.asText())) {
-            return List.of(fieldNode.asText());
-        }
-        if (!fieldNode.isArray()) {
-            throw new IllegalArgumentException("规则配置字段不是合法数组：" + fieldName);
-        }
-        List<String> values = new ArrayList<>();
-        for (JsonNode itemNode : fieldNode) {
-            if (itemNode.isContainerNode()) {
-                throw new IllegalArgumentException("规则配置字段不是合法文本数组：" + fieldName);
-            }
-            values.add(itemNode.asText());
-        }
-        return values;
-    }
-
-    private boolean isPlaceholder(String value) {
-        return value != null && value.startsWith("${") && value.endsWith("}");
     }
 }

@@ -20,6 +20,9 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfigParser;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonProvider;
+import org.apollo.data.gateway.infrastructure.framework.mapping.mode.MappingModePluginRegistry;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -814,7 +817,10 @@ class TransformTaskServiceImplFieldMappingTest {
                 apiRepository,
                 applicationRepository,
                 apiModelRepository,
-                mappingRuleRepository
+                mappingRuleRepository,
+                new MappingRuleConfigParser(),
+                new MappingRuleSkeletonProvider(),
+                new MappingModePluginRegistry()
         );
 
         when(applicationRepository.getByAppId("source-app")).thenReturn(new Application()

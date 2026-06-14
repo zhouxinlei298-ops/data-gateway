@@ -22,6 +22,7 @@
 
 > 已归档至 `archive/plans/`，不再更新；实施情况以代码为准。`plans/` 活文档区仅保留"进行中"规划。
 
+- [`plans/2026-06-14-mapping-mode-pluginization-plan.md`](./plans/2026-06-14-mapping-mode-pluginization-plan.md) — 映射模式与规则插件化实施计划
 - [`archive/plans/request-transform-mono-migration-plan.md`](./archive/plans/request-transform-mono-migration-plan.md) — 请求转换 Mono 化迁移
 - [`archive/plans/api-filter-blocking-optimization-plan.md`](./archive/plans/api-filter-blocking-optimization-plan.md) — ApiFilter 阻塞隔离优化
 - [`archive/plans/2026-06-09-mapping-plan-extension.md`](./archive/plans/2026-06-09-mapping-plan-extension.md) — 字段映射能力扩展

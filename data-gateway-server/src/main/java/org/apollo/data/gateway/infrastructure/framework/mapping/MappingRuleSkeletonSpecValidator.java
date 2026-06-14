@@ -25,17 +25,16 @@ public class MappingRuleSkeletonSpecValidator {
             throw new IllegalArgumentException("规则配置必须是JSON对象");
         }
         String subtype = subtype(ruleType, ruleNode);
-        MappingRuleSkeletonProvider.RuleConfigSpec spec = mappingRuleSkeletonProvider.findRuleConfigSpec(ruleType.name(), subtype)
+        RuleConfigSpec spec = mappingRuleSkeletonProvider.findRuleConfigSpec(ruleType, subtype)
                 .orElseThrow(() -> new IllegalArgumentException("不支持的规则骨架：" + ruleType.name() + "/" + subtype));
         validateAllowedFields(ruleNode, spec.allowedFields());
         validateRequiredFields(ruleNode, spec.requiredFields());
     }
 
     private String subtype(MappingRuleType ruleType, JsonNode ruleNode) {
-        return switch (ruleType) {
-            case CONDITION -> requiredText(ruleNode, "operator");
-            case DEFAULT, COMPOSE, TYPE_CONVERSION -> requiredText(ruleNode, "type");
-        };
+        String typeField = mappingRuleSkeletonProvider.typeField(ruleType)
+                .orElseThrow(() -> new IllegalArgumentException("不支持的规则骨架：" + ruleType.name()));
+        return requiredText(ruleNode, typeField);
     }
 
     private void validateAllowedFields(JsonNode ruleNode, Set<String> allowedFields) {

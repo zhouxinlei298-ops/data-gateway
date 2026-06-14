@@ -43,14 +43,14 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
-import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRule;
-import org.apollo.data.gateway.infrastructure.framework.mapping.DefaultValueRule;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingConditionRule;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingModeEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfig;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfigParser;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleBindingSlot;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonProvider;
-import org.apollo.data.gateway.infrastructure.framework.mapping.TypeConversionRule;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
+import org.apollo.data.gateway.infrastructure.framework.mapping.mode.MappingModePluginRegistry;
+import org.apollo.data.gateway.infrastructure.framework.mapping.skeleton.RuleTemplateBindingContext;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.json.JsonUtils;
@@ -67,7 +67,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -88,22 +87,6 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 public class TransformTaskServiceImpl implements TransformTaskService {
 
-    private static final String SOURCE_FIELD_PATH_PLACEHOLDER = "${sourceFieldPath}";
-    private static final String SOURCE_FIELD_PATHS_PLACEHOLDER = "${sourceFieldPaths}";
-    private static final String SEPARATOR_PLACEHOLDER = "${separator}";
-    private static final String RIGHT_VALUE_PLACEHOLDER = "${rightValue}";
-    private static final String TEMPLATE_PLACEHOLDER = "${template}";
-    private static final String VALUE_PLACEHOLDER = "${value}";
-    private static final String KEY_PLACEHOLDER = "${key}";
-    private static final String EXPRESSION_PLACEHOLDER = "${expression}";
-    private static final String SOURCE_PATTERN_PLACEHOLDER = "${sourcePattern}";
-    private static final String TARGET_PATTERN_PLACEHOLDER = "${targetPattern}";
-    private static final String SCALE_PLACEHOLDER = "${scale}";
-    private static final String ROUNDING_MODE_PLACEHOLDER = "${roundingMode}";
-    private static final String TRUE_VALUES_PLACEHOLDER = "${trueValues}";
-    private static final String FALSE_VALUES_PLACEHOLDER = "${falseValues}";
-    private static final String NUMBER_TYPE_PLACEHOLDER = "${numberType}";
-
     private final TransformTaskRepository transformTaskRepository;
     private final DataMappingRepository dataMappingRepository;
     private final FieldMappingRepository fieldMappingRepository;
@@ -112,9 +95,9 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     private final ApplicationRepository applicationRepository;
     private final ApiModelRepository apiModelRepository;
     private final MappingRuleRepository mappingRuleRepository;
-
-    private final MappingRuleConfigParser mappingRuleConfigParser = new MappingRuleConfigParser();
-    private final MappingRuleSkeletonProvider mappingRuleSkeletonProvider = new MappingRuleSkeletonProvider();
+    private final MappingRuleConfigParser mappingRuleConfigParser;
+    private final MappingRuleSkeletonProvider mappingRuleSkeletonProvider;
+    private final MappingModePluginRegistry mappingModePluginRegistry;
 
     /**
      * 分页条件查询
@@ -341,10 +324,9 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             taskFieldMappingVo.setStaticValue(fieldMapping.getStaticValue());
             taskFieldMappingVo.setValueMappingId(fieldMapping.getValueMappingId());
             taskFieldMappingVo.setTransformExpr(fieldMapping.getTransformExpr());
-            taskFieldMappingVo.setDefaultRuleId(fieldMapping.getDefaultRuleId());
-            taskFieldMappingVo.setConditionRuleId(fieldMapping.getConditionRuleId());
-            taskFieldMappingVo.setComposeRuleId(fieldMapping.getComposeRuleId());
-            taskFieldMappingVo.setTypeConversionRuleId(fieldMapping.getTypeConversionRuleId());
+            for (MappingRuleBindingSlot slot : MappingRuleBindingSlot.list()) {
+                slot.setRuleId(taskFieldMappingVo, slot.ruleId(fieldMapping));
+            }
             ApiRequestField sourceField = fieldMapping.getSourceField();
             if (ObjectUtils.isNotEmpty(sourceField)) {
                 taskFieldMappingVo.setSourceFieldId(sourceField.getId());
@@ -414,8 +396,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             for (TaskFieldMappingDTO taskFieldMappingDto : requestFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(requestMappingId);
-                fieldMapping.setSourceFieldId(taskFieldMappingDto.getSourceFieldId());
-                fieldMapping.setTargetFieldId(taskFieldMappingDto.getTargetFieldId());
                 fillFieldMappingConfig(fieldMapping, taskFieldMappingDto);
                 fieldMappingList.add(fieldMapping);
             }
@@ -435,8 +415,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             for (TaskFieldMappingDTO taskFieldMappingDto : responseFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(responseMappingId);
-                fieldMapping.setSourceFieldId(taskFieldMappingDto.getSourceFieldId());
-                fieldMapping.setTargetFieldId(taskFieldMappingDto.getTargetFieldId());
                 fillFieldMappingConfig(fieldMapping, taskFieldMappingDto);
                 fieldMappingList.add(fieldMapping);
             }
@@ -529,8 +507,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             for (TaskFieldMappingDTO taskFieldMappingDto : requestFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(requestMappingId);
-                fieldMapping.setSourceFieldId(taskFieldMappingDto.getSourceFieldId());
-                fieldMapping.setTargetFieldId(taskFieldMappingDto.getTargetFieldId());
                 fillFieldMappingConfig(fieldMapping, taskFieldMappingDto);
                 fieldMappingList.add(fieldMapping);
             }
@@ -550,8 +526,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             for (TaskFieldMappingDTO taskFieldMappingDto : responseFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(responseMappingId);
-                fieldMapping.setSourceFieldId(taskFieldMappingDto.getSourceFieldId());
-                fieldMapping.setTargetFieldId(taskFieldMappingDto.getTargetFieldId());
                 fillFieldMappingConfig(fieldMapping, taskFieldMappingDto);
                 fieldMappingList.add(fieldMapping);
             }
@@ -580,102 +554,32 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         ArgumentAssert.notEmpty(taskFieldMappingDto.getMappingMode(), "取值模式不能为空");
         MappingModeEnum mappingMode = MappingModeEnum.get(taskFieldMappingDto.getMappingMode());
         ArgumentAssert.notNull(mappingMode, "取值模式不合法");
-        Long defaultRuleId = supportsDefaultRule(mappingMode) ? taskFieldMappingDto.getDefaultRuleId() : null;
-        Long conditionRuleId = supportsAdvancedRule(mappingMode) ? taskFieldMappingDto.getConditionRuleId() : null;
-        Long composeRuleId = supportsAdvancedRule(mappingMode) ? taskFieldMappingDto.getComposeRuleId() : null;
-        Long typeConversionRuleId = supportsTypeConversionRule(mappingMode) ? taskFieldMappingDto.getTypeConversionRuleId() : null;
-        fieldMapping.setMappingMode(mappingMode.getCode());
-        if (mappingMode == MappingModeEnum.STATIC_VALUE) {
-            ArgumentAssert.notEmpty(taskFieldMappingDto.getStaticValue(), "固定值不能为空");
-            fieldMapping.setStaticValue(taskFieldMappingDto.getStaticValue());
-        } else {
-            fieldMapping.setStaticValue(null);
-        }
-        if (mappingMode == MappingModeEnum.VALUE_MAPPING) {
-            ArgumentAssert.notNull(taskFieldMappingDto.getValueMappingId(), "值映射规则ID不能为空");
-            fieldMapping.setValueMappingId(taskFieldMappingDto.getValueMappingId());
-        } else {
-            fieldMapping.setValueMappingId(null);
-        }
-        fieldMapping.setDefaultRuleId(defaultRuleId);
-        fieldMapping.setConditionRuleId(conditionRuleId);
-        fieldMapping.setComposeRuleId(composeRuleId);
-        fieldMapping.setTypeConversionRuleId(typeConversionRuleId);
+        mappingModePluginRegistry.sanitize(taskFieldMappingDto, fieldMapping, mappingMode);
         fieldMapping.setTransformExpr(buildMappingRuleSnapshot(
                 taskFieldMappingDto,
                 mappingMode,
-                defaultRuleId,
-                conditionRuleId,
-                composeRuleId,
-                typeConversionRuleId));
-    }
-
-    private boolean supportsDefaultRule(MappingModeEnum mappingMode) {
-        return mappingMode == MappingModeEnum.SOURCE_VALUE || mappingMode == MappingModeEnum.ADVANCED;
-    }
-
-    private boolean supportsAdvancedRule(MappingModeEnum mappingMode) {
-        return mappingMode == MappingModeEnum.ADVANCED;
-    }
-
-    private boolean supportsTypeConversionRule(MappingModeEnum mappingMode) {
-        return mappingMode != MappingModeEnum.VALUE_MAPPING;
+                MappingRuleBindingSlot.list().stream()
+                        .map(slot -> slot.bind(fieldMapping))
+                        .toList()));
     }
 
     private String buildMappingRuleSnapshot(TaskFieldMappingDTO taskFieldMappingDto,
                                             MappingModeEnum mappingMode,
-                                            Long defaultRuleId,
-                                            Long conditionRuleId,
-                                            Long composeRuleId,
-                                            Long typeConversionRuleId) {
+                                            List<MappingRuleBindingSlot.RuleBinding> ruleBindings) {
         MappingRuleConfig ruleConfig = mappingRuleConfigParser.parse(taskFieldMappingDto.getTransformExpr());
-        if (defaultRuleId == null) {
-            ruleConfig.setDefaultValueRule(null);
-        }
-        if (conditionRuleId == null) {
-            ruleConfig.setConditionRule(null);
-        }
-        if (composeRuleId == null) {
-            ruleConfig.setComposeRule(null);
-        }
-        if (typeConversionRuleId == null) {
-            ruleConfig.setTypeConversionRule(null);
+        for (MappingRuleBindingSlot.RuleBinding ruleBinding : ruleBindings) {
+            if (!ruleBinding.hasRule()) {
+                mappingRuleSkeletonProvider.mergeRuleConfig(ruleBinding.ruleType(), ruleConfig, new MappingRuleConfig());
+            }
         }
         boolean ruleSnapshotApplied = false;
-        if (defaultRuleId != null) {
-            MappingRule defaultRule = getMappingRule(defaultRuleId);
-            ruleConfig.setDefaultValueRule(mergeDefaultValueRule(
-                    ruleConfig.getDefaultValueRule(),
-                    parseDefaultRule(defaultRule)));
-            validateRuleTemplateParams(defaultRule, ruleConfig);
-            ruleSnapshotApplied = true;
-        }
-        if (conditionRuleId != null) {
-            MappingRule conditionRule = getMappingRule(conditionRuleId);
-            ruleConfig.setConditionRule(mergeConditionRule(
-                    ruleConfig.getConditionRule(),
-                    parseConditionRule(conditionRule),
-                    taskFieldMappingDto.getSourceFieldId()));
-            validateRuleTemplateParams(conditionRule, ruleConfig);
-            ruleSnapshotApplied = true;
-        }
-        if (composeRuleId != null) {
-            MappingRule composeRule = getMappingRule(composeRuleId);
-            ruleConfig.setComposeRule(mergeComposeRule(
-                    ruleConfig.getComposeRule(),
-                    parseComposeRule(composeRule),
-                    taskFieldMappingDto.getSourceFieldId()));
-            validateRuleTemplateParams(composeRule, ruleConfig);
-            ruleSnapshotApplied = true;
-        }
-        if (typeConversionRuleId != null) {
-            MappingRule typeConversionRule = getMappingRule(typeConversionRuleId);
-            ruleConfig.setTypeConversionRule(mergeTypeConversionRule(
-                    ruleConfig.getTypeConversionRule(),
-                    parseTypeConversionRule(typeConversionRule),
-                    typeConversionRule));
-            validateRuleTemplateParams(typeConversionRule, ruleConfig);
-            ruleSnapshotApplied = true;
+        for (MappingRuleBindingSlot.RuleBinding ruleBinding : ruleBindings) {
+            if (ruleBinding.hasRule()) {
+                MappingRule mappingRule = getMappingRule(ruleBinding.ruleId());
+                mergeTemplateRule(ruleBinding.ruleType(), ruleConfig, mappingRule, taskFieldMappingDto.getSourceFieldId());
+                validateRuleTemplateParams(mappingRule, ruleConfig);
+                ruleSnapshotApplied = true;
+            }
         }
         if (!ruleSnapshotApplied && !hasSanitizedRuleConfig(mappingMode, taskFieldMappingDto)) {
             return taskFieldMappingDto.getTransformExpr();
@@ -684,27 +588,12 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     }
 
     private boolean hasSanitizedRuleConfig(MappingModeEnum mappingMode, TaskFieldMappingDTO taskFieldMappingDto) {
-        return !supportsDefaultRule(mappingMode) && taskFieldMappingDto.getDefaultRuleId() != null
-                || !supportsAdvancedRule(mappingMode) && taskFieldMappingDto.getConditionRuleId() != null
-                || !supportsAdvancedRule(mappingMode) && taskFieldMappingDto.getComposeRuleId() != null
-                || !supportsTypeConversionRule(mappingMode) && taskFieldMappingDto.getTypeConversionRuleId() != null
-                || taskFieldMappingDto.getTypeConversionRuleId() == null && hasText(taskFieldMappingDto.getTransformExpr());
-    }
-
-    private DefaultValueRule parseDefaultRule(MappingRule rule) {
-        return mappingRuleConfigParser.parseDefaultValueRule(rule);
-    }
-
-    private MappingConditionRule parseConditionRule(MappingRule rule) {
-        return mappingRuleConfigParser.parseConditionRule(rule);
-    }
-
-    private ComposeRule parseComposeRule(MappingRule rule) {
-        return mappingRuleConfigParser.parseComposeRule(rule);
-    }
-
-    private TypeConversionRule parseTypeConversionRule(MappingRule rule) {
-        return mappingRuleConfigParser.parseTypeConversionRule(rule);
+        boolean unsupportedRuleConfigProvided = MappingRuleBindingSlot.list().stream()
+                .anyMatch(slot -> slot.ruleId(taskFieldMappingDto) != null
+                        && !mappingMode.getCapability().supportedRuleTypes().contains(slot.ruleType()));
+        return unsupportedRuleConfigProvided
+                || MappingRuleBindingSlot.TYPE_CONVERSION.ruleId(taskFieldMappingDto) == null
+                && hasText(taskFieldMappingDto.getTransformExpr());
     }
 
     private MappingRule getMappingRule(Long ruleId) {
@@ -713,220 +602,32 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         return mappingRule;
     }
 
+    private void mergeTemplateRule(MappingRuleType ruleType,
+                                   MappingRuleConfig bindingRuleConfig,
+                                   MappingRule templateRule,
+                                   Long sourceFieldId) {
+        MappingRuleConfig templateRuleConfig = mappingRuleConfigParser.parseRule(templateRule, ruleType);
+        mappingRuleSkeletonProvider.mergeTemplateRule(
+                ruleType,
+                bindingRuleConfig,
+                templateRuleConfig,
+                new RuleTemplateBindingContext(readRuleNode(templateRule), sourceFieldPath(sourceFieldId)));
+    }
+
     private void validateRuleTemplateParams(MappingRule mappingRule, MappingRuleConfig ruleConfig) {
-        String templateParams = mappingRule.getTemplateParams();
-        if (templateParams == null || templateParams.isBlank()) {
-            return;
-        }
-        JsonNode paramsNode;
-        try {
-            paramsNode = DataMappingRequestResolver.OBJECT_MAPPER.readTree(templateParams);
-        } catch (Exception ex) {
-            throw new IllegalArgumentException("模板参数配置不是合法JSON", ex);
-        }
-        if (!paramsNode.isArray()) {
-            return;
-        }
-        for (JsonNode paramNode : paramsNode) {
-            if (!paramNode.path("required").asBoolean(false)) {
-                continue;
-            }
-            String name = paramNode.path("name").asText(null);
-            if (name != null && !mappingRuleSkeletonProvider.isTemplateParamResolved(name, ruleConfig)) {
+        for (String name : mappingRuleSkeletonProvider.requiredTemplateParamNames(mappingRule.getTemplateParams())) {
+            if (!mappingRuleSkeletonProvider.isTemplateParamResolved(name, ruleConfig)) {
                 throw new IllegalArgumentException("映射规则模板参数未配置：" + name);
             }
         }
     }
 
-    private DefaultValueRule mergeDefaultValueRule(DefaultValueRule bindingRule, DefaultValueRule templateRule) {
-        if (templateRule == null) {
-            return bindingRule;
-        }
-        return DefaultValueRule.builder()
-                .type(templateRule.getType())
-                .value(resolveStringTemplate(
-                        templateRule.getValue(),
-                        bindingRule == null ? null : bindingRule.getValue(),
-                        VALUE_PLACEHOLDER))
-                .key(resolveStringTemplate(
-                        templateRule.getKey(),
-                        bindingRule == null ? null : bindingRule.getKey(),
-                        KEY_PLACEHOLDER))
-                .expression(resolveStringTemplate(
-                        templateRule.getExpression(),
-                        bindingRule == null ? null : bindingRule.getExpression(),
-                        EXPRESSION_PLACEHOLDER))
-                .build();
-    }
-
-    private MappingConditionRule mergeConditionRule(MappingConditionRule bindingRule,
-                                                    MappingConditionRule templateRule,
-                                                    Long sourceFieldId) {
-        if (templateRule == null) {
-            return bindingRule;
-        }
-        String leftPath = resolveSourceFieldPathTemplate(
-                templateRule.getLeftPath(),
-                bindingRule == null ? null : bindingRule.getLeftPath(),
-                sourceFieldPath(sourceFieldId));
-        return MappingConditionRule.builder()
-                .leftPath(leftPath)
-                .operator(templateRule.getOperator())
-                .rightValue(resolveStringTemplate(
-                        templateRule.getRightValue(),
-                        bindingRule == null ? null : bindingRule.getRightValue(),
-                        RIGHT_VALUE_PLACEHOLDER))
-                .build();
-    }
-
-    private ComposeRule mergeComposeRule(ComposeRule bindingRule, ComposeRule templateRule, Long sourceFieldId) {
-        if (templateRule == null) {
-            return bindingRule;
-        }
-        List<String> sourceFieldPaths = resolveSourceFieldPathsTemplate(
-                templateRule.getSourceFieldPaths(),
-                bindingRule == null ? null : bindingRule.getSourceFieldPaths(),
-                singletonSourceFieldPath(sourceFieldId));
-        String separator = resolveStringTemplate(
-                templateRule.getSeparator(),
-                bindingRule == null ? null : bindingRule.getSeparator(),
-                SEPARATOR_PLACEHOLDER);
-        String template = resolveComposeTemplate(
-                templateRule.getTemplate(),
-                bindingRule == null ? null : bindingRule.getTemplate(),
-                sourceFieldPaths,
-                separator);
-        return ComposeRule.builder()
-                .type(templateRule.getType())
-                .sourceFieldPaths(sourceFieldPaths)
-                .separator(separator)
-                .template(template)
-                .build();
-    }
-
-    private TypeConversionRule mergeTypeConversionRule(TypeConversionRule bindingRule,
-                                                       TypeConversionRule templateRule,
-                                                       MappingRule mappingRule) {
-        if (templateRule == null) {
-            return bindingRule;
-        }
-        return TypeConversionRule.builder()
-                .type(templateRule.getType())
-                .sourcePattern(resolveStringTemplate(
-                        templateRule.getSourcePattern(),
-                        bindingRule == null ? null : bindingRule.getSourcePattern(),
-                        SOURCE_PATTERN_PLACEHOLDER))
-                .targetPattern(resolveStringTemplate(
-                        templateRule.getTargetPattern(),
-                        bindingRule == null ? null : bindingRule.getTargetPattern(),
-                        TARGET_PATTERN_PLACEHOLDER))
-                .scale(resolveIntegerTemplate(
-                        isRuleFieldPlaceholder(mappingRule, "scale", SCALE_PLACEHOLDER),
-                        templateRule.getScale(),
-                        bindingRule == null ? null : bindingRule.getScale()))
-                .roundingMode(resolveStringTemplate(
-                        templateRule.getRoundingMode(),
-                        bindingRule == null ? null : bindingRule.getRoundingMode(),
-                        ROUNDING_MODE_PLACEHOLDER))
-                .trueValues(resolveListTemplate(
-                        templateRule.getTrueValues(),
-                        bindingRule == null ? null : bindingRule.getTrueValues(),
-                        TRUE_VALUES_PLACEHOLDER))
-                .falseValues(resolveListTemplate(
-                        templateRule.getFalseValues(),
-                        bindingRule == null ? null : bindingRule.getFalseValues(),
-                        FALSE_VALUES_PLACEHOLDER))
-                .numberType(resolveStringTemplate(
-                        templateRule.getNumberType(),
-                        bindingRule == null ? null : bindingRule.getNumberType(),
-                        NUMBER_TYPE_PLACEHOLDER))
-                .build();
-    }
-
-    private String resolveSourceFieldPathTemplate(String templateValue, String bindingValue, String sourceFieldPath) {
-        if (SOURCE_FIELD_PATH_PLACEHOLDER.equals(templateValue)) {
-            return firstNotBlank(bindingValue, sourceFieldPath);
-        }
-        return firstNotBlank(bindingValue, sourceFieldPath, templateValue);
-    }
-
-    private List<String> resolveSourceFieldPathsTemplate(List<String> templateValues,
-                                                         List<String> bindingValues,
-                                                         List<String> sourceFieldPaths) {
-        if (containsPlaceholder(templateValues, SOURCE_FIELD_PATHS_PLACEHOLDER)) {
-            List<String> replacementValues = firstNotEmpty(bindingValues, sourceFieldPaths);
-            if (CollectionUtils.isNotEmpty(replacementValues)) {
-                return replacementValues;
-            }
-            return templateValues.stream()
-                    .filter(value -> !SOURCE_FIELD_PATHS_PLACEHOLDER.equals(value))
-                    .toList();
-        }
-        return firstNotEmpty(bindingValues, sourceFieldPaths, templateValues);
-    }
-
-    private String resolveStringTemplate(String templateValue, String bindingValue, String placeholder) {
-        if (placeholder.equals(templateValue)) {
-            return bindingValue;
-        }
-        return templateValue;
-    }
-
-    private Integer resolveIntegerTemplate(boolean templatePlaceholder, Integer templateValue, Integer bindingValue) {
-        if (templatePlaceholder) {
-            return bindingValue;
-        }
-        return templateValue;
-    }
-
-    private List<String> resolveListTemplate(List<String> templateValues,
-                                             List<String> bindingValues,
-                                             String placeholder) {
-        if (containsPlaceholder(templateValues, placeholder)) {
-            return bindingValues;
-        }
-        return templateValues;
-    }
-
-    private String resolveComposeTemplate(String templateValue,
-                                          String bindingValue,
-                                          List<String> sourceFieldPaths,
-                                          String separator) {
-        String resolvedTemplate = resolveStringTemplate(templateValue, bindingValue, TEMPLATE_PLACEHOLDER);
-        if (hasText(resolvedTemplate)) {
-            return resolvedTemplate;
-        }
-        if (CollectionUtils.isEmpty(sourceFieldPaths)) {
-            return resolvedTemplate;
-        }
-        String actualSeparator = separator == null ? "" : separator;
-        return sourceFieldPaths.stream()
-                .map(this::resolveVariableName)
-                .filter(this::hasText)
-                .map(variableName -> "${" + variableName + "}")
-                .collect(Collectors.joining(actualSeparator));
-    }
-
-    private String resolveVariableName(String sourceFieldPath) {
-        if (sourceFieldPath == null || sourceFieldPath.isBlank()) {
-            return null;
-        }
-        String[] parts = sourceFieldPath.replaceFirst("^/", "").split("/");
-        return parts[parts.length - 1];
-    }
-
-    private boolean isRuleFieldPlaceholder(MappingRule mappingRule, String fieldName, String placeholder) {
+    private JsonNode readRuleNode(MappingRule mappingRule) {
         try {
-            JsonNode ruleNode = DataMappingRequestResolver.OBJECT_MAPPER.readTree(mappingRule.getRuleConfig());
-            JsonNode fieldNode = ruleNode.get(fieldName);
-            return fieldNode != null && fieldNode.isTextual() && placeholder.equals(fieldNode.asText());
+            return DataMappingRequestResolver.OBJECT_MAPPER.readTree(mappingRule.getRuleConfig());
         } catch (Exception ex) {
             throw new IllegalArgumentException("非法映射规则配置", ex);
         }
-    }
-
-    private boolean containsPlaceholder(List<String> values, String placeholder) {
-        return CollectionUtils.isNotEmpty(values) && values.contains(placeholder);
     }
 
     private String sourceFieldPath(Long sourceFieldId) {
@@ -937,31 +638,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         return sourceField == null ? null : sourceField.getFieldPath();
     }
 
-    private List<String> singletonSourceFieldPath(Long sourceFieldId) {
-        String sourceFieldPath = sourceFieldPath(sourceFieldId);
-        return sourceFieldPath == null || sourceFieldPath.isBlank()
-                ? null
-                : Collections.singletonList(sourceFieldPath);
-    }
-
-    @SafeVarargs
-    private final List<String> firstNotEmpty(List<String>... values) {
-        for (List<String> value : values) {
-            if (CollectionUtils.isNotEmpty(value)) {
-                return value;
-            }
-        }
-        return null;
-    }
-
-    private String firstNotBlank(String... values) {
-        for (String value : values) {
-            if (value != null && !value.isBlank()) {
-                return value;
-            }
-        }
-        return null;
-    }
 
     private boolean hasText(String value) {
         return value != null && !value.isBlank();
@@ -982,10 +658,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
 
     private boolean isEmptyRuleConfig(MappingRuleConfig ruleConfig) {
         return ruleConfig == null
-                || ruleConfig.getDefaultValueRule() == null
-                && ruleConfig.getConditionRule() == null
-                && ruleConfig.getComposeRule() == null
-                && ruleConfig.getTypeConversionRule() == null;
+                || mappingRuleSkeletonProvider.ruleTypes().stream()
+                .noneMatch(ruleType -> mappingRuleSkeletonProvider.hasRuleConfig(ruleType, ruleConfig));
     }
 
     /**

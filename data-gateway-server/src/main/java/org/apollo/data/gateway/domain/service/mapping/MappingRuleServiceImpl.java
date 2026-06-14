@@ -17,8 +17,8 @@ import org.apollo.data.gateway.domain.repository.mapping.MappingRuleRepository;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfigParser;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleBindingSlot;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateParamResolver;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -162,32 +162,21 @@ public class MappingRuleServiceImpl implements MappingRuleService {
         MappingRule rule = new MappingRule()
                 .setRuleType(ruleType)
                 .setRuleConfig(ruleConfig);
-        MappingRuleType type;
-        try {
-            type = MappingRuleType.valueOf(ruleType);
-        } catch (IllegalArgumentException ex) {
-            throw new IllegalArgumentException("不支持的映射规则类型：" + ruleType, ex);
-        }
-        switch (type) {
-            case DEFAULT -> mappingRuleConfigParser.parseDefaultValueRule(rule);
-            case CONDITION -> mappingRuleConfigParser.parseConditionRule(rule);
-            case COMPOSE -> mappingRuleConfigParser.parseComposeRule(rule);
-            case TYPE_CONVERSION -> mappingRuleConfigParser.parseTypeConversionRule(rule);
-            default -> throw new IllegalArgumentException("不支持的映射规则类型：" + ruleType);
-        }
+        mappingRuleConfigParser.validateRule(rule);
         return mappingRuleTemplateParamResolver.resolve(ruleType, ruleConfig, templateParams);
     }
 
     private void clearAffectedFieldMappingCache(Long ruleId) {
         List<FieldMapping> fieldMappingList = fieldMappingRepository.list(new LambdaQueryWrapper<FieldMapping>()
-                .and(wrapper -> wrapper
-                        .eq(FieldMapping::getDefaultRuleId, ruleId)
-                        .or()
-                        .eq(FieldMapping::getConditionRuleId, ruleId)
-                        .or()
-                        .eq(FieldMapping::getComposeRuleId, ruleId)
-                        .or()
-                        .eq(FieldMapping::getTypeConversionRuleId, ruleId)));
+                .and(wrapper -> {
+                    List<MappingRuleBindingSlot> slots = MappingRuleBindingSlot.list();
+                    for (int i = 0; i < slots.size(); i++) {
+                        if (i > 0) {
+                            wrapper.or();
+                        }
+                        wrapper.eq(slots.get(i).ruleIdColumn(), ruleId);
+                    }
+                }));
         fieldMappingList.stream()
                 .map(FieldMapping::getMappingId)
                 .distinct()

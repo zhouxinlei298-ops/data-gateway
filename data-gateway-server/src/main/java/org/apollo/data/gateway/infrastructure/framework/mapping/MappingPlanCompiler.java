@@ -2,7 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.mapping;
 
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
-import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -20,6 +20,7 @@ public class MappingPlanCompiler {
         this(new MappingRuleConfigParser());
     }
 
+    @Autowired
     public MappingPlanCompiler(MappingRuleConfigParser ruleConfigParser) {
         this.ruleConfigParser = ruleConfigParser;
     }
@@ -44,34 +45,15 @@ public class MappingPlanCompiler {
 
     private MappingRuleConfig compileRuleConfig(FieldMapping mapping) {
         MappingRuleConfig ruleConfig = ruleConfigParser.parse(mapping.getTransformExpr());
-        if (ruleConfig.getDefaultValueRule() == null && mapping.getDefaultRule() != null) {
-            ruleConfig.setDefaultValueRule(ruleConfigParser.parseDefaultValueRule(mapping.getDefaultRule()));
-        }
-        if (ruleConfig.getConditionRule() == null && mapping.getConditionRule() != null) {
-            ruleConfig.setConditionRule(ruleConfigParser.parseConditionRule(mapping.getConditionRule()));
-        }
-        if (ruleConfig.getComposeRule() == null && mapping.getComposeRule() != null) {
-            ruleConfig.setComposeRule(ruleConfigParser.parseComposeRule(mapping.getComposeRule()));
-        }
-        if (ruleConfig.getTypeConversionRule() == null && mapping.getTypeConversionRule() != null) {
-            ruleConfig.setTypeConversionRule(ruleConfigParser.parseTypeConversionRule(mapping.getTypeConversionRule()));
+        for (MappingRuleBindingSlot slot : MappingRuleBindingSlot.list()) {
+            ruleConfigParser.mergeRuleIfAbsent(ruleConfig, slot.rule(mapping), slot.ruleType());
         }
         return ruleConfig;
     }
 
     private boolean hasReusableRules(FieldMapping mapping) {
-        return mapping.getDefaultRuleId() != null
-                || mapping.getConditionRuleId() != null
-                || mapping.getComposeRuleId() != null
-                || mapping.getTypeConversionRuleId() != null
-                || hasReusableRuleObject(mapping.getDefaultRule())
-                || hasReusableRuleObject(mapping.getConditionRule())
-                || hasReusableRuleObject(mapping.getComposeRule())
-                || hasReusableRuleObject(mapping.getTypeConversionRule());
-    }
-
-    private boolean hasReusableRuleObject(MappingRule rule) {
-        return rule != null;
+        return MappingRuleBindingSlot.list().stream()
+                .anyMatch(slot -> slot.ruleId(mapping) != null || slot.rule(mapping) != null);
     }
 
     private MappingFieldStep compileStep(FieldMapping mapping, MappingRuleConfig ruleConfig) {

@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class MappingPlanCompilerTest {
 
@@ -133,6 +134,10 @@ class MappingPlanCompilerTest {
         FieldMapping mapping = new FieldMapping()
                 .setTransformExpr("""
                         {
+                          "defaultValueRule": {
+                            "type": "STATIC",
+                            "value": "SNAPSHOT"
+                          },
                           "conditionRule": {
                             "leftPath": "/payStatus",
                             "operator": "EQ",
@@ -142,6 +147,11 @@ class MappingPlanCompilerTest {
                             "type": "TEMPLATE",
                             "sourceFieldPaths": ["/firstName", "/lastName"],
                             "template": "${firstName} ${lastName}"
+                          },
+                          "typeConversionRule": {
+                            "type": "DATE_FORMAT",
+                            "sourcePattern": "yyyyMMdd",
+                            "targetPattern": "yyyy-MM-dd"
                           }
                         }
                         """)
@@ -150,18 +160,45 @@ class MappingPlanCompilerTest {
                         .setFieldCode("fullName")
                         .setFieldType(FieldTypeEnum.STRING.getCode())
                         .setRequired(false))
+                .setDefaultRule(mappingRule("DEFAULT", """
+                        {"type":"STATIC","value":"TEMPLATE"}
+                        """))
                 .setConditionRule(mappingRule("CONDITION", """
                         {"leftPath":"${sourceFieldPath}","operator":"EQ","rightValue":"PAID"}
                         """))
                 .setComposeRule(mappingRule("COMPOSE", """
                         {"type":"TEMPLATE","sourceFieldPaths":["${sourceFieldPaths}"],"template":"${firstName} ${lastName}"}
+                        """))
+                .setTypeConversionRule(mappingRule("TYPE_CONVERSION", """
+                        {"type":"DATE_FORMAT","sourcePattern":"yyyy-MM-dd","targetPattern":"yyyyMMdd"}
                         """));
 
         CompiledMappingPlan plan = compiler.compile(10L, List.of(mapping));
 
         MappingFieldStep step = plan.getSteps().getFirst();
+        assertThat(step.getDefaultValueRule().getValue()).isEqualTo("SNAPSHOT");
         assertThat(step.getConditionRule().getLeftPath()).isEqualTo("/payStatus");
         assertThat(step.getComposeRule().getSourceFieldPaths()).containsExactly("/firstName", "/lastName");
+        assertThat(step.getTypeConversionRule().getSourcePattern()).isEqualTo("yyyyMMdd");
+        assertThat(step.getTypeConversionRule().getTargetPattern()).isEqualTo("yyyy-MM-dd");
+    }
+
+    @Test
+    void compileRejectsReusableRuleInWrongFieldSlot() {
+        MappingPlanCompiler compiler = new MappingPlanCompiler();
+        FieldMapping mapping = new FieldMapping()
+                .setSourceField(new ApiRequestField().setFieldPath("/status"))
+                .setTargetField(new ApiRequestField()
+                        .setFieldCode("status")
+                        .setFieldType(FieldTypeEnum.STRING.getCode())
+                        .setRequired(false))
+                .setDefaultRule(mappingRule("CONDITION", """
+                        {"leftPath":"/status","operator":"EQ","rightValue":"PAID"}
+                        """));
+
+        assertThatThrownBy(() -> compiler.compile(10L, List.of(mapping)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("映射规则类型不匹配");
     }
 
     @Test
@@ -179,7 +216,7 @@ class MappingPlanCompilerTest {
                         .setFieldType(FieldTypeEnum.STRING.getCode())
                         .setRequired(false));
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> compiler.compile(10L, List.of(mapping)))
+        assertThatThrownBy(() -> compiler.compile(10L, List.of(mapping)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("非法映射规则配置");
     }

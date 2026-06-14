@@ -58,29 +58,8 @@ public class MappingRuleTemplateParamResolver {
         MappingRuleType type = MappingRuleType.valueOf(ruleType);
         try {
             JsonNode ruleNode = DataMappingRequestResolver.OBJECT_MAPPER.readTree(ruleConfig);
-            if (type == MappingRuleType.TYPE_CONVERSION) {
-                String conversionType = text(ruleNode, "type");
-                if (TypeConversionType.DATE_FORMAT.name().equals(conversionType)) {
-                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_SOURCE_PATTERN, true);
-                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_TARGET_PATTERN, true);
-                } else if (TypeConversionType.DECIMAL_SCALE.name().equals(conversionType)) {
-                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_SCALE, true);
-                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_ROUNDING_MODE, true);
-                } else if (TypeConversionType.BOOLEAN_NORMALIZE.name().equals(conversionType)) {
-                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_TRUE_VALUES, true);
-                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_FALSE_VALUES, true);
-                } else if (TypeConversionType.NUMBER_NORMALIZE.name().equals(conversionType)) {
-                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_NUMBER_TYPE, true);
-                }
-            } else if (type == MappingRuleType.DEFAULT) {
-                String defaultType = text(ruleNode, "type");
-                if (DefaultValueType.STATIC.name().equals(defaultType) || DefaultValueType.FIELD_MAPPING.name().equals(defaultType)) {
-                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_VALUE, true);
-                } else if (DefaultValueType.CONFIG.name().equals(defaultType)) {
-                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_KEY, true);
-                } else if (DefaultValueType.EXPRESSION.name().equals(defaultType)) {
-                    addIfAbsent(params, MappingRuleSkeletonProvider.PARAM_EXPRESSION, true);
-                }
+            for (String name : mappingRuleSkeletonProvider.defaultTemplateParamNames(type, ruleNode)) {
+                addIfAbsent(params, name, true);
             }
         } catch (Exception ex) {
             throw new IllegalArgumentException("生成模板参数失败", ex);
@@ -89,7 +68,7 @@ public class MappingRuleTemplateParamResolver {
 
     private LinkedHashSet<String> extractPlaceholders(String ruleConfig) {
         LinkedHashSet<String> placeholders = new LinkedHashSet<>();
-        Map<String, MappingRuleSkeletonProvider.ParamSpec> paramSpecs = mappingRuleSkeletonProvider.paramSpecs();
+        Map<String, ParamSpec> paramSpecs = mappingRuleSkeletonProvider.paramSpecs();
         Matcher matcher = PLACEHOLDER_PATTERN.matcher(ruleConfig == null ? "" : ruleConfig);
         while (matcher.find()) {
             String placeholder = matcher.group(1);
@@ -128,7 +107,7 @@ public class MappingRuleTemplateParamResolver {
     }
 
     private void validateParamType(String name, String paramType) {
-        MappingRuleSkeletonProvider.ParamSpec spec = mappingRuleSkeletonProvider.findParamSpec(name).orElse(null);
+        ParamSpec spec = mappingRuleSkeletonProvider.findParamSpec(name).orElse(null);
         if (spec == null) {
             return;
         }
@@ -147,7 +126,7 @@ public class MappingRuleTemplateParamResolver {
         if (!MappingRuleTemplateDefaultStrategy.CURRENT_SOURCE_FIELD.name().equals(defaultStrategy)) {
             throw new IllegalArgumentException("不支持的模板参数默认策略：" + defaultStrategy);
         }
-        MappingRuleSkeletonProvider.ParamSpec spec = mappingRuleSkeletonProvider.findParamSpec(name)
+        ParamSpec spec = mappingRuleSkeletonProvider.findParamSpec(name)
                 .orElseThrow(() -> new IllegalArgumentException("不支持的模板参数默认策略：" + defaultStrategy));
         if (spec.type() != MappingRuleTemplateParamType.SOURCE_FIELD_PATH) {
             throw new IllegalArgumentException("模板参数默认策略 CURRENT_SOURCE_FIELD 仅支持源字段路径参数：" + name);
@@ -164,7 +143,7 @@ public class MappingRuleTemplateParamResolver {
     }
 
     private ObjectNode templateParam(String name, boolean required) {
-        MappingRuleSkeletonProvider.ParamSpec spec = mappingRuleSkeletonProvider.findParamSpec(name)
+        ParamSpec spec = mappingRuleSkeletonProvider.findParamSpec(name)
                 .orElseThrow(() -> new IllegalArgumentException("不支持的模板参数：" + name));
         ObjectNode param = DataMappingRequestResolver.OBJECT_MAPPER.createObjectNode();
         param.put("name", name);

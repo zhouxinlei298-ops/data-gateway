@@ -10,13 +10,18 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum MappingModeEnum {
 
-    SOURCE_VALUE("SOURCE_VALUE", "取源字段原值"),
-    STATIC_VALUE("STATIC_VALUE", "固定值"),
-    VALUE_MAPPING("VALUE_MAPPING", "值映射"),
-    ADVANCED("ADVANCED", "高级规则");
+    SOURCE_VALUE("SOURCE_VALUE", "取源字段原值",
+            new MappingModeCapability(true, false, false, true, false, false, true)),
+    STATIC_VALUE("STATIC_VALUE", "固定值",
+            new MappingModeCapability(false, true, false, false, false, false, true)),
+    VALUE_MAPPING("VALUE_MAPPING", "值映射",
+            new MappingModeCapability(true, false, true, false, false, false, false)),
+    ADVANCED("ADVANCED", "高级规则",
+            new MappingModeCapability(true, false, false, true, true, true, true));
 
     private final String code;
     private final String message;
+    private final MappingModeCapability capability;
 
     public static MappingModeEnum get(String code) {
         for (MappingModeEnum value : values()) {
