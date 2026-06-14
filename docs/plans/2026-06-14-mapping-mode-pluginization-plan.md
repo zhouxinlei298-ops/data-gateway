@@ -231,7 +231,7 @@ public final class RuleTemplateBindingParams {
 }
 ```
 
-迁移后，`MappingRuleSkeletonFieldNames` 已缩小为兼容转发入口并标记 `@Deprecated`。生产骨架插件不再直接引用该类，后续可在确认外部调用方没有依赖后删除。
+迁移后已确认生产代码无外部依赖，`MappingRuleSkeletonFieldName` 与 `MappingRuleSkeletonFieldNames` 兼容入口均已删除。后续应直接引用规则类 `Fields` 或 `RuleTemplateBindingParams`。
 
 ### 规则类字段契约校验作为第二阶段
 
@@ -377,6 +377,39 @@ mapping/plugin/
 6. `MappingPluginStructureTest` 固定稳定字段名继续跟随规则模型的 `Fields` 内部类。
 7. `MappingRuleSkeletonPluginRegistryTest` 覆盖缺失规则骨架插件、重复规则骨架插件、重复规则类绑定、规则类字段契约不一致、骨架字段越界的失败场景。
 
+### 阶段五：映射框架代码文档规范化
+
+状态：已实施。
+
+已对 `org.apollo.data.gateway.infrastructure.framework.mapping` 包下顶层类、接口、枚举、record 补充类注释，并按项目格式统一元信息：
+
+```java
+/**
+ * <p>
+ * 类职责说明。
+ * </p>
+ * @author zhouxinlei
+ * @since 2026-06-14 11:08:15
+ * @version 1.0
+ */
+```
+
+注释范围：
+
+- 根包映射计划、执行上下文、规则模型、配置解析、骨架门面等类。
+- `mapping/mode/*` 模式行为插件与注册表。
+- `mapping/plugin/*` 运行时规则行为插件、注册表和解析器。
+- `mapping/skeleton/*` 规则骨架插件、注册表和模板绑定上下文。
+
+约束：
+
+1. 类职责说明统一放在 `<p>...</p>` 中。
+2. `@author`、`@since`、`@version` 顺序保持一致。
+3. record 的 `@param` 说明保留在元信息之后。
+4. 方法注释重点描述扩展点、契约、参数语义和异常条件，避免给简单 getter/setter 增加无效注释。
+
+已验证 mapping 包下 Java 文件均包含统一的 `@since 2026-06-14 11:08:15` 与 `@version 1.0`。
+
 ## 风险与约束
 
 - `MappingModeEnum` 是保存和执行的主轴，能力矩阵调整会改变线上映射行为，必须有回归测试。
@@ -384,7 +417,7 @@ mapping/plugin/
 - `isTemplateParamResolved` 不能只放在模板解析器里，否则新增规则时会出现解析器感知所有规则结构的问题。
 - 执行插件目录迁移会引入较多 package/import 变更，应独立提交，避免和行为修改混在一起。
 - 规则类字段常量迁移时，必须保证 JSON 字段名不变；这是代码收紧，不是协议变更。
-- `MappingRuleSkeletonFieldNames` 已保留为兼容入口，删除前需要确认外部调用方没有直接依赖。
+- `MappingRuleSkeletonFieldName` 与 `MappingRuleSkeletonFieldNames` 兼容入口已删除，后续如果需要新增跨规则字段聚合能力，应先评估是否属于新协议，而不是恢复中心字段常量类。
 
 ## 当前建议
 
@@ -394,4 +427,31 @@ mapping/plugin/
 - 保留 `skeleton` 目录承载规则骨架插件。
 - 保留 `mode` 目录承载模式行为插件。
 - 保留 `plugin` 目录承载运行时规则行为插件，并按 `condition/defaultvalue/compose/typeconversion` 分类。
-- 后续新增普通规则骨架时，按阶段四流程新增规则模型、骨架插件、能力矩阵与执行插件；如果需要修改 `MappingRuleSkeletonProvider` 或 `MappingRuleSkeletonFieldNames`，应先确认是不是新增了跨规则聚合能力或兼容协议迁移，而不是普通规则扩展。
+- 后续新增普通规则骨架时，按阶段四流程新增规则模型、骨架插件、能力矩阵与执行插件；如果需要修改 `MappingRuleSkeletonProvider` 或恢复中心字段名类，应先确认是不是新增了跨规则聚合能力或兼容协议迁移，而不是普通规则扩展。
+
+## 验证记录
+
+已完成聚焦验证：
+
+```bash
+mvn test -pl data-gateway-server -am -Dtest=MappingRuleSkeletonPluginRegistryTest,MappingPluginStructureTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+结果：
+
+- `MappingRuleSkeletonPluginRegistryTest`：17 个测试通过。
+- `MappingPluginStructureTest`：11 个测试通过。
+- 合计：28 个测试通过，0 失败，0 错误。
+
+已完成完整 mapping 回归：
+
+```bash
+mvn test -pl data-gateway-server -am -Dtest=MappingPluginStructureTest,MappingRuntimeRulePluginRegistryTest,MappingRuleBindingSlotTest,MappingRuleConfigParserTest,MappingRuleSkeletonProviderTest,MappingRuleSkeletonPluginRegistryTest,MappingRuleTemplateServiceImplTest,MappingRuleServiceImplTest,TransformTaskServiceImplFieldMappingTest,MappingRuleTemplateStructureTest,MappingModeEnumTest,MappingModePluginRegistryTest,MappingPluginPipelineTest,MappingPlanCompilerTest,MappingPlanExecutorTest,DataTransformFieldMappingExecutorTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+结果：203 个测试通过，0 失败，0 错误。
+
+## 剩余待办
+
+1. 若前端已接入后端骨架协议，补充一次前后端联调验证，重点覆盖模板参数默认生成、绑定参数解析状态和 subtype 表单渲染。
+2. 下一次新增规则时，以阶段四流程作为验收模板，确认普通规则扩展不再修改 `MappingRuleSkeletonProvider`。

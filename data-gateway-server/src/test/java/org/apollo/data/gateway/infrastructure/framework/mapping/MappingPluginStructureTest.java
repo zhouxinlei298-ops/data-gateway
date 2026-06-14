@@ -152,6 +152,14 @@ class MappingPluginStructureTest {
     }
 
     @Test
+    void centralFieldNameCompatibilityClassesAreRemoved() {
+        assertThat(Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/MappingRuleSkeletonFieldName.java"))
+                .doesNotExist();
+        assertThat(Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/MappingRuleSkeletonFieldNames.java"))
+                .doesNotExist();
+    }
+
+    @Test
     void mappingRuleSkeletonProviderStaysRuleAgnosticFacade() throws Exception {
         String source = readSource(MappingRuleSkeletonProvider.class);
 
