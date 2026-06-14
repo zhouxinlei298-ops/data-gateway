@@ -419,6 +419,20 @@ mapping/plugin/
 - 规则类字段常量迁移时，必须保证 JSON 字段名不变；这是代码收紧，不是协议变更。
 - `MappingRuleSkeletonFieldName` 与 `MappingRuleSkeletonFieldNames` 兼容入口已删除，后续如果需要新增跨规则字段聚合能力，应先评估是否属于新协议，而不是恢复中心字段常量类。
 
+## 前端适配实施
+
+状态：已实施。
+
+本轮已把字段映射编辑页对 `MappingModeEnum` 的能力判断接入后端协议：
+
+1. 后端新增 `GET /admin/mapping-rule-template/mode/list`，返回模式编码、展示名称、能力矩阵和支持的 `MappingRuleType` 列表。
+2. 前端 `mapping-rule-template` API 新增 `MappingModeVO`、`MappingModeCapabilityVO` 和 `listMappingModes`。
+3. 前端 `fieldMappingUtils` 保留本地兜底能力矩阵，并提供 `setMappingModeOptionsFromServer`、`supportsDefaultRule`、`supportsConditionRule`、`supportsComposeRule`、`supportsTypeConversionRule` 等统一判断入口。
+4. `FieldMappingConfig` 初始化时加载后端模式列表，加载失败时回退到本地四种模式配置。
+5. `FieldMappingEditModal` 的模式选项、规则链路展示、规则表单展示、参数校验、提交清理均改为基于能力矩阵判断，不再直接按 `SOURCE_VALUE`、`STATIC_VALUE`、`VALUE_MAPPING`、`ADVANCED` 分支决定规则能力。
+
+保留的前端本地兜底只用于接口不可用或后端尚未发布时维持现有行为；新增模式或调整能力时，应以后端 `MappingModeEnum` 能力矩阵为准。
+
 ## 当前建议
 
 短期以当前实现为基线：
@@ -451,7 +465,21 @@ mvn test -pl data-gateway-server -am -Dtest=MappingPluginStructureTest,MappingRu
 
 结果：203 个测试通过，0 失败，0 错误。
 
+本轮字段映射前端适配已完成聚焦验证：
+
+```bash
+mvn test -pl data-gateway-server -am -Dtest=MappingRuleTemplateStructureTest,MappingModeEnumTest -Dsurefire.failIfNoSpecifiedTests=false
+npx vue-tsc --noEmit --skipLibCheck
+npm run build
+```
+
+结果：
+
+- 后端聚焦测试：5 个测试通过，0 失败，0 错误。
+- 前端类型检查通过。
+- 前端生产构建通过。
+
 ## 剩余待办
 
-1. 若前端已接入后端骨架协议，补充一次前后端联调验证，重点覆盖模板参数默认生成、绑定参数解析状态和 subtype 表单渲染。
+1. 补充一次前后端联调验证，重点覆盖模式能力矩阵加载、模板参数默认生成、绑定参数解析状态和 subtype 表单渲染。
 2. 下一次新增规则时，以阶段四流程作为验收模板，确认普通规则扩展不再修改 `MappingRuleSkeletonProvider`。

@@ -10,10 +10,13 @@ import org.apollo.data.gateway.domain.convert.mapping.MappingRuleTemplateConvert
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateQuery;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.mapping.MappingModeVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
 import org.apollo.data.gateway.domain.repository.mapping.MappingRuleTemplateRepository;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRuleTemplate;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingModeCapability;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingModeEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonProvider;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateValidator;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
@@ -22,6 +25,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -75,6 +79,13 @@ public class MappingRuleTemplateServiceImpl implements MappingRuleTemplateServic
     @Override
     public List<MappingRuleSkeletonVO> listSkeletons() {
         return mappingRuleSkeletonProvider.list();
+    }
+
+    @Override
+    public List<MappingModeVO> listMappingModes() {
+        return Arrays.stream(MappingModeEnum.values())
+                .map(this::buildMappingModeVO)
+                .toList();
     }
 
     @Override
@@ -163,5 +174,23 @@ public class MappingRuleTemplateServiceImpl implements MappingRuleTemplateServic
         } catch (IllegalArgumentException ex) {
             throw new IllegalArgumentException("不支持的映射规则类型：" + ruleType, ex);
         }
+    }
+
+    private MappingModeVO buildMappingModeVO(MappingModeEnum mode) {
+        MappingModeCapability capability = mode.getCapability();
+        return new MappingModeVO()
+                .setCode(mode.getCode())
+                .setLabel(mode.getMessage())
+                .setCapability(new MappingModeVO.Capability()
+                        .setSourceValue(capability.sourceValue())
+                        .setStaticValue(capability.staticValue())
+                        .setValueMapping(capability.valueMapping())
+                        .setDefaultRule(capability.defaultRule())
+                        .setConditionRule(capability.conditionRule())
+                        .setComposeRule(capability.composeRule())
+                        .setTypeConversionRule(capability.typeConversionRule()))
+                .setSupportedRuleTypes(capability.supportedRuleTypes().stream()
+                        .map(Enum::name)
+                        .toList());
     }
 }

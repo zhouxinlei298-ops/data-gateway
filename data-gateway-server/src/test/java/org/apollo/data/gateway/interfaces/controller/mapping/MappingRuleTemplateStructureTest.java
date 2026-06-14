@@ -32,6 +32,7 @@ class MappingRuleTemplateStructureTest {
         assertThat(hasGetMapping("getById", "/getById")).isTrue();
         assertThat(hasGetMapping("getByTemplateCode", "/getByTemplateCode")).isTrue();
         assertThat(hasGetMapping("listSkeletons", "/skeleton/list")).isTrue();
+        assertThat(hasGetMapping("listMappingModes", "/mode/list")).isTrue();
         assertThat(hasPostMapping("save", "/save")).isTrue();
         assertThat(hasPostMapping("update", "/update")).isTrue();
         assertThat(hasPostMapping("updateStatus", "/updateStatus")).isTrue();
