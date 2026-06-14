@@ -496,6 +496,42 @@ mvn test -pl data-gateway-server -am -Dtest=RpcRequestDataSchemaMappingApiFilter
 
 结果：106 个测试通过，0 失败，0 错误。
 
+已完成 mapping 与 apiFilter 合并回归：
+
+```bash
+mvn test -pl data-gateway-server -am -Dtest=MappingPluginStructureTest,MappingRuntimeRulePluginRegistryTest,MappingRuleBindingSlotTest,MappingRuleConfigParserTest,MappingRuleSkeletonProviderTest,MappingRuleSkeletonPluginRegistryTest,MappingRuleTemplateServiceImplTest,MappingRuleServiceImplTest,TransformTaskServiceImplFieldMappingTest,MappingRuleTemplateStructureTest,MappingModeEnumTest,MappingModePluginRegistryTest,MappingPluginPipelineTest,MappingPlanCompilerTest,MappingPlanExecutorTest,DataTransformFieldMappingExecutorTest,RpcRequestDataSchemaMappingApiFilterTest,TransformTaskInstanceRpcResponseDataFilterTest,TransformTaskInstanceRpcResponseHandleApiFilterTest,DefaultApiFilterChainTest,DataTransformPassThroughExecutorRequestBodyTest,MappingResolverCompatibilityTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+结果：229 个测试通过，0 失败，0 错误。
+
+已完成前端规则页静态巡检：
+
+```bash
+rg -n "system-management/mapping-rule|mappingMode ===|mappingMode !==|MappingRuleSkeletonFieldName|MappingRuleSkeletonFieldNames|DEFAULT_STATIC_VALUE|MAPPING_MODE_OPTIONS|supportsDefaultRule|supportsTypeConversion|supportsConditionRule|supportsComposeRule|supportsStaticValue|supportsValueMapping" data-gateway-web/src -g '!**/node_modules/**'
+```
+
+结论：
+
+- 活跃源码没有继续引用旧的 `system-management/mapping-rule-management`、`system-management/mapping-rule-template-management` 路由。
+- 活跃源码没有继续使用 `mappingMode === ...` 或 `mappingMode !== ...` 直接分支决定规则能力。
+- `SOURCE_VALUE`、`STATIC_VALUE`、`VALUE_MAPPING`、`ADVANCED` 仅保留在前端兜底能力矩阵与新建映射默认值中；运行时展示、校验和提交清理由后端模式能力矩阵驱动。
+- `DEFAULT_STATIC_VALUE` 等命中属于规则管理页内置模板示例数据，不属于 MappingMode 能力判断。
+- 前端操作文档中的规则管理示例路径已从 `system-management` 更新为 `rule-management`。
+- `system-management` 路由当前仅保留字典和缓存管理；迁移后无路由引用的旧 `src/views/system-management/value-mapping-management/index.vue` 已移除，值映射统一保留在 `src/views/rule-management/value-mapping-management/index.vue`。
+- 本地 ignored 的旧 `src/router/modules/system-management.js`、`src/router/modules/system-management.js.map`、`src/locale/zh-CN/router.js`、`src/locale/zh-CN/router.js.map` 已清理，避免无后缀 import 优先解析到旧 JS 产物。
+
+前端规则页巡检后补充验证：
+
+```bash
+npx vue-tsc --noEmit --skipLibCheck
+npm run build
+```
+
+结果：
+
+- 前端类型检查通过。
+- 前端生产构建通过。
+
 ## 剩余待办
 
 1. 本地环境恢复后补充一次运行态前后端联调验证，重点覆盖页面实际加载 `/admin/mapping-rule-template/mode/list`、模式能力矩阵加载失败回退、模板参数默认生成、绑定参数解析状态和 subtype 表单渲染。
