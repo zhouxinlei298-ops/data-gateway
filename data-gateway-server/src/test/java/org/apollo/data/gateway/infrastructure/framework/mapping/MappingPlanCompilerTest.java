@@ -23,6 +23,7 @@ class MappingPlanCompilerTest {
                 .setTargetField(new ApiRequestField()
                         .setFieldCode("files.fileId")
                         .setFieldType(FieldTypeEnum.ARRAY_STRING.getCode())
+                        .setDefaultValue("SHOULD_NOT_COMPILE_TO_RULE")
                         .setRequired(false));
 
         CompiledMappingPlan plan = compiler.compile(10L, List.of(mapping));
@@ -34,7 +35,7 @@ class MappingPlanCompilerTest {
         assertThat(step.getTargetCode()).isEqualTo("files.fileId");
         assertThat(step.getTargetTypeCode()).isEqualTo(FieldTypeEnum.ARRAY_STRING.getCode());
         assertThat(step.isRequired()).isFalse();
-        assertThat(step.getDefaultValue()).isNull();
+        assertThat(step.getDefaultValueRule()).isNull();
         assertThat(step.getValueMapping()).containsEntry("1", "FILE_ONE");
     }
 

@@ -238,10 +238,10 @@ public final class RuleTemplateBindingParams {
 已落地规则类字段契约校验，骨架插件显式声明自己对应的规则配置模型：
 
 ```java
-public interface MappingRuleSkeletonPlugin {
+public interface MappingRuleSkeletonPlugin<T> {
     MappingRuleType ruleType();
 
-    Class<?> ruleClass();
+    Class<T> ruleClass();
 }
 ```
 
@@ -261,14 +261,17 @@ public interface MappingRuleSkeletonPlugin {
 3. `skeleton().typeField`、子类型字段、`RuleConfigSpec.allowedFields/requiredFields` 中声明的规则字段必须来自该规则类 `Fields`。
 4. `sourceFieldPath`、`sourceFieldPaths` 这类模板绑定参数允许作为骨架字段出现，但不要求存在于规则类属性中。
 
-暂不强制把接口泛型化为 `MappingRuleSkeletonPlugin<T>`。泛型只能表达“插件对应哪个规则类”，不能天然约束字段名；当前字段名约束由 `ruleClass()` + `Fields` 反射校验承担。
+已把接口泛型化为 `MappingRuleSkeletonPlugin<T>`。泛型表达“插件对应哪个规则类”，`ruleClass()` 继续作为运行时契约校验入口；字段名约束仍由 `ruleClass()` + `Fields` 反射校验承担。
+
+已补充轻量级 `RuleConfigSpec` 生成收紧：各骨架插件的 `allowedFields` 从当前 subtype 的 `skeleton().typeField` 与前端可见字段自动推导，`requiredFields` 仍由插件显式声明。这样新增 subtype 时只需要维护骨架字段和必填语义，避免 `allowedFields` 与骨架展示字段手写两份后脱节。
 
 因此推荐顺序：
 
 1. 字段名常量已归位到规则类。
 2. 规则类字段契约校验已通过 `ruleClass()` + `Fields` 落地。
-3. 后续如需要进一步类型安全，再考虑 `MappingRuleSkeletonPlugin<T>` 泛型化。
-4. 最后再评估是否用字段描述符或注解自动生成 `RuleConfigSpec`。
+3. `MappingRuleSkeletonPlugin<T>` 泛型化已落地，插件与规则配置模型绑定更明确。
+4. `RuleConfigSpec.allowedFields` 已由骨架字段推导，`requiredFields` 保持显式声明。
+5. 暂不引入注解或字段描述符生成完整 `RuleConfigSpec`；必填语义和 subtype 差异仍由插件维护，避免把展示协议、规则模型和校验策略过度耦合。
 
 ## 实施步骤
 
@@ -657,6 +660,9 @@ npm run build
 - 运行时默认值只走字段映射 `mapping_mode=STATIC_VALUE/static_value` 或显式 `DefaultValueRule.type=STATIC`。
 - `DefaultValueType.FIELD_MAPPING` 枚举值与 `DefaultValueRule.fieldMappingValue(...)` 工厂方法已删除。
 - `MappingPlanCompiler` 不再把目标字段 `defaultValue` 编译进 `MappingFieldStep`，`MappingPluginPipeline` 不再从 `MappingFieldStep.defaultValue` 生成旧兜底默认值规则。
+- `MappingFieldStep` 已移除旧 `defaultValue` 字段，`MappingPlanExecutor` 兼容 resolver 路径也不再向 `DataFieldMapping` 传递目标字段默认值。
+- `DataFieldMappingTransfer` 不再从目标 API 字段 `defaultValue` 生成运行期默认值，避免旧辅助路径误把 API 字段定义默认值当作字段映射默认值。
+- `FieldMappingRepositoryImpl` 不再把 `ApiResponseField.defaultValue` 复制到运行期字段对象，避免响应映射链路继续携带旧 API 字段默认值参与映射执行。
 - `StaticDefaultValuePlugin` 只支持 `DefaultValueRule.type=STATIC`。
 - 后端 `DefaultRuleSkeletonPlugin` 已从规则骨架返回值中移除 `FIELD_MAPPING` 子类型。
 - 前端已移除本地规则骨架兜底，不再维护 `FIELD_MAPPING` 子类型或其他规则骨架副本。
@@ -702,7 +708,52 @@ npm run build
 - 前端类型检查通过。
 - 前端生产构建通过。
 
+## 运行态手工冒烟清单
+
+本地暂时无法联调时，先按以下清单作为环境恢复后的运行态验收脚本。执行时需要打开浏览器 Network，确认页面数据源都来自后端接口，不使用前端本地兜底。
+
+### 预置检查
+
+- 打开规则模板管理页，确认调用 `/admin/mapping-rule-template/skeleton/list`，返回 `DEFAULT`、`CONDITION`、`COMPOSE`、`TYPE_CONVERSION` 规则骨架。
+- 打开任务字段映射配置页，确认调用 `/admin/mapping-rule-template/mode/list`，返回 `SOURCE_VALUE`、`STATIC_VALUE`、`VALUE_MAPPING`、`ADVANCED` 及对应 capability。
+- 模拟规则骨架接口失败，规则模板和规则实例弹窗应提示加载失败，并禁用保存。
+- 模拟模式能力接口失败，任务字段映射应提示取值模式加载失败，并禁用新增/编辑映射。
+
+### 规则模板管理
+
+- 新建默认值规则模板：选择 `DEFAULT`，切换静态值/配置键/表达式结构，确认 `ruleConfig` 只读且由骨架生成，`templateParams` 自动同步。
+- 新建条件规则模板：选择 `CONDITION`，切换等于、非空、包含等结构，确认 `leftPath/operator/rightValue` 与后端骨架一致。
+- 新建合成规则模板：选择 `COMPOSE`，确认 `sourceFieldPaths/separator/template` 参数生成正确，`sourceFieldPaths` 使用受控绑定参数。
+- 新建类型转换规则模板：选择 `TYPE_CONVERSION`，确认日期格式、小数精度、布尔标准化、数字类型、字符串转小写结构都能生成正确参数。
+- 编辑已有规则模板，确认规则类型和规则结构不可切换，只允许调整模板名称、排序、状态、备注和允许编辑的参数展示属性。
+
+### 规则实例管理
+
+- 打开规则实例页，确认规则类型下拉来自后端骨架，不保留本地枚举兜底。
+- 新建规则时选择规则模板，确认只从 `/admin/mapping-rule-template/list` 加载启用模板。
+- 选择模板后，确认只带出规则名称、规则类型、`sourceTemplateId`、`ruleConfig` 和 `templateParams`，不自动把模板编码写入 `ruleCode`。
+- 使用已存在的 `ruleCode` 保存，确认前端展示后端错误提示 `规则编码已存在`，后端不再落到数据库唯一索引异常。
+- 模板列表接口失败时，规则模板下拉为空并提示错误，不能通过前端内置模板继续保存。
+
+### 任务字段映射
+
+- 新建 `SOURCE_VALUE` 映射，确认可配置源字段、目标字段、默认值规则、类型转换规则；静态值和值映射字段不会提交。
+- 新建 `STATIC_VALUE` 映射，确认静态值必填，源字段仅满足当前表结构必填但不参与重复判断；默认值、值映射、条件、合成规则不会提交。
+- 新建 `VALUE_MAPPING` 映射，确认值映射规则必填；默认值、条件、合成、类型转换和规则快照不会提交。
+- 新建 `ADVANCED` 映射，确认条件、合成、默认值、类型转换规则按 capability 展示，保存时写入 `transformExpr` 快照。
+- 在请求映射列表内构造相同 `targetFieldId + mappingMode + 模式有效配置`，确认前端拦截重复映射。
+- 绕过前端直接提交重复请求/响应映射，确认后端保存和更新都拒绝，并返回第几条字段映射重复。
+- 构造同一目标字段但不同 `mappingMode` 的映射，确认允许保存。
+- 构造两个 `STATIC_VALUE` 映射，`sourceFieldId` 不同但 `targetFieldId/staticValue/typeConversionRuleId/transformExpr` 相同，确认被判定重复。
+
+### 运行链路抽查
+
+- 启用请求映射，触发一次任务执行，确认 `requestMappingId` 加载的字段映射进入 `MappingPluginPipeline`。
+- 启用响应映射，触发一次 RPC 响应转换，确认使用 `responseMappingId` 加载保存后的响应字段映射，不回退读取 API 响应字段结构。
+- 验证 `STATIC_VALUE` 旧默认值迁移后的字段，运行时走 `mapping_mode=STATIC_VALUE/static_value`。
+- 验证显式默认值规则，运行时走 `DefaultValueRule.type=STATIC`，不再依赖 `DefaultValueType.FIELD_MAPPING`。
+
 ## 剩余待办
 
-1. 本地环境恢复后补充一次运行态前后端联调验证，重点覆盖页面实际加载 `/admin/mapping-rule-template/mode/list`、模式能力矩阵加载失败回退、模板参数默认生成、绑定参数解析状态和 subtype 表单渲染。
-2. 下一次新增规则时，以阶段四流程作为验收模板，确认普通规则扩展不再修改 `MappingRuleSkeletonProvider`。
+1. 本地环境恢复后按“运行态手工冒烟清单”补充一次前后端联调验证，并把实际结果回填到本计划。
+2. 下一次真实新增规则时，以阶段四流程作为验收模板，确认普通规则扩展不再修改 `MappingRuleSkeletonProvider`。

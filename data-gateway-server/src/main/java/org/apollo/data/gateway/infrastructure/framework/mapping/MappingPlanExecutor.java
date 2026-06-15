@@ -1,11 +1,8 @@
 package org.apollo.data.gateway.infrastructure.framework.mapping;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.github.sparkzxl.core.support.ArgumentException;
 import com.github.sparkzxl.core.support.ExceptionAssert;
-import org.apollo.data.gateway.infrastructure.framework.entity.DataFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
-import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -17,8 +14,7 @@ import java.util.Map;
 /**
  * <p>
  * 执行编译后的字段映射计划。
- * 启用插件映射时由 {@link MappingPluginPipeline} 和 {@link MappingPluginBodyAssembler} 接管输出；
- * 未启用时仍委托 {@link DataMappingRequestResolver} 作为兼容路径。
+ * 运行期统一由 {@link MappingPluginPipeline} 执行字段步骤，再由 {@link MappingPluginBodyAssembler} 组装目标结构。
  * </p>
  * @author zhouxinlei
  * @since 2026-06-14 11:08:15
@@ -71,14 +67,7 @@ public class MappingPlanExecutor {
             ExceptionAssert.argumentError("暂时不支持的请求体类型: " + sourceBodyType);
             return Collections.emptyMap();
         }
-        if (plan.isPluginMappingEnabled()) {
-            return executePluginMapping(sourceBody, sourceBodyType, plan);
-        }
-        List<DataFieldMapping> requestFields = toDataFieldMappings(plan);
-        if (sourceBodyType.isJsonArray()) {
-            return executeArray(sourceBody, requestFields);
-        }
-        return executeObject(sourceBody, requestFields);
+        return executePluginMapping(sourceBody, sourceBodyType, plan);
     }
 
     /**
@@ -98,36 +87,6 @@ public class MappingPlanExecutor {
                 .map(step -> traceStep(context, step))
                 .toList();
         return new MappingExecutionResult(body, traces);
-    }
-
-    @SuppressWarnings("unchecked")
-    private Object executeObject(Object sourceBody, List<DataFieldMapping> requestFields) {
-        if (sourceBody instanceof Map<?, ?> map) {
-            return DataMappingRequestResolver.parseJsonToMap((Map<String, Object>) map, requestFields);
-        }
-        if (sourceBody instanceof JsonNode jsonNode) {
-            return DataMappingRequestResolver.parseJsonToMap(jsonNode, requestFields);
-        }
-        if (sourceBody instanceof String str) {
-            return DataMappingRequestResolver.parseJsonToMap(str, requestFields);
-        }
-        JsonNode jsonNode = DataMappingRequestResolver.OBJECT_MAPPER.valueToTree(sourceBody);
-        return DataMappingRequestResolver.parseJsonToMap(jsonNode, requestFields);
-    }
-
-    @SuppressWarnings("unchecked")
-    private Object executeArray(Object sourceBody, List<DataFieldMapping> requestFields) {
-        if (sourceBody instanceof JsonNode jsonNode) {
-            return DataMappingRequestResolver.parseJsonToList(jsonNode, requestFields);
-        }
-        if (sourceBody instanceof List<?> list && list.stream().allMatch(Map.class::isInstance)) {
-            return DataMappingRequestResolver.parseJsonToList((List<Map<String, Object>>) sourceBody, requestFields);
-        }
-        if (sourceBody instanceof String str) {
-            return DataMappingRequestResolver.parseJsonToList(str, requestFields);
-        }
-        JsonNode jsonNode = DataMappingRequestResolver.OBJECT_MAPPER.valueToTree(sourceBody);
-        return DataMappingRequestResolver.parseJsonToList(jsonNode, requestFields);
     }
 
     private Object executePluginMapping(Object sourceBody, SchemaFieldTypeEnum sourceBodyType, CompiledMappingPlan plan) {
@@ -162,19 +121,6 @@ public class MappingPlanExecutor {
             return null;
         }
         return message.substring(prefix.length());
-    }
-
-    private List<DataFieldMapping> toDataFieldMappings(CompiledMappingPlan plan) {
-        return plan.getSteps().stream()
-                .map(step -> DataFieldMapping.builder()
-                        .paramCode(step.getTargetCode())
-                        .paramType(step.getTargetTypeCode())
-                        .required(step.isRequired())
-                        .paramPath(step.getSourceFieldPath())
-                        .defaultValue(step.getDefaultValue())
-                        .valueMapping(step.getValueMapping())
-                        .build())
-                .toList();
     }
 
     private MappingTrace traceStep(MappingExecutionContext context, MappingFieldStep step) {
