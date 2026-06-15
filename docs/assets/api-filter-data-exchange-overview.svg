@@ -68,12 +68,12 @@
   <rect x="0" y="0" width="1480" height="6" fill="url(#hdr)"/>
 
   <text x="48" y="52" class="title">数据网关核心运行架构全景图</text>
-  <text x="48" y="78" class="subtitle">三种运行模式共享前置链路 · 在智能字段编排（清洗请求方杂质字段）之后，按执行器分叉发往不同去向</text>
+  <text x="48" y="78" class="subtitle">三种运行模式共享前置链路 · 在智能字段编排（清洗请求方差异字段）之后，各自交由不同执行器分发</text>
 
   <!-- ===== Shared upstream ===== -->
   <rect x="48" y="104" width="1384" height="208" rx="18" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.4" filter="url(#shadow)"/>
   <rect x="48" y="104" width="6" height="208" rx="3" fill="#2563eb"/>
-  <text x="78" y="134" class="sec" fill="#1e3a8a">共享前置链路 · 三种模式均经过</text>
+  <text x="78" y="134" class="sec" fill="#1e3a8a">共享前置链路 · 收口统一标准数据</text>
   <text x="78" y="156" class="note">无论哪种模式，请求都先经过同一套接收、校验、清洗编排，产出统一的标准数据，再交给不同执行器发往各自去向。</text>
 
   <rect x="84" y="184" width="380" height="86" rx="14" fill="url(#g-blue)" stroke="#2563eb" stroke-width="1.2" filter="url(#shadow)"/>
@@ -82,11 +82,11 @@
 
   <rect x="490" y="184" width="380" height="86" rx="14" fill="url(#g-blue)" stroke="#2563eb" stroke-width="1.2" filter="url(#shadow)"/>
   <text x="680" y="218" class="ct" text-anchor="middle">身份与访问校验</text>
-  <text x="680" y="244" class="cs" text-anchor="middle">来源合法性与权限校验</text>
+  <text x="680" y="244" class="cs" text-anchor="middle">来源合法性与租户识别</text>
 
   <rect x="896" y="184" width="380" height="86" rx="14" fill="url(#g-blue)" stroke="#2563eb" stroke-width="1.2" filter="url(#shadow)"/>
   <text x="1086" y="218" class="ct" text-anchor="middle">智能字段编排</text>
-  <text x="1086" y="244" class="cs" text-anchor="middle">清洗请求方杂质字段 · 多模式数据规则映射引擎</text>
+  <text x="1086" y="244" class="cs" text-anchor="middle">清洗请求方差异字段 · 多模式规则映射引擎</text>
 
   <path d="M464 227 H490" fill="none" stroke="#2563eb" stroke-width="2.6" marker-end="url(#arr-blue)"/>
   <path d="M870 227 H896" fill="none" stroke="#2563eb" stroke-width="2.6" marker-end="url(#arr-blue)"/>
@@ -94,7 +94,7 @@
   <!-- fork hub -->
   <circle cx="1086" cy="338" r="7" fill="#475569"/>
   <path d="M1086 270 V331" fill="none" stroke="#475569" stroke-width="2.6"/>
-  <text x="1110" y="300" class="fork-tag">编排完成后分叉 ↓</text>
+  <text x="1110" y="300" class="fork-tag">编排完成后分叉</text>
 
   <!-- ===== Branch A: sync ===== -->
   <rect x="48" y="372" width="442" height="318" rx="16" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.3" filter="url(#shadow)"/>
@@ -105,8 +105,8 @@
   <text x="72" y="436" class="note">执行器调用业务目标系统，把结果实时返回调用方。</text>
 
   <rect x="76" y="464" width="386" height="76" rx="13" fill="url(#g-blue)" stroke="#2563eb" stroke-width="1.2" filter="url(#shadow)"/>
-  <text x="269" y="496" class="ct" text-anchor="middle">调用RPC目标执行器</text>
-  <text x="269" y="520" class="cs" text-anchor="middle">调用业务目标系统</text>
+  <text x="269" y="496" class="ct" text-anchor="middle">RPC 调用执行器</text>
+  <text x="269" y="520" class="cs" text-anchor="middle">请求业务目标系统</text>
 
   <rect x="76" y="566" width="386" height="76" rx="13" fill="url(#g-blue)" stroke="#2563eb" stroke-width="1.2" filter="url(#shadow)"/>
   <text x="269" y="598" class="ct" text-anchor="middle">响应字段处理</text>
@@ -127,10 +127,10 @@
 
   <rect x="544" y="464" width="386" height="76" rx="13" fill="url(#g-emerald)" stroke="#059669" stroke-width="1.2" filter="url(#shadow)"/>
   <text x="737" y="496" class="ct" text-anchor="middle">异构入库执行器</text>
-  <text x="737" y="520" class="cs" text-anchor="middle">调用业务系统的另一种实现</text>
+  <text x="737" y="520" class="cs" text-anchor="middle">目标执行器的入库实现</text>
 
   <rect x="544" y="566" width="386" height="76" rx="13" fill="url(#g-emerald)" stroke="#059669" stroke-width="1.2" filter="url(#shadow)"/>
-  <text x="737" y="598" class="ct" text-anchor="middle">异构沉淀</text>
+  <text x="737" y="598" class="ct" text-anchor="middle">多源数据落库</text>
   <text x="737" y="622" class="cs" text-anchor="middle">写入多种数据存储</text>
 
   <path d="M737 540 V566" fill="none" stroke="#059669" stroke-width="2.4" marker-end="url(#arr-emerald)"/>
