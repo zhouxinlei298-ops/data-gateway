@@ -40,6 +40,6 @@ public class StaticDefaultValuePlugin implements DefaultValuePlugin {
     public Object provide(MappingExecutionContext context, MappingFieldStep step) {
         return DataMappingRequestResolver.parseDefaultValue(
                 step.getDefaultValueRule().getValue(),
-                step.getTargetTypeCode());
+                step.getTargetFieldType());
     }
 }

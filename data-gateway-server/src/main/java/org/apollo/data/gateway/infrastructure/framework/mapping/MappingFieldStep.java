@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.mapping;
 import lombok.Builder;
 import lombok.Getter;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
+import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -33,12 +34,13 @@ public class MappingFieldStep implements Serializable {
     /**
      * 目标字段编码或点号路径，例如 {@code userName}、{@code files.fileName}。
      */
-    private final String targetCode;
+    private final String targetFieldCode;
 
     /**
-     * 目标字段类型编码，来自目标字段定义，用于目标结构组装和数组子字段判断。
+     * 目标字段类型，来自目标字段定义，用于目标结构组装和数组子字段判断。
+     * 取值范围为 {@link FieldTypeEnum#getCode()}。
      */
-    private final String targetTypeCode;
+    private final String targetFieldType;
 
     /**
      * 目标字段是否必填。插件管线在最终值缺失时据此抛出字段级缺失异常。

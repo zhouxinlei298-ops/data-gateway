@@ -32,8 +32,8 @@ class MappingPlanCompilerTest {
         assertThat(plan.getSteps()).hasSize(1);
         MappingFieldStep step = plan.getSteps().getFirst();
         assertThat(step.getSourceFieldPath()).isEqualTo("/files/fileId");
-        assertThat(step.getTargetCode()).isEqualTo("files.fileId");
-        assertThat(step.getTargetTypeCode()).isEqualTo(FieldTypeEnum.ARRAY_STRING.getCode());
+        assertThat(step.getTargetFieldCode()).isEqualTo("files.fileId");
+        assertThat(step.getTargetFieldType()).isEqualTo(FieldTypeEnum.ARRAY_STRING.getCode());
         assertThat(step.isRequired()).isFalse();
         assertThat(step.getDefaultValueRule()).isNull();
         assertThat(step.getValueMapping()).containsEntry("1", "FILE_ONE");

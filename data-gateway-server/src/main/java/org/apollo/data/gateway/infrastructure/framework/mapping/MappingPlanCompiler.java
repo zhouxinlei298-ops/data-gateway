@@ -78,8 +78,8 @@ public class MappingPlanCompiler {
         ApiRequestField target = mapping.getTargetField();
         return MappingFieldStep.builder()
                 .sourceFieldPath(source == null ? null : source.getFieldPath())
-                .targetCode(target == null ? null : target.getFieldCode())
-                .targetTypeCode(target == null ? null : target.getFieldType())
+                .targetFieldCode(target == null ? null : target.getFieldCode())
+                .targetFieldType(target == null ? null : target.getFieldType())
                 .required(Boolean.TRUE.equals(target != null ? target.getRequired() : null))
                 .mappingMode(MappingModeEnum.getOrDefault(mapping.getMappingMode()).getCode())
                 .staticValue(mapping.getStaticValue())

@@ -66,6 +66,6 @@ public class ConfigDefaultValuePlugin implements DefaultValuePlugin {
         if (configValue == null) {
             throw new IllegalArgumentException("默认值配置不存在: " + propertyKey);
         }
-        return DataMappingRequestResolver.parseDefaultValue(configValue, step.getTargetTypeCode());
+        return DataMappingRequestResolver.parseDefaultValue(configValue, step.getTargetFieldType());
     }
 }

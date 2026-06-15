@@ -660,7 +660,8 @@ npm run build
 - 运行时默认值只走字段映射 `mapping_mode=STATIC_VALUE/static_value` 或显式 `DefaultValueRule.type=STATIC`。
 - `DefaultValueType.FIELD_MAPPING` 枚举值与 `DefaultValueRule.fieldMappingValue(...)` 工厂方法已删除。
 - `MappingPlanCompiler` 不再把目标字段 `defaultValue` 编译进 `MappingFieldStep`，`MappingPluginPipeline` 不再从 `MappingFieldStep.defaultValue` 生成旧兜底默认值规则。
-- `MappingFieldStep` 已移除旧 `defaultValue` 字段，`MappingPlanExecutor` 兼容 resolver 路径也不再向 `DataFieldMapping` 传递目标字段默认值。
+- `MappingFieldStep` 已移除旧 `defaultValue` 字段，并补充字段级语义注释，明确它是插件管线执行步骤，不是旧 resolver 的 `DataFieldMapping` 入参。
+- `MappingPlanExecutor` 已统一走 `executePluginMapping`，不再构造 `List<DataFieldMapping>`，也不再保留 `executeObject/executeArray` 兼容 resolver 分支。
 - `DataFieldMappingTransfer` 不再从目标 API 字段 `defaultValue` 生成运行期默认值，避免旧辅助路径误把 API 字段定义默认值当作字段映射默认值。
 - `FieldMappingRepositoryImpl` 不再把 `ApiResponseField.defaultValue` 复制到运行期字段对象，避免响应映射链路继续携带旧 API 字段默认值参与映射执行。
 - `StaticDefaultValuePlugin` 只支持 `DefaultValueRule.type=STATIC`。

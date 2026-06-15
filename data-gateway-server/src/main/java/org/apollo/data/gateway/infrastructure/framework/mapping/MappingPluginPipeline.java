@@ -262,14 +262,14 @@ public class MappingPluginPipeline {
             List<String> missingItems = new ArrayList<>();
             for (int index = 0; index < values.size(); index++) {
                 if (values.get(index) == null) {
-                    missingItems.add(step.getTargetCode() + " (item " + index + ")");
+                    missingItems.add(step.getTargetFieldCode() + " (item " + index + ")");
                 }
             }
             if (!missingItems.isEmpty()) {
                 return String.join(", ", missingItems);
             }
         }
-        return step.getTargetCode();
+        return step.getTargetFieldCode();
     }
 
     private record ValueMappingResult(Object value, boolean applied) {

@@ -129,7 +129,7 @@ public class MappingPlanExecutor {
             boolean mapped = !pluginResult.isSkipped() && pluginResult.getFinalValue() != null;
             return MappingTrace.builder()
                     .sourceFieldPath(step.getSourceFieldPath())
-                    .targetCode(step.getTargetCode())
+                    .targetCode(step.getTargetFieldCode())
                     .sourceValue(pluginResult.getSourceValue())
                     .finalValue(pluginResult.getFinalValue())
                     .conditionMatched(!pluginResult.isSkipped())
@@ -147,11 +147,11 @@ public class MappingPlanExecutor {
 
     private MappingTrace traceStepFallback(MappingExecutionContext context, MappingFieldStep step, RuntimeException ex) {
         Object sourceValue = valueReader.readSourceValue(context, step.getSourceFieldPath());
-        Object finalValue = targetReader.readTargetValue(context, step.getTargetCode());
+        Object finalValue = targetReader.readTargetValue(context, step.getTargetFieldCode());
         boolean mapped = finalValue != null;
         return MappingTrace.builder()
                 .sourceFieldPath(step.getSourceFieldPath())
-                .targetCode(step.getTargetCode())
+                .targetCode(step.getTargetFieldCode())
                 .sourceValue(sourceValue)
                 .finalValue(finalValue)
                 .conditionMatched(true)

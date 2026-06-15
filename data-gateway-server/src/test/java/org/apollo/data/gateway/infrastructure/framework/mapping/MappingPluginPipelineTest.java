@@ -39,8 +39,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/sourceSystem")
-                .targetCode("sourceSystem")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("sourceSystem")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .defaultValueRule(DefaultValueRule.staticValue("1"))
                 .valueMapping(Map.of("1", "UNKNOWN"))
@@ -63,8 +63,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/objectId")
-                .targetCode("objectId")
-                .targetTypeCode(FieldTypeEnum.NUMBER.getCode())
+                .targetFieldCode("objectId")
+                .targetFieldType(FieldTypeEnum.NUMBER.getCode())
                 .required(false)
                 .defaultValueRule(DefaultValueRule.staticValue("1001"))
                 .build();
@@ -85,8 +85,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/status")
-                .targetCode("status")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("status")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.SOURCE_VALUE.getCode())
                 .valueMapping(Map.of("1", "PAID"))
@@ -113,8 +113,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/status")
-                .targetCode("status")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("status")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.STATIC_VALUE.getCode())
                 .staticValue("FIXED")
@@ -142,8 +142,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/status")
-                .targetCode("status")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("status")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
                 .valueMapping(Map.of("1", "PAID"))
@@ -171,8 +171,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/status")
-                .targetCode("status")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("status")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
                 .valueMapping(Map.of("1", "PAID"))
@@ -203,8 +203,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/statusText")
-                .targetCode("statusText")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("statusText")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
@@ -243,8 +243,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/statusText")
-                .targetCode("statusText")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("statusText")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.SOURCE_VALUE.getCode())
                 .defaultValueRule(DefaultValueRule.staticValue("PAID"))
@@ -278,8 +278,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/statusText")
-                .targetCode("statusText")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("statusText")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.STATIC_VALUE.getCode())
                 .staticValue("STATIC")
@@ -314,8 +314,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/status")
-                .targetCode("status")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("status")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
                 .valueMapping(Map.of("1", "PAID"))
@@ -350,8 +350,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/fallbackName")
-                .targetCode("fullName")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("fullName")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
@@ -395,8 +395,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/fallbackName")
-                .targetCode("fullName")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("fullName")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
@@ -443,8 +443,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/defaultLimit")
-                .targetCode("defaultLimit")
-                .targetTypeCode(FieldTypeEnum.NUMBER.getCode())
+                .targetFieldCode("defaultLimit")
+                .targetFieldType(FieldTypeEnum.NUMBER.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .defaultValueRule(DefaultValueRule.configValue("defaultLimit"))
@@ -473,8 +473,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/defaultLimit")
-                .targetCode("defaultLimit")
-                .targetTypeCode(FieldTypeEnum.NUMBER.getCode())
+                .targetFieldCode("defaultLimit")
+                .targetFieldType(FieldTypeEnum.NUMBER.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.SOURCE_VALUE.getCode())
                 .defaultValueRule(DefaultValueRule.configValue("defaultLimit"))
@@ -492,8 +492,8 @@ class MappingPluginPipelineTest {
                 .withProperty("spring.datasource.password", "secret"));
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/password")
-                .targetCode("password")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("password")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .defaultValueRule(DefaultValueRule.configValue("spring.datasource.password"))
                 .build();
@@ -518,8 +518,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/paymentTime")
-                .targetCode("paymentTime")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("paymentTime")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
@@ -545,8 +545,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/paymentTime")
-                .targetCode("paymentTime")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("paymentTime")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
@@ -573,8 +573,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/paymentTime")
-                .targetCode("paymentTime")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("paymentTime")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
@@ -600,8 +600,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep emptyStep = MappingFieldStep.builder()
                 .sourceFieldPath("/paymentTime")
-                .targetCode("paymentTime")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("paymentTime")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .defaultValueRule(DefaultValueRule.staticValue("2026-06-09 10:30:00"))
@@ -612,8 +612,8 @@ class MappingPluginPipelineTest {
                 .build();
         MappingFieldStep notEmptyStep = MappingFieldStep.builder()
                 .sourceFieldPath("/status")
-                .targetCode("status")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("status")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
@@ -642,8 +642,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/paymentTime")
-                .targetCode("paymentTime")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("paymentTime")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
@@ -669,8 +669,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/paymentTime")
-                .targetCode("paymentTime")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("paymentTime")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
@@ -746,8 +746,8 @@ class MappingPluginPipelineTest {
                 Map.of(),
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
-                .targetCode("fullName")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("fullName")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .composeRule(ComposeRule.builder()
@@ -770,8 +770,8 @@ class MappingPluginPipelineTest {
                                                  String rightValue) {
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/paymentTime")
-                .targetCode("paymentTime")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("paymentTime")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
@@ -792,8 +792,8 @@ class MappingPluginPipelineTest {
                 Map.of(),
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
-                .targetCode("fullName")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("fullName")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .composeRule(ComposeRule.builder()
@@ -821,8 +821,8 @@ class MappingPluginPipelineTest {
                 List.of(),
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
-                .targetCode("fullName")
-                .targetTypeCode(FieldTypeEnum.ARRAY_STRING.getCode())
+                .targetFieldCode("fullName")
+                .targetFieldType(FieldTypeEnum.ARRAY_STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .composeRule(ComposeRule.builder()
@@ -853,8 +853,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/paymentTime")
-                .targetCode("paymentTime")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("paymentTime")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                 .conditionRule(MappingConditionRule.builder()
@@ -879,8 +879,8 @@ class MappingPluginPipelineTest {
                 Clock.fixed(Instant.parse("2026-06-09T02:30:00Z"), ZoneId.of("Asia/Shanghai")));
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/createdAt")
-                .targetCode("createdAt")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("createdAt")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .defaultValueRule(DefaultValueRule.expression("T(java.lang.Runtime).getRuntime().exec('whoami')"))
                 .build();
@@ -902,8 +902,8 @@ class MappingPluginPipelineTest {
                 Clock.fixed(Instant.parse("2026-06-09T02:30:00Z"), ZoneId.of("Asia/Shanghai")));
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/createdAt")
-                .targetCode("createdAt")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("createdAt")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .defaultValueRule(DefaultValueRule.expression("now('yyyy-MM-dd HH:mm:ss')"))
                 .build();
@@ -922,8 +922,8 @@ class MappingPluginPipelineTest {
                 Clock.fixed(Instant.parse("2026-06-09T02:30:00Z"), ZoneId.of("Asia/Shanghai")));
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/requestId")
-                .targetCode("requestId")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("requestId")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .defaultValueRule(DefaultValueRule.expression("uuid()"))
                 .build();
@@ -949,8 +949,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/businessDate")
-                .targetCode("businessDate")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("businessDate")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .typeConversionRule(TypeConversionRule.builder()
                         .type(TypeConversionType.DATE_FORMAT)
@@ -975,8 +975,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/amount")
-                .targetCode("amount")
-                .targetTypeCode(FieldTypeEnum.BIG_DECIMAL.getCode())
+                .targetFieldCode("amount")
+                .targetFieldType(FieldTypeEnum.BIG_DECIMAL.getCode())
                 .required(false)
                 .typeConversionRule(TypeConversionRule.builder()
                         .type(TypeConversionType.DECIMAL_SCALE)
@@ -1001,8 +1001,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/enabled")
-                .targetCode("enabled")
-                .targetTypeCode(FieldTypeEnum.BOOLEAN.getCode())
+                .targetFieldCode("enabled")
+                .targetFieldType(FieldTypeEnum.BOOLEAN.getCode())
                 .required(false)
                 .typeConversionRule(TypeConversionRule.builder()
                         .type(TypeConversionType.BOOLEAN_NORMALIZE)
@@ -1027,8 +1027,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/objectId")
-                .targetCode("objectId")
-                .targetTypeCode(FieldTypeEnum.NUMBER.getCode())
+                .targetFieldCode("objectId")
+                .targetFieldType(FieldTypeEnum.NUMBER.getCode())
                 .required(false)
                 .typeConversionRule(TypeConversionRule.builder()
                         .type(TypeConversionType.NUMBER_NORMALIZE)
@@ -1052,8 +1052,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep step = MappingFieldStep.builder()
                 .sourceFieldPath("/status")
-                .targetCode("status")
-                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .targetFieldCode("status")
+                .targetFieldType(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .typeConversionRule(TypeConversionRule.builder()
                         .type(TypeConversionType.STRING_LOWER_CASE)
@@ -1078,8 +1078,8 @@ class MappingPluginPipelineTest {
                 CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
         MappingFieldStep booleanStep = MappingFieldStep.builder()
                 .sourceFieldPath("/enabled")
-                .targetCode("enabled")
-                .targetTypeCode(FieldTypeEnum.ARRAY_BOOLEAN.getCode())
+                .targetFieldCode("enabled")
+                .targetFieldType(FieldTypeEnum.ARRAY_BOOLEAN.getCode())
                 .required(false)
                 .typeConversionRule(TypeConversionRule.builder()
                         .type(TypeConversionType.BOOLEAN_NORMALIZE)
@@ -1089,8 +1089,8 @@ class MappingPluginPipelineTest {
                 .build();
         MappingFieldStep decimalStep = MappingFieldStep.builder()
                 .sourceFieldPath("/amount")
-                .targetCode("amount")
-                .targetTypeCode(FieldTypeEnum.ARRAY_BIG_DECIMAL.getCode())
+                .targetFieldCode("amount")
+                .targetFieldType(FieldTypeEnum.ARRAY_BIG_DECIMAL.getCode())
                 .required(false)
                 .typeConversionRule(TypeConversionRule.builder()
                         .type(TypeConversionType.DECIMAL_SCALE)

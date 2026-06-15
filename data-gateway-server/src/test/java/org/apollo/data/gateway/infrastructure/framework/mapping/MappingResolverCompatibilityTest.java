@@ -262,8 +262,8 @@ class MappingResolverCompatibilityTest {
     private MappingFieldStep step(DataFieldMapping mapping) {
         return MappingFieldStep.builder()
                 .sourceFieldPath(mapping.getParamPath())
-                .targetCode(mapping.getParamCode())
-                .targetTypeCode(mapping.getParamType())
+                .targetFieldCode(mapping.getParamCode())
+                .targetFieldType(mapping.getParamType())
                 .required(Boolean.TRUE.equals(mapping.getRequired()))
                 .mappingMode(mapping.getValueMapping() == null || mapping.getValueMapping().isEmpty()
                         ? MappingModeEnum.SOURCE_VALUE.getCode()

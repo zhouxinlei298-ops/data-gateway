@@ -52,7 +52,7 @@ public class MappingPluginBodyAssembler {
             if (shouldSkip(step, result)) {
                 continue;
             }
-            String targetCode = step.getTargetCode();
+            String targetCode = step.getTargetFieldCode();
             Object finalValue = result.getFinalValue();
             String[] targetParts = splitOneLevelTarget(targetCode);
             if (targetParts.length == 2) {
@@ -98,7 +98,7 @@ public class MappingPluginBodyAssembler {
     private Set<String> resolveArrayParentsWithChildren(List<MappingFieldStep> steps) {
         Set<String> parents = new LinkedHashSet<>();
         for (MappingFieldStep step : steps) {
-            String[] targetParts = splitOneLevelTarget(step.getTargetCode());
+            String[] targetParts = splitOneLevelTarget(step.getTargetFieldCode());
             if (targetParts.length == 2) {
                 parents.add(targetParts[0]);
             }
@@ -155,8 +155,8 @@ public class MappingPluginBodyAssembler {
         return result == null
                 || result.isSkipped()
                 || result.getFinalValue() == null
-                || step.getTargetCode() == null
-                || step.getTargetCode().isBlank();
+                || step.getTargetFieldCode() == null
+                || step.getTargetFieldCode().isBlank();
     }
 
     private String[] splitOneLevelTarget(String targetCode) {
@@ -171,7 +171,7 @@ public class MappingPluginBodyAssembler {
     }
 
     private boolean isArrayType(MappingFieldStep step) {
-        FieldTypeEnum fieldType = FieldTypeEnum.get(step.getTargetTypeCode());
+        FieldTypeEnum fieldType = FieldTypeEnum.get(step.getTargetFieldType());
         return fieldType != null && fieldType.name().startsWith("ARRAY");
     }
 }

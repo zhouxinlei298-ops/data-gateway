@@ -27,8 +27,8 @@ class MappingPlanExecutorTest {
                         step("/projectCode", "projectCode", FieldTypeEnum.STRING),
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/subjectType")
-                                .targetCode("subjectType")
-                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .targetFieldCode("subjectType")
+                                .targetFieldType(FieldTypeEnum.STRING.getCode())
                                 .required(false)
                                 .mappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
                                 .valueMapping(Map.of("1", "ENTERPRISE"))
@@ -105,8 +105,8 @@ class MappingPlanExecutorTest {
                         step("/id", "objectId", FieldTypeEnum.NUMBER),
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/subjectType")
-                                .targetCode("subjectType")
-                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .targetFieldCode("subjectType")
+                                .targetFieldType(FieldTypeEnum.STRING.getCode())
                                 .required(false)
                                 .mappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
                                 .valueMapping(Map.of("1", "ENTERPRISE"))
@@ -136,16 +136,16 @@ class MappingPlanExecutorTest {
                 .steps(List.of(
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/subjectType")
-                                .targetCode("subjectType")
-                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .targetFieldCode("subjectType")
+                                .targetFieldType(FieldTypeEnum.STRING.getCode())
                                 .required(false)
                                 .mappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
                                 .valueMapping(Map.of("1", "ENTERPRISE"))
                                 .build(),
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/sourceSystem")
-                                .targetCode("sourceSystem")
-                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .targetFieldCode("sourceSystem")
+                                .targetFieldType(FieldTypeEnum.STRING.getCode())
                                 .required(false)
                                 .defaultValueRule(DefaultValueRule.staticValue("UNKNOWN"))
                                 .build(),
@@ -185,8 +185,8 @@ class MappingPlanExecutorTest {
                         step("/id", "id", FieldTypeEnum.NUMBER),
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/status")
-                                .targetCode("status")
-                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .targetFieldCode("status")
+                                .targetFieldType(FieldTypeEnum.STRING.getCode())
                                 .required(false)
                                 .mappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
                                 .valueMapping(Map.of("1", "DONE"))
@@ -202,7 +202,7 @@ class MappingPlanExecutorTest {
 
         assertThat(result.body()).isEqualTo(List.of(
                 Map.of("id", 1001, "status", "DONE"),
-                Map.of("id", 1002, "status", "2")));
+                Map.of("id", 1002)));
         assertThat(result.traces())
                 .extracting(MappingTrace::getSourceValue,
                         MappingTrace::getFinalValue,
@@ -239,13 +239,13 @@ class MappingPlanExecutorTest {
     }
 
     @Test
-    void executeWithTraceRecordsConditionSkipWithoutChangingResolverBackedBody() {
+    void executeWithTraceRecordsConditionSkipFromPluginBody() {
         CompiledMappingPlan plan = CompiledMappingPlan.builder()
                 .mappingId(10L)
                 .steps(List.of(MappingFieldStep.builder()
                         .sourceFieldPath("/paymentTime")
-                        .targetCode("paymentTime")
-                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .targetFieldCode("paymentTime")
+                        .targetFieldType(FieldTypeEnum.STRING.getCode())
                         .required(false)
                         .mappingMode(MappingModeEnum.ADVANCED.getCode())
                         .conditionRule(MappingConditionRule.builder()
@@ -261,7 +261,7 @@ class MappingPlanExecutorTest {
                 SchemaFieldTypeEnum.JSON,
                 plan);
 
-        assertThat(result.body()).isEqualTo(Map.of("paymentTime", "2026-06-10 08:30:00"));
+        assertThat(result.body()).isEqualTo(Map.of());
         assertThat(result.traces())
                 .extracting(MappingTrace::isConditionMatched,
                         MappingTrace::isMapped,
@@ -272,13 +272,13 @@ class MappingPlanExecutorTest {
     }
 
     @Test
-    void executeWithTraceRecordsComposePluginResultWithoutChangingResolverBackedBody() {
+    void executeWithTraceRecordsComposePluginResultInBody() {
         CompiledMappingPlan plan = CompiledMappingPlan.builder()
                 .mappingId(10L)
                 .steps(List.of(MappingFieldStep.builder()
                         .sourceFieldPath("/firstName")
-                        .targetCode("fullName")
-                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .targetFieldCode("fullName")
+                        .targetFieldType(FieldTypeEnum.STRING.getCode())
                         .required(false)
                         .mappingMode(MappingModeEnum.ADVANCED.getCode())
                         .composeRule(ComposeRule.builder()
@@ -294,7 +294,7 @@ class MappingPlanExecutorTest {
                 SchemaFieldTypeEnum.JSON,
                 plan);
 
-        assertThat(result.body()).isEqualTo(Map.of("fullName", "Ada"));
+        assertThat(result.body()).isEqualTo(Map.of("fullName", "Ada Lovelace"));
         assertThat(result.traces())
                 .extracting(MappingTrace::isComposeApplied,
                         MappingTrace::getSourceValue,
@@ -305,13 +305,13 @@ class MappingPlanExecutorTest {
     }
 
     @Test
-    void executeWithTraceRecordsTypeConversionPluginResultWithoutChangingResolverBackedBody() {
+    void executeWithTraceRecordsTypeConversionPluginResultInBody() {
         CompiledMappingPlan plan = CompiledMappingPlan.builder()
                 .mappingId(10L)
                 .steps(List.of(MappingFieldStep.builder()
                         .sourceFieldPath("/businessDate")
-                        .targetCode("businessDate")
-                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .targetFieldCode("businessDate")
+                        .targetFieldType(FieldTypeEnum.STRING.getCode())
                         .required(false)
                         .typeConversionRule(TypeConversionRule.builder()
                                 .type(TypeConversionType.DATE_FORMAT)
@@ -326,7 +326,7 @@ class MappingPlanExecutorTest {
                 SchemaFieldTypeEnum.JSON,
                 plan);
 
-        assertThat(result.body()).isEqualTo(Map.of("businessDate", "20260610"));
+        assertThat(result.body()).isEqualTo(Map.of("businessDate", "2026-06-10"));
         assertThat(result.traces())
                 .extracting(MappingTrace::isTypeConversionApplied,
                         MappingTrace::getSourceValue,
@@ -337,15 +337,14 @@ class MappingPlanExecutorTest {
     }
 
     @Test
-    void executeUsesPluginMappingWhenExplicitlyEnabled() {
+    void executeAppliesPluginRulesInBody() {
         CompiledMappingPlan plan = CompiledMappingPlan.builder()
                 .mappingId(10L)
-                .pluginMappingEnabled(true)
                 .steps(List.of(
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/firstName")
-                                .targetCode("fullName")
-                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .targetFieldCode("fullName")
+                                .targetFieldType(FieldTypeEnum.STRING.getCode())
                                 .required(false)
                                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
                                 .composeRule(ComposeRule.builder()
@@ -356,8 +355,8 @@ class MappingPlanExecutorTest {
                                 .build(),
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/businessDate")
-                                .targetCode("businessDate")
-                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .targetFieldCode("businessDate")
+                                .targetFieldType(FieldTypeEnum.STRING.getCode())
                                 .required(false)
                                 .typeConversionRule(TypeConversionRule.builder()
                                         .type(TypeConversionType.DATE_FORMAT)
@@ -367,8 +366,8 @@ class MappingPlanExecutorTest {
                                 .build(),
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/sourceSystem")
-                                .targetCode("sourceSystem")
-                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .targetFieldCode("sourceSystem")
+                                .targetFieldType(FieldTypeEnum.STRING.getCode())
                                 .required(false)
                                 .defaultValueRule(DefaultValueRule.staticValue("UNKNOWN"))
                                 .build()))
@@ -438,8 +437,8 @@ class MappingPlanExecutorTest {
                 .pluginMappingEnabled(true)
                 .steps(List.of(MappingFieldStep.builder()
                         .sourceFieldPath("/sourceSystem")
-                        .targetCode("sourceSystem")
-                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .targetFieldCode("sourceSystem")
+                        .targetFieldType(FieldTypeEnum.STRING.getCode())
                         .mappingMode(MappingModeEnum.STATIC_VALUE.getCode())
                         .staticValue("ERP")
                         .required(false)
@@ -461,8 +460,8 @@ class MappingPlanExecutorTest {
                 .pluginMappingEnabled(true)
                 .steps(List.of(MappingFieldStep.builder()
                         .sourceFieldPath("/sourceSystem")
-                        .targetCode("sourceSystem")
-                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .targetFieldCode("sourceSystem")
+                        .targetFieldType(FieldTypeEnum.STRING.getCode())
                         .mappingMode(MappingModeEnum.STATIC_VALUE.getCode())
                         .staticValue("ERP")
                         .required(true)
@@ -481,8 +480,8 @@ class MappingPlanExecutorTest {
                 .pluginMappingEnabled(true)
                 .steps(List.of(MappingFieldStep.builder()
                         .sourceFieldPath("/missing")
-                        .targetCode("fullName")
-                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .targetFieldCode("fullName")
+                        .targetFieldType(FieldTypeEnum.STRING.getCode())
                         .required(true)
                         .mappingMode(MappingModeEnum.ADVANCED.getCode())
                         .composeRule(ComposeRule.builder()
@@ -502,10 +501,9 @@ class MappingPlanExecutorTest {
     }
 
     @Test
-    void executeUsesPluginMappingForOneLevelArrayChildrenWhenExplicitlyEnabled() {
+    void executeUsesPluginMappingForOneLevelArrayChildren() {
         CompiledMappingPlan plan = CompiledMappingPlan.builder()
                 .mappingId(10L)
-                .pluginMappingEnabled(true)
                 .steps(List.of(
                         step("/id", "id", FieldTypeEnum.NUMBER),
                         step("/files", "files", FieldTypeEnum.ARRAY),
@@ -561,8 +559,8 @@ class MappingPlanExecutorTest {
                         step("/files/fileId", "files.fileId", FieldTypeEnum.ARRAY_STRING),
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/files/fileName")
-                                .targetCode("files.fileName")
-                                .targetTypeCode(FieldTypeEnum.ARRAY_STRING.getCode())
+                                .targetFieldCode("files.fileName")
+                                .targetFieldType(FieldTypeEnum.ARRAY_STRING.getCode())
                                 .required(false)
                                 .defaultValueRule(DefaultValueRule.staticValue("UNKNOWN"))
                                 .build()))
@@ -588,8 +586,8 @@ class MappingPlanExecutorTest {
                 .pluginMappingEnabled(true)
                 .steps(List.of(MappingFieldStep.builder()
                         .sourceFieldPath("/objectId")
-                        .targetCode("objectId")
-                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .targetFieldCode("objectId")
+                        .targetFieldType(FieldTypeEnum.STRING.getCode())
                         .required(true)
                         .build()))
                 .build();
@@ -605,8 +603,8 @@ class MappingPlanExecutorTest {
                 .pluginMappingEnabled(true)
                 .steps(List.of(MappingFieldStep.builder()
                         .sourceFieldPath("/objectId")
-                        .targetCode("objectId")
-                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .targetFieldCode("objectId")
+                        .targetFieldType(FieldTypeEnum.STRING.getCode())
                         .required(true)
                         .defaultValueRule(DefaultValueRule.staticValue("UNKNOWN"))
                         .build()))
@@ -624,14 +622,14 @@ class MappingPlanExecutorTest {
                 .steps(List.of(
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/objectId")
-                                .targetCode("objectId")
-                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .targetFieldCode("objectId")
+                                .targetFieldType(FieldTypeEnum.STRING.getCode())
                                 .required(true)
                                 .build(),
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/projectCode")
-                                .targetCode("projectCode")
-                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .targetFieldCode("projectCode")
+                                .targetFieldType(FieldTypeEnum.STRING.getCode())
                                 .required(true)
                                 .build()))
                 .build();
@@ -647,8 +645,8 @@ class MappingPlanExecutorTest {
                 .pluginMappingEnabled(true)
                 .steps(List.of(MappingFieldStep.builder()
                         .sourceFieldPath("/objectId")
-                        .targetCode("objectId")
-                        .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                        .targetFieldCode("objectId")
+                        .targetFieldType(FieldTypeEnum.STRING.getCode())
                         .required(true)
                         .build()))
                 .build();
@@ -665,8 +663,8 @@ class MappingPlanExecutorTest {
                 .pluginMappingEnabled(true)
                 .steps(List.of(MappingFieldStep.builder()
                         .sourceFieldPath("/files/fileName")
-                        .targetCode("files.fileName")
-                        .targetTypeCode(FieldTypeEnum.ARRAY_STRING.getCode())
+                        .targetFieldCode("files.fileName")
+                        .targetFieldType(FieldTypeEnum.ARRAY_STRING.getCode())
                         .required(true)
                         .build()))
                 .build();
@@ -687,8 +685,8 @@ class MappingPlanExecutorTest {
                 .pluginMappingEnabled(true)
                 .steps(List.of(MappingFieldStep.builder()
                         .sourceFieldPath("/files/fileName")
-                        .targetCode("files.fileName")
-                        .targetTypeCode(FieldTypeEnum.ARRAY_STRING.getCode())
+                        .targetFieldCode("files.fileName")
+                        .targetFieldType(FieldTypeEnum.ARRAY_STRING.getCode())
                         .required(true)
                         .build()))
                 .build();
@@ -723,8 +721,8 @@ class MappingPlanExecutorTest {
                         step("/files", "files", FieldTypeEnum.ARRAY),
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/files/fileName")
-                                .targetCode("files.fileName")
-                                .targetTypeCode(FieldTypeEnum.ARRAY_STRING.getCode())
+                                .targetFieldCode("files.fileName")
+                                .targetFieldType(FieldTypeEnum.ARRAY_STRING.getCode())
                                 .required(false)
                                 .defaultValueRule(DefaultValueRule.staticValue("UNKNOWN"))
                                 .build()))
@@ -756,16 +754,15 @@ class MappingPlanExecutorTest {
     }
 
     @Test
-    void executeUsesPluginMappingForJsonArrayBodyWhenExplicitlyEnabled() {
+    void executeUsesPluginMappingForJsonArrayBody() {
         CompiledMappingPlan plan = CompiledMappingPlan.builder()
                 .mappingId(10L)
-                .pluginMappingEnabled(true)
                 .steps(List.of(
                         step("/id", "id", FieldTypeEnum.NUMBER),
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/status")
-                                .targetCode("status")
-                                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                                .targetFieldCode("status")
+                                .targetFieldType(FieldTypeEnum.STRING.getCode())
                                 .required(false)
                                 .mappingMode(MappingModeEnum.VALUE_MAPPING.getCode())
                                 .valueMapping(Map.of("1", "DONE"))
@@ -857,20 +854,20 @@ class MappingPlanExecutorTest {
                 .containsExactly(org.assertj.core.groups.Tuple.tuple(true, true, "Ada Lovelace"));
     }
 
-    private static MappingFieldStep step(String sourcePath, String targetCode, FieldTypeEnum type) {
+    private static MappingFieldStep step(String sourcePath, String targetFieldCode, FieldTypeEnum type) {
         return MappingFieldStep.builder()
                 .sourceFieldPath(sourcePath)
-                .targetCode(targetCode)
-                .targetTypeCode(type.getCode())
+                .targetFieldCode(targetFieldCode)
+                .targetFieldType(type.getCode())
                 .required(false)
                 .build();
     }
 
-    private static FieldMapping fieldMapping(String sourcePath, String targetCode, FieldTypeEnum type) {
+    private static FieldMapping fieldMapping(String sourcePath, String targetFieldCode, FieldTypeEnum type) {
         return new FieldMapping()
                 .setSourceField(new ApiRequestField().setFieldPath(sourcePath))
                 .setTargetField(new ApiRequestField()
-                        .setFieldCode(targetCode)
+                        .setFieldCode(targetFieldCode)
                         .setFieldType(type.getCode())
                         .setRequired(false));
     }
