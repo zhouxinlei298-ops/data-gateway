@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.mapping;
 
 import com.github.sparkzxl.core.support.ArgumentException;
+import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.framework.mapping.mode.MappingModePlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.mode.MappingModePluginRegistry;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.ValueComposerPlugin;
@@ -34,6 +35,7 @@ import java.util.Map;
  * @since 2026-06-14 11:08:15
  * @version 1.0
  */
+@Slf4j
 @Component
 public class MappingPluginPipeline {
 
@@ -134,34 +136,50 @@ public class MappingPluginPipeline {
     public MappingPluginResult execute(MappingExecutionContext context, MappingFieldStep step) {
         MappingModeEnum mappingMode = MappingModeEnum.getOrDefault(step.getMappingMode());
         MappingModePlugin mappingModePlugin = mappingModePluginRegistry.get(mappingMode);
-        if (mappingModePlugin.shouldEvaluateCondition(step) && !shouldMap(context, step)) {
-            return MappingPluginResult.builder()
+        ConditionEvaluationResult conditionResult = evaluateCondition(context, step, mappingModePlugin);
+        if (!conditionResult.matched()) {
+            MappingPluginResult pluginResult = MappingPluginResult.builder()
                     .skipped(true)
                     .skipReason("CONDITION_NOT_MATCHED")
                     .build();
+            logExecution(step,
+                    mappingMode,
+                    mappingModePlugin,
+                    conditionResult.plugin(),
+                    null,
+                    null,
+                    null,
+                    pluginResult);
+            return pluginResult;
         }
 
         Object sourceValue = valueReader.readSourceValue(context, step.getSourceFieldPath());
         ValueMappingResult valueMappingResult = mappingModePlugin.shouldApplyValueMapping(step)
                 ? applyValueMapping(sourceValue, step.getValueMapping())
                 : null;
+        ValueComposerPlugin[] valueComposerPlugin = new ValueComposerPlugin[1];
         Object currentValue = valueMappingResult == null
-                ? mappingModePlugin.initialValue(sourceValue, context, step, this::composeValue)
+                ? mappingModePlugin.initialValue(sourceValue, context, step, (currentContext, currentStep) ->
+                        composeValue(currentContext, currentStep, valueComposerPlugin))
                 : valueMappingResult.value();
         boolean defaultApplied = false;
         boolean composeApplied = mappingModePlugin.shouldMarkComposeApplied(step);
         boolean valueMappingApplied = valueMappingResult != null && valueMappingResult.applied();
         boolean typeConversionApplied = false;
+        DefaultValuePlugin defaultValuePlugin = null;
+        TypeConversionPlugin typeConversionPlugin = null;
 
         DefaultValueRule defaultValueRule = resolveDefaultValueRule(mappingModePlugin, step);
         if (step.isRequired() && mappingModePlugin.shouldValidateSourceBeforeDefault(step) && isRequiredSourceMissing(sourceValue)) {
             throw new ArgumentException("缺少必填字段: " + formatMissingRequiredFields(step, sourceValue));
         }
         if (mappingModePlugin.shouldApplyDefault(step) && isMissing(currentValue) && defaultValueRule != null) {
-            currentValue = findDefaultValuePlugin(defaultValueRule).provide(context, step);
+            defaultValuePlugin = findDefaultValuePlugin(defaultValueRule);
+            currentValue = defaultValuePlugin.provide(context, step);
             defaultApplied = true;
         } else if (mappingModePlugin.shouldApplyDefault(step) && currentValue instanceof List<?> values && containsMissing(values) && defaultValueRule != null) {
-            Object defaultValue = findDefaultValuePlugin(defaultValueRule).provide(context, step);
+            defaultValuePlugin = findDefaultValuePlugin(defaultValueRule);
+            Object defaultValue = defaultValuePlugin.provide(context, step);
             currentValue = values.stream()
                     .map(value -> isMissing(value) ? defaultValue : value)
                     .toList();
@@ -172,11 +190,12 @@ public class MappingPluginPipeline {
         }
 
         if (mappingModePlugin.shouldApplyTypeConversion(step) && step.getTypeConversionRule() != null && currentValue != null) {
-            currentValue = findTypeConversionPlugin(step.getTypeConversionRule()).convert(currentValue, context, step);
+            typeConversionPlugin = findTypeConversionPlugin(step.getTypeConversionRule());
+            currentValue = typeConversionPlugin.convert(currentValue, context, step);
             typeConversionApplied = true;
         }
 
-        return MappingPluginResult.builder()
+        MappingPluginResult pluginResult = MappingPluginResult.builder()
                 .sourceValue(sourceValue)
                 .finalValue(currentValue)
                 .skipped(false)
@@ -185,28 +204,82 @@ public class MappingPluginPipeline {
                 .valueMappingApplied(valueMappingApplied)
                 .typeConversionApplied(typeConversionApplied)
                 .build();
+        logExecution(step,
+                mappingMode,
+                mappingModePlugin,
+                conditionResult.plugin(),
+                valueComposerPlugin[0],
+                defaultValuePlugin,
+                typeConversionPlugin,
+                pluginResult);
+        return pluginResult;
     }
 
-    private boolean shouldMap(MappingExecutionContext context, MappingFieldStep step) {
+    /**
+     * 按当前映射模式判断是否需要执行条件插件，并返回条件命中结果。
+     *
+     * @param context 映射执行上下文
+     * @param step 字段映射步骤
+     * @param mappingModePlugin 当前字段所属映射模式插件
+     * @return 条件评估结果，包含是否命中以及实际执行的条件插件
+     */
+    private ConditionEvaluationResult evaluateCondition(MappingExecutionContext context,
+                                                        MappingFieldStep step,
+                                                        MappingModePlugin mappingModePlugin) {
+        if (!mappingModePlugin.shouldEvaluateCondition(step)) {
+            return new ConditionEvaluationResult(true, null);
+        }
         MappingConditionRule rule = step.getConditionRule();
         if (rule == null) {
-            return true;
+            return new ConditionEvaluationResult(true, null);
         }
-        return findConditionPlugin(rule).shouldMap(context, step);
+        MappingConditionPlugin plugin = findConditionPlugin(rule);
+        return new ConditionEvaluationResult(plugin.shouldMap(context, step), plugin);
     }
 
-    private Object composeValue(MappingExecutionContext context, MappingFieldStep step) {
-        return findValueComposerPlugin(step.getComposeRule()).compose(context, step);
+    /**
+     * 执行字段合成插件，并记录实际命中的合成插件实例用于执行日志。
+     *
+     * @param context 映射执行上下文
+     * @param step 字段映射步骤
+     * @param valueComposerPlugin 用于回传已执行合成插件的引用容器
+     * @return 合成后的字段值
+     */
+    private Object composeValue(MappingExecutionContext context,
+                                MappingFieldStep step,
+                                ValueComposerPlugin[] valueComposerPlugin) {
+        ValueComposerPlugin plugin = findValueComposerPlugin(step.getComposeRule());
+        valueComposerPlugin[0] = plugin;
+        return plugin.compose(context, step);
     }
 
+    /**
+     * 查找支持当前条件规则的条件插件。
+     *
+     * @param rule 条件规则配置
+     * @return 条件插件
+     */
     private MappingConditionPlugin findConditionPlugin(MappingConditionRule rule) {
         return conditionPluginRegistry.find(rule);
     }
 
+    /**
+     * 查找支持当前默认值规则的默认值插件。
+     *
+     * @param rule 默认值规则配置
+     * @return 默认值插件
+     */
     private DefaultValuePlugin findDefaultValuePlugin(DefaultValueRule rule) {
         return defaultValuePluginRegistry.find(rule);
     }
 
+    /**
+     * 根据映射模式能力收敛默认值规则，模式不支持时返回空。
+     *
+     * @param mappingModePlugin 当前字段所属映射模式插件
+     * @param step 字段映射步骤
+     * @return 可执行的默认值规则；无可执行规则时返回 null
+     */
     private DefaultValueRule resolveDefaultValueRule(MappingModePlugin mappingModePlugin, MappingFieldStep step) {
         if (step.getDefaultValueRule() != null) {
             return mappingModePlugin.supportsDefaultValueRule(step.getDefaultValueRule()) ? step.getDefaultValueRule() : null;
@@ -214,14 +287,33 @@ public class MappingPluginPipeline {
         return null;
     }
 
+    /**
+     * 查找支持当前合成规则的字段合成插件。
+     *
+     * @param rule 合成规则配置
+     * @return 字段合成插件
+     */
     private ValueComposerPlugin findValueComposerPlugin(ComposeRule rule) {
         return valueComposerPluginRegistry.find(rule);
     }
 
+    /**
+     * 查找支持当前类型转换规则的类型转换插件。
+     *
+     * @param rule 类型转换规则配置
+     * @return 类型转换插件
+     */
     private TypeConversionPlugin findTypeConversionPlugin(TypeConversionRule rule) {
         return typeConversionPluginRegistry.find(rule);
     }
 
+    /**
+     * 执行值映射字典转换。
+     *
+     * @param value 待映射的源值，支持单值和列表
+     * @param valueMapping 源值到目标值的映射字典
+     * @return 值映射结果，包含映射后的值和是否命中映射
+     */
     private ValueMappingResult applyValueMapping(Object value, Map<String, String> valueMapping) {
         if (valueMapping == null || valueMapping.isEmpty() || value == null) {
             return new ValueMappingResult(null, false);
@@ -239,24 +331,55 @@ public class MappingPluginPipeline {
                 : new ValueMappingResult(mappedValue, true);
     }
 
+    /**
+     * 判断字段值是否属于可兜底的空值。
+     *
+     * @param value 待判断字段值
+     * @return 值为空时返回 true
+     */
     private boolean isMissing(Object value) {
         return value == null
                 || (value instanceof String str && str.isEmpty())
                 || (value instanceof List<?> list && list.isEmpty());
     }
 
+    /**
+     * 判断列表中是否存在可兜底的空值元素。
+     *
+     * @param values 待判断列表
+     * @return 列表中存在空值元素时返回 true
+     */
     private boolean containsMissing(List<?> values) {
         return values.stream().anyMatch(this::isMissing);
     }
 
+    /**
+     * 判断默认值兜底前必填源值是否缺失。
+     *
+     * @param value 源字段值
+     * @return 必填源值缺失时返回 true
+     */
     private boolean isRequiredSourceMissing(Object value) {
         return value == null || (value instanceof List<?> values && values.stream().anyMatch(item -> item == null));
     }
 
+    /**
+     * 判断最终必填字段值是否缺失。
+     *
+     * @param value 最终字段值
+     * @return 必填字段值缺失时返回 true
+     */
     private boolean isRequiredMissing(Object value) {
         return value == null || (value instanceof List<?> values && values.stream().anyMatch(item -> item == null));
     }
 
+    /**
+     * 格式化缺失必填字段提示，数组字段会标记缺失元素下标。
+     *
+     * @param step 字段映射步骤
+     * @param value 缺失校验时的字段值
+     * @return 缺失字段提示文本
+     */
     private String formatMissingRequiredFields(MappingFieldStep step, Object value) {
         if (value instanceof List<?> values) {
             List<String> missingItems = new ArrayList<>();
@@ -272,6 +395,69 @@ public class MappingPluginPipeline {
         return step.getTargetFieldCode();
     }
 
+    /**
+     * 打印字段映射执行日志，只输出本次实际启用的插件。
+     *
+     * @param step 字段映射步骤
+     * @param mappingMode 字段映射模式
+     * @param mappingModePlugin 当前字段所属映射模式插件
+     * @param conditionPlugin 实际执行的条件插件
+     * @param valueComposerPlugin 实际执行的合成插件
+     * @param defaultValuePlugin 实际执行的默认值插件
+     * @param typeConversionPlugin 实际执行的类型转换插件
+     * @param pluginResult 字段插件执行结果
+     */
+    private void logExecution(MappingFieldStep step,
+                              MappingModeEnum mappingMode,
+                              MappingModePlugin mappingModePlugin,
+                              MappingConditionPlugin conditionPlugin,
+                              ValueComposerPlugin valueComposerPlugin,
+                              DefaultValuePlugin defaultValuePlugin,
+                              TypeConversionPlugin typeConversionPlugin,
+                              MappingPluginResult pluginResult) {
+        if (!log.isInfoEnabled()) {
+            return;
+        }
+        log.info("字段映射插件执行: targetFieldCode={}, sourceFieldPath={}, mappingMode={}, plugins={}, skipped={}, skipReason={}",
+                step.getTargetFieldCode(),
+                step.getSourceFieldPath(),
+                mappingMode,
+                enabledPluginNames(mappingModePlugin, conditionPlugin, valueComposerPlugin, defaultValuePlugin, typeConversionPlugin),
+                pluginResult.isSkipped(),
+                pluginResult.getSkipReason());
+    }
+
+    /**
+     * 提取非空插件的实现类名。
+     *
+     * @param plugins 候选插件实例
+     * @return 实际启用插件的类名列表
+     */
+    private List<String> enabledPluginNames(Object... plugins) {
+        List<String> pluginNames = new ArrayList<>();
+        for (Object plugin : plugins) {
+            if (plugin != null) {
+                pluginNames.add(plugin.getClass().getSimpleName());
+            }
+        }
+        return pluginNames;
+    }
+
+    /**
+     * 条件规则评估结果。
+     *
+     * @param matched 条件是否命中
+     * @param plugin 实际执行的条件插件；未配置条件规则时为空
+     */
+    private record ConditionEvaluationResult(boolean matched, MappingConditionPlugin plugin) {
+    }
+
+    /**
+     * 值映射执行结果。
+     *
+     * @param value 映射后的值
+     * @param applied 是否命中值映射字典
+     */
     private record ValueMappingResult(Object value, boolean applied) {
     }
 }
