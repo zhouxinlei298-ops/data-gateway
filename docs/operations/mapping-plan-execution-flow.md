@@ -74,6 +74,7 @@ flowchart TB
         E3["默认值插件"]
         E4["组合插件"]
         E5["类型转换插件"]
+        E6["插件执行完成"]
     end
 
     subgraph F["结果输出与观测"]
@@ -112,7 +113,12 @@ flowchart TB
     E0 --> E3
     E0 --> E4
     E0 --> E5
-    E0 --> F2
+    E1 --> E6
+    E2 --> E6
+    E3 --> E6
+    E4 --> E6
+    E5 --> E6
+    E6 --> F2
     F2 --> F0
     F0 --> F1
     F2 --> F3
@@ -131,7 +137,7 @@ flowchart TB
     class C1,C2,C3,C4 runtime;
     class D1,D2,D3,D4 core;
     class E1,E2,E3,E4,E5 plugin;
-    class E0 hub;
+    class E0,E6 hub;
     class F0,F1,F2,F3,F4 result;
 
     style A fill:#eff6ff,stroke:#93c5fd,stroke-width:1px,color:#1e3a8a;
