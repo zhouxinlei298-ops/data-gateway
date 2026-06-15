@@ -28,6 +28,12 @@
 - 每条映射必须具备 `sourceFieldId`、`targetFieldId`、`mappingMode`。
 - `STATIC_VALUE` 模式必须具备 `staticValue`。
 - `VALUE_MAPPING` 模式必须具备 `valueMappingId`。
+- 同一个请求/响应字段映射列表内不允许存在重复映射。
+- 重复判断唯一键为 `targetFieldId + mappingMode + 当前取值模式有效配置`：
+  - `SOURCE_VALUE`：`sourceFieldId`、`defaultRuleId`、`typeConversionRuleId`、`transformExpr`。
+  - `STATIC_VALUE`：`staticValue`、`typeConversionRuleId`、`transformExpr`；不以 `sourceFieldId` 参与重复判断。
+  - `VALUE_MAPPING`：`sourceFieldId`、`valueMappingId`。
+  - `ADVANCED`：`sourceFieldId`、`defaultRuleId`、`conditionRuleId`、`composeRuleId`、`typeConversionRuleId`、`transformExpr`。
 
 任务提交 payload 构建时还需要完成：
 

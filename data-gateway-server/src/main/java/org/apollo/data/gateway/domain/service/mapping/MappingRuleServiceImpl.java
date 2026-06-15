@@ -86,6 +86,7 @@ public class MappingRuleServiceImpl implements MappingRuleService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(MappingRuleSaveDTO dto) {
         String templateParams = validateRule(dto.getRuleCode(), dto.getRuleName(), dto.getRuleType(), dto.getRuleConfig(), dto.getTemplateParams());
+        validateUniqueRuleCode(dto.getRuleCode(), null);
         dto.setTemplateParams(templateParams);
         MappingRule entity = MappingRuleConvert.INSTANCE.convertMappingRule(dto);
         return mappingRuleRepository.save(entity);
@@ -96,6 +97,7 @@ public class MappingRuleServiceImpl implements MappingRuleService {
     public boolean updateById(MappingRuleUpdateDTO dto) {
         ArgumentAssert.notNull(dto.getId(), "id不能为空");
         String templateParams = validateRule(dto.getRuleCode(), dto.getRuleName(), dto.getRuleType(), dto.getRuleConfig(), dto.getTemplateParams());
+        validateUniqueRuleCode(dto.getRuleCode(), dto.getId());
         dto.setTemplateParams(templateParams);
         MappingRule entity = MappingRuleConvert.INSTANCE.convertMappingRule(dto);
         entity.setSourceTemplateId(null);
@@ -164,6 +166,18 @@ public class MappingRuleServiceImpl implements MappingRuleService {
                 .setRuleConfig(ruleConfig);
         mappingRuleConfigParser.validateRule(rule);
         return mappingRuleTemplateParamResolver.resolve(ruleType, ruleConfig, templateParams);
+    }
+
+    private void validateUniqueRuleCode(String ruleCode, Long excludedId) {
+        LambdaQueryWrapper<MappingRule> wrapper = new LambdaQueryWrapper<MappingRule>()
+                .eq(MappingRule::getRuleCode, ruleCode);
+        if (excludedId != null) {
+            wrapper.ne(MappingRule::getId, excludedId);
+        }
+        long count = mappingRuleRepository.count(wrapper);
+        if (count > 0) {
+            throw new IllegalArgumentException("规则编码已存在：" + ruleCode);
+        }
     }
 
     private void clearAffectedFieldMappingCache(Long ruleId) {

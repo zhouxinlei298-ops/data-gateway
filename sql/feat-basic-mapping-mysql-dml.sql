@@ -32,12 +32,15 @@ SET fm.value_mapping_id = arf.value_mapping_id,
     fm.mapping_mode = 'VALUE_MAPPING'
 WHERE arf.value_mapping_id IS NOT NULL;
 
--- 3) 兼容迁移：将旧版本 API 字段的 default_value 迁移为字段映射的固定值
+-- 3) 兼容迁移：将旧版本 API 字段的 default_value 迁移为字段映射的固定值。
+--    若同一字段已存在旧版 value_mapping_id，则以值映射优先，避免被 default_value 覆盖为 STATIC_VALUE。
 UPDATE sys_field_mapping fm
     JOIN sys_api_request_field arf ON arf.id = fm.target_field_id
     SET fm.static_value = arf.default_value,
         fm.mapping_mode = 'STATIC_VALUE'
-WHERE arf.default_value IS NOT NULL;
+WHERE arf.default_value IS NOT NULL
+  AND arf.value_mapping_id IS NULL
+  AND fm.value_mapping_id IS NULL;
 
 
 -- ============================================================

@@ -70,6 +70,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -393,6 +394,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             transformTask.setRequestMappingId(requestMappingId);
             List<TaskFieldMappingDTO> requestFieldMappingList = transformTaskSaveDto.getRequestFieldMappingList();
             ArgumentAssert.notEmpty(requestFieldMappingList, "请求字段映射列表不能为空");
+            validateUniqueFieldMappings("请求", requestFieldMappingList);
             for (TaskFieldMappingDTO taskFieldMappingDto : requestFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(requestMappingId);
@@ -412,6 +414,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             transformTask.setResponseMappingId(responseMappingId);
             List<TaskFieldMappingDTO> responseFieldMappingList = transformTaskSaveDto.getResponseFieldMappingList();
             ArgumentAssert.notEmpty(responseFieldMappingList, "响应字段映射列表不能为空");
+            validateUniqueFieldMappings("响应", responseFieldMappingList);
             for (TaskFieldMappingDTO taskFieldMappingDto : responseFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(responseMappingId);
@@ -504,6 +507,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             transformTask.setRequestMappingId(requestMappingId);
             List<TaskFieldMappingDTO> requestFieldMappingList = transformTaskUpdateDto.getRequestFieldMappingList();
             ArgumentAssert.notEmpty(requestFieldMappingList, "请求字段映射列表不能为空");
+            validateUniqueFieldMappings("请求", requestFieldMappingList);
             for (TaskFieldMappingDTO taskFieldMappingDto : requestFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(requestMappingId);
@@ -523,6 +527,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             transformTask.setResponseMappingId(responseMappingId);
             List<TaskFieldMappingDTO> responseFieldMappingList = transformTaskUpdateDto.getResponseFieldMappingList();
             ArgumentAssert.notEmpty(responseFieldMappingList, "响应字段映射列表不能为空");
+            validateUniqueFieldMappings("响应", responseFieldMappingList);
             for (TaskFieldMappingDTO taskFieldMappingDto : responseFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(responseMappingId);
@@ -641,6 +646,72 @@ public class TransformTaskServiceImpl implements TransformTaskService {
 
     private boolean hasText(String value) {
         return value != null && !value.isBlank();
+    }
+
+    private void validateUniqueFieldMappings(String label, List<TaskFieldMappingDTO> fieldMappingList) {
+        Set<String> uniqueKeys = new java.util.HashSet<>();
+        for (int index = 0; index < fieldMappingList.size(); index++) {
+            TaskFieldMappingDTO fieldMapping = fieldMappingList.get(index);
+            String uniqueKey = fieldMappingUniqueKey(fieldMapping);
+            if (!uniqueKeys.add(uniqueKey)) {
+                throw new IllegalArgumentException("第" + (index + 1) + "条" + label + "字段映射重复");
+            }
+        }
+    }
+
+    private String fieldMappingUniqueKey(TaskFieldMappingDTO fieldMapping) {
+        String mappingMode = fieldMapping.getMappingMode();
+        return joinUniqueParts(
+                fieldMapping.getTargetFieldId(),
+                mappingMode,
+                effectiveModeUniqueValue(fieldMapping, mappingMode));
+    }
+
+    private String effectiveModeUniqueValue(TaskFieldMappingDTO fieldMapping, String mappingMode) {
+        MappingModeEnum mode = MappingModeEnum.get(mappingMode);
+        if (mode == null) {
+            return "";
+        }
+        return switch (mode) {
+            case SOURCE_VALUE -> joinUniqueParts(
+                    fieldMapping.getSourceFieldId(),
+                    fieldMapping.getDefaultRuleId(),
+                    fieldMapping.getTypeConversionRuleId(),
+                    normalizeText(fieldMapping.getTransformExpr()));
+            case STATIC_VALUE -> joinUniqueParts(
+                    normalizeText(fieldMapping.getStaticValue()),
+                    fieldMapping.getTypeConversionRuleId(),
+                    normalizeText(fieldMapping.getTransformExpr()));
+            case VALUE_MAPPING -> joinUniqueParts(
+                    fieldMapping.getSourceFieldId(),
+                    fieldMapping.getValueMappingId());
+            case ADVANCED -> joinUniqueParts(
+                    fieldMapping.getSourceFieldId(),
+                    fieldMapping.getDefaultRuleId(),
+                    fieldMapping.getConditionRuleId(),
+                    fieldMapping.getComposeRuleId(),
+                    fieldMapping.getTypeConversionRuleId(),
+                    normalizeText(fieldMapping.getTransformExpr()));
+        };
+    }
+
+    private String joinUniqueParts(Object... values) {
+        return Stream.of(values)
+                .map(this::encodeUniquePart)
+                .collect(Collectors.joining());
+    }
+
+    private String encodeUniquePart(Object value) {
+        String text = valueOf(value);
+        return text.length() + ":" + text;
+    }
+
+    private String valueOf(Object value) {
+        return value == null ? "" : String.valueOf(value);
+    }
+
+    private String normalizeText(String value) {
+        return value == null ? "" : value.trim();
     }
 
     private String writeRuleConfig(MappingRuleConfig ruleConfig) {

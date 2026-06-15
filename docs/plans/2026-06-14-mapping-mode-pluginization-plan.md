@@ -574,6 +574,21 @@ npm run build
 - 前端类型检查通过。
 - 前端生产构建通过。
 
+已完成 SQL 初始化/迁移脚本复核：
+
+- `sys_mapping_rule` 初始化使用 `ON DUPLICATE KEY UPDATE`，重复执行时按 `uk_rule_code` 更新内置规则，不再因 `DEFAULT_STATIC_VALUE` 等内置编码重复直接失败。
+- `sys_mapping_rule_template` 初始化使用 `ON DUPLICATE KEY UPDATE`，重复执行时按 `uk_mapping_rule_template_code` 更新模板。
+- 默认值兼容迁移已收紧：当旧版 `sys_api_request_field.value_mapping_id` 存在时，以值映射迁移优先，不再被后续 `default_value` 迁移覆盖成 `STATIC_VALUE`。
+- `sys_api_request_field.value_mapping_id` 仍要求在 DML 执行之后再由 DDL Part 2 删除，执行顺序保持不变。
+
+验证：
+
+```bash
+git diff --check
+```
+
+结果：SQL 与文档改动无空白格式问题。
+
 已收紧规则模板页规则类型默认来源：
 
 - `MappingRuleTemplateEditModal` 的规则类型下拉选项改为从已加载的规则骨架推导；后端 `/admin/mapping-rule-template/skeleton/list` 可用时以后端骨架顺序为准。

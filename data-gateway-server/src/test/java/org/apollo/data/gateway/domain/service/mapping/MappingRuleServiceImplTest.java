@@ -167,6 +167,26 @@ class MappingRuleServiceImplTest {
     }
 
     @Test
+    void saveRejectsDuplicateRuleCodeBeforeInsert() {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        when(mappingRuleRepository.count(any(LambdaQueryWrapper.class))).thenReturn(1L);
+        MappingRuleServiceImpl service = service(mappingRuleRepository);
+
+        MappingRuleSaveDTO dto = new MappingRuleSaveDTO()
+                .setRuleCode("DEFAULT_STATIC_VALUE")
+                .setRuleName("默认值-静态值")
+                .setRuleType(MappingRuleType.DEFAULT.name())
+                .setRuleConfig("{\"type\":\"STATIC\",\"value\":\"${value}\"}")
+                .setStatus(true);
+
+        assertThatThrownBy(() -> service.save(dto))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("规则编码已存在：DEFAULT_STATIC_VALUE");
+
+        verify(mappingRuleRepository, never()).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void savePersistsTemplateParams() {
         MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
         when(mappingRuleRepository.save(any(MappingRule.class))).thenReturn(true);
@@ -235,6 +255,27 @@ class MappingRuleServiceImplTest {
         verify(mappingRuleRepository).update(entityCaptor.capture(), wrapperCaptor.capture());
         assertThat(entityCaptor.getValue().getSourceTemplateId()).isNull();
         assertThat(wrapperCaptor.getValue().getSqlSet()).contains("source_template_id");
+    }
+
+    @Test
+    void updateRejectsDuplicateRuleCodeExcludingCurrentRule() {
+        MappingRuleRepository mappingRuleRepository = mock(MappingRuleRepository.class);
+        when(mappingRuleRepository.count(any(LambdaQueryWrapper.class))).thenReturn(1L);
+        MappingRuleServiceImpl service = service(mappingRuleRepository);
+
+        MappingRuleUpdateDTO dto = new MappingRuleUpdateDTO()
+                .setId(1L)
+                .setRuleCode("DEFAULT_STATIC_VALUE")
+                .setRuleName("默认值-静态值")
+                .setRuleType(MappingRuleType.DEFAULT.name())
+                .setRuleConfig("{\"type\":\"STATIC\",\"value\":\"${value}\"}")
+                .setStatus(true);
+
+        assertThatThrownBy(() -> service.updateById(dto))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("规则编码已存在：DEFAULT_STATIC_VALUE");
+
+        verify(mappingRuleRepository, never()).update(any(MappingRule.class), any(UpdateWrapper.class));
     }
 
     @Test

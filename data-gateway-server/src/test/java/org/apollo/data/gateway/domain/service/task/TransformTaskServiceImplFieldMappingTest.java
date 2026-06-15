@@ -565,6 +565,94 @@ class TransformTaskServiceImplFieldMappingTest {
     }
 
     @Test
+    void saveRejectsDuplicateFieldMappingWithSameTargetModeAndEffectiveConfig() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO first = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("SOURCE_VALUE")
+                .setTypeConversionRuleId(106L)
+                .setTransformExpr("""
+                        {"typeConversionRule":{"sourcePattern":"yyyyMMdd","targetPattern":"yyyy-MM-dd"}}
+                        """);
+        TaskFieldMappingDTO second = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("SOURCE_VALUE")
+                .setTypeConversionRuleId(106L)
+                .setTransformExpr("""
+                        {"typeConversionRule":{"sourcePattern":"yyyyMMdd","targetPattern":"yyyy-MM-dd"}}
+                        """);
+
+        assertThatThrownBy(() -> fixture.service.save(saveDTO(List.of(first, second))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("第2条请求字段映射重复");
+
+        verify(fixture.fieldMappingRepository, never()).saveBatch(any(Collection.class));
+    }
+
+    @Test
+    void saveRejectsDuplicateStaticValueMappingIgnoringSourceField() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO first = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("STATIC_VALUE")
+                .setStaticValue("ERP");
+        TaskFieldMappingDTO second = new TaskFieldMappingDTO()
+                .setSourceFieldId(11L)
+                .setTargetFieldId(20L)
+                .setMappingMode("STATIC_VALUE")
+                .setStaticValue("ERP");
+
+        assertThatThrownBy(() -> fixture.service.save(saveDTO(List.of(first, second))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("第2条请求字段映射重复");
+
+        verify(fixture.fieldMappingRepository, never()).saveBatch(any(Collection.class));
+    }
+
+    @Test
+    void saveAllowsSameTargetFieldWithDifferentMappingModes() {
+        ServiceFixture fixture = fixture();
+        TaskFieldMappingDTO sourceValueMapping = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("SOURCE_VALUE");
+        TaskFieldMappingDTO staticValueMapping = new TaskFieldMappingDTO()
+                .setSourceFieldId(11L)
+                .setTargetFieldId(20L)
+                .setMappingMode("STATIC_VALUE")
+                .setStaticValue("ERP");
+
+        fixture.service.save(saveDTO(List.of(sourceValueMapping, staticValueMapping)));
+
+        verify(fixture.fieldMappingRepository).saveBatch(any(Collection.class));
+    }
+
+    @Test
+    void updateRejectsDuplicateFieldMappingWithSameTargetModeAndEffectiveConfig() {
+        ServiceFixture fixture = fixture();
+        mockOriginalTask(fixture);
+        TaskFieldMappingDTO first = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("VALUE_MAPPING")
+                .setValueMappingId(99L);
+        TaskFieldMappingDTO second = new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L)
+                .setMappingMode("VALUE_MAPPING")
+                .setValueMappingId(99L);
+
+        assertThatThrownBy(() -> fixture.service.updateById(updateDTO(List.of(first, second))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("第2条请求字段映射重复");
+
+        verify(fixture.fieldMappingRepository, never()).saveBatch(any(Collection.class));
+    }
+
+    @Test
     void saveRejectsEmptyResponseFieldMappingListWhenResponseTransformEnabled() {
         ServiceFixture fixture = fixture();
         TransformTaskSaveDTO saveDTO = new TransformTaskSaveDTO()
