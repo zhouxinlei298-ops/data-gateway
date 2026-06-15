@@ -32,9 +32,9 @@ MappingPlanExecutor.executeWithTrace 是同一条链路上额外带出字段追�
 这张图从更高层说明数据映射的整体架构：业务先配置映射规则，运行时网关在任务执行过程中加载配置、编译计划、执行插件，最后生成目标请求或目标响应。
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph A["配置阶段"]
-        direction TB
+        direction LR
         A1["配置字段映射"]
         A2["配置映射模式"]
         A3["配置规则模板或内联规则"]
@@ -42,7 +42,7 @@ flowchart LR
     end
 
     subgraph B["配置存储"]
-        direction TB
+        direction LR
         B1["字段映射配置 FieldMapping"]
         B2["规则配置 MappingRule"]
         B3["规则模板 MappingRuleTemplate"]
@@ -51,7 +51,7 @@ flowchart LR
     end
 
     subgraph C["网关运行阶段"]
-        direction TB
+        direction LR
         C1["ApiFilter 责任链"]
         C2["转换任务 TransformTask"]
         C3["选择数据转换执行器"]
@@ -59,7 +59,7 @@ flowchart LR
     end
 
     subgraph D["映射执行核心"]
-        direction TB
+        direction LR
         D1["加载字段映射配置"]
         D2["编译映射计划"]
         D3["执行映射计划"]
@@ -67,7 +67,7 @@ flowchart LR
     end
 
     subgraph E["插件能力"]
-        direction TB
+        direction LR
         E0["按需执行插件"]
         E1["映射模式插件"]
         E2["条件插件"]
@@ -77,7 +77,7 @@ flowchart LR
     end
 
     subgraph F["结果输出与观测"]
-        direction TB
+        direction LR
         F0["组装目标报文"]
         F1["目标请求或响应数据"]
         F2["字段执行结果"]
@@ -117,6 +117,29 @@ flowchart LR
     F0 --> F1
     F2 --> F3
     F2 --> F4
+
+    classDef config fill:#dbeafe,stroke:#2563eb,stroke-width:1px,color:#0f172a;
+    classDef store fill:#fef3c7,stroke:#d97706,stroke-width:1px,color:#0f172a;
+    classDef runtime fill:#ede9fe,stroke:#7c3aed,stroke-width:1px,color:#0f172a;
+    classDef core fill:#dcfce7,stroke:#16a34a,stroke-width:1px,color:#0f172a;
+    classDef plugin fill:#ffe4e6,stroke:#e11d48,stroke-width:1px,color:#0f172a;
+    classDef result fill:#e0f2fe,stroke:#0891b2,stroke-width:1px,color:#0f172a;
+    classDef hub fill:#fdf2f8,stroke:#db2777,stroke-width:2px,color:#0f172a;
+
+    class A1,A2,A3,A4 config;
+    class B1,B2,B3,B4,B5 store;
+    class C1,C2,C3,C4 runtime;
+    class D1,D2,D3,D4 core;
+    class E1,E2,E3,E4,E5 plugin;
+    class E0 hub;
+    class F0,F1,F2,F3,F4 result;
+
+    style A fill:#eff6ff,stroke:#93c5fd,stroke-width:1px,color:#1e3a8a;
+    style B fill:#fffbeb,stroke:#fbbf24,stroke-width:1px,color:#78350f;
+    style C fill:#f5f3ff,stroke:#a78bfa,stroke-width:1px,color:#4c1d95;
+    style D fill:#f0fdf4,stroke:#86efac,stroke-width:1px,color:#14532d;
+    style E fill:#fff1f2,stroke:#fda4af,stroke-width:1px,color:#881337;
+    style F fill:#ecfeff,stroke:#67e8f9,stroke-width:1px,color:#164e63;
 ```
 
 业务视角可以这样理解：
