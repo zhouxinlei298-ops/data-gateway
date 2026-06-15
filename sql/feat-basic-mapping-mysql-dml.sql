@@ -105,3 +105,7 @@ ON DUPLICATE KEY UPDATE
     remark = VALUES(remark),
     updated_by = VALUES(updated_by),
     updated_at = NOW();
+
+-- 故在数据迁移完成后，从 API 字段定义表移除该列。
+ALTER TABLE sys_api_request_field
+DROP COLUMN value_mapping_id;

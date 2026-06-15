@@ -75,14 +75,3 @@ CREATE TABLE sys_mapping_rule_template (
     UNIQUE KEY uk_mapping_rule_template_code (template_code),
     KEY idx_mapping_rule_template_type_status_sort (rule_type, status, sort)
 ) COMMENT='映射规则模板表';
-
-
--- ============================================================
--- Part 2：删列（第 3 步执行，必须在 dml 文件之后）
--- ============================================================
-
--- 来源：2026-06-10-field-mapping-mode.sql
--- sys_api_request_field.value_mapping_id 的数据已由 dml 文件迁移至 sys_field_mapping.value_mapping_id，
--- 故在数据迁移完成后，从 API 字段定义表移除该列。
-ALTER TABLE sys_api_request_field
-    DROP COLUMN value_mapping_id;
