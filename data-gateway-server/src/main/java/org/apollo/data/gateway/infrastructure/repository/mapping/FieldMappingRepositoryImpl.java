@@ -144,7 +144,6 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
                 .setDataFormat(responseField.getDataFormat())
                 .setDataFormatName(responseField.getDataFormatName())
                 .setRequired(responseField.getRequired())
-                .setDefaultValue(responseField.getDefaultValue())
                 .setDescription(responseField.getDescription())
                 .setVersion(responseField.getVersion())
                 .setStatus(responseField.getStatus());
