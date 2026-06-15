@@ -27,7 +27,110 @@ MappingPlanExecutor.execute 是正式映射链路；
 MappingPlanExecutor.executeWithTrace 是同一条链路上额外带出字段追踪信息。
 ```
 
-## 2. 整体执行链路
+## 2. 数据映射架构全景图
+
+这张图从更高层说明数据映射的整体架构：业务先配置映射规则，运行时网关在任务执行过程中加载配置、编译计划、执行插件，最后生成目标请求或目标响应。
+
+```mermaid
+flowchart TD
+    subgraph A["配置阶段"]
+        A1["业务配置字段映射"]
+        A2["配置映射模式"]
+        A3["配置规则模板或内联规则"]
+        A4["配置值映射字典"]
+    end
+
+    subgraph B["配置存储"]
+        B1["字段映射配置 FieldMapping"]
+        B2["规则配置 MappingRule"]
+        B3["规则模板 MappingRuleTemplate"]
+        B4["值映射配置 ValueMapping"]
+    end
+
+    subgraph C["网关运行阶段"]
+        C1["ApiFilter 责任链"]
+        C2["转换任务 TransformTask"]
+        C3["选择数据转换执行器"]
+        C4["字段映射转换执行器"]
+    end
+
+    subgraph D["映射执行核心"]
+        D1["加载字段映射配置"]
+        D2["编译映射计划"]
+        D3["执行映射计划"]
+        D4["字段插件管线"]
+        D5["组装目标报文"]
+    end
+
+    subgraph E["插件能力"]
+        E1["映射模式插件"]
+        E2["条件插件"]
+        E3["默认值插件"]
+        E4["组合插件"]
+        E5["类型转换插件"]
+    end
+
+    subgraph F["执行结果"]
+        F1["目标请求或响应数据"]
+        F2["字段执行结果"]
+        F3["字段追踪信息"]
+        F4["执行日志"]
+    end
+
+    A1 --> B1
+    A2 --> B1
+    A3 --> B2
+    A3 --> B3
+    A4 --> B4
+
+    C1 --> C2
+    C2 --> C3
+    C3 --> C4
+
+    B1 --> D1
+    B2 --> D1
+    B3 --> D1
+    B4 --> D1
+
+    C4 --> D1
+    D1 --> D2
+    D2 --> D3
+    D3 --> D4
+    D4 --> E1
+    D4 --> E2
+    D4 --> E3
+    D4 --> E4
+    D4 --> E5
+    D4 --> F2
+    F2 --> D5
+    D5 --> F1
+    F2 --> F3
+    F2 --> F4
+```
+
+业务视角可以这样理解：
+
+```text
+配置阶段决定“要怎么映射”；
+网关运行阶段决定“什么时候执行映射”；
+映射执行核心决定“每个字段具体怎么得到结果”；
+插件能力决定“字段值要不要判断、补齐、组合或转换”；
+执行结果用于“调用目标接口”和“排查字段问题”。
+```
+
+## 3. 数据映射架构的关键分层
+
+| 分层 | 主要职责 | 代表对象 |
+|------|----------|----------|
+| 配置层 | 保存业务配置的字段映射、规则和值映射字典 | `FieldMapping`、`MappingRule`、`ValueMapping` |
+| 任务层 | 判断当前任务请求或响应是否需要转换 | `TransformTask` |
+| 执行器层 | 根据转换类型选择字段映射或透传执行器 | `DataTransformExecutorFactory`、`DataTransformFieldMappingExecutor` |
+| 计划层 | 把数据库配置编译成运行期可执行步骤 | `MappingPlanCompiler`、`CompiledMappingPlan`、`MappingFieldStep` |
+| 管线层 | 按字段执行映射模式和规则插件 | `MappingPlanExecutor`、`MappingPluginPipeline` |
+| 插件层 | 承载具体映射行为，支持后续扩展 | `MappingModePlugin`、`DefaultValuePlugin`、`TypeConversionPlugin` |
+| 观测层 | 输出字段执行结果、追踪信息和日志 | `MappingPluginResult`、`MappingTrace` |
+
+## 4. 整体执行链路
 
 这张图用于说明一次完整映射是如何从源请求数据变成目标请求数据的。
 
@@ -52,7 +155,7 @@ flowchart TD
     J --> K["查看字段走过哪些插件规则"]
 ```
 
-## 3. 单个字段内部怎么执行
+## 5. 单个字段内部怎么执行
 
 每个目标字段都会进入同一套字段级管线。管线会先识别映射模式，再按需执行条件、取值、默认值、类型转换等规则。
 
@@ -85,7 +188,7 @@ flowchart TD
     N --> P["用于生成字段追踪"]
 ```
 
-## 4. 映射模式如何影响字段处理
+## 6. 映射模式如何影响字段处理
 
 字段首先按 `MappingModeEnum` 归类。映射模式决定字段的取值来源，也决定哪些规则可以参与执行。
 
@@ -103,7 +206,7 @@ flowchart TD
 规则插件决定“这个值要不要判断、补齐、组合或转换”。
 ```
 
-## 5. 字段执行后会留下什么
+## 7. 字段执行后会留下什么
 
 每个字段执行完后，会产生一份字段执行结果。
 
@@ -125,7 +228,7 @@ plugins=[SourceValueMappingModePlugin, DateFormatTypeConversionPlugin]
 
 表示该字段先按“源值映射模式”取值，然后执行了“日期格式类型转换”。
 
-## 6. execute 和 executeWithTrace 的区别
+## 8. execute 和 executeWithTrace 的区别
 
 | 方法 | 用途 | 返回内容 |
 |------|------|----------|
@@ -142,7 +245,7 @@ flowchart LR
     C --> E["生成字段追踪"]
 ```
 
-## 7. 排查问题时怎么看
+## 9. 排查问题时怎么看
 
 如果业务反馈“某个字段值不对”，建议按下面顺序排查：
 
@@ -170,7 +273,7 @@ flowchart LR
 | `skipped=false` | 字段没有被跳过 |
 | `skipReason=null` | 没有跳过原因 |
 
-## 8. 设计收益
+## 10. 设计收益
 
 这套执行链路的核心收益是：字段映射、规则执行、结果组装、问题追踪各自有清晰边界。
 
@@ -181,4 +284,3 @@ flowchart LR
 | 字段级追踪 | 能看到每个字段实际走过哪些插件规则 |
 | 执行与追踪复用 | `executeWithTrace` 复用同一次执行结果，不重复执行插件 |
 | 业务可解释 | 日志和 Trace 能直接说明字段为什么得到当前结果 |
-
