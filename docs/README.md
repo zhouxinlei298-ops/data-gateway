@@ -11,6 +11,7 @@
 ## 操作指南（活文档）
 
 - [`operations/mongodb-config.md`](./operations/mongodb-config.md) — MongoDB 动态数据源配置
+- [`operations/api-filter-data-exchange-flow.md`](./operations/api-filter-data-exchange-flow.md) — ApiFilter 数据交换执行链路说明
 - [`operations/mapping-plan-execution-flow.md`](./operations/mapping-plan-execution-flow.md) — 字段映射执行链路说明
 
 ## 技术分析（历史快照 · 已归档）
