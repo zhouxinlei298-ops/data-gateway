@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="940" viewBox="0 0 1280 940" role="img" aria-labelledby="title desc">
-  <title id="title">数据映射架构全景图</title>
+  <title id="title">数据映射架构图</title>
   <desc id="desc">展示数据映射从配置阶段、配置存储、网关运行、映射执行、插件能力到结果输出与观测的完整链路。</desc>
   <defs>
     <filter id="shadow" x="-12%" y="-12%" width="124%" height="124%">
@@ -36,7 +36,7 @@
   </defs>
 
   <rect width="1280" height="940" fill="url(#page-bg)"/>
-  <text x="48" y="52" class="title">数据映射架构全景图</text>
+  <text x="48" y="52" class="title">数据映射架构图</text>
   <text x="48" y="80" class="subtitle">从业务配置到网关运行，再到插件执行后的目标报文与字段追踪。</text>
 
   <rect x="42" y="112" width="1196" height="136" class="panel" fill="#eff6ff" stroke="#93c5fd"/>

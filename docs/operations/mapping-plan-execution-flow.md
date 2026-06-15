@@ -27,11 +27,11 @@ MappingPlanExecutor.execute 是正式映射链路；
 MappingPlanExecutor.executeWithTrace 是同一条链路上额外带出字段追踪信息。
 ```
 
-## 2. 数据映射架构全景图
+## 2. 数据映射架构图
 
 这张图从更高层说明数据映射的整体架构：业务先配置映射规则，运行时网关在任务执行过程中加载配置、编译计划、执行插件，最后生成目标请求或目标响应。
 
-![数据映射架构全景图](../assets/mapping-data-architecture-overview.svg)
+![数据映射架构图](../assets/mapping-data-architecture-overview.svg)
 
 业务视角可以这样理解：
 
