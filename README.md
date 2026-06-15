@@ -9,7 +9,7 @@
  
  ### 架构全景
  
- ![数据网关核心运行架构全景图](./docs/assets/api-filter-data-exchange-overview.svg)
+ ![数据网关核心运行架构全景图](docs/assets/api-filter-data-exchange-overview.svg)
  
  四种模式共享同一条前置链路（接收请求 → 身份与访问校验 → 智能字段编排），区别只在编排完成后执行器把映射结果发往哪里：调用业务目标系统（数据交换调用 / RPC，实时返回）、写入数据库（数据清洗异构入库）、旁路投递影子环境（流量镜像）、或按映射规则反向生成测试数据（Mock 测试数据）。模式之间相互独立，任一模式失败只记录日志，不影响其他模式与实时响应返回。详见 [`docs/operations/api-filter-data-exchange-flow.md`](./docs/operations/api-filter-data-exchange-flow.md)。
 
