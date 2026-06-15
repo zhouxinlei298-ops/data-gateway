@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
 /**
  * <p>
  * 静态默认值插件。
- * 同时承接现有 DataFieldMapping.defaultValue 和扩展规则 STATIC 默认值。
  * </p>
  * @author zhouxinlei
  * @since 2026-06-14 11:08:15
@@ -27,8 +26,7 @@ public class StaticDefaultValuePlugin implements DefaultValuePlugin {
      */
     @Override
     public boolean supports(DefaultValueRule rule) {
-        return rule != null
-                && (rule.getType() == DefaultValueType.FIELD_MAPPING || rule.getType() == DefaultValueType.STATIC);
+        return rule != null && rule.getType() == DefaultValueType.STATIC;
     }
 
     /**
@@ -41,7 +39,7 @@ public class StaticDefaultValuePlugin implements DefaultValuePlugin {
     @Override
     public Object provide(MappingExecutionContext context, MappingFieldStep step) {
         return DataMappingRequestResolver.parseDefaultValue(
-                step.getDefaultValueRule() == null ? step.getDefaultValue() : step.getDefaultValueRule().getValue(),
+                step.getDefaultValueRule().getValue(),
                 step.getTargetTypeCode());
     }
 }

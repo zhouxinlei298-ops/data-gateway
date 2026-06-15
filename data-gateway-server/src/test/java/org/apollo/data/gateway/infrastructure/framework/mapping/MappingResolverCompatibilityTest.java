@@ -268,9 +268,13 @@ class MappingResolverCompatibilityTest {
                 .mappingMode(mapping.getValueMapping() == null || mapping.getValueMapping().isEmpty()
                         ? MappingModeEnum.SOURCE_VALUE.getCode()
                         : MappingModeEnum.VALUE_MAPPING.getCode())
-                .defaultValue(mapping.getDefaultValue())
+                .defaultValueRule(toStaticDefaultValueRule(mapping.getDefaultValue()))
                 .valueMapping(mapping.getValueMapping())
                 .build();
+    }
+
+    private DefaultValueRule toStaticDefaultValueRule(String defaultValue) {
+        return defaultValue == null || defaultValue.isEmpty() ? null : DefaultValueRule.staticValue(defaultValue);
     }
 
     private static DataFieldMapping field(String code, String path, FieldTypeEnum type) {

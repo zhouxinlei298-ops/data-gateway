@@ -134,6 +134,6 @@ public interface MappingModePlugin {
         if (capability().supports(MappingRuleType.CONDITION) || capability().supports(MappingRuleType.COMPOSE)) {
             return true;
         }
-        return rule.getType() == DefaultValueType.FIELD_MAPPING || rule.getType() == DefaultValueType.STATIC;
+        return rule.getType() == DefaultValueType.STATIC;
     }
 }

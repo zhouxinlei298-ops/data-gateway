@@ -21,6 +21,7 @@ class MappingPlanExecutorTest {
     void executePreservesFlatFieldMappingShape() {
         CompiledMappingPlan plan = CompiledMappingPlan.builder()
                 .mappingId(10L)
+                .pluginMappingEnabled(true)
                 .steps(List.of(
                         step("/id", "objectId", FieldTypeEnum.NUMBER),
                         step("/projectCode", "projectCode", FieldTypeEnum.STRING),
@@ -55,6 +56,7 @@ class MappingPlanExecutorTest {
     void executePreservesOneLevelFilesCollectionMappingShape() {
         CompiledMappingPlan plan = CompiledMappingPlan.builder()
                 .mappingId(10L)
+                .pluginMappingEnabled(true)
                 .steps(List.of(
                         step("/id", "id", FieldTypeEnum.NUMBER),
                         step("/socialCreditCode", "socialCreditCode", FieldTypeEnum.STRING),
@@ -130,6 +132,7 @@ class MappingPlanExecutorTest {
     void executeWithTraceExplainsSourceDefaultValueMappingAndArrayValues() {
         CompiledMappingPlan plan = CompiledMappingPlan.builder()
                 .mappingId(10L)
+                .pluginMappingEnabled(true)
                 .steps(List.of(
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/subjectType")
@@ -144,7 +147,7 @@ class MappingPlanExecutorTest {
                                 .targetCode("sourceSystem")
                                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                                 .required(false)
-                                .defaultValue("UNKNOWN")
+                                .defaultValueRule(DefaultValueRule.staticValue("UNKNOWN"))
                                 .build(),
                         step("/files", "files", FieldTypeEnum.ARRAY),
                         step("/files/fileId", "files.fileId", FieldTypeEnum.ARRAY_STRING)))
@@ -367,7 +370,7 @@ class MappingPlanExecutorTest {
                                 .targetCode("sourceSystem")
                                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                                 .required(false)
-                                .defaultValue("UNKNOWN")
+                                .defaultValueRule(DefaultValueRule.staticValue("UNKNOWN"))
                                 .build()))
                 .build();
 
@@ -561,7 +564,7 @@ class MappingPlanExecutorTest {
                                 .targetCode("files.fileName")
                                 .targetTypeCode(FieldTypeEnum.ARRAY_STRING.getCode())
                                 .required(false)
-                                .defaultValue("UNKNOWN")
+                                .defaultValueRule(DefaultValueRule.staticValue("UNKNOWN"))
                                 .build()))
                 .build();
 
@@ -605,7 +608,7 @@ class MappingPlanExecutorTest {
                         .targetCode("objectId")
                         .targetTypeCode(FieldTypeEnum.STRING.getCode())
                         .required(true)
-                        .defaultValue("UNKNOWN")
+                        .defaultValueRule(DefaultValueRule.staticValue("UNKNOWN"))
                         .build()))
                 .build();
 
@@ -723,7 +726,7 @@ class MappingPlanExecutorTest {
                                 .targetCode("files.fileName")
                                 .targetTypeCode(FieldTypeEnum.ARRAY_STRING.getCode())
                                 .required(false)
-                                .defaultValue("UNKNOWN")
+                                .defaultValueRule(DefaultValueRule.staticValue("UNKNOWN"))
                                 .build()))
                 .build();
 

@@ -134,6 +134,24 @@ class MappingRuleSkeletonPluginRegistryTest {
     }
 
     @Test
+    void defaultRuleSkeletonDoesNotExposeFieldMappingSubtype() {
+        MappingRuleSkeletonVO defaultSkeleton = registry.listSkeletons().stream()
+                .filter(skeleton -> MappingRuleType.DEFAULT.name().equals(skeleton.getRuleType()))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(defaultSkeleton.getSubtypes())
+                .extracting(MappingRuleSkeletonVO.Subtype::getValue)
+                .containsExactly(
+                        DefaultValueType.STATIC.name(),
+                        DefaultValueType.CONFIG.name(),
+                        DefaultValueType.EXPRESSION.name());
+
+        assertThat(registry.ruleConfigSpecs().keySet())
+                .doesNotContain("DEFAULT:FIELD_MAPPING");
+    }
+
+    @Test
     void paramSpecsAreAggregatedFromPlugins() {
         Map<String, ParamSpec> specs = registry.paramSpecs();
 

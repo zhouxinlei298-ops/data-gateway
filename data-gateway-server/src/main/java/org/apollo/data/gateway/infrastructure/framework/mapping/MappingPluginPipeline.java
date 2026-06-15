@@ -221,10 +221,7 @@ public class MappingPluginPipeline {
         if (step.getDefaultValueRule() != null) {
             return mappingModePlugin.supportsDefaultValueRule(step.getDefaultValueRule()) ? step.getDefaultValueRule() : null;
         }
-        if (step.getDefaultValue() == null || step.getDefaultValue().isEmpty()) {
-            return null;
-        }
-        return DefaultValueRule.fieldMappingValue(step.getDefaultValue());
+        return null;
     }
 
     private ValueComposerPlugin findValueComposerPlugin(ComposeRule rule) {

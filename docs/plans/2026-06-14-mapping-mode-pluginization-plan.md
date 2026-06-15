@@ -532,6 +532,81 @@ npm run build
 - 前端类型检查通过。
 - 前端生产构建通过。
 
+已增加前端 MappingMode 静态保护：
+
+- 新增 `data-gateway-web/scripts/check-mapping-mode-guard.mjs`，扫描 `src` 下 `.ts`、`.js`、`.vue`、`.json`、`.map` 文件。
+- 新增 `npm run check:mapping-mode`。
+- 保护范围：
+  - 禁止活跃源码直接使用 `mappingMode === 'SOURCE_VALUE'`、`mappingMode !== 'ADVANCED'` 等模式比较决定能力。
+  - 禁止恢复 `system-management/mapping-rule-management`、`system-management/mapping-rule-template-management`、`system-management/value-mapping-management` 旧路径。
+  - 禁止恢复 `menu.system_management.value_mapping_manage` 旧菜单文案键。
+
+验证：
+
+```bash
+npm run check:mapping-mode
+npx vue-tsc --noEmit --skipLibCheck
+npm run build
+```
+
+结果：
+
+- MappingMode 静态保护检查通过。
+- 前端类型检查通过。
+- 前端生产构建通过。
+
+已收紧规则模板页规则类型默认来源：
+
+- `MappingRuleTemplateEditModal` 的规则类型下拉选项改为从已加载的规则骨架推导；后端 `/admin/mapping-rule-template/skeleton/list` 可用时以后端骨架顺序为准。
+- 新建规则模板不再由列表页预设 `COMPOSE`，弹窗在骨架加载完成后使用第一个可用规则类型作为默认值，并按该骨架生成默认 `ruleConfig` 与 `templateParams`。
+- 规则骨架返回的结构字段按后端协议处理，前端仅允许新建时选择规则类型和规则结构；骨架字段名、组件、占位符、候选项和生成出的 `ruleConfig` 不允许手工修改。
+- 编辑已有规则模板时锁定规则类型和规则结构，避免把已存在模板的规则协议切换到另一套骨架。
+- 保存规则模板前重新按当前骨架状态生成 `ruleConfig`，避免保存被前端临时状态或旧 JSON 污染的结构。
+- 骨架接口不可用时仍回退到前端内置四类规则骨架，保持离线和后端未发布时的兼容体验。
+- 规则实例页保持“规则模板列表”作为默认来源，不直接消费规则骨架，避免模板定义和实例配置职责混在一起。
+
+验证：
+
+```bash
+npm run check:mapping-mode
+npx vue-tsc --noEmit --skipLibCheck
+npm run build
+```
+
+结果：
+
+- MappingMode 静态保护检查通过。
+- 前端类型检查通过。
+- 前端生产构建通过。
+
+已移除 `DefaultValueType.FIELD_MAPPING` 默认值来源协议：
+
+- `feat-basic-mapping-mysql-dml.sql` 已将旧 `sys_api_request_field.default_value` 迁移到 `sys_field_mapping.static_value`，并把字段映射模式置为 `STATIC_VALUE`。
+- 上线后按一次性迁移处理，不再把 `DefaultValueType.FIELD_MAPPING` 作为长期兼容协议保留。
+- 运行时默认值只走字段映射 `mapping_mode=STATIC_VALUE/static_value` 或显式 `DefaultValueRule.type=STATIC`。
+- `DefaultValueType.FIELD_MAPPING` 枚举值与 `DefaultValueRule.fieldMappingValue(...)` 工厂方法已删除。
+- `MappingPlanCompiler` 不再把目标字段 `defaultValue` 编译进 `MappingFieldStep`，`MappingPluginPipeline` 不再从 `MappingFieldStep.defaultValue` 生成旧兜底默认值规则。
+- `StaticDefaultValuePlugin` 只支持 `DefaultValueRule.type=STATIC`。
+- 后端 `DefaultRuleSkeletonPlugin` 已从规则骨架返回值中移除 `FIELD_MAPPING` 子类型。
+- 前端兜底规则骨架已同步移除 `FIELD_MAPPING` 子类型。
+- `MappingRuleSkeletonPluginRegistryTest` 增加保护断言：默认值规则骨架不暴露 `FIELD_MAPPING` 子类型，解析规格也不再包含 `DEFAULT:FIELD_MAPPING`。
+
+验证：
+
+```bash
+mvn test -pl data-gateway-server -am -Dtest=MappingPlanCompilerTest,MappingPluginPipelineTest,MappingPlanExecutorTest,MappingResolverCompatibilityTest,MappingRuleSkeletonPluginRegistryTest,MappingRuleConfigParserTest,MappingModePluginRegistryTest -Dsurefire.failIfNoSpecifiedTests=false
+npm run check:mapping-mode
+npx vue-tsc --noEmit --skipLibCheck
+npm run build
+```
+
+结果：
+
+- 后端聚焦回归：116 个测试通过，0 失败，0 错误。
+- MappingMode 静态保护检查通过。
+- 前端类型检查通过。
+- 前端生产构建通过。
+
 ## 剩余待办
 
 1. 本地环境恢复后补充一次运行态前后端联调验证，重点覆盖页面实际加载 `/admin/mapping-rule-template/mode/list`、模式能力矩阵加载失败回退、模板参数默认生成、绑定参数解析状态和 subtype 表单渲染。

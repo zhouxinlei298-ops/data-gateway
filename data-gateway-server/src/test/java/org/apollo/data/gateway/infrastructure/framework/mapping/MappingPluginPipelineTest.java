@@ -30,7 +30,7 @@ class MappingPluginPipelineTest {
     private final MappingValueReader valueReader = new MappingValueReader();
 
     @Test
-    void executeUsesLegacyFieldDefaultValueWhenRuleIsAbsent() {
+    void executeUsesStaticDefaultValueRuleWhenSourceIsMissing() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline();
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of(),
@@ -42,7 +42,7 @@ class MappingPluginPipelineTest {
                 .targetCode("sourceSystem")
                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                 .required(false)
-                .defaultValue("1")
+                .defaultValueRule(DefaultValueRule.staticValue("1"))
                 .valueMapping(Map.of("1", "UNKNOWN"))
                 .build();
 
@@ -54,7 +54,7 @@ class MappingPluginPipelineTest {
     }
 
     @Test
-    void executeParsesLegacyFieldDefaultValueByTargetType() {
+    void executeParsesStaticDefaultValueRuleByTargetType() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline();
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of(),
@@ -66,7 +66,7 @@ class MappingPluginPipelineTest {
                 .targetCode("objectId")
                 .targetTypeCode(FieldTypeEnum.NUMBER.getCode())
                 .required(false)
-                .defaultValue("1001")
+                .defaultValueRule(DefaultValueRule.staticValue("1001"))
                 .build();
 
         MappingPluginResult result = pipeline.execute(context, step);
@@ -604,7 +604,7 @@ class MappingPluginPipelineTest {
                 .targetTypeCode(FieldTypeEnum.STRING.getCode())
                 .required(false)
                 .mappingMode(MappingModeEnum.ADVANCED.getCode())
-                .defaultValue("2026-06-09 10:30:00")
+                .defaultValueRule(DefaultValueRule.staticValue("2026-06-09 10:30:00"))
                 .conditionRule(MappingConditionRule.builder()
                         .leftPath("/paymentTime")
                         .operator(MappingConditionOperator.EMPTY)

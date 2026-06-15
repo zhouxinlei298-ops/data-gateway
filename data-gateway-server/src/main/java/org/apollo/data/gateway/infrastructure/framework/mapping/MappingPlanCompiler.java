@@ -83,7 +83,6 @@ public class MappingPlanCompiler {
                 .required(Boolean.TRUE.equals(target != null ? target.getRequired() : null))
                 .mappingMode(MappingModeEnum.getOrDefault(mapping.getMappingMode()).getCode())
                 .staticValue(mapping.getStaticValue())
-                .defaultValue(target == null ? null : target.getDefaultValue())
                 .valueMapping(mapping.getValueMapping())
                 .conditionRule(ruleConfig.getConditionRule())
                 .defaultValueRule(ruleConfig.getDefaultValueRule())

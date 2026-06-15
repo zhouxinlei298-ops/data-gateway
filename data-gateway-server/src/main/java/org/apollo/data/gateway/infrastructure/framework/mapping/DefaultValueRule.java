@@ -53,19 +53,6 @@ public class DefaultValueRule implements Serializable {
     }
 
     /**
-     * 创建兼容字段映射 defaultValue 的默认值规则。
-     *
-     * @param value 字段映射上配置的默认值
-     * @return 字段映射默认值规则
-     */
-    public static DefaultValueRule fieldMappingValue(String value) {
-        return DefaultValueRule.builder()
-                .type(DefaultValueType.FIELD_MAPPING)
-                .value(value)
-                .build();
-    }
-
-    /**
      * 创建配置项默认值规则。
      *
      * @param key 受控配置键

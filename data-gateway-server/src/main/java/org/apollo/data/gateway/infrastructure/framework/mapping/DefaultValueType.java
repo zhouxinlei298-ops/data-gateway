@@ -10,10 +10,6 @@ package org.apollo.data.gateway.infrastructure.framework.mapping;
  */
 public enum DefaultValueType {
     /**
-     * 兼容现有目标字段配置的 defaultValue，经 DataFieldMapping.defaultValue 传入运行期。
-     */
-    FIELD_MAPPING,
-    /**
      * 扩展规则中显式配置的静态默认值。
      */
     STATIC,

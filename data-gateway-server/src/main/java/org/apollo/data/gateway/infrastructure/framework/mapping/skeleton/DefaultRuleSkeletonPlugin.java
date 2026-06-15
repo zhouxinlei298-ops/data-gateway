@@ -48,8 +48,6 @@ public class DefaultRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin
                 .setSubtypes(List.of(
                         subtype(DefaultValueType.STATIC.name(), "静态值", "DefaultValueRule.type=STATIC，缺值时直接使用 value。",
                                 List.of(field(DefaultValueRule.Fields.VALUE, "默认值", MappingRuleSkeletonComponent.INPUT, null, null))),
-                        subtype(DefaultValueType.FIELD_MAPPING.name(), "字段映射默认值", "DefaultValueRule.type=FIELD_MAPPING，用于兼容字段映射 defaultValue。",
-                                List.of(field(DefaultValueRule.Fields.VALUE, "字段默认值", MappingRuleSkeletonComponent.INPUT, null, null))),
                         subtype(DefaultValueType.CONFIG.name(), "配置默认值", "DefaultValueRule.type=CONFIG，通过受控配置 key 读取默认值。",
                                 List.of(field(DefaultValueRule.Fields.KEY, "配置键", MappingRuleSkeletonComponent.INPUT, null, null))),
                         subtype(DefaultValueType.EXPRESSION.name(), "表达式默认值", "DefaultValueRule.type=EXPRESSION，使用后端白名单表达式。",
@@ -61,9 +59,6 @@ public class DefaultRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin
     public Map<String, RuleConfigSpec> ruleConfigSpecs() {
         Map<String, RuleConfigSpec> specs = new LinkedHashMap<>();
         putRuleSpec(specs, ruleType().name(), DefaultValueType.STATIC.name(),
-                List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.VALUE),
-                List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.VALUE));
-        putRuleSpec(specs, ruleType().name(), DefaultValueType.FIELD_MAPPING.name(),
                 List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.VALUE),
                 List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.VALUE));
         putRuleSpec(specs, ruleType().name(), DefaultValueType.CONFIG.name(),
@@ -90,7 +85,7 @@ public class DefaultRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin
     @Override
     public List<String> defaultTemplateParamNames(JsonNode ruleNode) {
         String defaultType = text(ruleNode, DefaultValueRule.Fields.TYPE);
-        if (DefaultValueType.STATIC.name().equals(defaultType) || DefaultValueType.FIELD_MAPPING.name().equals(defaultType)) {
+        if (DefaultValueType.STATIC.name().equals(defaultType)) {
             return List.of(DefaultValueRule.Fields.VALUE);
         }
         if (DefaultValueType.CONFIG.name().equals(defaultType)) {
