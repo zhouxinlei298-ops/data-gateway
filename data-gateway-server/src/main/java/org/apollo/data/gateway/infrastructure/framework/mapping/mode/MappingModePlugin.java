@@ -9,6 +9,7 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingModeCapability;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingModeEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuntimePlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.ValueComposerResolver;
 
 /**
@@ -19,7 +20,7 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.V
  * @since 2026-06-14 11:08:15
  * @version 1.0
  */
-public interface MappingModePlugin {
+public interface MappingModePlugin extends MappingRuntimePlugin {
 
     /**
      * 获取插件对应的映射模式。

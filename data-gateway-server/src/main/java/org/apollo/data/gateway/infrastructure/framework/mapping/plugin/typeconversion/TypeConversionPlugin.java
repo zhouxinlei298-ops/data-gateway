@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconv
 
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecutionContext;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuntimePlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.TypeConversionRule;
 
 /**
@@ -12,7 +13,7 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.TypeConversionRu
  * @since 2026-06-14 11:08:15
  * @version 1.0
  */
-public interface TypeConversionPlugin {
+public interface TypeConversionPlugin extends MappingRuntimePlugin {
 
     /**
      * 判断插件是否支持指定类型转换规则。

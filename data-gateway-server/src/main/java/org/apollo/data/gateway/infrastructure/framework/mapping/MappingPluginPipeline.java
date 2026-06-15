@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * <p>
@@ -136,7 +137,8 @@ public class MappingPluginPipeline {
     public MappingPluginResult execute(MappingExecutionContext context, MappingFieldStep step) {
         MappingModeEnum mappingMode = MappingModeEnum.getOrDefault(step.getMappingMode());
         MappingModePlugin mappingModePlugin = mappingModePluginRegistry.get(mappingMode);
-        ConditionEvaluationResult conditionResult = evaluateCondition(context, step, mappingModePlugin);
+        MappingPluginExecutionTrace executionTrace = MappingPluginExecutionTrace.start(mappingModePlugin);
+        ConditionEvaluationResult conditionResult = evaluateCondition(context, step, mappingModePlugin, executionTrace);
         if (!conditionResult.matched()) {
             MappingPluginResult pluginResult = MappingPluginResult.builder()
                     .skipped(true)
@@ -144,11 +146,7 @@ public class MappingPluginPipeline {
                     .build();
             logExecution(step,
                     mappingMode,
-                    mappingModePlugin,
-                    conditionResult.plugin(),
-                    null,
-                    null,
-                    null,
+                    executionTrace,
                     pluginResult);
             return pluginResult;
         }
@@ -157,28 +155,25 @@ public class MappingPluginPipeline {
         ValueMappingResult valueMappingResult = mappingModePlugin.shouldApplyValueMapping(step)
                 ? applyValueMapping(sourceValue, step.getValueMapping())
                 : null;
-        ValueComposerPlugin[] valueComposerPlugin = new ValueComposerPlugin[1];
         Object currentValue = valueMappingResult == null
                 ? mappingModePlugin.initialValue(sourceValue, context, step, (currentContext, currentStep) ->
-                        composeValue(currentContext, currentStep, valueComposerPlugin))
+                        composeValue(currentContext, currentStep, executionTrace))
                 : valueMappingResult.value();
         boolean defaultApplied = false;
         boolean composeApplied = mappingModePlugin.shouldMarkComposeApplied(step);
         boolean valueMappingApplied = valueMappingResult != null && valueMappingResult.applied();
         boolean typeConversionApplied = false;
-        DefaultValuePlugin defaultValuePlugin = null;
-        TypeConversionPlugin typeConversionPlugin = null;
 
         DefaultValueRule defaultValueRule = resolveDefaultValueRule(mappingModePlugin, step);
         if (step.isRequired() && mappingModePlugin.shouldValidateSourceBeforeDefault(step) && isRequiredSourceMissing(sourceValue)) {
             throw new ArgumentException("缺少必填字段: " + formatMissingRequiredFields(step, sourceValue));
         }
         if (mappingModePlugin.shouldApplyDefault(step) && isMissing(currentValue) && defaultValueRule != null) {
-            defaultValuePlugin = findDefaultValuePlugin(defaultValueRule);
+            DefaultValuePlugin defaultValuePlugin = executionTrace.record(findDefaultValuePlugin(defaultValueRule));
             currentValue = defaultValuePlugin.provide(context, step);
             defaultApplied = true;
         } else if (mappingModePlugin.shouldApplyDefault(step) && currentValue instanceof List<?> values && containsMissing(values) && defaultValueRule != null) {
-            defaultValuePlugin = findDefaultValuePlugin(defaultValueRule);
+            DefaultValuePlugin defaultValuePlugin = executionTrace.record(findDefaultValuePlugin(defaultValueRule));
             Object defaultValue = defaultValuePlugin.provide(context, step);
             currentValue = values.stream()
                     .map(value -> isMissing(value) ? defaultValue : value)
@@ -190,7 +185,7 @@ public class MappingPluginPipeline {
         }
 
         if (mappingModePlugin.shouldApplyTypeConversion(step) && step.getTypeConversionRule() != null && currentValue != null) {
-            typeConversionPlugin = findTypeConversionPlugin(step.getTypeConversionRule());
+            TypeConversionPlugin typeConversionPlugin = executionTrace.record(findTypeConversionPlugin(step.getTypeConversionRule()));
             currentValue = typeConversionPlugin.convert(currentValue, context, step);
             typeConversionApplied = true;
         }
@@ -206,11 +201,7 @@ public class MappingPluginPipeline {
                 .build();
         logExecution(step,
                 mappingMode,
-                mappingModePlugin,
-                conditionResult.plugin(),
-                valueComposerPlugin[0],
-                defaultValuePlugin,
-                typeConversionPlugin,
+                executionTrace,
                 pluginResult);
         return pluginResult;
     }
@@ -221,11 +212,13 @@ public class MappingPluginPipeline {
      * @param context 映射执行上下文
      * @param step 字段映射步骤
      * @param mappingModePlugin 当前字段所属映射模式插件
+     * @param executionTrace 字段映射插件执行轨迹
      * @return 条件评估结果，包含是否命中以及实际执行的条件插件
      */
     private ConditionEvaluationResult evaluateCondition(MappingExecutionContext context,
                                                         MappingFieldStep step,
-                                                        MappingModePlugin mappingModePlugin) {
+                                                        MappingModePlugin mappingModePlugin,
+                                                        MappingPluginExecutionTrace executionTrace) {
         if (!mappingModePlugin.shouldEvaluateCondition(step)) {
             return new ConditionEvaluationResult(true, null);
         }
@@ -233,7 +226,7 @@ public class MappingPluginPipeline {
         if (rule == null) {
             return new ConditionEvaluationResult(true, null);
         }
-        MappingConditionPlugin plugin = findConditionPlugin(rule);
+        MappingConditionPlugin plugin = executionTrace.record(findConditionPlugin(rule));
         return new ConditionEvaluationResult(plugin.shouldMap(context, step), plugin);
     }
 
@@ -242,14 +235,13 @@ public class MappingPluginPipeline {
      *
      * @param context 映射执行上下文
      * @param step 字段映射步骤
-     * @param valueComposerPlugin 用于回传已执行合成插件的引用容器
+     * @param executionTrace 字段映射插件执行轨迹
      * @return 合成后的字段值
      */
     private Object composeValue(MappingExecutionContext context,
                                 MappingFieldStep step,
-                                ValueComposerPlugin[] valueComposerPlugin) {
-        ValueComposerPlugin plugin = findValueComposerPlugin(step.getComposeRule());
-        valueComposerPlugin[0] = plugin;
+                                MappingPluginExecutionTrace executionTrace) {
+        ValueComposerPlugin plugin = executionTrace.record(findValueComposerPlugin(step.getComposeRule()));
         return plugin.compose(context, step);
     }
 
@@ -323,7 +315,7 @@ public class MappingPluginPipeline {
                     .map(item -> item == null ? null : valueMapping.get(String.valueOf(item)))
                     .map(Object.class::cast)
                     .toList();
-            return new ValueMappingResult(mappedValues, mappedValues.stream().anyMatch(item -> item != null));
+            return new ValueMappingResult(mappedValues, mappedValues.stream().anyMatch(Objects::nonNull));
         }
         String mappedValue = valueMapping.get(String.valueOf(value));
         return mappedValue == null
@@ -360,7 +352,7 @@ public class MappingPluginPipeline {
      * @return 必填源值缺失时返回 true
      */
     private boolean isRequiredSourceMissing(Object value) {
-        return value == null || (value instanceof List<?> values && values.stream().anyMatch(item -> item == null));
+        return value == null || (value instanceof List<?> values && values.stream().anyMatch(Objects::isNull));
     }
 
     /**
@@ -370,7 +362,7 @@ public class MappingPluginPipeline {
      * @return 必填字段值缺失时返回 true
      */
     private boolean isRequiredMissing(Object value) {
-        return value == null || (value instanceof List<?> values && values.stream().anyMatch(item -> item == null));
+        return value == null || (value instanceof List<?> values && values.stream().anyMatch(Objects::isNull));
     }
 
     /**
@@ -400,20 +392,12 @@ public class MappingPluginPipeline {
      *
      * @param step 字段映射步骤
      * @param mappingMode 字段映射模式
-     * @param mappingModePlugin 当前字段所属映射模式插件
-     * @param conditionPlugin 实际执行的条件插件
-     * @param valueComposerPlugin 实际执行的合成插件
-     * @param defaultValuePlugin 实际执行的默认值插件
-     * @param typeConversionPlugin 实际执行的类型转换插件
+     * @param executionTrace 字段映射插件执行轨迹
      * @param pluginResult 字段插件执行结果
      */
     private void logExecution(MappingFieldStep step,
                               MappingModeEnum mappingMode,
-                              MappingModePlugin mappingModePlugin,
-                              MappingConditionPlugin conditionPlugin,
-                              ValueComposerPlugin valueComposerPlugin,
-                              DefaultValuePlugin defaultValuePlugin,
-                              TypeConversionPlugin typeConversionPlugin,
+                              MappingPluginExecutionTrace executionTrace,
                               MappingPluginResult pluginResult) {
         if (!log.isInfoEnabled()) {
             return;
@@ -422,25 +406,9 @@ public class MappingPluginPipeline {
                 step.getTargetFieldCode(),
                 step.getSourceFieldPath(),
                 mappingMode,
-                enabledPluginNames(mappingModePlugin, conditionPlugin, valueComposerPlugin, defaultValuePlugin, typeConversionPlugin),
+                executionTrace.pluginNames(),
                 pluginResult.isSkipped(),
                 pluginResult.getSkipReason());
-    }
-
-    /**
-     * 提取非空插件的实现类名。
-     *
-     * @param plugins 候选插件实例
-     * @return 实际启用插件的类名列表
-     */
-    private List<String> enabledPluginNames(Object... plugins) {
-        List<String> pluginNames = new ArrayList<>();
-        for (Object plugin : plugins) {
-            if (plugin != null) {
-                pluginNames.add(plugin.getClass().getSimpleName());
-            }
-        }
-        return pluginNames;
     }
 
     /**

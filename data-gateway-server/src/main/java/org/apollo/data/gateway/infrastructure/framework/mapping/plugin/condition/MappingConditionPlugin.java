@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.mapping.plugin.conditio
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingConditionRule;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecutionContext;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuntimePlugin;
 
 /**
  * <p>
@@ -12,7 +13,7 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep
  * @since 2026-06-14 11:08:15
  * @version 1.0
  */
-public interface MappingConditionPlugin {
+public interface MappingConditionPlugin extends MappingRuntimePlugin {
 
     /**
      * 判断插件是否支持指定条件规则。

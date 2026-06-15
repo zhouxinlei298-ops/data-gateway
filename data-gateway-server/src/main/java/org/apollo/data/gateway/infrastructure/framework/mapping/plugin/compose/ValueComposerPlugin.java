@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose;
 import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRule;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecutionContext;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuntimePlugin;
 
 /**
  * <p>
@@ -12,7 +13,7 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep
  * @since 2026-06-14 11:08:15
  * @version 1.0
  */
-public interface ValueComposerPlugin {
+public interface ValueComposerPlugin extends MappingRuntimePlugin {
 
     /**
      * 判断插件是否支持指定组合规则。
