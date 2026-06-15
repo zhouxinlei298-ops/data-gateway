@@ -28,7 +28,7 @@ import java.util.Map;
  * @version 1.0
  */
 @Component
-public class ComposeRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin {
+public class ComposeRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin<ComposeRule> {
 
     @Override
     public MappingRuleType ruleType() {
@@ -36,7 +36,7 @@ public class ComposeRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin
     }
 
     @Override
-    public Class<?> ruleClass() {
+    public Class<ComposeRule> ruleClass() {
         return ComposeRule.class;
     }
 
@@ -61,11 +61,7 @@ public class ComposeRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin
     @Override
     public Map<String, RuleConfigSpec> ruleConfigSpecs() {
         Map<String, RuleConfigSpec> specs = new LinkedHashMap<>();
-        putRuleSpec(specs, ruleType().name(), ComposeRuleType.TEMPLATE.name(),
-                List.of(ComposeRule.Fields.TYPE,
-                        RuleTemplateBindingParams.SOURCE_FIELD_PATHS,
-                        ComposeRule.Fields.SEPARATOR,
-                        ComposeRule.Fields.TEMPLATE),
+        putRuleSpec(specs, skeleton(), ComposeRuleType.TEMPLATE.name(),
                 List.of(ComposeRule.Fields.TYPE,
                         RuleTemplateBindingParams.SOURCE_FIELD_PATHS));
         return specs;

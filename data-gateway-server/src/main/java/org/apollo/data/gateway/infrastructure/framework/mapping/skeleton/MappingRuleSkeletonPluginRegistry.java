@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
 @Component
 public class MappingRuleSkeletonPluginRegistry {
 
-    private final List<MappingRuleSkeletonPlugin> plugins;
+    private final List<MappingRuleSkeletonPlugin<?>> plugins;
 
     /**
      * 创建包含内置规则骨架插件的注册表，主要用于单元测试或非 Spring 场景。
@@ -54,7 +54,7 @@ public class MappingRuleSkeletonPluginRegistry {
      * @throws IllegalArgumentException 当插件重复、缺失或规则类字段契约不一致时抛出
      */
     @Autowired
-    public MappingRuleSkeletonPluginRegistry(List<MappingRuleSkeletonPlugin> plugins) {
+    public MappingRuleSkeletonPluginRegistry(List<MappingRuleSkeletonPlugin<?>> plugins) {
         validatePlugins(plugins);
         this.plugins = plugins.stream()
                 .sorted(Comparator.comparingInt(plugin -> plugin.ruleType().ordinal()))
@@ -79,7 +79,7 @@ public class MappingRuleSkeletonPluginRegistry {
      */
     public Map<String, RuleConfigSpec> ruleConfigSpecs() {
         Map<String, RuleConfigSpec> specs = new LinkedHashMap<>();
-        for (MappingRuleSkeletonPlugin plugin : plugins) {
+        for (MappingRuleSkeletonPlugin<?> plugin : plugins) {
             specs.putAll(plugin.ruleConfigSpecs());
         }
         return specs;
@@ -92,7 +92,7 @@ public class MappingRuleSkeletonPluginRegistry {
      */
     public Map<String, ParamSpec> paramSpecs() {
         Map<String, ParamSpec> specs = new LinkedHashMap<>();
-        for (MappingRuleSkeletonPlugin plugin : plugins) {
+        for (MappingRuleSkeletonPlugin<?> plugin : plugins) {
             specs.putAll(plugin.paramSpecs());
         }
         return specs;
@@ -224,14 +224,14 @@ public class MappingRuleSkeletonPluginRegistry {
                 .map(MappingRuleSkeletonPlugin::ruleClass);
     }
 
-    private MappingRuleSkeletonPlugin plugin(MappingRuleType ruleType) {
+    private MappingRuleSkeletonPlugin<?> plugin(MappingRuleType ruleType) {
         return plugins.stream()
                 .filter(item -> item.ruleType() == ruleType)
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("不支持的映射规则类型：" + ruleType.name()));
     }
 
-    private static void validatePlugins(List<MappingRuleSkeletonPlugin> plugins) {
+    private static void validatePlugins(List<MappingRuleSkeletonPlugin<?>> plugins) {
         Map<MappingRuleType, Long> counts = plugins.stream()
                 .collect(Collectors.groupingBy(
                         MappingRuleSkeletonPlugin::ruleType,
@@ -264,12 +264,12 @@ public class MappingRuleSkeletonPluginRegistry {
             throw new IllegalArgumentException("映射规则骨架插件缺失：" + missing);
         }
 
-        for (MappingRuleSkeletonPlugin plugin : plugins) {
+        for (MappingRuleSkeletonPlugin<?> plugin : plugins) {
             validateRuleFieldContract(plugin);
         }
     }
 
-    private static void validateRuleFieldContract(MappingRuleSkeletonPlugin plugin) {
+    private static void validateRuleFieldContract(MappingRuleSkeletonPlugin<?> plugin) {
         Set<String> ruleFields = ruleFields(plugin.ruleClass());
         Set<String> actualFields = actualInstanceFields(plugin.ruleClass());
         if (!ruleFields.equals(actualFields)) {
@@ -345,7 +345,7 @@ public class MappingRuleSkeletonPluginRegistry {
         return fields;
     }
 
-    private static void validateKnownRuleFields(MappingRuleSkeletonPlugin plugin,
+    private static void validateKnownRuleFields(MappingRuleSkeletonPlugin<?> plugin,
                                                 String scope,
                                                 Set<String> fields,
                                                 Set<String> knownRuleFields) {

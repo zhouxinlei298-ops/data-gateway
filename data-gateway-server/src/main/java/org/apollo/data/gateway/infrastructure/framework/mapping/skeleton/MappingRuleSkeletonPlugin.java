@@ -20,7 +20,7 @@ import java.util.Map;
  * @since 2026-06-14 11:08:15
  * @version 1.0
  */
-public interface MappingRuleSkeletonPlugin {
+public interface MappingRuleSkeletonPlugin<T> {
 
     /**
      * 获取插件负责的规则类型。
@@ -36,7 +36,7 @@ public interface MappingRuleSkeletonPlugin {
      *
      * @return 规则配置模型类
      */
-    Class<?> ruleClass();
+    Class<T> ruleClass();
 
     /**
      * 声明前端规则骨架。

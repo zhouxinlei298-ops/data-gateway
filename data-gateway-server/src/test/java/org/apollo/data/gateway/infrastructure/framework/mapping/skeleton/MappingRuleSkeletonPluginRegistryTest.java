@@ -448,15 +448,9 @@ class MappingRuleSkeletonPluginRegistryTest {
         }
     }
 
-    private static class BrokenRuleFieldContractSkeletonPlugin extends TypeConversionRuleSkeletonPlugin {
+    private static class BrokenRuleFieldContractSkeletonPlugin implements MappingRuleSkeletonPlugin<BrokenRuleFieldContract> {
 
-        @Override
-        public Class<?> ruleClass() {
-            return BrokenRuleFieldContract.class;
-        }
-    }
-
-    private static class WrongSkeletonFieldContractPlugin extends DefaultRuleSkeletonPlugin {
+        private final TypeConversionRuleSkeletonPlugin delegate = new TypeConversionRuleSkeletonPlugin();
 
         @Override
         public MappingRuleType ruleType() {
@@ -464,8 +458,43 @@ class MappingRuleSkeletonPluginRegistryTest {
         }
 
         @Override
-        public Class<?> ruleClass() {
+        public Class<BrokenRuleFieldContract> ruleClass() {
+            return BrokenRuleFieldContract.class;
+        }
+
+        @Override
+        public MappingRuleSkeletonVO skeleton() {
+            return delegate.skeleton();
+        }
+
+        @Override
+        public Map<String, RuleConfigSpec> ruleConfigSpecs() {
+            return delegate.ruleConfigSpecs();
+        }
+    }
+
+    private static class WrongSkeletonFieldContractPlugin implements MappingRuleSkeletonPlugin<TypeConversionRule> {
+
+        private final DefaultRuleSkeletonPlugin delegate = new DefaultRuleSkeletonPlugin();
+
+        @Override
+        public MappingRuleType ruleType() {
+            return MappingRuleType.TYPE_CONVERSION;
+        }
+
+        @Override
+        public Class<TypeConversionRule> ruleClass() {
             return TypeConversionRule.class;
+        }
+
+        @Override
+        public MappingRuleSkeletonVO skeleton() {
+            return delegate.skeleton();
+        }
+
+        @Override
+        public Map<String, RuleConfigSpec> ruleConfigSpecs() {
+            return delegate.ruleConfigSpecs();
         }
     }
 

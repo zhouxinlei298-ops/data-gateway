@@ -27,7 +27,7 @@ import java.util.Map;
  * @version 1.0
  */
 @Component
-public class DefaultRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin {
+public class DefaultRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin<DefaultValueRule> {
 
     @Override
     public MappingRuleType ruleType() {
@@ -35,7 +35,7 @@ public class DefaultRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin
     }
 
     @Override
-    public Class<?> ruleClass() {
+    public Class<DefaultValueRule> ruleClass() {
         return DefaultValueRule.class;
     }
 
@@ -58,14 +58,12 @@ public class DefaultRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin
     @Override
     public Map<String, RuleConfigSpec> ruleConfigSpecs() {
         Map<String, RuleConfigSpec> specs = new LinkedHashMap<>();
-        putRuleSpec(specs, ruleType().name(), DefaultValueType.STATIC.name(),
-                List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.VALUE),
+        MappingRuleSkeletonVO skeleton = skeleton();
+        putRuleSpec(specs, skeleton, DefaultValueType.STATIC.name(),
                 List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.VALUE));
-        putRuleSpec(specs, ruleType().name(), DefaultValueType.CONFIG.name(),
-                List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.KEY),
+        putRuleSpec(specs, skeleton, DefaultValueType.CONFIG.name(),
                 List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.KEY));
-        putRuleSpec(specs, ruleType().name(), DefaultValueType.EXPRESSION.name(),
-                List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.EXPRESSION),
+        putRuleSpec(specs, skeleton, DefaultValueType.EXPRESSION.name(),
                 List.of(DefaultValueRule.Fields.TYPE, DefaultValueRule.Fields.EXPRESSION));
         return specs;
     }

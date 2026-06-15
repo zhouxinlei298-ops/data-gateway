@@ -28,7 +28,7 @@ import java.util.Map;
  * @version 1.0
  */
 @Component
-public class ConditionRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin {
+public class ConditionRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin<MappingConditionRule> {
 
     @Override
     public MappingRuleType ruleType() {
@@ -36,7 +36,7 @@ public class ConditionRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlug
     }
 
     @Override
-    public Class<?> ruleClass() {
+    public Class<MappingConditionRule> ruleClass() {
         return MappingConditionRule.class;
     }
 
@@ -67,16 +67,13 @@ public class ConditionRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlug
     @Override
     public Map<String, RuleConfigSpec> ruleConfigSpecs() {
         Map<String, RuleConfigSpec> specs = new LinkedHashMap<>();
+        MappingRuleSkeletonVO skeleton = skeleton();
         for (MappingConditionOperator operator : MappingConditionOperator.values()) {
             if (operator == MappingConditionOperator.EMPTY || operator == MappingConditionOperator.NOT_EMPTY) {
-                putRuleSpec(specs, ruleType().name(), operator.name(),
-                        List.of(MappingConditionRule.Fields.LEFT_PATH, MappingConditionRule.Fields.OPERATOR),
+                putRuleSpec(specs, skeleton, operator.name(),
                         List.of(MappingConditionRule.Fields.LEFT_PATH, MappingConditionRule.Fields.OPERATOR));
             } else {
-                putRuleSpec(specs, ruleType().name(), operator.name(),
-                        List.of(MappingConditionRule.Fields.LEFT_PATH,
-                                MappingConditionRule.Fields.OPERATOR,
-                                MappingConditionRule.Fields.RIGHT_VALUE),
+                putRuleSpec(specs, skeleton, operator.name(),
                         List.of(MappingConditionRule.Fields.LEFT_PATH,
                                 MappingConditionRule.Fields.OPERATOR,
                                 MappingConditionRule.Fields.RIGHT_VALUE));

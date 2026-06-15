@@ -31,7 +31,7 @@ import java.util.Map;
  * @version 1.0
  */
 @Component
-public class TypeConversionRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin {
+public class TypeConversionRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin<TypeConversionRule> {
 
     private static final List<MappingRuleSkeletonVO.Option> ROUNDING_MODE_OPTIONS = List.of(
             Arrays.stream(MappingRuleRoundingMode.values())
@@ -49,7 +49,7 @@ public class TypeConversionRuleSkeletonPlugin extends AbstractMappingRuleSkeleto
     }
 
     @Override
-    public Class<?> ruleClass() {
+    public Class<TypeConversionRule> ruleClass() {
         return TypeConversionRule.class;
     }
 
@@ -85,32 +85,22 @@ public class TypeConversionRuleSkeletonPlugin extends AbstractMappingRuleSkeleto
     @Override
     public Map<String, RuleConfigSpec> ruleConfigSpecs() {
         Map<String, RuleConfigSpec> specs = new LinkedHashMap<>();
-        putRuleSpec(specs, ruleType().name(), TypeConversionType.DATE_FORMAT.name(),
-                List.of(TypeConversionRule.Fields.TYPE,
-                        TypeConversionRule.Fields.SOURCE_PATTERN,
-                        TypeConversionRule.Fields.TARGET_PATTERN),
+        MappingRuleSkeletonVO skeleton = skeleton();
+        putRuleSpec(specs, skeleton, TypeConversionType.DATE_FORMAT.name(),
                 List.of(TypeConversionRule.Fields.TYPE,
                         TypeConversionRule.Fields.SOURCE_PATTERN,
                         TypeConversionRule.Fields.TARGET_PATTERN));
-        putRuleSpec(specs, ruleType().name(), TypeConversionType.DECIMAL_SCALE.name(),
-                List.of(TypeConversionRule.Fields.TYPE,
-                        TypeConversionRule.Fields.SCALE,
-                        TypeConversionRule.Fields.ROUNDING_MODE),
+        putRuleSpec(specs, skeleton, TypeConversionType.DECIMAL_SCALE.name(),
                 List.of(TypeConversionRule.Fields.TYPE,
                         TypeConversionRule.Fields.SCALE,
                         TypeConversionRule.Fields.ROUNDING_MODE));
-        putRuleSpec(specs, ruleType().name(), TypeConversionType.BOOLEAN_NORMALIZE.name(),
-                List.of(TypeConversionRule.Fields.TYPE,
-                        TypeConversionRule.Fields.TRUE_VALUES,
-                        TypeConversionRule.Fields.FALSE_VALUES),
+        putRuleSpec(specs, skeleton, TypeConversionType.BOOLEAN_NORMALIZE.name(),
                 List.of(TypeConversionRule.Fields.TYPE,
                         TypeConversionRule.Fields.TRUE_VALUES,
                         TypeConversionRule.Fields.FALSE_VALUES));
-        putRuleSpec(specs, ruleType().name(), TypeConversionType.NUMBER_NORMALIZE.name(),
-                List.of(TypeConversionRule.Fields.TYPE, TypeConversionRule.Fields.NUMBER_TYPE),
+        putRuleSpec(specs, skeleton, TypeConversionType.NUMBER_NORMALIZE.name(),
                 List.of(TypeConversionRule.Fields.TYPE, TypeConversionRule.Fields.NUMBER_TYPE));
-        putRuleSpec(specs, ruleType().name(), TypeConversionType.STRING_LOWER_CASE.name(),
-                List.of(TypeConversionRule.Fields.TYPE),
+        putRuleSpec(specs, skeleton, TypeConversionType.STRING_LOWER_CASE.name(),
                 List.of(TypeConversionRule.Fields.TYPE));
         return specs;
     }

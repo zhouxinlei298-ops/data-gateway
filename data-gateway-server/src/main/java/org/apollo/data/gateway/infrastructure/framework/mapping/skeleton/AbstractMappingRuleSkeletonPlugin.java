@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
  * @since 2026-06-14 11:08:15
  * @version 1.0
  */
-public abstract class AbstractMappingRuleSkeletonPlugin implements MappingRuleSkeletonPlugin {
+public abstract class AbstractMappingRuleSkeletonPlugin<T> implements MappingRuleSkeletonPlugin<T> {
 
     protected MappingRuleSkeletonVO.Subtype subtype(String value,
                                                     String label,
@@ -68,6 +68,30 @@ public abstract class AbstractMappingRuleSkeletonPlugin implements MappingRuleSk
         RuleConfigSpec spec = new RuleConfigSpec(ruleType, subtype,
                 new LinkedHashSet<>(allowedFields), new LinkedHashSet<>(requiredFields));
         specs.put(spec.key(), spec);
+    }
+
+    protected void putRuleSpec(Map<String, RuleConfigSpec> specs,
+                               MappingRuleSkeletonVO skeleton,
+                               String subtype,
+                               Collection<String> requiredFields) {
+        LinkedHashSet<String> allowedFields = new LinkedHashSet<>();
+        if (skeleton.getSubtypes() != null) {
+            skeleton.getSubtypes().stream()
+                    .filter(item -> subtype.equals(item.getValue()))
+                    .findFirst()
+                    .ifPresent(item -> {
+                        if (item.getFields() != null) {
+                            item.getFields().stream()
+                                    .map(MappingRuleSkeletonVO.Field::getName)
+                                    .filter(this::hasText)
+                                    .forEach(allowedFields::add);
+                        }
+                    });
+        }
+        if (hasText(skeleton.getTypeField())) {
+            allowedFields.add(skeleton.getTypeField());
+        }
+        putRuleSpec(specs, skeleton.getRuleType(), subtype, allowedFields, requiredFields);
     }
 
     protected void putParamSpec(Map<String, ParamSpec> specs,
