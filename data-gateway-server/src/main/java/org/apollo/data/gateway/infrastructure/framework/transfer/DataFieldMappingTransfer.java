@@ -21,7 +21,6 @@ import java.util.Optional;
  *   <li>字段类型(paramType) ← 目标字段的fieldType</li>
  *   <li>是否必填(required) ← 目标字段的required</li>
  *   <li>字段路径(paramPath) ← 源字段的fieldPath</li>
- *   <li>默认值(defaultValue) ← 目标字段的defaultValue</li>
  *   <li>值映射(valueMapping) ← FieldMapping 的valueMapping</li>
  * </ul>
  * <p>
@@ -63,7 +62,6 @@ public enum DataFieldMappingTransfer {
                     .paramType(targetField.getFieldType())
                     .required(targetField.getRequired())
                     .paramPath(sourceField.getFieldPath())
-                    .defaultValue(targetField.getDefaultValue())
                     .valueMapping(fieldMapping.getValueMapping())
                     .build());
         }
