@@ -32,22 +32,26 @@ MappingPlanExecutor.executeWithTrace 是同一条链路上额外带出字段追�
 这张图从更高层说明数据映射的整体架构：业务先配置映射规则，运行时网关在任务执行过程中加载配置、编译计划、执行插件，最后生成目标请求或目标响应。
 
 ```mermaid
-flowchart TD
+flowchart LR
     subgraph A["配置阶段"]
-        A1["业务配置字段映射"]
+        direction TB
+        A1["配置字段映射"]
         A2["配置映射模式"]
         A3["配置规则模板或内联规则"]
         A4["配置值映射字典"]
     end
 
     subgraph B["配置存储"]
+        direction TB
         B1["字段映射配置 FieldMapping"]
         B2["规则配置 MappingRule"]
         B3["规则模板 MappingRuleTemplate"]
         B4["值映射配置 ValueMapping"]
+        B5["运行时配置集合"]
     end
 
     subgraph C["网关运行阶段"]
+        direction TB
         C1["ApiFilter 责任链"]
         C2["转换任务 TransformTask"]
         C3["选择数据转换执行器"]
@@ -55,14 +59,16 @@ flowchart TD
     end
 
     subgraph D["映射执行核心"]
+        direction TB
         D1["加载字段映射配置"]
         D2["编译映射计划"]
         D3["执行映射计划"]
         D4["字段插件管线"]
-        D5["组装目标报文"]
     end
 
     subgraph E["插件能力"]
+        direction TB
+        E0["按需执行插件"]
         E1["映射模式插件"]
         E2["条件插件"]
         E3["默认值插件"]
@@ -70,7 +76,9 @@ flowchart TD
         E5["类型转换插件"]
     end
 
-    subgraph F["执行结果"]
+    subgraph F["结果输出与观测"]
+        direction TB
+        F0["组装目标报文"]
         F1["目标请求或响应数据"]
         F2["字段执行结果"]
         F3["字段追踪信息"]
@@ -82,28 +90,31 @@ flowchart TD
     A3 --> B2
     A3 --> B3
     A4 --> B4
+    B1 --> B5
+    B2 --> B5
+    B3 --> B5
+    B4 --> B5
 
+    B5 --> C1
     C1 --> C2
     C2 --> C3
     C3 --> C4
 
-    B1 --> D1
-    B2 --> D1
-    B3 --> D1
-    B4 --> D1
-
     C4 --> D1
+    B5 -.-> D1
     D1 --> D2
     D2 --> D3
     D3 --> D4
-    D4 --> E1
-    D4 --> E2
-    D4 --> E3
-    D4 --> E4
-    D4 --> E5
-    D4 --> F2
-    F2 --> D5
-    D5 --> F1
+
+    D4 --> E0
+    E0 --> E1
+    E0 --> E2
+    E0 --> E3
+    E0 --> E4
+    E0 --> E5
+    E0 --> F2
+    F2 --> F0
+    F0 --> F1
     F2 --> F3
     F2 --> F4
 ```
