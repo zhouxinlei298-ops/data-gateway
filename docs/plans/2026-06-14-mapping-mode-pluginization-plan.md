@@ -589,6 +589,24 @@ git diff --check
 
 结果：SQL 与文档改动无空白格式问题。
 
+已完成保存链路与 apiFilter 大回归：
+
+```bash
+mvn test -pl data-gateway-server -am -Dtest=MappingPluginStructureTest,MappingRuntimeRulePluginRegistryTest,MappingRuleBindingSlotTest,MappingRuleConfigParserTest,MappingRuleSkeletonProviderTest,MappingRuleSkeletonPluginRegistryTest,MappingRuleTemplateServiceImplTest,MappingRuleServiceImplTest,TransformTaskServiceImplFieldMappingTest,MappingRuleTemplateStructureTest,MappingModeEnumTest,MappingModePluginRegistryTest,MappingPluginPipelineTest,MappingPlanCompilerTest,MappingPlanExecutorTest,DataTransformFieldMappingExecutorTest,RpcRequestDataSchemaMappingApiFilterTest,TransformTaskInstanceRpcResponseDataFilterTest,TransformTaskInstanceRpcResponseHandleApiFilterTest,DefaultApiFilterChainTest,DataTransformPassThroughExecutorRequestBodyTest,MappingResolverCompatibilityTest -Dsurefire.failIfNoSpecifiedTests=false
+npm run check:mapping-mode
+npx vue-tsc --noEmit --skipLibCheck
+npm run build
+git diff --check
+```
+
+结果：
+
+- 后端 mapping + apiFilter + 保存链路回归通过：241 个测试通过，0 失败，0 错误。
+- 前端 MappingMode 静态保护检查通过。
+- 前端类型检查通过。
+- 前端生产构建通过。
+- 后端与前端 diff 空白检查通过。
+
 已收紧规则模板页规则类型默认来源：
 
 - `MappingRuleTemplateEditModal` 的规则类型下拉选项改为从已加载的规则骨架推导；后端 `/admin/mapping-rule-template/skeleton/list` 可用时以后端骨架顺序为准。
