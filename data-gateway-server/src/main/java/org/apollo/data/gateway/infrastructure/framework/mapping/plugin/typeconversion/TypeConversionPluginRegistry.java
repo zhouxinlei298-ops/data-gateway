@@ -28,7 +28,8 @@ public class TypeConversionPluginRegistry {
                 new DateFormatTypeConversionPlugin(),
                 new DecimalScaleTypeConversionPlugin(),
                 new BooleanNormalizeTypeConversionPlugin(),
-                new NumberNormalizeTypeConversionPlugin()));
+                new NumberNormalizeTypeConversionPlugin(),
+                new StringLowerCaseTypeConversionPlugin()));
     }
 
     /**

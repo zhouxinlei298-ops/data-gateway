@@ -76,7 +76,9 @@ public class TypeConversionRuleSkeletonPlugin extends AbstractMappingRuleSkeleto
                                         field(TypeConversionRule.Fields.FALSE_VALUES, "假值集合", MappingRuleSkeletonComponent.TAGS, null, null)
                                 )),
                         subtype(TypeConversionType.NUMBER_NORMALIZE.name(), "数字类型转换", "TypeConversionRule.type=NUMBER_NORMALIZE，需要 numberType。",
-                                List.of(field(TypeConversionRule.Fields.NUMBER_TYPE, "数字类型", MappingRuleSkeletonComponent.SELECT, null, NUMBER_TYPE_OPTIONS)))
+                                List.of(field(TypeConversionRule.Fields.NUMBER_TYPE, "数字类型", MappingRuleSkeletonComponent.SELECT, null, NUMBER_TYPE_OPTIONS))),
+                        subtype(TypeConversionType.STRING_LOWER_CASE.name(), "字符串转小写", "TypeConversionRule.type=STRING_LOWER_CASE，无需额外参数。",
+                                List.of())
                 ));
     }
 
@@ -107,6 +109,9 @@ public class TypeConversionRuleSkeletonPlugin extends AbstractMappingRuleSkeleto
         putRuleSpec(specs, ruleType().name(), TypeConversionType.NUMBER_NORMALIZE.name(),
                 List.of(TypeConversionRule.Fields.TYPE, TypeConversionRule.Fields.NUMBER_TYPE),
                 List.of(TypeConversionRule.Fields.TYPE, TypeConversionRule.Fields.NUMBER_TYPE));
+        putRuleSpec(specs, ruleType().name(), TypeConversionType.STRING_LOWER_CASE.name(),
+                List.of(TypeConversionRule.Fields.TYPE),
+                List.of(TypeConversionRule.Fields.TYPE));
         return specs;
     }
 
@@ -147,6 +152,9 @@ public class TypeConversionRuleSkeletonPlugin extends AbstractMappingRuleSkeleto
         }
         if (TypeConversionType.NUMBER_NORMALIZE.name().equals(conversionType)) {
             return List.of(TypeConversionRule.Fields.NUMBER_TYPE);
+        }
+        if (TypeConversionType.STRING_LOWER_CASE.name().equals(conversionType)) {
+            return List.of();
         }
         return List.of();
     }

@@ -17,6 +17,7 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconve
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.DateFormatTypeConversionPlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.DecimalScaleTypeConversionPlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.NumberNormalizeTypeConversionPlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.StringLowerCaseTypeConversionPlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.TypeConversionPluginRegistry;
 import org.apollo.data.gateway.infrastructure.framework.mapping.skeleton.ConditionRuleSkeletonPlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.skeleton.ComposeRuleSkeletonPlugin;
@@ -82,6 +83,7 @@ class MappingPluginStructureTest {
         assertComponent(DecimalScaleTypeConversionPlugin.class);
         assertComponent(BooleanNormalizeTypeConversionPlugin.class);
         assertComponent(NumberNormalizeTypeConversionPlugin.class);
+        assertComponent(StringLowerCaseTypeConversionPlugin.class);
     }
 
     @Test
@@ -99,6 +101,7 @@ class MappingPluginStructureTest {
         assertPackage(DecimalScaleTypeConversionPlugin.class, "mapping.plugin.typeconversion");
         assertPackage(BooleanNormalizeTypeConversionPlugin.class, "mapping.plugin.typeconversion");
         assertPackage(NumberNormalizeTypeConversionPlugin.class, "mapping.plugin.typeconversion");
+        assertPackage(StringLowerCaseTypeConversionPlugin.class, "mapping.plugin.typeconversion");
     }
 
     @Test
@@ -112,6 +115,7 @@ class MappingPluginStructureTest {
         assertPluginSuffix(DecimalScaleTypeConversionPlugin.class);
         assertPluginSuffix(BooleanNormalizeTypeConversionPlugin.class);
         assertPluginSuffix(NumberNormalizeTypeConversionPlugin.class);
+        assertPluginSuffix(StringLowerCaseTypeConversionPlugin.class);
     }
 
     @Test

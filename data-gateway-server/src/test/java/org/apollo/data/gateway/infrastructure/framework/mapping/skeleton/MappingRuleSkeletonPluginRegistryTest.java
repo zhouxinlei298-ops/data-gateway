@@ -9,6 +9,9 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRuleType;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingConditionOperator;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingConditionRule;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfig;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleNumberType;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleRoundingMode;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonComponent;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonProvider;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
 import org.apollo.data.gateway.infrastructure.framework.mapping.ParamSpec;
@@ -20,6 +23,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -222,6 +226,82 @@ class MappingRuleSkeletonPluginRegistryTest {
     }
 
     @Test
+    void skeletonSubtypesCoverEveryRuleSubtypeEnumExactly() {
+        assertThat(subtypeValues(MappingRuleType.DEFAULT))
+                .containsExactlyElementsOf(enumNames(DefaultValueType.values()));
+        assertThat(subtypeValues(MappingRuleType.CONDITION))
+                .containsExactlyElementsOf(enumNames(MappingConditionOperator.values()));
+        assertThat(subtypeValues(MappingRuleType.COMPOSE))
+                .containsExactlyElementsOf(enumNames(ComposeRuleType.values()));
+        assertThat(subtypeValues(MappingRuleType.TYPE_CONVERSION))
+                .containsExactlyElementsOf(enumNames(TypeConversionType.values()));
+    }
+
+    @Test
+    void everySkeletonSubtypeHasMatchingRuleConfigSpecWithTypeField() {
+        Map<String, RuleConfigSpec> specs = registry.ruleConfigSpecs();
+
+        for (MappingRuleSkeletonVO skeleton : registry.listSkeletons()) {
+            MappingRuleType ruleType = MappingRuleType.valueOf(skeleton.getRuleType());
+            String typeField = skeleton.getTypeField();
+
+            for (MappingRuleSkeletonVO.Subtype subtype : skeleton.getSubtypes()) {
+                RuleConfigSpec spec = specs.get(ruleType.name() + ":" + subtype.getValue());
+
+                assertThat(spec)
+                        .as("rule config spec for %s:%s", ruleType, subtype.getValue())
+                        .isNotNull();
+                assertThat(spec.allowedFields())
+                        .as("allowed fields for %s:%s must include type field", ruleType, subtype.getValue())
+                        .contains(typeField);
+                assertThat(spec.requiredFields())
+                        .as("required fields for %s:%s must include type field", ruleType, subtype.getValue())
+                        .contains(typeField);
+            }
+        }
+    }
+
+    @Test
+    void skeletonFieldsMatchRuleConfigSpecAllowedFields() {
+        Map<String, RuleConfigSpec> specs = registry.ruleConfigSpecs();
+
+        for (MappingRuleSkeletonVO skeleton : registry.listSkeletons()) {
+            MappingRuleType ruleType = MappingRuleType.valueOf(skeleton.getRuleType());
+            String typeField = skeleton.getTypeField();
+
+            for (MappingRuleSkeletonVO.Subtype subtype : skeleton.getSubtypes()) {
+                RuleConfigSpec spec = specs.get(ruleType.name() + ":" + subtype.getValue());
+                Set<String> skeletonFields = subtype.getFields().stream()
+                        .map(MappingRuleSkeletonVO.Field::getName)
+                        .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
+
+                assertThat(spec.allowedFields())
+                        .as("allowed fields for %s:%s must match skeleton fields plus type field", ruleType, subtype.getValue())
+                        .containsExactlyInAnyOrderElementsOf(union(skeletonFields, typeField));
+            }
+        }
+    }
+
+    @Test
+    void selectSkeletonFieldsExposeOptionsFromBackendEnums() {
+        MappingRuleSkeletonVO typeConversionSkeleton = skeleton(MappingRuleType.TYPE_CONVERSION);
+
+        assertThat(field(typeConversionSkeleton, TypeConversionType.DECIMAL_SCALE.name(), TypeConversionRule.Fields.ROUNDING_MODE)
+                .getComponent()).isEqualTo(MappingRuleSkeletonComponent.SELECT.value());
+        assertThat(field(typeConversionSkeleton, TypeConversionType.DECIMAL_SCALE.name(), TypeConversionRule.Fields.ROUNDING_MODE)
+                .getOptions())
+                .extracting(MappingRuleSkeletonVO.Option::getValue)
+                .containsExactlyElementsOf(enumNames(MappingRuleRoundingMode.values()));
+
+        assertThat(field(typeConversionSkeleton, TypeConversionType.NUMBER_NORMALIZE.name(), TypeConversionRule.Fields.NUMBER_TYPE)
+                .getComponent()).isEqualTo(MappingRuleSkeletonComponent.SELECT.value());
+        assertThat(field(typeConversionSkeleton, TypeConversionType.NUMBER_NORMALIZE.name(), TypeConversionRule.Fields.NUMBER_TYPE)
+                .getOptions())
+                .extracting(MappingRuleSkeletonVO.Option::getValue)
+                .containsExactlyElementsOf(enumNames(MappingRuleNumberType.values()));
+    }
+
+    @Test
     void mergeTemplateRuleDelegatesToConditionPlugin() {
         MappingRuleConfig bindingRuleConfig = new MappingRuleConfig()
                 .setConditionRule(MappingConditionRule.builder()
@@ -312,6 +392,40 @@ class MappingRuleSkeletonPluginRegistryTest {
 
         assertThat(registry.hasRuleConfig(MappingRuleType.DEFAULT, targetRuleConfig)).isTrue();
         assertThat(targetRuleConfig.getDefaultValueRule().getValue()).isEqualTo("UNKNOWN");
+    }
+
+    private List<String> subtypeValues(MappingRuleType ruleType) {
+        return skeleton(ruleType).getSubtypes().stream()
+                .map(MappingRuleSkeletonVO.Subtype::getValue)
+                .toList();
+    }
+
+    private MappingRuleSkeletonVO skeleton(MappingRuleType ruleType) {
+        return registry.listSkeletons().stream()
+                .filter(skeleton -> ruleType.name().equals(skeleton.getRuleType()))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private MappingRuleSkeletonVO.Field field(MappingRuleSkeletonVO skeleton, String subtypeValue, String fieldName) {
+        return skeleton.getSubtypes().stream()
+                .filter(subtype -> subtypeValue.equals(subtype.getValue()))
+                .flatMap(subtype -> subtype.getFields().stream())
+                .filter(field -> fieldName.equals(field.getName()))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static List<String> enumNames(Enum<?>[] values) {
+        return java.util.Arrays.stream(values)
+                .map(Enum::name)
+                .toList();
+    }
+
+    private static Set<String> union(Set<String> values, String value) {
+        java.util.LinkedHashSet<String> union = new java.util.LinkedHashSet<>(values);
+        union.add(value);
+        return union;
     }
 
     private static class DuplicateDefaultRuleClassSkeletonPlugin extends DefaultRuleSkeletonPlugin {

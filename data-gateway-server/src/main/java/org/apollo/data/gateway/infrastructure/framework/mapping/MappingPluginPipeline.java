@@ -3,19 +3,12 @@ package org.apollo.data.gateway.infrastructure.framework.mapping;
 import com.github.sparkzxl.core.support.ArgumentException;
 import org.apollo.data.gateway.infrastructure.framework.mapping.mode.MappingModePlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.mode.MappingModePluginRegistry;
-import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.TemplateValueComposerPlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.ValueComposerPlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.ValueComposerPluginRegistry;
-import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.condition.DefaultMappingConditionPlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.condition.MappingConditionPlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.condition.MappingConditionPluginRegistry;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.DefaultValuePlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.DefaultValuePluginRegistry;
-import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.StaticDefaultValuePlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.BooleanNormalizeTypeConversionPlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.DateFormatTypeConversionPlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.DecimalScaleTypeConversionPlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.NumberNormalizeTypeConversionPlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.TypeConversionPlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.TypeConversionPluginRegistry;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,13 +45,10 @@ public class MappingPluginPipeline {
     private final MappingModePluginRegistry mappingModePluginRegistry;
 
     public MappingPluginPipeline() {
-        this(List.of(new DefaultMappingConditionPlugin()),
-                List.of(new StaticDefaultValuePlugin()),
-                List.of(new TemplateValueComposerPlugin()),
-                List.of(new DateFormatTypeConversionPlugin(),
-                        new DecimalScaleTypeConversionPlugin(),
-                        new BooleanNormalizeTypeConversionPlugin(),
-                        new NumberNormalizeTypeConversionPlugin()),
+        this(new MappingConditionPluginRegistry(),
+                new DefaultValuePluginRegistry(),
+                new ValueComposerPluginRegistry(),
+                new TypeConversionPluginRegistry(),
                 new MappingValueReader(),
                 new MappingModePluginRegistry());
     }

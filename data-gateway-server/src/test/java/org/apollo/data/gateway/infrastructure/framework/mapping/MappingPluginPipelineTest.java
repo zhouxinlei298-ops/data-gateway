@@ -9,7 +9,7 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultva
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.SafeExpressionDefaultValuePlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.StaticDefaultValuePlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.TemplateValueComposerPlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.TypeConversionPlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.StringLowerCaseTypeConversionPlugin;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -104,7 +104,7 @@ class MappingPluginPipelineTest {
                 List.of(),
                 List.of(new TestStaticDefaultValuePlugin()),
                 List.of(),
-                List.of(new LowerCaseTypeConversionPlugin()),
+                List.of(new StringLowerCaseTypeConversionPlugin()),
                 valueReader);
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of("status", "SOURCE"),
@@ -162,7 +162,7 @@ class MappingPluginPipelineTest {
                 List.of(),
                 List.of(),
                 List.of(),
-                List.of(new LowerCaseTypeConversionPlugin()),
+                List.of(new StringLowerCaseTypeConversionPlugin()),
                 valueReader);
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of("status", "1"),
@@ -194,7 +194,7 @@ class MappingPluginPipelineTest {
                 List.of(new EqualsConditionPlugin(valueReader)),
                 List.of(new TestStaticDefaultValuePlugin()),
                 List.of(),
-                List.of(new LowerCaseTypeConversionPlugin()),
+                List.of(new StringLowerCaseTypeConversionPlugin()),
                 valueReader);
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of("status", "PAID"),
@@ -234,7 +234,7 @@ class MappingPluginPipelineTest {
                 List.of(),
                 List.of(new TestStaticDefaultValuePlugin()),
                 List.of(),
-                List.of(new LowerCaseTypeConversionPlugin()),
+                List.of(new StringLowerCaseTypeConversionPlugin()),
                 valueReader);
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of("statusText", ""),
@@ -269,7 +269,7 @@ class MappingPluginPipelineTest {
                 List.of(),
                 List.of(new TestStaticDefaultValuePlugin()),
                 List.of(),
-                List.of(new LowerCaseTypeConversionPlugin()),
+                List.of(new StringLowerCaseTypeConversionPlugin()),
                 valueReader);
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of("statusText", "SOURCE"),
@@ -305,7 +305,7 @@ class MappingPluginPipelineTest {
                 List.of(),
                 List.of(new TestStaticDefaultValuePlugin()),
                 List.of(),
-                List.of(new LowerCaseTypeConversionPlugin()),
+                List.of(new StringLowerCaseTypeConversionPlugin()),
                 valueReader);
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of("status", "1"),
@@ -341,7 +341,7 @@ class MappingPluginPipelineTest {
                 List.of(new EqualsConditionPlugin(valueReader)),
                 List.of(new TestStaticDefaultValuePlugin()),
                 List.of(new TemplateValueComposerPlugin()),
-                List.of(new LowerCaseTypeConversionPlugin()),
+                List.of(new StringLowerCaseTypeConversionPlugin()),
                 valueReader);
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of("status", "PAID", "firstName", "", "lastName", ""),
@@ -386,7 +386,7 @@ class MappingPluginPipelineTest {
                 List.of(new EqualsConditionPlugin(valueReader)),
                 List.of(new TestStaticDefaultValuePlugin()),
                 List.of(new TemplateValueComposerPlugin()),
-                List.of(new LowerCaseTypeConversionPlugin()),
+                List.of(new StringLowerCaseTypeConversionPlugin()),
                 valueReader);
         MappingExecutionContext context = MappingExecutionContext.from(
                 Map.of("status", "PENDING", "firstName", "ADA", "lastName", "LOVELACE"),
@@ -1043,6 +1043,30 @@ class MappingPluginPipelineTest {
     }
 
     @Test
+    void executeConvertsStringToLowerCaseWithBuiltInTypeConversionPlugin() {
+        MappingPluginPipeline pipeline = new MappingPluginPipeline();
+        MappingExecutionContext context = MappingExecutionContext.from(
+                Map.of("status", "PaId"),
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+        MappingFieldStep step = MappingFieldStep.builder()
+                .sourceFieldPath("/status")
+                .targetCode("status")
+                .targetTypeCode(FieldTypeEnum.STRING.getCode())
+                .required(false)
+                .typeConversionRule(TypeConversionRule.builder()
+                        .type(TypeConversionType.STRING_LOWER_CASE)
+                        .build())
+                .build();
+
+        MappingPluginResult result = pipeline.execute(context, step);
+
+        assertThat(result.getFinalValue()).isEqualTo("paid");
+        assertThat(result.isTypeConversionApplied()).isTrue();
+    }
+
+    @Test
     void executeConvertsArrayValuesWithBuiltInTypeConversionPlugins() {
         MappingPluginPipeline pipeline = new MappingPluginPipeline();
         MappingExecutionContext context = MappingExecutionContext.from(
@@ -1113,16 +1137,4 @@ class MappingPluginPipelineTest {
         }
     }
 
-    private static class LowerCaseTypeConversionPlugin implements TypeConversionPlugin {
-
-        @Override
-        public boolean supports(TypeConversionRule rule) {
-            return rule != null && rule.getType() == TypeConversionType.STRING_LOWER_CASE;
-        }
-
-        @Override
-        public Object convert(Object value, MappingExecutionContext context, MappingFieldStep step) {
-            return value == null ? null : String.valueOf(value).toLowerCase();
-        }
-    }
 }

@@ -376,6 +376,16 @@ mapping/plugin/
 5. `MappingPluginStructureTest` 固定 `MappingRuleSkeletonProvider` 只能作为规则无关门面，不能重新写入具体规则类型、规则字段常量或骨架 VO 定义。
 6. `MappingPluginStructureTest` 固定稳定字段名继续跟随规则模型的 `Fields` 内部类。
 7. `MappingRuleSkeletonPluginRegistryTest` 覆盖缺失规则骨架插件、重复规则骨架插件、重复规则类绑定、规则类字段契约不一致、骨架字段越界的失败场景。
+8. `MappingRuleSkeletonPluginRegistryTest` 校验每个规则骨架 subtype 必须与后端枚举值一致，并且每个 subtype 都必须存在匹配的 `RuleConfigSpec`。
+9. `MappingRuleSkeletonPluginRegistryTest` 校验 `RuleConfigSpec.allowedFields/requiredFields` 必须与骨架字段和规则类 `Fields` 对齐，禁止出现前端可见但后端解析规格缺失的字段。
+10. `MappingRuleSkeletonPluginRegistryTest` 校验 `SELECT` 字段选项必须来自后端枚举，禁止骨架插件手写一份与枚举脱节的下拉数据源。
+
+本轮通过上述护栏发现 `TypeConversionType.STRING_LOWER_CASE` 只存在枚举值，缺少骨架、解析规格和运行时插件。已补齐：
+
+- `TypeConversionRuleSkeletonPlugin` 暴露 `STRING_LOWER_CASE` subtype，并声明对应 `RuleConfigSpec`。
+- 新增 `StringLowerCaseTypeConversionPlugin`，并注册进 `TypeConversionPluginRegistry` 默认内置插件集合。
+- `MappingPluginPipelineTest` 使用真实内置插件覆盖 `STRING_LOWER_CASE` 默认注册与执行链路。
+- `MappingPluginStructureTest` 固定新增插件的包名、命名和 Spring Component 结构。
 
 ### 阶段五：映射框架代码文档规范化
 
@@ -427,11 +437,12 @@ mapping/plugin/
 
 1. 后端新增 `GET /admin/mapping-rule-template/mode/list`，返回模式编码、展示名称、能力矩阵和支持的 `MappingRuleType` 列表。
 2. 前端 `mapping-rule-template` API 新增 `MappingModeVO`、`MappingModeCapabilityVO` 和 `listMappingModes`。
-3. 前端 `fieldMappingUtils` 保留本地兜底能力矩阵，并提供 `setMappingModeOptionsFromServer`、`supportsDefaultRule`、`supportsConditionRule`、`supportsComposeRule`、`supportsTypeConversionRule` 等统一判断入口。
-4. `FieldMappingConfig` 初始化时加载后端模式列表，加载失败时回退到本地四种模式配置。
+3. 前端 `fieldMappingUtils` 提供 `setMappingModeOptionsFromServer`、`supportsDefaultRule`、`supportsConditionRule`、`supportsComposeRule`、`supportsTypeConversionRule` 等统一判断入口。
+4. `FieldMappingConfig` 初始化时加载后端模式列表；生产链路不存在离线场景，接口失败时显式报错并禁用新增/编辑字段映射，不再静默回退到本地四种模式配置。
 5. `FieldMappingEditModal` 的模式选项、规则链路展示、规则表单展示、参数校验、提交清理均改为基于能力矩阵判断，不再直接按 `SOURCE_VALUE`、`STATIC_VALUE`、`VALUE_MAPPING`、`ADVANCED` 分支决定规则能力。
 
-保留的前端本地兜底只用于接口不可用或后端尚未发布时维持现有行为；新增模式或调整能力时，应以后端 `MappingModeEnum` 能力矩阵为准。
+新增模式或调整能力时，应以后端 `MappingModeEnum` 能力矩阵为准；前端不再以“离线可用”为目标维护静默兜底协议。
+本轮已删除前端 `FALLBACK_MAPPING_MODE_OPTIONS` / `FALLBACK_MAPPING_MODE_CAPABILITIES`，未知模式能力按全 false 处理，并在任务提交前校验映射模式必须来自已加载的后端模式列表。
 
 ## 当前建议
 
@@ -504,6 +515,14 @@ mvn test -pl data-gateway-server -am -Dtest=MappingPluginStructureTest,MappingRu
 
 结果：229 个测试通过，0 失败，0 错误。
 
+本轮补齐 `STRING_LOWER_CASE` 后已重新完成 mapping 与 apiFilter 合并回归：
+
+```bash
+mvn test -pl data-gateway-server -am -Dtest=MappingPluginStructureTest,MappingRuntimeRulePluginRegistryTest,MappingRuleBindingSlotTest,MappingRuleConfigParserTest,MappingRuleSkeletonProviderTest,MappingRuleSkeletonPluginRegistryTest,MappingRuleTemplateServiceImplTest,MappingRuleServiceImplTest,TransformTaskServiceImplFieldMappingTest,MappingRuleTemplateStructureTest,MappingModeEnumTest,MappingModePluginRegistryTest,MappingPluginPipelineTest,MappingPlanCompilerTest,MappingPlanExecutorTest,DataTransformFieldMappingExecutorTest,RpcRequestDataSchemaMappingApiFilterTest,TransformTaskInstanceRpcResponseDataFilterTest,TransformTaskInstanceRpcResponseHandleApiFilterTest,DefaultApiFilterChainTest,DataTransformPassThroughExecutorRequestBodyTest,MappingResolverCompatibilityTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+结果：235 个测试通过，0 失败，0 错误。
+
 已完成前端规则页静态巡检：
 
 ```bash
@@ -514,7 +533,7 @@ rg -n "system-management/mapping-rule|mappingMode ===|mappingMode !==|MappingRul
 
 - 活跃源码没有继续引用旧的 `system-management/mapping-rule-management`、`system-management/mapping-rule-template-management` 路由。
 - 活跃源码没有继续使用 `mappingMode === ...` 或 `mappingMode !== ...` 直接分支决定规则能力。
-- `SOURCE_VALUE`、`STATIC_VALUE`、`VALUE_MAPPING`、`ADVANCED` 仅保留在前端兜底能力矩阵与新建映射默认值中；运行时展示、校验和提交清理由后端模式能力矩阵驱动。
+- `SOURCE_VALUE`、`STATIC_VALUE`、`VALUE_MAPPING`、`ADVANCED` 不再作为前端能力判断分支；仅允许出现在默认新建值、展示字面量或后端协议值处理处，运行时展示、校验和提交清理由后端模式能力矩阵驱动。
 - `DEFAULT_STATIC_VALUE` 等命中属于规则管理页内置模板示例数据，不属于 MappingMode 能力判断。
 - 前端操作文档中的规则管理示例路径已从 `system-management` 更新为 `rule-management`。
 - `system-management` 路由当前仅保留字典和缓存管理；迁移后无路由引用的旧 `src/views/system-management/value-mapping-management/index.vue` 已移除，值映射统一保留在 `src/views/rule-management/value-mapping-management/index.vue`。
@@ -562,8 +581,12 @@ npm run build
 - 规则骨架返回的结构字段按后端协议处理，前端仅允许新建时选择规则类型和规则结构；骨架字段名、组件、占位符、候选项和生成出的 `ruleConfig` 不允许手工修改。
 - 编辑已有规则模板时锁定规则类型和规则结构，避免把已存在模板的规则协议切换到另一套骨架。
 - 保存规则模板前重新按当前骨架状态生成 `ruleConfig`，避免保存被前端临时状态或旧 JSON 污染的结构。
-- 骨架接口不可用时仍回退到前端内置四类规则骨架，保持离线和后端未发布时的兼容体验。
-- 规则实例页保持“规则模板列表”作为默认来源，不直接消费规则骨架，避免模板定义和实例配置职责混在一起。
+- 生产链路不存在离线场景，规则骨架接口不可用时不再回退到前端内置骨架；页面提示加载失败，并禁用规则模板/规则实例保存。
+- 规则实例页的规则类型下拉和规则模板/规则实例查询表单规则类型下拉也改为从后端骨架推导，接口不可用时清空规则类型数据源并显式提示。
+- 规则实例页保持“规则模板列表”作为规则配置来源，不直接使用规则骨架生成实例 `ruleConfig`，避免模板定义和实例配置职责混在一起。
+- 规则实例页不再使用前端内置模板生成 `ruleConfig` 或模板参数；规则模板下拉必须来自后端 `/admin/mapping-rule-template/list`，接口失败时提示错误。
+- 前端已删除未使用的内置规则骨架、内置规则配置模板和内置模板参数兜底常量，避免后续误用旧协议。
+- `mapping-rule.json` 与 `mapping-rule-template.json` 的规则类型查询下拉不再保留本地枚举数据，运行时统一由后端规则骨架注入数据源。
 
 验证：
 
@@ -588,7 +611,7 @@ npm run build
 - `MappingPlanCompiler` 不再把目标字段 `defaultValue` 编译进 `MappingFieldStep`，`MappingPluginPipeline` 不再从 `MappingFieldStep.defaultValue` 生成旧兜底默认值规则。
 - `StaticDefaultValuePlugin` 只支持 `DefaultValueRule.type=STATIC`。
 - 后端 `DefaultRuleSkeletonPlugin` 已从规则骨架返回值中移除 `FIELD_MAPPING` 子类型。
-- 前端兜底规则骨架已同步移除 `FIELD_MAPPING` 子类型。
+- 前端已移除本地规则骨架兜底，不再维护 `FIELD_MAPPING` 子类型或其他规则骨架副本。
 - `MappingRuleSkeletonPluginRegistryTest` 增加保护断言：默认值规则骨架不暴露 `FIELD_MAPPING` 子类型，解析规格也不再包含 `DEFAULT:FIELD_MAPPING`。
 
 验证：
@@ -603,6 +626,30 @@ npm run build
 结果：
 
 - 后端聚焦回归：116 个测试通过，0 失败，0 错误。
+- MappingMode 静态保护检查通过。
+- 前端类型检查通过。
+- 前端生产构建通过。
+
+已完成规则骨架协议保护与 `STRING_LOWER_CASE` 补齐验证：
+
+```bash
+mvn test -pl data-gateway-server -am -Dtest=MappingRuleSkeletonPluginRegistryTest,MappingPluginStructureTest,MappingRuntimeRulePluginRegistryTest,MappingPluginPipelineTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+结果：
+
+- 后端协议保护与运行时聚焦回归：76 个测试通过，0 失败，0 错误。
+
+本轮补齐 `STRING_LOWER_CASE` 并收紧默认注册路径后，已重新完成前端规则页验证：
+
+```bash
+npm run check:mapping-mode
+npx vue-tsc --noEmit --skipLibCheck
+npm run build
+```
+
+结果：
+
 - MappingMode 静态保护检查通过。
 - 前端类型检查通过。
 - 前端生产构建通过。
