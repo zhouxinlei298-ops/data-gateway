@@ -284,6 +284,7 @@ public class MappingRuleSkeletonPluginRegistry {
             validateKnownRuleFields(plugin, "规则配置允许字段", spec.allowedFields(), ruleFields);
             validateKnownRuleFields(plugin, "规则配置必填字段", spec.requiredFields(), ruleFields);
         }
+        validateKnownRuleFields(plugin, "规则模板参数字段", plugin.paramSpecs().keySet(), ruleFields);
     }
 
     private static Set<String> ruleFields(Class<?> ruleClass) {

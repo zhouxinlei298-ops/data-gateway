@@ -607,6 +607,21 @@ git diff --check
 - 前端生产构建通过。
 - 后端与前端 diff 空白检查通过。
 
+已收紧规则骨架与规则类字段一致性：
+
+- `MappingRuleSkeletonPluginRegistry` 启动校验继续以各规则类 `Fields` 为不可变字段契约。
+- 已覆盖规则类实际属性、规则类 `Fields`、骨架展示字段、规则配置允许/必填字段的一致性。
+- 新增模板参数字段校验：`paramSpecs()` 中声明的模板参数名也必须来自对应规则类 `Fields`，仅允许 `sourceFieldPath`、`sourceFieldPaths` 这类受控绑定参数作为例外。
+- 新增回归用例，错误模板参数名会在注册表构造阶段失败，避免新增规则骨架时把模板参数写成规则类不存在的字段。
+
+验证：
+
+```bash
+mvn test -pl data-gateway-server -am -Dtest=MappingRuleSkeletonPluginRegistryTest,MappingPluginStructureTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+结果：35 个测试通过，0 失败，0 错误。
+
 已收紧规则模板页规则类型默认来源：
 
 - `MappingRuleTemplateEditModal` 的规则类型下拉选项改为从已加载的规则骨架推导；后端 `/admin/mapping-rule-template/skeleton/list` 可用时以后端骨架顺序为准。

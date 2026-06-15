@@ -120,6 +120,18 @@ class MappingRuleSkeletonPluginRegistryTest {
     }
 
     @Test
+    void registryRejectsTemplateParamFieldsOutsideRuleFieldsContract() {
+        assertThatThrownBy(() -> new MappingRuleSkeletonPluginRegistry(List.of(
+                new DefaultRuleSkeletonPlugin(),
+                new ConditionRuleSkeletonPlugin(),
+                new ComposeRuleSkeletonPlugin(),
+                new WrongTemplateParamFieldContractPlugin())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("规则模板参数字段未在规则类 Fields 中声明")
+                .hasMessageContaining("unknownParam");
+    }
+
+    @Test
     void ruleConfigSpecsAreAggregatedFromPlugins() {
         Map<String, RuleConfigSpec> specs = registry.ruleConfigSpecs();
 
@@ -454,6 +466,18 @@ class MappingRuleSkeletonPluginRegistryTest {
         @Override
         public Class<?> ruleClass() {
             return TypeConversionRule.class;
+        }
+    }
+
+    private static class WrongTemplateParamFieldContractPlugin extends TypeConversionRuleSkeletonPlugin {
+
+        @Override
+        public Map<String, ParamSpec> paramSpecs() {
+            Map<String, ParamSpec> specs = new java.util.LinkedHashMap<>(super.paramSpecs());
+            specs.put("unknownParam", new ParamSpec("unknownParam", "错误参数",
+                    org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateParamType.TEXT,
+                    null, null, null));
+            return specs;
         }
     }
 
