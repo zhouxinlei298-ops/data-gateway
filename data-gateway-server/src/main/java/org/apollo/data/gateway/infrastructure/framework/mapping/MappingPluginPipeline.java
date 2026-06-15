@@ -143,10 +143,10 @@ public class MappingPluginPipeline {
             MappingPluginResult pluginResult = MappingPluginResult.builder()
                     .skipped(true)
                     .skipReason("CONDITION_NOT_MATCHED")
+                    .pluginNames(executionTrace.pluginNames())
                     .build();
             logExecution(step,
                     mappingMode,
-                    executionTrace,
                     pluginResult);
             return pluginResult;
         }
@@ -198,10 +198,10 @@ public class MappingPluginPipeline {
                 .composeApplied(composeApplied)
                 .valueMappingApplied(valueMappingApplied)
                 .typeConversionApplied(typeConversionApplied)
+                .pluginNames(executionTrace.pluginNames())
                 .build();
         logExecution(step,
                 mappingMode,
-                executionTrace,
                 pluginResult);
         return pluginResult;
     }
@@ -392,12 +392,10 @@ public class MappingPluginPipeline {
      *
      * @param step 字段映射步骤
      * @param mappingMode 字段映射模式
-     * @param executionTrace 字段映射插件执行轨迹
      * @param pluginResult 字段插件执行结果
      */
     private void logExecution(MappingFieldStep step,
                               MappingModeEnum mappingMode,
-                              MappingPluginExecutionTrace executionTrace,
                               MappingPluginResult pluginResult) {
         if (!log.isInfoEnabled()) {
             return;
@@ -406,7 +404,7 @@ public class MappingPluginPipeline {
                 step.getTargetFieldCode(),
                 step.getSourceFieldPath(),
                 mappingMode,
-                executionTrace.pluginNames(),
+                pluginResult.getPluginNames(),
                 pluginResult.isSkipped(),
                 pluginResult.getSkipReason());
     }

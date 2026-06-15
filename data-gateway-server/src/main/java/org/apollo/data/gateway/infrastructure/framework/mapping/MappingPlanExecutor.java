@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 /**
  * <p>
@@ -24,29 +23,25 @@ import java.util.Map;
 public class MappingPlanExecutor {
 
     private final MappingValueReader valueReader;
-    private final MappingTargetReader targetReader;
     private final MappingPluginPipeline pluginPipeline;
     private final MappingPluginBodyAssembler pluginBodyAssembler;
 
     public MappingPlanExecutor() {
-        this(new MappingValueReader(), new MappingTargetReader(), new MappingPluginPipeline(), new MappingPluginBodyAssembler());
+        this(new MappingValueReader(), new MappingPluginPipeline(), new MappingPluginBodyAssembler());
     }
 
     /**
      * 创建字段映射计划执行器。
      *
      * @param valueReader 源请求体字段读取器
-     * @param targetReader 目标请求体字段读取器
      * @param pluginPipeline 字段映射插件执行管线
      * @param pluginBodyAssembler 插件执行结果组装器
      */
     @Autowired
     public MappingPlanExecutor(MappingValueReader valueReader,
-                               MappingTargetReader targetReader,
                                MappingPluginPipeline pluginPipeline,
                                MappingPluginBodyAssembler pluginBodyAssembler) {
         this.valueReader = valueReader;
-        this.targetReader = targetReader;
         this.pluginPipeline = pluginPipeline;
         this.pluginBodyAssembler = pluginBodyAssembler;
     }
@@ -60,14 +55,7 @@ public class MappingPlanExecutor {
      * @return 映射后的目标请求体；对象请求返回 Map，数组请求返回 List
      */
     public Object execute(Object sourceBody, SchemaFieldTypeEnum sourceBodyType, CompiledMappingPlan plan) {
-        if (sourceBodyType == null) {
-            return Collections.emptyMap();
-        }
-        if (!sourceBodyType.isJsonObject() && !sourceBodyType.isJsonArray()) {
-            ExceptionAssert.argumentError("暂时不支持的请求体类型: " + sourceBodyType);
-            return Collections.emptyMap();
-        }
-        return executePluginMapping(sourceBody, sourceBodyType, plan);
+        return executeCore(sourceBody, sourceBodyType, plan).body();
     }
 
     /**
@@ -81,15 +69,28 @@ public class MappingPlanExecutor {
     public MappingExecutionResult executeWithTrace(Object sourceBody,
                                                    SchemaFieldTypeEnum sourceBodyType,
                                                    CompiledMappingPlan plan) {
-        Object body = execute(sourceBody, sourceBodyType, plan);
-        MappingExecutionContext context = MappingExecutionContext.from(sourceBody, sourceBodyType, body, plan);
-        List<MappingTrace> traces = plan.getSteps().stream()
-                .map(step -> traceStep(context, step))
-                .toList();
-        return new MappingExecutionResult(body, traces);
+        MappingCoreExecution coreExecution = executeCore(sourceBody, sourceBodyType, plan);
+        MappingExecutionContext context = MappingExecutionContext.from(sourceBody, sourceBodyType, coreExecution.body(), plan);
+        int traceSize = Math.min(plan.getSteps().size(), coreExecution.pluginResults().size());
+        List<MappingTrace> traces = new ArrayList<>(traceSize);
+        for (int index = 0; index < traceSize; index++) {
+            traces.add(traceStep(context, plan.getSteps().get(index), coreExecution.pluginResults().get(index)));
+        }
+        return new MappingExecutionResult(coreExecution.body(), traces);
     }
 
-    private Object executePluginMapping(Object sourceBody, SchemaFieldTypeEnum sourceBodyType, CompiledMappingPlan plan) {
+    private MappingCoreExecution executeCore(Object sourceBody, SchemaFieldTypeEnum sourceBodyType, CompiledMappingPlan plan) {
+        if (sourceBodyType == null) {
+            return new MappingCoreExecution(Collections.emptyMap(), Collections.emptyList());
+        }
+        if (!sourceBodyType.isJsonObject() && !sourceBodyType.isJsonArray()) {
+            ExceptionAssert.argumentError("暂时不支持的请求体类型: " + sourceBodyType);
+            return new MappingCoreExecution(Collections.emptyMap(), Collections.emptyList());
+        }
+        return executePluginMapping(sourceBody, sourceBodyType, plan);
+    }
+
+    private MappingCoreExecution executePluginMapping(Object sourceBody, SchemaFieldTypeEnum sourceBodyType, CompiledMappingPlan plan) {
         MappingExecutionContext context = MappingExecutionContext.from(sourceBody, sourceBodyType, null, plan);
         List<MappingPluginResult> pluginResults = new ArrayList<>(plan.getSteps().size());
         List<String> missingRequiredFields = new ArrayList<>();
@@ -105,13 +106,15 @@ public class MappingPlanExecutor {
                 pluginResults.add(MappingPluginResult.builder()
                         .skipped(true)
                         .skipReason("REQUIRED_FIELD_MISSING")
+                        .pluginNames(Collections.emptyList())
                         .build());
             }
         }
         if (!missingRequiredFields.isEmpty()) {
             throw new ArgumentException("缺少必填字段: " + String.join(", ", missingRequiredFields));
         }
-        return pluginBodyAssembler.assemble(context, plan.getSteps(), pluginResults);
+        Object body = pluginBodyAssembler.assemble(context, plan.getSteps(), pluginResults);
+        return new MappingCoreExecution(body, pluginResults);
     }
 
     private String resolveMissingRequiredField(ArgumentException ex) {
@@ -123,41 +126,21 @@ public class MappingPlanExecutor {
         return message.substring(prefix.length());
     }
 
-    private MappingTrace traceStep(MappingExecutionContext context, MappingFieldStep step) {
-        try {
-            MappingPluginResult pluginResult = pluginPipeline.execute(context, step);
-            boolean mapped = !pluginResult.isSkipped() && pluginResult.getFinalValue() != null;
-            return MappingTrace.builder()
-                    .sourceFieldPath(step.getSourceFieldPath())
-                    .targetCode(step.getTargetFieldCode())
-                    .sourceValue(pluginResult.getSourceValue())
-                    .finalValue(pluginResult.getFinalValue())
-                    .conditionMatched(!pluginResult.isSkipped())
-                    .defaultApplied(pluginResult.isDefaultApplied())
-                    .composeApplied(pluginResult.isComposeApplied())
-                    .valueMappingApplied(pluginResult.isValueMappingApplied())
-                    .typeConversionApplied(pluginResult.isTypeConversionApplied())
-                    .mapped(mapped)
-                    .skipReason(resolvePluginSkipReason(context, step, pluginResult, mapped))
-                    .build();
-        } catch (RuntimeException ex) {
-            return traceStepFallback(context, step, ex);
-        }
-    }
-
-    private MappingTrace traceStepFallback(MappingExecutionContext context, MappingFieldStep step, RuntimeException ex) {
-        Object sourceValue = valueReader.readSourceValue(context, step.getSourceFieldPath());
-        Object finalValue = targetReader.readTargetValue(context, step.getTargetFieldCode());
-        boolean mapped = finalValue != null;
+    private MappingTrace traceStep(MappingExecutionContext context, MappingFieldStep step, MappingPluginResult pluginResult) {
+        boolean mapped = !pluginResult.isSkipped() && pluginResult.getFinalValue() != null;
         return MappingTrace.builder()
                 .sourceFieldPath(step.getSourceFieldPath())
                 .targetCode(step.getTargetFieldCode())
-                .sourceValue(sourceValue)
-                .finalValue(finalValue)
-                .conditionMatched(true)
+                .sourceValue(pluginResult.getSourceValue())
+                .finalValue(pluginResult.getFinalValue())
+                .conditionMatched(!pluginResult.isSkipped())
+                .defaultApplied(pluginResult.isDefaultApplied())
+                .composeApplied(pluginResult.isComposeApplied())
+                .valueMappingApplied(pluginResult.isValueMappingApplied())
+                .typeConversionApplied(pluginResult.isTypeConversionApplied())
                 .mapped(mapped)
-                .skipReason(mapped ? null : resolveSkipReason(context, step))
-                .errorMessage(ex.getMessage())
+                .skipReason(resolvePluginSkipReason(context, step, pluginResult, mapped))
+                .pluginNames(pluginResult.getPluginNames())
                 .build();
     }
 
@@ -179,5 +162,8 @@ public class MappingPlanExecutor {
             return "SOURCE_VALUE_EMPTY";
         }
         return "TARGET_VALUE_EMPTY";
+    }
+
+    private record MappingCoreExecution(Object body, List<MappingPluginResult> pluginResults) {
     }
 }

@@ -91,6 +91,7 @@ public class MappingPluginBodyAssembler {
                         .valueMappingApplied(result.isValueMappingApplied())
                         .composeApplied(result.isComposeApplied())
                         .typeConversionApplied(result.isTypeConversionApplied())
+                        .pluginNames(result.getPluginNames())
                         .build())
                 .toList();
     }

@@ -126,6 +126,8 @@ class MappingPlanExecutorTest {
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple("/id", "objectId", 1001, true),
                         org.assertj.core.groups.Tuple.tuple("/subjectType", "subjectType", "ENTERPRISE", true));
+        assertThat(result.traces().get(1).getPluginNames())
+                .containsExactly("ValueMappingModePlugin");
     }
 
     @Test
@@ -334,6 +336,8 @@ class MappingPlanExecutorTest {
                         MappingTrace::isMapped)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple(
                         true, "20260610", "2026-06-10", true));
+        assertThat(result.traces().get(0).getPluginNames())
+                .containsExactly("SourceValueMappingModePlugin", "DateFormatTypeConversionPlugin");
     }
 
     @Test
