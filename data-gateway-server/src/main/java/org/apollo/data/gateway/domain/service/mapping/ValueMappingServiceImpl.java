@@ -11,7 +11,9 @@ import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.ValueMappingVO;
+import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.ValueMappingRepository;
+import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.ValueMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.ValueMappingItem;
 import org.apollo.data.gateway.infrastructure.mapper.ValueMappingItemMapper;
@@ -35,6 +37,7 @@ import java.util.List;
 public class ValueMappingServiceImpl implements ValueMappingService {
 
     private final ValueMappingRepository valueMappingRepository;
+    private final FieldMappingRepository fieldMappingRepository;
     private final ValueMappingItemMapper valueMappingItemMapper;
 
     @Override
@@ -102,6 +105,7 @@ public class ValueMappingServiceImpl implements ValueMappingService {
         valueMappingRepository.update(entity, updateWrapper);
 
         valueMappingRepository.clearValueMappingCache(dto.getId());
+        clearAffectedFieldMappingCache(dto.getId());
         return true;
     }
 
@@ -110,7 +114,17 @@ public class ValueMappingServiceImpl implements ValueMappingService {
     public boolean deleteById(Long id) {
         deleteItems(id);
         valueMappingRepository.clearValueMappingCache(id);
+        clearAffectedFieldMappingCache(id);
         return valueMappingRepository.removeById(id);
+    }
+
+    private void clearAffectedFieldMappingCache(Long valueMappingId) {
+        List<FieldMapping> fieldMappingList = fieldMappingRepository.list(new LambdaQueryWrapper<FieldMapping>()
+                .eq(FieldMapping::getValueMappingId, valueMappingId));
+        fieldMappingList.stream()
+                .map(FieldMapping::getMappingId)
+                .distinct()
+                .forEach(fieldMappingRepository::clearFieldMappingCache);
     }
 
     private void deleteItems(Long valueMappingId) {

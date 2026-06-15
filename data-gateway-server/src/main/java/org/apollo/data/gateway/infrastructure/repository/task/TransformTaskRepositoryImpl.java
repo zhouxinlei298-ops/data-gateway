@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.mapper.TransformTaskMapper;
@@ -13,7 +14,6 @@ import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
@@ -50,16 +50,23 @@ public class TransformTaskRepositoryImpl extends ServiceImpl<TransformTaskMapper
 
     @Override
     public void clearTransformTaskListCache(String appId, String modelCode) {
-        // 先查询获取 tenantId
+        String tenantId = RequestLocalContextHolder.getTenantId();
+        if (StringUtils.isNotBlank(tenantId)) {
+            clearTransformTaskListCache(tenantId, appId, modelCode);
+        }
         TransformTask task = baseMapper.selectOne(new LambdaQueryWrapper<TransformTask>()
                 .eq(TransformTask::getSourceAppId, appId)
                 .eq(TransformTask::getSourceModelCode, modelCode)
                 .last("limit 1"));
         if (task != null) {
-            String transformTaskListCacheId = StrUtil.format(CacheKeyDefinition.TRANSFORM_TASK_LIST, task.getTenantId(), appId, modelCode);
-            if (cacheService.exists(transformTaskListCacheId)) {
-                cacheService.del(transformTaskListCacheId);
-            }
+            clearTransformTaskListCache(task.getTenantId(), appId, modelCode);
+        }
+    }
+
+    private void clearTransformTaskListCache(String tenantId, String appId, String modelCode) {
+        String transformTaskListCacheId = StrUtil.format(CacheKeyDefinition.TRANSFORM_TASK_LIST, tenantId, appId, modelCode);
+        if (cacheService.exists(transformTaskListCacheId)) {
+            cacheService.del(transformTaskListCacheId);
         }
     }
 

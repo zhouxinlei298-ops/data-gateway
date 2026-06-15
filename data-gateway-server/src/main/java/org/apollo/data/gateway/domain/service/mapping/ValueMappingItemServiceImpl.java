@@ -9,7 +9,9 @@ import org.apollo.data.gateway.domain.convert.mapping.ValueMappingItemConvert;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.ValueMappingItemVO;
+import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.ValueMappingRepository;
+import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.ValueMappingItem;
 import org.apollo.data.gateway.infrastructure.mapper.ValueMappingItemMapper;
 import org.springframework.stereotype.Service;
@@ -29,6 +31,7 @@ public class ValueMappingItemServiceImpl implements ValueMappingItemService {
 
     private final ValueMappingItemMapper valueMappingItemMapper;
     private final ValueMappingRepository valueMappingRepository;
+    private final FieldMappingRepository fieldMappingRepository;
 
     @Override
     public List<ValueMappingItemVO> listByValueMappingId(Long valueMappingId) {
@@ -56,6 +59,7 @@ public class ValueMappingItemServiceImpl implements ValueMappingItemService {
         ValueMappingItem item = ValueMappingItemConvert.INSTANCE.convertEntity(dto);
         valueMappingItemMapper.insert(item);
         valueMappingRepository.clearValueMappingCache(dto.getValueMappingId());
+        clearAffectedFieldMappingCache(dto.getValueMappingId());
         return true;
     }
 
@@ -69,6 +73,7 @@ public class ValueMappingItemServiceImpl implements ValueMappingItemService {
         ValueMappingItem item = ValueMappingItemConvert.INSTANCE.convertEntity(dto);
         valueMappingItemMapper.updateById(item);
         valueMappingRepository.clearValueMappingCache(existing.getValueMappingId());
+        clearAffectedFieldMappingCache(existing.getValueMappingId());
         return true;
     }
 
@@ -79,6 +84,16 @@ public class ValueMappingItemServiceImpl implements ValueMappingItemService {
 
         valueMappingItemMapper.deleteById(id);
         valueMappingRepository.clearValueMappingCache(existing.getValueMappingId());
+        clearAffectedFieldMappingCache(existing.getValueMappingId());
         return true;
+    }
+
+    private void clearAffectedFieldMappingCache(Long valueMappingId) {
+        List<FieldMapping> fieldMappingList = fieldMappingRepository.list(new LambdaQueryWrapper<FieldMapping>()
+                .eq(FieldMapping::getValueMappingId, valueMappingId));
+        fieldMappingList.stream()
+                .map(FieldMapping::getMappingId)
+                .distinct()
+                .forEach(fieldMappingRepository::clearFieldMappingCache);
     }
 }

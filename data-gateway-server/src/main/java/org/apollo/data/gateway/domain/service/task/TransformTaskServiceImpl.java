@@ -430,7 +430,11 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         if (CollectionUtils.isNotEmpty(fieldMappingList)) {
             fieldMappingRepository.saveBatch(fieldMappingList);
         }
-        return transformTaskRepository.save(transformTask);
+        boolean saved = transformTaskRepository.save(transformTask);
+        if (saved) {
+            transformTaskRepository.clearTransformTaskListCache(transformTask.getSourceAppId(), transformTask.getSourceModelCode());
+        }
+        return saved;
     }
 
     /**
@@ -471,6 +475,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         TransformTask transformTask = convertUpdateTransformTaskModel(transformTaskUpdateDto);
         Long transformTaskId = transformTaskUpdateDto.getId();
         TransformTask originalTransformTask = transformTaskRepository.getById(transformTaskId);
+        ArgumentAssert.notNull(originalTransformTask, "数据转换任务不存在");
         clearFieldMappingData(originalTransformTask);
         String sourceAppId = transformTaskUpdateDto.getSourceAppId();
         Application sourceApplication = applicationRepository.getByAppId(sourceAppId);
@@ -545,9 +550,12 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         }
         LambdaUpdateWrapper<TransformTask> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(transformTask, lambdaUpdateWrapper);
-        // 清除原始缓存
-        transformTaskRepository.clearTransformTaskListCache(originalTransformTask.getSourceAppId(), originalTransformTask.getSourceModelCode());
-        return transformTaskRepository.update(transformTask, lambdaUpdateWrapper);
+        boolean updated = transformTaskRepository.update(transformTask, lambdaUpdateWrapper);
+        if (updated) {
+            transformTaskRepository.clearTransformTaskListCache(originalTransformTask.getSourceAppId(), originalTransformTask.getSourceModelCode());
+            transformTaskRepository.clearTransformTaskListCache(transformTask.getSourceAppId(), transformTask.getSourceModelCode());
+        }
+        return updated;
     }
 
     /**

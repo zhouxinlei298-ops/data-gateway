@@ -250,7 +250,11 @@ public class FieldMappingServiceImpl implements FieldMappingService {
     public boolean save(FieldMappingSaveDTO fieldMappingSaveDto) {
         saveCheck(fieldMappingSaveDto);
         FieldMapping fieldMapping = convertFieldMappingSaveModel(fieldMappingSaveDto);
-        return fieldMappingRepository.save(fieldMapping);
+        boolean saved = fieldMappingRepository.save(fieldMapping);
+        if (saved) {
+            clearFieldMappingCache(fieldMapping.getMappingId());
+        }
+        return saved;
     }
 
     /**
@@ -288,10 +292,15 @@ public class FieldMappingServiceImpl implements FieldMappingService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(FieldMappingUpdateDTO fieldMappingUpdateDto) {
         updateCheck(fieldMappingUpdateDto);
+        FieldMapping existing = fieldMappingRepository.getById(fieldMappingUpdateDto.getId());
         FieldMapping fieldMapping = convertUpdateFieldMappingModel(fieldMappingUpdateDto);
         LambdaUpdateWrapper<FieldMapping> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(fieldMapping, lambdaUpdateWrapper);
-        return fieldMappingRepository.update(fieldMapping, lambdaUpdateWrapper);
+        boolean updated = fieldMappingRepository.update(fieldMapping, lambdaUpdateWrapper);
+        if (updated) {
+            clearFieldMappingCache(existing == null ? null : existing.getMappingId(), fieldMapping.getMappingId());
+        }
+        return updated;
     }
 
     /**
@@ -342,7 +351,25 @@ public class FieldMappingServiceImpl implements FieldMappingService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
-        return fieldMappingRepository.removeById(id);
+        FieldMapping existing = fieldMappingRepository.getById(id);
+        boolean removed = fieldMappingRepository.removeById(id);
+        if (removed) {
+            clearFieldMappingCache(existing == null ? null : existing.getMappingId());
+        }
+        return removed;
+    }
+
+    /**
+     * 清理字段映射关联的映射缓存。
+     *
+     * @param mappingIds 映射id列表
+     */
+    private void clearFieldMappingCache(Long... mappingIds) {
+        for (Long mappingId : mappingIds) {
+            if (mappingId != null) {
+                fieldMappingRepository.clearFieldMappingCache(mappingId);
+            }
+        }
     }
 
     /**
@@ -371,4 +398,3 @@ public class FieldMappingServiceImpl implements FieldMappingService {
 
     }
 }
-
