@@ -14,9 +14,7 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiRequestFieldVO;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
-import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
-import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.apollo.data.gateway.infrastructure.utils.FieldDefinitionValidator;
 import org.springframework.stereotype.Service;
@@ -27,7 +25,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -44,7 +41,6 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
 
     private final ApiRequestFieldRepository apiRequestFieldRepository;
     private final ApiRepository apiRepository;
-    private final FieldMappingRepository fieldMappingRepository;
 
     /**
      * 分页条件查询
@@ -312,14 +308,6 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
         if (updated) {
             Long apiId = apiRequestField.getApiId();
             apiRepository.clearApiDataCache(apiId);
-            List<FieldMapping> fieldMappingList = fieldMappingRepository.list(new LambdaQueryWrapper<FieldMapping>()
-                    .eq(FieldMapping::getSourceFieldId, apiRequestField.getId())
-                    .or()
-                    .eq(FieldMapping::getTargetFieldId, apiRequestField.getId()));
-            List<Long> mappingIdList = fieldMappingList.stream().map(FieldMapping::getMappingId).distinct().toList();
-            for (Long mappingId : mappingIdList) {
-                fieldMappingRepository.clearFieldMappingCache(mappingId);
-            }
         }
         return updated;
     }
