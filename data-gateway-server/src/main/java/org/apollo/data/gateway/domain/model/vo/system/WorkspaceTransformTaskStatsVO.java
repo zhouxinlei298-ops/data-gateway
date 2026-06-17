@@ -52,6 +52,10 @@ public class WorkspaceTransformTaskStatsVO implements Serializable {
     @Schema(description = "月度成功率")
     private BigDecimal monthSuccessRate;
 
+
+    @Schema(description = "月度每日调用趋势")
+    private List<WorkspaceDailyTrendVO> monthDailyTrend;
+
     @Schema(description = "月度任务维度统计")
     private List<WorkspaceDailyStatsDimensionVO> monthTaskStats;
 

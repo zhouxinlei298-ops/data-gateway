@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsRepository;
 import org.apollo.data.gateway.application.service.system.WorkspaceService;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceDailyStatsDimensionVO;
+import org.apollo.data.gateway.domain.model.vo.system.WorkspaceDailyTrendVO;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceTransformTaskStatsVO;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceVO;
 import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
@@ -23,6 +24,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -82,10 +84,34 @@ public class WorkspaceServiceImpl implements WorkspaceService {
                 .setMonthMaxDuration(total.getMaxDuration())
                 .setMonthMinDuration(total.getMinDuration())
                 .setMonthSuccessRate(total.successRate())
+                .setMonthDailyTrend(groupDailyTrend(monthStats, startDate, endDate))
                 .setMonthTaskStats(groupStats(monthStats, TransformTaskDailyStats::getTaskId,
                         TransformTaskDailyStats::getTaskName))
                 .setMonthAppStats(groupStatsWithOther(monthStats, TransformTaskDailyStats::getTargetAppId,
                         stats -> firstNotBlank(targetAppNameMap.get(stats.getTargetAppId()), stats.getTargetAppId())));
+    }
+
+    private List<WorkspaceDailyTrendVO> groupDailyTrend(List<TransformTaskDailyStats> statsList,
+                                                       LocalDate startDate, LocalDate endDate) {
+        TreeMap<LocalDate, StatsAccumulator> dailyMap = new TreeMap<>();
+        for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
+            dailyMap.put(date, new StatsAccumulator().setCode(date.toString()).setName(date.toString()));
+        }
+        statsList.forEach(stats -> {
+            if (stats.getStatDate() == null) {
+                return;
+            }
+            StatsAccumulator accumulator = dailyMap.computeIfAbsent(stats.getStatDate(),
+                    date -> new StatsAccumulator().setCode(date.toString()).setName(date.toString()));
+            accumulator.add(stats);
+        });
+        return dailyMap.entrySet().stream()
+                .map(entry -> new WorkspaceDailyTrendVO()
+                        .setDate(entry.getKey())
+                        .setTotalCount(entry.getValue().getTotalCount())
+                        .setSuccessCount(entry.getValue().getSuccessCount())
+                        .setFailedCount(entry.getValue().getFailedCount()))
+                .toList();
     }
 
     private YearMonth parseYearMonth(String month) {
