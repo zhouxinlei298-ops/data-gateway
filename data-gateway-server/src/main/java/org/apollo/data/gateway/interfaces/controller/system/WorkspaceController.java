@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.system.WorkspaceService;
+import org.apollo.data.gateway.domain.model.vo.system.WorkspaceTransformTaskStatsVO;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceVO;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,6 +36,13 @@ public class WorkspaceController {
     @GetMapping("/count")
     public WorkspaceVO getCount() {
         return workspaceService.getCount();
+    }
+
+    @Operation(summary = "工作台当月数据转换任务统计查询", method="GET")
+    @HttpRequestLog(value = "工作台当月数据转换任务统计查询")
+    @GetMapping("/transform-task/month-stats")
+    public WorkspaceTransformTaskStatsVO getTransformTaskMonthStats() {
+        return workspaceService.getTransformTaskMonthStats();
     }
 
 }
