@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -60,12 +61,15 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     }
 
     @Override
-    public WorkspaceTransformTaskStatsVO getTransformTaskMonthStats() {
-        LocalDate endDate = LocalDate.now();
-        LocalDate startDate = endDate.withDayOfMonth(1);
+    public WorkspaceTransformTaskStatsVO getTransformTaskMonthStats(String month) {
+        YearMonth yearMonth = parseYearMonth(month);
+        LocalDate startDate = yearMonth.atDay(1);
+        LocalDate today = LocalDate.now();
+        LocalDate endDate = yearMonth.isBefore(YearMonth.from(today)) ? yearMonth.atEndOfMonth() : today;
         QueryWrapper<TransformTaskDailyStats> queryWrapper = new QueryWrapper<>();
         queryWrapper.between("stat_date", startDate, endDate);
         List<TransformTaskDailyStats> monthStats = transformTaskDailyStatsRepository.list(queryWrapper);
+        monthStats.removeIf(stats -> stats.getStatDate() != null && stats.getStatDate().isAfter(endDate));
         StatsAccumulator total = new StatsAccumulator();
         monthStats.forEach(total::add);
         Map<String, String> targetAppNameMap = queryTargetAppNameMap(monthStats);
@@ -82,6 +86,17 @@ public class WorkspaceServiceImpl implements WorkspaceService {
                         TransformTaskDailyStats::getTaskName))
                 .setMonthAppStats(groupStatsWithOther(monthStats, TransformTaskDailyStats::getTargetAppId,
                         stats -> firstNotBlank(targetAppNameMap.get(stats.getTargetAppId()), stats.getTargetAppId())));
+    }
+
+    private YearMonth parseYearMonth(String month) {
+        if (month == null || month.isBlank()) {
+            return YearMonth.now();
+        }
+        try {
+            return YearMonth.parse(month.trim());
+        } catch (Exception e) {
+            return YearMonth.now();
+        }
     }
 
     private Map<String, String> queryTargetAppNameMap(List<TransformTaskDailyStats> statsList) {

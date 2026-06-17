@@ -5,6 +5,7 @@ import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Parameter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.system.WorkspaceService;
@@ -12,6 +13,7 @@ import org.apollo.data.gateway.domain.model.vo.system.WorkspaceTransformTaskStat
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceVO;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -38,11 +40,12 @@ public class WorkspaceController {
         return workspaceService.getCount();
     }
 
-    @Operation(summary = "工作台当月数据转换任务统计查询", method="GET")
-    @HttpRequestLog(value = "工作台当月数据转换任务统计查询")
+    @Operation(summary = "工作台月度数据转换任务统计查询", method="GET")
+    @HttpRequestLog(value = "工作台月度数据转换任务统计查询")
     @GetMapping("/transform-task/month-stats")
-    public WorkspaceTransformTaskStatsVO getTransformTaskMonthStats() {
-        return workspaceService.getTransformTaskMonthStats();
+    public WorkspaceTransformTaskStatsVO getTransformTaskMonthStats(
+            @Parameter(description = "统计月份，格式 yyyy-MM，默认当月") @RequestParam(required = false) String month) {
+        return workspaceService.getTransformTaskMonthStats(month);
     }
 
 }

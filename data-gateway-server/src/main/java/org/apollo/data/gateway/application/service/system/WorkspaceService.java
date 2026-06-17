@@ -20,10 +20,11 @@ public interface WorkspaceService {
     WorkspaceVO getCount();
 
     /**
-     * 工作台当月数据转换任务统计
+     * 工作台月度数据转换任务统计
      *
+     * @param month 统计月份，格式 yyyy-MM，为空时默认当月
      * @return WorkspaceTransformTaskStatsVO
      */
-    WorkspaceTransformTaskStatsVO getTransformTaskMonthStats();
+    WorkspaceTransformTaskStatsVO getTransformTaskMonthStats(String month);
 
 }

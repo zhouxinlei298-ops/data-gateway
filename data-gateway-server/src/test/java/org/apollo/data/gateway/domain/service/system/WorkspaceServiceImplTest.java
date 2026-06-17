@@ -95,7 +95,7 @@ class WorkspaceServiceImplTest {
                 application("app-12", "标签中心")
         ));
 
-        WorkspaceTransformTaskStatsVO count = workspaceService.getTransformTaskMonthStats();
+        WorkspaceTransformTaskStatsVO count = workspaceService.getTransformTaskMonthStats(null);
 
         assertThat(count.getMonthTotalCount()).isEqualTo(150L);
         assertThat(count.getMonthSuccessCount()).isEqualTo(131L);
@@ -119,6 +119,20 @@ class WorkspaceServiceImplTest {
         assertThat(captor.getValue().getParamNameValuePairs())
                 .containsValue(LocalDate.now().withDayOfMonth(1))
                 .containsValue(LocalDate.now());
+    }
+
+    @Test
+    void getTransformTaskMonthStatsBySpecifiedMonthCoversFullMonthRange() {
+        when(transformTaskDailyStatsRepository.list(any(QueryWrapper.class))).thenReturn(List.of());
+
+        workspaceService.getTransformTaskMonthStats("2025-05");
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<QueryWrapper<TransformTaskDailyStats>> captor = ArgumentCaptor.forClass(QueryWrapper.class);
+        org.mockito.Mockito.verify(transformTaskDailyStatsRepository).list(captor.capture());
+        assertThat(captor.getValue().getParamNameValuePairs())
+                .containsValue(LocalDate.of(2025, 5, 1))
+                .containsValue(LocalDate.of(2025, 5, 31));
     }
 
     private TransformTaskDailyStats stats(String taskId,
