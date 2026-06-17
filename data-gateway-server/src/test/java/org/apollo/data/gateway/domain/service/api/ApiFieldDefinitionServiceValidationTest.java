@@ -28,8 +28,8 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiRequestFieldRepository requestFieldRepository = mock(ApiRequestFieldRepository.class);
         ApiRequestFieldServiceImpl service = new ApiRequestFieldServiceImpl(
                 requestFieldRepository,
-                mock(ApiRepository.class),
-                mock(FieldMappingRepository.class));
+                mock(ApiRepository.class)
+        );
 
         assertThatThrownBy(() -> service.save(requestSaveDto("userCode", "userCode", FieldTypeEnum.STRING.getCode())))
                 .isInstanceOf(ArgumentException.class)
@@ -43,8 +43,8 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiRequestFieldRepository requestFieldRepository = mock(ApiRequestFieldRepository.class);
         ApiRequestFieldServiceImpl service = new ApiRequestFieldServiceImpl(
                 requestFieldRepository,
-                mock(ApiRepository.class),
-                mock(FieldMappingRepository.class));
+                mock(ApiRepository.class)
+        );
 
         assertThatThrownBy(() -> service.updateById(requestUpdateDto(
                         "id",
