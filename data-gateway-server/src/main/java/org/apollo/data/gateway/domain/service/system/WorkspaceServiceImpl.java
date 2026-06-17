@@ -1,6 +1,8 @@
 package org.apollo.data.gateway.domain.service.system;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import lombok.RequiredArgsConstructor;
 import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsRepository;
 import org.apollo.data.gateway.application.service.system.WorkspaceService;
@@ -68,8 +70,8 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         LocalDate startDate = yearMonth.atDay(1);
         LocalDate today = LocalDate.now();
         LocalDate endDate = yearMonth.isBefore(YearMonth.from(today)) ? yearMonth.atEndOfMonth() : today;
-        QueryWrapper<TransformTaskDailyStats> queryWrapper = new QueryWrapper<>();
-        queryWrapper.between("stat_date", startDate, endDate);
+        LambdaQueryWrapper<TransformTaskDailyStats> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.between(TransformTaskDailyStats::getStatDate, startDate, endDate);
         List<TransformTaskDailyStats> monthStats = transformTaskDailyStatsRepository.list(queryWrapper);
         monthStats.removeIf(stats -> stats.getStatDate() != null && stats.getStatDate().isAfter(endDate));
         StatsAccumulator total = new StatsAccumulator();
