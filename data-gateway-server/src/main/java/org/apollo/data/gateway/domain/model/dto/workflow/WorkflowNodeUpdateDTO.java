@@ -51,6 +51,9 @@ public class WorkflowNodeUpdateDTO implements Serializable {
     @Schema(description = "重试策略JSON")
     private String retryPolicy;
 
+    @Schema(description = "输入映射JSON")
+    private String inputMappings;
+
     @Schema(description = "超时时间，单位秒")
     private Integer timeoutSeconds;
 

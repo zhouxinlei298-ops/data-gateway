@@ -5,10 +5,12 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.github.sparkzxl.mybatis.echo.EchoField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apollo.gateway.common.constant.EchoConstant;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -46,7 +48,12 @@ public class WorkflowDefinition implements Serializable {
 
     @Schema(description = "业务类型")
     @TableField("biz_type")
+    @EchoField(ref = "bizTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowBizType")
     private String bizType;
+
+    @Schema(description = "业务类型名称")
+    @TableField(exist = false)
+    private String bizTypeName;
 
     @Schema(description = "工作流版本")
     @TableField("version")

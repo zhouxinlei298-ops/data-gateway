@@ -12,6 +12,18 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_definition` (
   KEY `idx_workflow_definition_tenant_key` (`tenant_id`, `workflow_key`, `version`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='通用工作流定义';
 
+INSERT INTO `sys_dict_group` (`id`, `type`, `code`, `name`, `describe_`, `status`, `is_delete`, `created_at`, `updated_at`)
+SELECT 202606190001, 'business', 'workflowBizType', '工作流业务类型', '工作流定义可选择的业务类型', 1, 0, NOW(), NOW()
+WHERE NOT EXISTS (
+  SELECT 1 FROM `sys_dict_group` WHERE `code` = 'workflowBizType' AND `is_delete` = 0
+);
+
+INSERT INTO `sys_dict` (`id`, `parent_id`, `data_type`, `data_code`, `data_name`, `data_value`, `sort`, `status`, `is_delete`, `created_at`, `updated_at`)
+SELECT 202606190002, '0', 'workflowBizType', 'PROJECT', '项目', 'PROJECT', 1, 1, 0, NOW(), NOW()
+WHERE NOT EXISTS (
+  SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowBizType' AND `data_value` = 'PROJECT' AND `is_delete` = 0
+);
+
 CREATE TABLE IF NOT EXISTS `sys_workflow_trigger` (
   `id` bigint NOT NULL COMMENT '主键ID',
   `tenant_id` varchar(64) DEFAULT NULL COMMENT '租户ID',
@@ -64,6 +76,7 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_node` (
   `task_id` varchar(128) DEFAULT NULL COMMENT '转换任务ID',
   `run_mode` varchar(32) DEFAULT 'SYNC' COMMENT '运行模式：SYNC/ASYNC',
   `retry_policy` text DEFAULT NULL COMMENT '重试策略JSON',
+  `input_mappings` text DEFAULT NULL COMMENT '节点输入映射JSON',
   `timeout_seconds` int DEFAULT NULL COMMENT '超时时间，单位秒',
   `fail_strategy` varchar(32) DEFAULT 'STOP' COMMENT '失败策略：STOP/CONTINUE/COMPENSATE',
   `sort` int NOT NULL DEFAULT 0 COMMENT '排序',

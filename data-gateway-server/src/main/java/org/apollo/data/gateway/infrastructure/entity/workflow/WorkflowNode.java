@@ -64,6 +64,10 @@ public class WorkflowNode implements Serializable {
     @TableField("retry_policy")
     private String retryPolicy;
 
+    @Schema(description = "输入映射JSON")
+    @TableField("input_mappings")
+    private String inputMappings;
+
     @Schema(description = "超时时间，单位秒")
     @TableField("timeout_seconds")
     private Integer timeoutSeconds;

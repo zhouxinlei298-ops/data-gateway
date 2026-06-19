@@ -157,6 +157,7 @@ public class WorkflowInstanceServiceImpl implements WorkflowInstanceService {
                 .setStatus(document.getStatus())
                 .setFailStrategy(document.getFailStrategy())
                 .setRetryPolicy(document.getRetryPolicy())
+                .setInputMappings(document.getInputMappings())
                 .setDependsOnNodeKeys(document.getDependsOnNodeKeys())
                 .setInput(document.getInput())
                 .setOutput(document.getOutput())

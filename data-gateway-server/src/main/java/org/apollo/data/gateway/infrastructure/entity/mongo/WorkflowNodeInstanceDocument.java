@@ -74,6 +74,10 @@ public class WorkflowNodeInstanceDocument extends Entity<Long> implements Serial
     @Field("retryPolicy")
     private String retryPolicy;
 
+    @Schema(description = "输入映射JSON")
+    @Field("inputMappings")
+    private String inputMappings;
+
     @Schema(description = "依赖节点编码")
     @Field("dependsOnNodeKeys")
     private List<String> dependsOnNodeKeys;

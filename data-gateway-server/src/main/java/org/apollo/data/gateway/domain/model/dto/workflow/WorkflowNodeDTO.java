@@ -48,6 +48,9 @@ public class WorkflowNodeDTO implements Serializable {
     @Schema(description = "运行模式：SYNC/ASYNC")
     private String runMode;
 
+    @Schema(description = "输入映射JSON")
+    private String inputMappings;
+
     @Schema(description = "失败策略：STOP/CONTINUE/COMPENSATE")
     private String failStrategy;
 

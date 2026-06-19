@@ -49,6 +49,9 @@ public class WorkflowDefinitionVO implements Serializable {
     @Schema(description = "业务类型")
     private String bizType;
 
+    @Schema(description = "业务类型名称")
+    private String bizTypeName;
+
     @Schema(description = "工作流版本")
     private Integer version;
 

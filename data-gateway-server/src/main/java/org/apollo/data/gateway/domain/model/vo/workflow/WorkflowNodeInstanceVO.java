@@ -33,6 +33,7 @@ public class WorkflowNodeInstanceVO implements Serializable {
     private String status;
     private String failStrategy;
     private String retryPolicy;
+    private String inputMappings;
     private List<String> dependsOnNodeKeys;
     private Map<String, Object> input;
     private Map<String, Object> output;

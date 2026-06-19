@@ -117,6 +117,7 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
                     nodeInstance.setStatus("RUNNING");
                     nodeInstance.setFailStrategy(workflowContext.getTriggerNode().getFailStrategy());
                     nodeInstance.setRetryPolicy(workflowContext.getTriggerNode().getRetryPolicy());
+                    nodeInstance.setInputMappings(workflowContext.getTriggerNode().getInputMappings());
                     if (Integer.valueOf(3).equals(instance.getStatus())) {
                         nodeInstance.setStatus("SUCCESS");
                     } else if (Integer.valueOf(4).equals(instance.getStatus())) {

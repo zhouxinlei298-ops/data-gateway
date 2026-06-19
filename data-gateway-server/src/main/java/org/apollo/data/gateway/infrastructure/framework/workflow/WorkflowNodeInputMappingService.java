@@ -32,7 +32,10 @@ public class WorkflowNodeInputMappingService {
 
     public Map<String, Object> apply(WorkflowNodeInstanceDocument nodeInstance,
                                      Map<String, Object> defaultInput) {
-        Map<String, String> inputMappings = parseInputMappings(nodeInstance.getRetryPolicy());
+        Map<String, String> inputMappings = parseInputMappings(nodeInstance.getInputMappings());
+        if (MapUtils.isEmpty(inputMappings)) {
+            inputMappings = parseInputMappingsFromRetryPolicy(nodeInstance.getRetryPolicy());
+        }
         if (MapUtils.isEmpty(inputMappings)) {
             return defaultInput;
         }
@@ -46,7 +49,20 @@ public class WorkflowNodeInputMappingService {
         return mappedInput;
     }
 
-    private Map<String, String> parseInputMappings(String retryPolicy) {
+    private Map<String, String> parseInputMappings(String inputMappings) {
+        if (StringUtils.isBlank(inputMappings)) {
+            return Map.of();
+        }
+        try {
+            Map<String, Object> mappingMap = OBJECT_MAPPER.readValue(inputMappings, MAP_TYPE_REFERENCE);
+            return normalizeMappingMap(mappingMap);
+        } catch (Exception e) {
+            log.warn("解析工作流节点输入映射失败，忽略 inputMappings 配置，inputMappings={}", inputMappings, e);
+            return Map.of();
+        }
+    }
+
+    private Map<String, String> parseInputMappingsFromRetryPolicy(String retryPolicy) {
         if (StringUtils.isBlank(retryPolicy)) {
             return Map.of();
         }
@@ -56,16 +72,20 @@ public class WorkflowNodeInputMappingService {
             if (!(mappings instanceof Map<?, ?> mappingMap)) {
                 return Map.of();
             }
-            Map<String, String> result = new LinkedHashMap<>();
-            for (Map.Entry<?, ?> entry : mappingMap.entrySet()) {
-                if (entry.getKey() != null && entry.getValue() != null) {
-                    result.put(String.valueOf(entry.getKey()), String.valueOf(entry.getValue()));
-                }
-            }
-            return result;
+            return normalizeMappingMap(mappingMap);
         } catch (Exception e) {
             log.warn("解析工作流节点输入映射失败，忽略 inputMappings 配置，retryPolicy={}", retryPolicy, e);
             return Map.of();
         }
+    }
+
+    private Map<String, String> normalizeMappingMap(Map<?, ?> mappingMap) {
+        Map<String, String> result = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> entry : mappingMap.entrySet()) {
+            if (entry.getKey() != null && entry.getValue() != null) {
+                result.put(String.valueOf(entry.getKey()), String.valueOf(entry.getValue()));
+            }
+        }
+        return result;
     }
 }

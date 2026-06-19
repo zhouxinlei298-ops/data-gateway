@@ -79,6 +79,7 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
     protected void saveCheck(WorkflowDefinitionSaveDTO saveDTO) {
         ArgumentAssert.notEmpty(saveDTO.getWorkflowKey(), "工作流唯一标识不能为空");
         ArgumentAssert.notEmpty(saveDTO.getWorkflowName(), "工作流名称不能为空");
+        ArgumentAssert.notEmpty(saveDTO.getBizType(), "业务类型不能为空");
         if (saveDTO.getVersion() == null) {
             saveDTO.setVersion(1);
         }
@@ -92,5 +93,6 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
         super.updateCheck(updateDTO);
         ArgumentAssert.notEmpty(updateDTO.getWorkflowKey(), "工作流唯一标识不能为空");
         ArgumentAssert.notEmpty(updateDTO.getWorkflowName(), "工作流名称不能为空");
+        ArgumentAssert.notEmpty(updateDTO.getBizType(), "业务类型不能为空");
     }
 }
