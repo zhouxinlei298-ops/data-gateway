@@ -111,7 +111,7 @@ public class TokenServiceImpl implements TokenService {
         try {
             ArgumentAssert.notEmpty(captchaCode, "验证码已过期，请刷新后重试");
             String inputCode = StrUtil.trim(authRequest.getCaptchaCode());
-            ArgumentAssert.isTrue(StringUtils.equalsIgnoreCase(captchaCode, inputCode), "验证码不正确");
+            ArgumentAssert.isTrue(Strings.CI.equals(captchaCode, inputCode), "验证码不正确");
         } finally {
             cacheService.del(cacheKey);
         }
