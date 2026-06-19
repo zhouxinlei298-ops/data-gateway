@@ -86,14 +86,14 @@ public class WorkflowContextFieldServiceImpl extends AbstractWorkflowCrudService
         if (saveDTO.getExtractSource() == null) {
             saveDTO.setExtractSource("SCHEMA_BODY");
         }
-        if (saveDTO.getRequired() == null) {
-            saveDTO.setRequired(Boolean.FALSE);
+        if (saveDTO.getRequiredFlag() == null) {
+            saveDTO.setRequiredFlag(Boolean.FALSE);
         }
         if (saveDTO.getSearchable() == null) {
             saveDTO.setSearchable(Boolean.FALSE);
         }
-        if (saveDTO.getSensitive() == null) {
-            saveDTO.setSensitive(Boolean.FALSE);
+        if (saveDTO.getSensitiveFlag() == null) {
+            saveDTO.setSensitiveFlag(Boolean.FALSE);
         }
         if (saveDTO.getSort() == null) {
             saveDTO.setSort(0);

@@ -52,6 +52,14 @@ public class WorkflowNodeInstanceDocument extends Entity<Long> implements Serial
     @Field("nodeType")
     private String nodeType;
 
+    @Schema(description = "源API模型编码")
+    @Field("sourceModelCode")
+    private String sourceModelCode;
+
+    @Schema(description = "源API模型名称")
+    @Field("sourceModelName")
+    private String sourceModelName;
+
     @Schema(description = "转换任务ID")
     @Field("taskId")
     private String taskId;
@@ -73,10 +81,6 @@ public class WorkflowNodeInstanceDocument extends Entity<Long> implements Serial
     @Schema(description = "重试策略JSON")
     @Field("retryPolicy")
     private String retryPolicy;
-
-    @Schema(description = "输入映射JSON")
-    @Field("inputMappings")
-    private String inputMappings;
 
     @Schema(description = "依赖节点编码")
     @Field("dependsOnNodeKeys")

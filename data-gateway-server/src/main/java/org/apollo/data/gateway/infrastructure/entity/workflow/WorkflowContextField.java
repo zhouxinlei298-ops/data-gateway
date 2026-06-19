@@ -5,10 +5,12 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.github.sparkzxl.mybatis.echo.EchoField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apollo.gateway.common.constant.EchoConstant;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -50,7 +52,12 @@ public class WorkflowContextField implements Serializable {
 
     @Schema(description = "字段类型")
     @TableField("field_type")
+    @EchoField(ref = "fieldTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowContextFieldType")
     private String fieldType;
+
+    @Schema(description = "字段类型名称")
+    @TableField(exist = false)
+    private String fieldTypeName;
 
     @Schema(description = "取值表达式")
     @TableField("source_expr")
@@ -58,19 +65,24 @@ public class WorkflowContextField implements Serializable {
 
     @Schema(description = "提取来源，默认SCHEMA_BODY")
     @TableField("extract_source")
+    @EchoField(ref = "extractSourceName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowExtractSource")
     private String extractSource;
 
+    @Schema(description = "提取来源名称")
+    @TableField(exist = false)
+    private String extractSourceName;
+
     @Schema(description = "是否必填")
-    @TableField("required")
-    private Boolean required;
+    @TableField("is_required")
+    private Boolean requiredFlag;
 
     @Schema(description = "是否可搜索")
     @TableField("searchable")
     private Boolean searchable;
 
     @Schema(description = "是否敏感字段")
-    @TableField("sensitive")
-    private Boolean sensitive;
+    @TableField("is_sensitive")
+    private Boolean sensitiveFlag;
 
     @Schema(description = "默认值")
     @TableField("default_value")

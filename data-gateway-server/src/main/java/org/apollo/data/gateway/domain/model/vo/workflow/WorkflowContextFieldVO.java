@@ -52,20 +52,26 @@ public class WorkflowContextFieldVO implements Serializable {
     @Schema(description = "字段类型")
     private String fieldType;
 
+    @Schema(description = "字段类型名称")
+    private String fieldTypeName;
+
     @Schema(description = "取值表达式")
     private String sourceExpr;
 
     @Schema(description = "提取来源")
     private String extractSource;
 
+    @Schema(description = "提取来源名称")
+    private String extractSourceName;
+
     @Schema(description = "是否必填")
-    private Boolean required;
+    private Boolean requiredFlag;
 
     @Schema(description = "是否可搜索")
     private Boolean searchable;
 
     @Schema(description = "是否敏感字段")
-    private Boolean sensitive;
+    private Boolean sensitiveFlag;
 
     @Schema(description = "默认值")
     private String defaultValue;

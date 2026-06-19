@@ -20,9 +20,12 @@ public class ApiModelRepositoryImpl extends ServiceImpl<ApiModelMapper, ApiModel
 
     @Override
     public ApiModelInfo getByCode(String type, String modelCode) {
-        return baseMapper.selectOne(new LambdaQueryWrapper<ApiModelInfo>()
-                .eq(ApiModelInfo::getType, type)
+        LambdaQueryWrapper<ApiModelInfo> wrapper = new LambdaQueryWrapper<ApiModelInfo>()
                 .eq(ApiModelInfo::getCode, modelCode)
-                .last("limit 1"));
+                .last("limit 1");
+        if (type != null) {
+            wrapper.eq(ApiModelInfo::getType, type);
+        }
+        return baseMapper.selectOne(wrapper);
     }
 }

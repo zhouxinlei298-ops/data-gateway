@@ -59,6 +59,10 @@ public class WorkflowDefinition implements Serializable {
     @TableField("version")
     private Integer version;
 
+    @Schema(description = "是否启用编排连线")
+    @TableField("orchestration_enabled")
+    private Boolean orchestrationEnabled;
+
     @Schema(description = "状态：0-禁用，1-启用")
     @TableField("status")
     private Boolean status;

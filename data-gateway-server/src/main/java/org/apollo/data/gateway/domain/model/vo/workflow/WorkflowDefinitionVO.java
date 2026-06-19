@@ -55,6 +55,12 @@ public class WorkflowDefinitionVO implements Serializable {
     @Schema(description = "工作流版本")
     private Integer version;
 
+    @Schema(description = "是否启用编排连线")
+    private Boolean orchestrationEnabled;
+
+    @Schema(description = "编排连线名称")
+    private String orchestrationEnabledName;
+
     @Schema(description = "状态：0-禁用，1-启用")
     private Boolean status;
 
@@ -77,5 +83,9 @@ public class WorkflowDefinitionVO implements Serializable {
 
     public String getStatusName() {
         return Boolean.TRUE.equals(status) ? "启用" : "禁用";
+    }
+
+    public String getOrchestrationEnabledName() {
+        return Boolean.TRUE.equals(orchestrationEnabled) ? "启用" : "关闭";
     }
 }

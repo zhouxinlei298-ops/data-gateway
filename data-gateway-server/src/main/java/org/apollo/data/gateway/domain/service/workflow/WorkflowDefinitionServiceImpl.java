@@ -1,21 +1,37 @@
 package org.apollo.data.gateway.domain.service.workflow;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.workflow.WorkflowDefinitionService;
 import org.apollo.data.gateway.domain.convert.workflow.WorkflowDefinitionConvert;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowDefinitionDTO;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowDefinitionSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowDefinitionUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowConfigValidateVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowDefinitionVO;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 工作流定义服务实现。
@@ -33,7 +49,15 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
         WorkflowDefinitionUpdateDTO,
         WorkflowDefinitionVO> implements WorkflowDefinitionService {
 
+    private static final String NODE_TYPE_START = "START";
+    private static final String NODE_TYPE_TASK = "TASK";
+    private static final String NODE_TYPE_END = "END";
+
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
+    private final WorkflowNodeRepository workflowNodeRepository;
+    private final WorkflowContextFieldRepository workflowContextFieldRepository;
+    private final WorkflowTriggerRepository workflowTriggerRepository;
+    private final WorkflowEdgeRepository workflowEdgeRepository;
 
     @Override
     protected IService<WorkflowDefinition> repository() {
@@ -83,6 +107,9 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
         if (saveDTO.getVersion() == null) {
             saveDTO.setVersion(1);
         }
+        if (saveDTO.getOrchestrationEnabled() == null) {
+            saveDTO.setOrchestrationEnabled(Boolean.FALSE);
+        }
         if (saveDTO.getStatus() == null) {
             saveDTO.setStatus(Boolean.TRUE);
         }
@@ -94,5 +121,201 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
         ArgumentAssert.notEmpty(updateDTO.getWorkflowKey(), "工作流唯一标识不能为空");
         ArgumentAssert.notEmpty(updateDTO.getWorkflowName(), "工作流名称不能为空");
         ArgumentAssert.notEmpty(updateDTO.getBizType(), "业务类型不能为空");
+    }
+
+    @Override
+    public WorkflowConfigValidateVO validateConfig(Long workflowId) {
+        ArgumentAssert.notNull(workflowId, "工作流ID不能为空");
+        WorkflowConfigValidateVO result = new WorkflowConfigValidateVO();
+        WorkflowDefinition definition = workflowDefinitionRepository.getById(workflowId);
+        if (definition == null) {
+            return result.addError("工作流定义不存在")
+                    .setPassed(Boolean.FALSE)
+                    .setSummary("工作流配置校验未通过");
+        }
+
+        validateDefinition(definition, result);
+        List<WorkflowNode> nodes = workflowNodeRepository.listByWorkflowId(workflowId);
+        List<WorkflowContextField> contextFields = workflowContextFieldRepository.listByWorkflowId(workflowId);
+        List<WorkflowTrigger> triggers = workflowTriggerRepository.list(new LambdaQueryWrapper<WorkflowTrigger>()
+                .eq(WorkflowTrigger::getWorkflowId, workflowId)
+                .eq(WorkflowTrigger::getStatus, Boolean.TRUE)
+        );
+        List<WorkflowEdge> edges = workflowEdgeRepository.listByWorkflowId(workflowId);
+
+        Map<String, WorkflowNode> nodeMap = nodes.stream()
+                .filter(node -> StringUtils.isNotBlank(node.getNodeKey()))
+                .collect(Collectors.toMap(WorkflowNode::getNodeKey, Function.identity(), (left, right) -> left));
+        Map<String, WorkflowContextField> contextFieldMap = contextFields.stream()
+                .filter(field -> StringUtils.isNotBlank(field.getFieldKey()))
+                .collect(Collectors.toMap(WorkflowContextField::getFieldKey, Function.identity(), (left, right) -> left));
+
+        validateNodes(nodes, result);
+        validateContextFields(contextFields, result);
+        validateTriggers(triggers, nodeMap, contextFieldMap, result);
+        validateEdges(definition, edges, nodeMap, result);
+
+        boolean passed = result.getErrors().isEmpty();
+        result.setPassed(passed);
+        result.setSummary(passed ? "工作流配置校验通过" : "工作流配置校验未通过");
+        return result;
+    }
+
+    private void validateDefinition(WorkflowDefinition definition, WorkflowConfigValidateVO result) {
+        if (!Boolean.TRUE.equals(definition.getStatus())) {
+            result.addError("工作流定义未启用");
+        }
+        if (StringUtils.isBlank(definition.getWorkflowKey())) {
+            result.addError("工作流唯一标识不能为空");
+        }
+        if (StringUtils.isBlank(definition.getWorkflowName())) {
+            result.addError("工作流名称不能为空");
+        }
+        if (StringUtils.isBlank(definition.getBizType())) {
+            result.addError("业务类型不能为空");
+        }
+    }
+
+    private void validateNodes(List<WorkflowNode> nodes, WorkflowConfigValidateVO result) {
+        if (nodes.isEmpty()) {
+            result.addError("至少需要配置一个启用的节点定义");
+            return;
+        }
+        Set<String> duplicateNodeKeys = findDuplicateKeys(nodes.stream()
+                .map(WorkflowNode::getNodeKey)
+                .filter(StringUtils::isNotBlank)
+                .toList());
+        if (!duplicateNodeKeys.isEmpty()) {
+            result.addError("节点编码重复：" + String.join("、", duplicateNodeKeys));
+        }
+        Set<String> nodeTypes = nodes.stream()
+                .map(WorkflowNode::getNodeType)
+                .filter(StringUtils::isNotBlank)
+                .collect(Collectors.toSet());
+        if (!nodeTypes.contains(NODE_TYPE_START)) {
+            result.addError("节点定义必须包含开始节点");
+        }
+        if (!nodeTypes.contains(NODE_TYPE_TASK)) {
+            result.addError("节点定义必须包含任务节点");
+        }
+        if (!nodeTypes.contains(NODE_TYPE_END)) {
+            result.addError("节点定义必须包含结束节点");
+        }
+        nodes.forEach(node -> {
+            String nodeName = StringUtils.defaultIfBlank(node.getNodeName(), node.getNodeKey());
+            if (StringUtils.isBlank(node.getNodeKey())) {
+                result.addError("存在节点编码为空的节点");
+            }
+            if (StringUtils.isBlank(node.getNodeType())) {
+                result.addError(nodeName + " 的节点类型不能为空");
+            }
+            if (StringUtils.isBlank(node.getSourceModelCode())) {
+                result.addError(nodeName + " 未选择API模型");
+            }
+        });
+    }
+
+    private void validateContextFields(List<WorkflowContextField> contextFields, WorkflowConfigValidateVO result) {
+        if (contextFields.isEmpty()) {
+            result.addError("至少需要配置一个启用的上下文字段");
+            return;
+        }
+        Set<String> duplicateFieldKeys = findDuplicateKeys(contextFields.stream()
+                .map(WorkflowContextField::getFieldKey)
+                .filter(StringUtils::isNotBlank)
+                .toList());
+        if (!duplicateFieldKeys.isEmpty()) {
+            result.addError("上下文字段编码重复：" + String.join("、", duplicateFieldKeys));
+        }
+        contextFields.forEach(field -> {
+            String fieldName = StringUtils.defaultIfBlank(field.getFieldName(), field.getFieldKey());
+            if (StringUtils.isBlank(field.getFieldKey())) {
+                result.addError("存在字段编码为空的上下文字段");
+            }
+            if (StringUtils.isBlank(field.getFieldName())) {
+                result.addWarning(fieldName + " 的字段名称为空，将使用字段编码展示");
+            }
+            if (StringUtils.isBlank(field.getSourceExpr())) {
+                result.addError(fieldName + " 的取值表达式不能为空");
+            }
+        });
+    }
+
+    private void validateTriggers(List<WorkflowTrigger> triggers,
+                                  Map<String, WorkflowNode> nodeMap,
+                                  Map<String, WorkflowContextField> contextFieldMap,
+                                  WorkflowConfigValidateVO result) {
+        if (triggers.isEmpty()) {
+            result.addError("需要配置一条启用的触发规则");
+            return;
+        }
+        if (triggers.size() > 1) {
+            result.addError("每个工作流定义只能配置一条启用的触发规则");
+        }
+        triggers.forEach(trigger -> validateTrigger(trigger, nodeMap, contextFieldMap, result));
+    }
+
+    private void validateTrigger(WorkflowTrigger trigger,
+                                 Map<String, WorkflowNode> nodeMap,
+                                 Map<String, WorkflowContextField> contextFieldMap,
+                                 WorkflowConfigValidateVO result) {
+        if (StringUtils.isBlank(trigger.getTriggerType())) {
+            result.addError("触发类型不能为空");
+        }
+        if (StringUtils.isBlank(trigger.getTriggerNodeKey())) {
+            result.addError("触发节点不能为空");
+            return;
+        }
+        WorkflowNode triggerNode = nodeMap.get(trigger.getTriggerNodeKey());
+        if (triggerNode == null) {
+            result.addError("触发节点不存在或未启用：" + trigger.getTriggerNodeKey());
+        } else if (!NODE_TYPE_START.equals(triggerNode.getNodeType())) {
+            result.addError("触发节点必须是开始节点：" + trigger.getTriggerNodeKey());
+        } else if (!Objects.equals(trigger.getSourceModelCode(), triggerNode.getSourceModelCode())) {
+            result.addError("触发规则源模型与触发节点API模型不一致");
+        }
+        WorkflowContextField businessKeyField = contextFieldMap.get(trigger.getBusinessKeyCode());
+        if (businessKeyField == null) {
+            result.addError("业务标识字段不存在或未启用：" + StringUtils.defaultString(trigger.getBusinessKeyCode(), ""));
+        } else if (StringUtils.isBlank(businessKeyField.getSourceExpr())) {
+            result.addError("业务标识字段取值表达式不能为空：" + trigger.getBusinessKeyCode());
+        }
+        if (StringUtils.isBlank(trigger.getBusinessKeyExpr())) {
+            result.addError("触发规则业务标识取值表达式不能为空");
+        }
+    }
+
+    private void validateEdges(WorkflowDefinition definition,
+                               List<WorkflowEdge> edges,
+                               Map<String, WorkflowNode> nodeMap,
+                               WorkflowConfigValidateVO result) {
+        if (!Boolean.TRUE.equals(definition.getOrchestrationEnabled())) {
+            return;
+        }
+        if (edges.isEmpty()) {
+            result.addError("已启用节点连线编排，至少需要配置一条启用的节点连线");
+            return;
+        }
+        edges.forEach(edge -> {
+            if (!nodeMap.containsKey(edge.getFromNodeKey())) {
+                result.addError("节点连线起始节点不存在或未启用：" + StringUtils.defaultString(edge.getFromNodeKey(), ""));
+            }
+            if (!nodeMap.containsKey(edge.getToNodeKey())) {
+                result.addError("节点连线目标节点不存在或未启用：" + StringUtils.defaultString(edge.getToNodeKey(), ""));
+            }
+            if (Objects.equals(edge.getFromNodeKey(), edge.getToNodeKey())) {
+                result.addError("节点连线不能指向自身：" + StringUtils.defaultString(edge.getFromNodeKey(), ""));
+            }
+        });
+    }
+
+    private Set<String> findDuplicateKeys(List<String> keys) {
+        return keys.stream()
+                .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()))
+                .entrySet()
+                .stream()
+                .filter(entry -> entry.getValue() > 1)
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toSet());
     }
 }

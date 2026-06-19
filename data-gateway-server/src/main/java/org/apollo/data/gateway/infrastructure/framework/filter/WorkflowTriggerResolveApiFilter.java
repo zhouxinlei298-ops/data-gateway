@@ -72,9 +72,8 @@ public class WorkflowTriggerResolveApiFilter implements ApiFilter, Ordered {
         ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);
         ArgumentAssert.notNull(applicationApiData, "API请求上下文数据不能为空");
         RequestDataParam requestDataParam = exchange.getRequestDataParam();
-        String appId = applicationApiData.getApplicationData().getAppId();
         String modelCode = requestDataParam.getCode();
-        List<WorkflowTrigger> triggers = workflowTriggerRepository.listByApiModel(appId, modelCode);
+        List<WorkflowTrigger> triggers = workflowTriggerRepository.listByApiModel(modelCode);
         if (CollectionUtils.isEmpty(triggers)) {
             return null;
         }
@@ -110,7 +109,7 @@ public class WorkflowTriggerResolveApiFilter implements ApiFilter, Ordered {
         }
         WorkflowNode triggerNode = workflowNodeRepository.getByWorkflowIdAndNodeKey(
                 definition.getId(), trigger.getTriggerNodeKey());
-        if (triggerNode == null || StringUtils.isBlank(triggerNode.getTaskId())) {
+        if (triggerNode == null || StringUtils.isBlank(triggerNode.getSourceModelCode())) {
             return null;
         }
         String businessKeyValue = expressionExtractor.extractAsString(schemaBody, trigger.getBusinessKeyExpr());

@@ -27,25 +27,26 @@ import static org.mockito.Mockito.when;
 class WorkflowRuntimeStoreServiceTest {
 
     @Test
-    void initializeRuntimeBuildsReadyNodeInputFromTriggerOutput() {
+    void initializeRuntimeBuildsReadyNodeInputFromContextData() {
         WorkflowNodeRepository nodeRepository = mock(WorkflowNodeRepository.class);
         WorkflowEdgeRepository edgeRepository = mock(WorkflowEdgeRepository.class);
         MongoTemplate mongoTemplate = mock(MongoTemplate.class);
         WorkflowRuntimeStoreService service = new WorkflowRuntimeStoreService(
                 nodeRepository,
                 edgeRepository,
-                mongoTemplate,
-                new WorkflowNodeInputMappingService(new WorkflowExpressionExtractor()));
+                mongoTemplate);
 
         WorkflowDefinition definition = new WorkflowDefinition()
                 .setId(10L)
                 .setTenantId("tenant-1")
                 .setWorkflowKey("wf-key")
                 .setVersion(1)
-                .setBizType("PROJECT");
+                .setBizType("PROJECT")
+                .setOrchestrationEnabled(Boolean.TRUE);
         WorkflowNode triggerNode = new WorkflowNode()
                 .setNodeKey("start")
-                .setTaskId("task-start");
+                .setSourceModelCode("model-start")
+                .setSourceModelName("Start Model");
         WorkflowRuntimeContext context = new WorkflowRuntimeContext()
                 .setWorkflowDefinition(definition)
                 .setWorkflowInstanceId("wf-1")
@@ -63,7 +64,8 @@ class WorkflowRuntimeStoreServiceTest {
                 .setNodeKey("next")
                 .setNodeName("Next")
                 .setNodeType("TASK")
-                .setTaskId("task-next");
+                .setSourceModelCode("model-next")
+                .setSourceModelName("Next Model");
         WorkflowEdge edge = new WorkflowEdge()
                 .setFromNodeKey("start")
                 .setToNodeKey("next");
@@ -79,8 +81,64 @@ class WorkflowRuntimeStoreServiceTest {
         assertThat(updateCaptor.getAllValues())
                 .anySatisfy(update -> assertThat(inputOnInsert(update))
                         .containsEntry("projectCode", "P001")
-                        .containsEntry("projectName", "Project A")
-                        .containsKey("upstreamOutputs"));
+                        .doesNotContainKey("projectName")
+                        .doesNotContainKey("upstreamOutputs"));
+    }
+
+    @Test
+    void initializeRuntimeIgnoresEdgesWhenOrchestrationDisabled() {
+        WorkflowNodeRepository nodeRepository = mock(WorkflowNodeRepository.class);
+        WorkflowEdgeRepository edgeRepository = mock(WorkflowEdgeRepository.class);
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        WorkflowRuntimeStoreService service = new WorkflowRuntimeStoreService(
+                nodeRepository,
+                edgeRepository,
+                mongoTemplate);
+
+        WorkflowDefinition definition = new WorkflowDefinition()
+                .setId(10L)
+                .setTenantId("tenant-1")
+                .setWorkflowKey("wf-key")
+                .setVersion(1)
+                .setBizType("PROJECT")
+                .setOrchestrationEnabled(Boolean.FALSE);
+        WorkflowNode triggerNode = new WorkflowNode()
+                .setNodeKey("start")
+                .setSourceModelCode("model-start");
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowDefinition(definition)
+                .setWorkflowInstanceId("wf-1")
+                .setTriggerNode(triggerNode)
+                .setBusinessKeyCode("projectCode")
+                .setBusinessKeyValue("P001")
+                .setContextData(Map.of("projectCode", "P001"));
+        WorkflowNodeInstanceDocument triggerNodeInstance = new WorkflowNodeInstanceDocument()
+                .setTenantId("tenant-1")
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("start")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
+                .setOutput(Map.of("projectName", "Project A"));
+        WorkflowNode nextNode = new WorkflowNode()
+                .setNodeKey("next")
+                .setNodeName("Next")
+                .setNodeType("TASK")
+                .setSourceModelCode("model-next");
+        when(nodeRepository.listByWorkflowId(10L)).thenReturn(List.of(triggerNode, nextNode));
+
+        service.initializeRuntime(new WorkflowRuntimeInitMessage()
+                .setRuntimeContext(context)
+                .setTriggerNodeInstance(triggerNodeInstance));
+
+        ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
+        verify(mongoTemplate, atLeastOnce()).upsert(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
+        assertThat(updateCaptor.getAllValues())
+                .anySatisfy(update -> {
+                    Map<String, Object> input = inputOnInsert(update);
+                    assertThat(input).containsEntry("projectCode", "P001");
+                    assertThat(input).doesNotContainKey("upstreamOutputs");
+                    assertThat(statusOnInsert(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_READY);
+                });
+        verify(edgeRepository, org.mockito.Mockito.never()).listByWorkflowId(10L);
     }
 
     @SuppressWarnings("unchecked")
@@ -93,5 +151,13 @@ class WorkflowRuntimeStoreServiceTest {
             }
         }
         return Map.of();
+    }
+
+    private Object statusOnInsert(Update update) {
+        Object setOnInsert = update.getUpdateObject().get("$setOnInsert");
+        if (setOnInsert instanceof org.bson.Document document) {
+            return document.get("status");
+        }
+        return null;
     }
 }

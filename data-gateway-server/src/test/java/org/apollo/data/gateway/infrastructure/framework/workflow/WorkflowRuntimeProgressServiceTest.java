@@ -68,8 +68,8 @@ class WorkflowRuntimeProgressServiceTest {
         assertThat(updateCaptor.getAllValues())
                 .anySatisfy(update -> assertThat(inputOf(update))
                         .containsEntry("projectCode", "P001")
-                        .containsEntry("projectName", "Project A")
-                        .containsKey("upstreamOutputs"));
+                        .doesNotContainKey("projectName")
+                        .doesNotContainKey("upstreamOutputs"));
     }
 
     @Test
@@ -131,79 +131,6 @@ class WorkflowRuntimeProgressServiceTest {
                 .noneSatisfy(update -> assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.INSTANCE_STATUS_FAILED));
     }
 
-    @Test
-    void inputMappingsBuildDedicatedReadyNodeInput() {
-        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
-        WorkflowRuntimeProgressService service = newService(mongoTemplate);
-        WorkflowNodeInstanceDocument successStartNode = new WorkflowNodeInstanceDocument()
-                .setWorkflowInstanceId("wf-1")
-                .setNodeKey("start")
-                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                .setOutput(Map.of("orderId", "O1001"));
-        WorkflowNodeInstanceDocument nextNode = new WorkflowNodeInstanceDocument()
-                .setWorkflowInstanceId("wf-1")
-                .setNodeKey("next")
-                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_WAITING)
-                .setDependsOnNodeKeys(List.of("start"))
-                .setInputMappings("{\"targetOrderId\":\"$.upstreamOutputs.start.orderId\",\"project\":\"$.projectCode\"}");
-        WorkflowNodeInstanceDocument readyNextNode = new WorkflowNodeInstanceDocument()
-                .setWorkflowInstanceId("wf-1")
-                .setNodeKey("next")
-                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_READY)
-                .setDependsOnNodeKeys(List.of("start"));
-        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class)))
-                .thenReturn(new WorkflowInstanceDocument().setContextData(Map.of("projectCode", "P001")));
-        when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
-                .thenReturn(List.of(successStartNode, nextNode))
-                .thenReturn(List.of(successStartNode, readyNextNode));
-
-        service.progressWorkflowInstance("wf-1");
-
-        ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
-        verify(mongoTemplate, atLeastOnce()).updateFirst(any(Query.class), updateCaptor.capture(), any(Class.class));
-        assertThat(updateCaptor.getAllValues())
-                .anySatisfy(update -> assertThat(inputOf(update))
-                        .containsEntry("targetOrderId", "O1001")
-                        .containsEntry("project", "P001")
-                        .doesNotContainKey("upstreamOutputs"));
-    }
-
-    @Test
-    void retryPolicyInputMappingsStillSupportedForCompatibility() {
-        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
-        WorkflowRuntimeProgressService service = newService(mongoTemplate);
-        WorkflowNodeInstanceDocument successStartNode = new WorkflowNodeInstanceDocument()
-                .setWorkflowInstanceId("wf-1")
-                .setNodeKey("start")
-                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                .setOutput(Map.of("orderId", "O1001"));
-        WorkflowNodeInstanceDocument nextNode = new WorkflowNodeInstanceDocument()
-                .setWorkflowInstanceId("wf-1")
-                .setNodeKey("next")
-                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_WAITING)
-                .setDependsOnNodeKeys(List.of("start"))
-                .setRetryPolicy("{\"inputMappings\":{\"targetOrderId\":\"$.upstreamOutputs.start.orderId\"}}");
-        WorkflowNodeInstanceDocument readyNextNode = new WorkflowNodeInstanceDocument()
-                .setWorkflowInstanceId("wf-1")
-                .setNodeKey("next")
-                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_READY)
-                .setDependsOnNodeKeys(List.of("start"));
-        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class)))
-                .thenReturn(new WorkflowInstanceDocument().setContextData(Map.of("projectCode", "P001")));
-        when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
-                .thenReturn(List.of(successStartNode, nextNode))
-                .thenReturn(List.of(successStartNode, readyNextNode));
-
-        service.progressWorkflowInstance("wf-1");
-
-        ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
-        verify(mongoTemplate, atLeastOnce()).updateFirst(any(Query.class), updateCaptor.capture(), any(Class.class));
-        assertThat(updateCaptor.getAllValues())
-                .anySatisfy(update -> assertThat(inputOf(update))
-                        .containsEntry("targetOrderId", "O1001")
-                        .doesNotContainKey("upstreamOutputs"));
-    }
-
     private String statusOf(Update update) {
         Object set = update.getUpdateObject().get("$set");
         if (set instanceof org.bson.Document document) {
@@ -213,9 +140,7 @@ class WorkflowRuntimeProgressServiceTest {
     }
 
     private WorkflowRuntimeProgressService newService(MongoTemplate mongoTemplate) {
-        return new WorkflowRuntimeProgressService(
-                mongoTemplate,
-                new WorkflowNodeInputMappingService(new WorkflowExpressionExtractor()));
+        return new WorkflowRuntimeProgressService(mongoTemplate);
     }
 
     @SuppressWarnings("unchecked")

@@ -1,18 +1,22 @@
 package org.apollo.data.gateway.domain.service.workflow;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.workflow.WorkflowNodeService;
 import org.apollo.data.gateway.domain.convert.workflow.WorkflowNodeConvert;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowNodeDTO;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowNodeSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowNodeUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowNodeVO;
+import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
 import org.springframework.stereotype.Service;
 
@@ -36,6 +40,7 @@ public class WorkflowNodeServiceImpl extends AbstractWorkflowCrudService<
 
     private final WorkflowNodeRepository workflowNodeRepository;
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
+    private final ApiModelRepository apiModelRepository;
 
     @Override
     protected IService<WorkflowNode> repository() {
@@ -73,13 +78,34 @@ public class WorkflowNodeServiceImpl extends AbstractWorkflowCrudService<
     }
 
     @Override
+    public Page<WorkflowNodeVO> page(Page<WorkflowNode> page, WorkflowNodeDTO dto) {
+        WorkflowNode entity = convertQuery(dto);
+        QueryWrapper<WorkflowNode> wrapper = new QueryWrapper<>(entity);
+        wrapper.lambda()
+                .orderByAsc(WorkflowNode::getSort)
+                .orderByDesc(WorkflowNode::getUpdatedAt);
+        return convertVOPage(workflowNodeRepository.page(page, wrapper));
+    }
+
+    @Override
+    public List<WorkflowNodeVO> list(WorkflowNodeDTO dto) {
+        WorkflowNode entity = convertQuery(dto);
+        QueryWrapper<WorkflowNode> wrapper = new QueryWrapper<>(entity);
+        wrapper.lambda()
+                .orderByAsc(WorkflowNode::getSort)
+                .orderByDesc(WorkflowNode::getUpdatedAt);
+        return convertVOList(workflowNodeRepository.list(wrapper));
+    }
+
+    @Override
     protected Long updateId(WorkflowNodeUpdateDTO updateDTO) {
         return updateDTO.getId();
     }
 
     @Override
     protected void saveCheck(WorkflowNodeSaveDTO saveDTO) {
-        checkConfig(saveDTO.getWorkflowId(), saveDTO.getNodeKey(), saveDTO.getNodeName(), saveDTO.getNodeType());
+        fillModelNodeInfo(saveDTO);
+        checkConfig(saveDTO.getWorkflowId(), saveDTO.getNodeKey(), saveDTO.getNodeName(), saveDTO.getNodeType(), saveDTO.getSourceModelCode());
         if (saveDTO.getRunMode() == null) {
             saveDTO.setRunMode("SYNC");
         }
@@ -97,7 +123,8 @@ public class WorkflowNodeServiceImpl extends AbstractWorkflowCrudService<
     @Override
     protected void updateCheck(WorkflowNodeUpdateDTO updateDTO) {
         super.updateCheck(updateDTO);
-        checkConfig(updateDTO.getWorkflowId(), updateDTO.getNodeKey(), updateDTO.getNodeName(), updateDTO.getNodeType());
+        fillModelNodeInfo(updateDTO);
+        checkConfig(updateDTO.getWorkflowId(), updateDTO.getNodeKey(), updateDTO.getNodeName(), updateDTO.getNodeType(), updateDTO.getSourceModelCode());
     }
 
     @Override
@@ -123,11 +150,30 @@ public class WorkflowNodeServiceImpl extends AbstractWorkflowCrudService<
         workflowNodeRepository.clearListCache(entity.getWorkflowId());
     }
 
-    private void checkConfig(Long workflowId, String nodeKey, String nodeName, String nodeType) {
+    private void checkConfig(Long workflowId, String nodeKey, String nodeName, String nodeType, String sourceModelCode) {
         ArgumentAssert.notNull(workflowId, "工作流ID不能为空");
         ArgumentAssert.notNull(workflowDefinitionRepository.getById(workflowId), "工作流定义不存在");
         ArgumentAssert.notEmpty(nodeKey, "节点编码不能为空");
         ArgumentAssert.notEmpty(nodeName, "节点名称不能为空");
         ArgumentAssert.notEmpty(nodeType, "节点类型不能为空");
+        ArgumentAssert.notEmpty(sourceModelCode, "节点API模型不能为空");
+    }
+
+    private void fillModelNodeInfo(WorkflowNodeSaveDTO saveDTO) {
+        ArgumentAssert.notEmpty(saveDTO.getSourceModelCode(), "节点API模型不能为空");
+        ApiModelInfo apiModel = apiModelRepository.getByCode(null, saveDTO.getSourceModelCode());
+        ArgumentAssert.notNull(apiModel, "节点API模型不存在");
+        saveDTO.setNodeKey(apiModel.getCode());
+        saveDTO.setNodeName(StringUtils.defaultIfBlank(apiModel.getName(), apiModel.getCode()));
+        saveDTO.setSourceModelName(apiModel.getName());
+    }
+
+    private void fillModelNodeInfo(WorkflowNodeUpdateDTO updateDTO) {
+        ArgumentAssert.notEmpty(updateDTO.getSourceModelCode(), "节点API模型不能为空");
+        ApiModelInfo apiModel = apiModelRepository.getByCode(null, updateDTO.getSourceModelCode());
+        ArgumentAssert.notNull(apiModel, "节点API模型不存在");
+        updateDTO.setNodeKey(apiModel.getCode());
+        updateDTO.setNodeName(StringUtils.defaultIfBlank(apiModel.getName(), apiModel.getCode()));
+        updateDTO.setSourceModelName(apiModel.getName());
     }
 }

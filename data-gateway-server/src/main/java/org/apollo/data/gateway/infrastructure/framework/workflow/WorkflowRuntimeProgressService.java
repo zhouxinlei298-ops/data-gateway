@@ -16,7 +16,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -57,7 +56,6 @@ public class WorkflowRuntimeProgressService {
     );
 
     private final MongoTemplate mongoTemplate;
-    private final WorkflowNodeInputMappingService nodeInputMappingService;
 
     /**
      * 根据已持久化的转换任务实例推进绑定的工作流节点实例。
@@ -140,41 +138,16 @@ public class WorkflowRuntimeProgressService {
             if (!dependencyAllSuccess) {
                 continue;
             }
-            Map<String, Object> input = buildReadyNodeInput(nodeInstance, workflowInstance, dependsOnNodeKeys, nodeMap);
+            Map<String, Object> input = buildReadyNodeInput(workflowInstance);
             updateNodeStatus(nodeInstance, NODE_STATUS_READY, "依赖节点已全部成功，节点进入待执行状态", input);
             readyNodeKeys.add(nodeInstance.getNodeKey());
         }
         return readyNodeKeys;
     }
 
-    private Map<String, Object> buildReadyNodeInput(WorkflowNodeInstanceDocument nodeInstance,
-                                                    WorkflowInstanceDocument workflowInstance,
-                                                    List<String> dependsOnNodeKeys,
-                                                    Map<String, WorkflowNodeInstanceDocument> nodeMap) {
-        Map<String, Object> input = new LinkedHashMap<>();
+    private Map<String, Object> buildReadyNodeInput(WorkflowInstanceDocument workflowInstance) {
         Map<String, Object> contextData = workflowInstance == null ? null : workflowInstance.getContextData();
-        if (contextData != null) {
-            input.putAll(contextData);
-        }
-
-        Map<String, Object> upstreamOutputs = new LinkedHashMap<>();
-        for (String dependsOnNodeKey : dependsOnNodeKeys) {
-            WorkflowNodeInstanceDocument dependency = nodeMap.get(dependsOnNodeKey);
-            Map<String, Object> output = dependency == null ? null : dependency.getOutput();
-            if (output != null) {
-                upstreamOutputs.put(dependsOnNodeKey, output);
-            }
-        }
-        if (!upstreamOutputs.isEmpty()) {
-            input.put("upstreamOutputs", upstreamOutputs);
-        }
-        if (dependsOnNodeKeys.size() == 1) {
-            WorkflowNodeInstanceDocument dependency = nodeMap.get(dependsOnNodeKeys.getFirst());
-            if (dependency != null && dependency.getOutput() != null) {
-                input.putAll(dependency.getOutput());
-            }
-        }
-        return nodeInputMappingService.apply(nodeInstance, input);
+        return contextData == null ? Map.of() : Map.copyOf(contextData);
     }
 
     private void refreshWorkflowInstanceStatus(String workflowInstanceId,

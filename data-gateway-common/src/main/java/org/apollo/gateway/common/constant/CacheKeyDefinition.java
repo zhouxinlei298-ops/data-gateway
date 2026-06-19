@@ -116,9 +116,9 @@ public interface CacheKeyDefinition {
 
     /**
      * 工作流触发规则列表
-     * 完整key: data-gateway:workflow_trigger_list:{tenantId}:{appId}:{modelCode}
+     * 完整key: data-gateway:workflow_trigger_list:{tenantId}:{modelCode}
      */
-    String WORKFLOW_TRIGGER_LIST = UNIFORM_PREFIX + "workflow_trigger_list:{}:{}:{}";
+    String WORKFLOW_TRIGGER_LIST = UNIFORM_PREFIX + "workflow_trigger_list:{}:{}";
 
     /**
      * 工作流触发规则列表匹配前缀

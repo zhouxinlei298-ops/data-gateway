@@ -13,6 +13,7 @@ import org.apollo.data.gateway.application.service.workflow.WorkflowDefinitionSe
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowDefinitionDTO;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowDefinitionSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowDefinitionUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowConfigValidateVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowDefinitionVO;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.springframework.validation.annotation.Validated;
@@ -88,5 +89,12 @@ public class WorkflowDefinitionController {
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return workflowDefinitionService.deleteById(id);
+    }
+
+    @Operation(summary = "工作流配置校验", method = "GET")
+    @HttpRequestLog(value = "工作流配置校验")
+    @GetMapping("/validateConfig")
+    public WorkflowConfigValidateVO validateConfig(@RequestParam(value = "id") Long id) {
+        return workflowDefinitionService.validateConfig(id);
     }
 }

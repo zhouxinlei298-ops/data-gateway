@@ -13,7 +13,7 @@ import java.util.List;
  */
 public interface WorkflowTriggerRepository extends IService<WorkflowTrigger> {
 
-    List<WorkflowTrigger> listByApiModel(String appId, String modelCode);
+    List<WorkflowTrigger> listByApiModel(String modelCode);
 
     void clearTriggerListCache();
 }

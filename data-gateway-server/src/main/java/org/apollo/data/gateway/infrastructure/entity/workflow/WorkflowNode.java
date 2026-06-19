@@ -5,10 +5,12 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.github.sparkzxl.mybatis.echo.EchoField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apollo.gateway.common.constant.EchoConstant;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -50,23 +52,33 @@ public class WorkflowNode implements Serializable {
 
     @Schema(description = "节点类型：START/TASK/GATEWAY/END")
     @TableField("node_type")
+    @EchoField(ref = "nodeTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowNodeType")
     private String nodeType;
 
-    @Schema(description = "转换任务ID")
-    @TableField("task_id")
-    private String taskId;
+    @Schema(description = "节点类型名称")
+    @TableField(exist = false)
+    private String nodeTypeName;
+
+    @Schema(description = "源API模型编码")
+    @TableField("source_model_code")
+    private String sourceModelCode;
+
+    @Schema(description = "源API模型名称")
+    @TableField("source_model_name")
+    private String sourceModelName;
 
     @Schema(description = "运行模式：SYNC/ASYNC")
     @TableField("run_mode")
+    @EchoField(ref = "runModeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowRunMode")
     private String runMode;
+
+    @Schema(description = "运行模式名称")
+    @TableField(exist = false)
+    private String runModeName;
 
     @Schema(description = "重试策略JSON")
     @TableField("retry_policy")
     private String retryPolicy;
-
-    @Schema(description = "输入映射JSON")
-    @TableField("input_mappings")
-    private String inputMappings;
 
     @Schema(description = "超时时间，单位秒")
     @TableField("timeout_seconds")
@@ -74,7 +86,12 @@ public class WorkflowNode implements Serializable {
 
     @Schema(description = "失败策略：STOP/CONTINUE/COMPENSATE")
     @TableField("fail_strategy")
+    @EchoField(ref = "failStrategyName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowFailStrategy")
     private String failStrategy;
+
+    @Schema(description = "失败策略名称")
+    @TableField(exist = false)
+    private String failStrategyName;
 
     @Schema(description = "排序")
     @TableField("sort")

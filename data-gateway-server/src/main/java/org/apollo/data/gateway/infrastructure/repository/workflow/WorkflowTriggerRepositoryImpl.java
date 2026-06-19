@@ -34,12 +34,11 @@ public class WorkflowTriggerRepositoryImpl
     }
 
     @Override
-    public List<WorkflowTrigger> listByApiModel(String appId, String modelCode) {
+    public List<WorkflowTrigger> listByApiModel(String modelCode) {
         String tenantId = RequestLocalContextHolder.getTenantId();
-        String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_TRIGGER_LIST, tenantId, appId, modelCode);
+        String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_TRIGGER_LIST, tenantId, modelCode);
         Function<String, List<WorkflowTrigger>> loader = key -> baseMapper.selectList(
                 new LambdaQueryWrapper<WorkflowTrigger>()
-                        .eq(WorkflowTrigger::getSourceAppId, appId)
                         .eq(WorkflowTrigger::getSourceModelCode, modelCode)
                         .eq(WorkflowTrigger::getTriggerType, "API_MODEL")
                         .eq(WorkflowTrigger::getStatus, Boolean.TRUE)

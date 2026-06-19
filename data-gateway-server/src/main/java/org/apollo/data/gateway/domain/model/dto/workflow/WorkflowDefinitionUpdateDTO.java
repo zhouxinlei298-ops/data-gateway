@@ -42,6 +42,9 @@ public class WorkflowDefinitionUpdateDTO implements Serializable {
     @Schema(description = "工作流版本")
     private Integer version;
 
+    @Schema(description = "是否启用编排连线")
+    private Boolean orchestrationEnabled;
+
     @Schema(description = "状态：0-禁用，1-启用")
     private Boolean status;
 }

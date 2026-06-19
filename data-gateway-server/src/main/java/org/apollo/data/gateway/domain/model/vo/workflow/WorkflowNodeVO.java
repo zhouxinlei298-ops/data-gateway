@@ -52,23 +52,32 @@ public class WorkflowNodeVO implements Serializable {
     @Schema(description = "节点类型：START/TASK/GATEWAY/END")
     private String nodeType;
 
-    @Schema(description = "转换任务ID")
-    private String taskId;
+    @Schema(description = "节点类型名称")
+    private String nodeTypeName;
+
+    @Schema(description = "源API模型编码")
+    private String sourceModelCode;
+
+    @Schema(description = "源API模型名称")
+    private String sourceModelName;
 
     @Schema(description = "运行模式：SYNC/ASYNC")
     private String runMode;
 
+    @Schema(description = "运行模式名称")
+    private String runModeName;
+
     @Schema(description = "重试策略JSON")
     private String retryPolicy;
-
-    @Schema(description = "输入映射JSON")
-    private String inputMappings;
 
     @Schema(description = "超时时间，单位秒")
     private Integer timeoutSeconds;
 
     @Schema(description = "失败策略：STOP/CONTINUE/COMPENSATE")
     private String failStrategy;
+
+    @Schema(description = "失败策略名称")
+    private String failStrategyName;
 
     @Schema(description = "排序")
     private Integer sort;

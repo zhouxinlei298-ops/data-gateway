@@ -6,6 +6,7 @@ import com.github.sparkzxl.core.json.JSON;
 import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
@@ -141,9 +142,13 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
     private List<TransformTask> resolveTransformTasks(ServerApiDataExchange exchange, String appId, String modelCode) {
         WorkflowRuntimeContext workflowContext = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         if (workflowContext != null && workflowContext.getTriggerNode() != null) {
-            TransformTask task = transformTaskRepository.getByTaskId(workflowContext.getTriggerNode().getTaskId());
-            ArgumentAssert.notNull(task, "工作流触发节点绑定的转换任务不存在");
-            return List.of(task);
+            List<TransformTask> tasks = transformTaskRepository.listByAppIdAndModelCode(
+                    appId, workflowContext.getTriggerNode().getSourceModelCode());
+            if (CollectionUtils.isEmpty(tasks)) {
+                tasks = transformTaskRepository.listByModelCode(workflowContext.getTriggerNode().getSourceModelCode());
+            }
+            ArgumentAssert.notEmpty(tasks, "工作流触发节点未匹配到可执行转换任务");
+            return tasks;
         }
         return transformTaskRepository.listByAppIdAndModelCode(appId, modelCode);
     }

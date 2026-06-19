@@ -23,6 +23,7 @@ import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -102,8 +103,8 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
             return null;
         }
         return taskInstances.stream()
-                .filter(instance -> workflowContext.getTriggerNode().getTaskId().equals(instance.getTaskId()))
-                .findFirst()
+                .filter(instance -> workflowContext.getTriggerNode().getSourceModelCode().equals(instance.getSourceModelCode()))
+                .min(Comparator.comparing(TransformTaskInstanceDocument::getId))
                 .map(instance -> {
                     WorkflowNodeInstanceDocument nodeInstance = new WorkflowNodeInstanceDocument();
                     nodeInstance.setId(IdUtil.getSnowflakeNextId());
@@ -112,12 +113,13 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
                     nodeInstance.setNodeKey(workflowContext.getTriggerNode().getNodeKey());
                     nodeInstance.setNodeName(workflowContext.getTriggerNode().getNodeName());
                     nodeInstance.setNodeType(workflowContext.getTriggerNode().getNodeType());
-                    nodeInstance.setTaskId(workflowContext.getTriggerNode().getTaskId());
+                    nodeInstance.setSourceModelCode(workflowContext.getTriggerNode().getSourceModelCode());
+                    nodeInstance.setSourceModelName(workflowContext.getTriggerNode().getSourceModelName());
+                    nodeInstance.setTaskId(instance.getTaskId());
                     nodeInstance.setTransformTaskInstanceId(instance.getId());
                     nodeInstance.setStatus("RUNNING");
                     nodeInstance.setFailStrategy(workflowContext.getTriggerNode().getFailStrategy());
                     nodeInstance.setRetryPolicy(workflowContext.getTriggerNode().getRetryPolicy());
-                    nodeInstance.setInputMappings(workflowContext.getTriggerNode().getInputMappings());
                     if (Integer.valueOf(3).equals(instance.getStatus())) {
                         nodeInstance.setStatus("SUCCESS");
                     } else if (Integer.valueOf(4).equals(instance.getStatus())) {

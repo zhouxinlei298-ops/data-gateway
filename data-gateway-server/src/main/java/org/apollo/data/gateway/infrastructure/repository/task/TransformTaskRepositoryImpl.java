@@ -49,6 +49,13 @@ public class TransformTaskRepositoryImpl extends ServiceImpl<TransformTaskMapper
     }
 
     @Override
+    public List<TransformTask> listByModelCode(String modelCode) {
+        return baseMapper.selectList(new LambdaQueryWrapper<TransformTask>()
+                .eq(TransformTask::getSourceModelCode, modelCode)
+                .eq(TransformTask::getStatus, Boolean.TRUE));
+    }
+
+    @Override
     public void clearTransformTaskListCache(String appId, String modelCode) {
         String tenantId = RequestLocalContextHolder.getTenantId();
         if (StringUtils.isNotBlank(tenantId)) {

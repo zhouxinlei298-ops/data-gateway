@@ -5,10 +5,12 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.github.sparkzxl.mybatis.echo.EchoField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apollo.gateway.common.constant.EchoConstant;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -42,11 +44,12 @@ public class WorkflowTrigger implements Serializable {
 
     @Schema(description = "触发类型：API_MODEL/EVENT/MANUAL")
     @TableField("trigger_type")
+    @EchoField(ref = "triggerTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowTriggerType")
     private String triggerType;
 
-    @Schema(description = "源应用ID")
-    @TableField("source_app_id")
-    private String sourceAppId;
+    @Schema(description = "触发类型名称")
+    @TableField(exist = false)
+    private String triggerTypeName;
 
     @Schema(description = "源模型编码")
     @TableField("source_model_code")

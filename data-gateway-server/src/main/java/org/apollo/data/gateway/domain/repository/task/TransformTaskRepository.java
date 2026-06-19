@@ -33,6 +33,14 @@ public interface TransformTaskRepository extends IService<TransformTask> {
     List<TransformTask> listByAppIdAndModelCode(String appId, String modelCode);
 
     /**
+     * 根据API模型编码查询数据转换任务列表。
+     *
+     * @param modelCode API模型编码
+     * @return List<TransformTask>
+     */
+    List<TransformTask> listByModelCode(String modelCode);
+
+    /**
      * 清除数据转换任务列表缓存
      *
      * @param appId     应用ID

@@ -49,13 +49,13 @@ public class WorkflowContextFieldUpdateDTO implements Serializable {
     private String extractSource;
 
     @Schema(description = "是否必填")
-    private Boolean required;
+    private Boolean requiredFlag;
 
     @Schema(description = "是否可搜索")
     private Boolean searchable;
 
     @Schema(description = "是否敏感字段")
-    private Boolean sensitive;
+    private Boolean sensitiveFlag;
 
     @Schema(description = "默认值")
     private String defaultValue;

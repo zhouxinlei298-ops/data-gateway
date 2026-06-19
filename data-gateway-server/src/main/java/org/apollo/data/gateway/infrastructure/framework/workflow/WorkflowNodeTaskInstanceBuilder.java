@@ -59,10 +59,8 @@ public class WorkflowNodeTaskInstanceBuilder {
                                                WorkflowNodeInstanceDocument nodeInstance) {
         ArgumentAssert.notNull(workflowInstance, "工作流实例不能为空");
         ArgumentAssert.notNull(nodeInstance, "工作流节点实例不能为空");
-        ArgumentAssert.notEmpty(nodeInstance.getTaskId(), "工作流节点未绑定转换任务");
 
-        TransformTask transformTask = transformTaskRepository.getByTaskId(nodeInstance.getTaskId());
-        ArgumentAssert.notNull(transformTask, "工作流节点绑定的转换任务不存在");
+        TransformTask transformTask = resolveTransformTask(nodeInstance);
 
         ApplicationData targetApplicationData = applicationRepository.getApplicationDataByAppId(transformTask.getTargetAppId());
         ApiData targetApiData = apiRepository.getApiDataByModelCode(transformTask.getTargetAppId(), transformTask.getTargetModelCode());
@@ -72,6 +70,18 @@ public class WorkflowNodeTaskInstanceBuilder {
 
         TaskRpcInvocation invocation = buildInvocation(transformTask, targetApplicationData, targetApiData, nodeInstance);
         return buildInstance(workflowInstance, nodeInstance, invocation);
+    }
+
+    private TransformTask resolveTransformTask(WorkflowNodeInstanceDocument nodeInstance) {
+        if (StringUtils.isNotBlank(nodeInstance.getTaskId())) {
+            TransformTask transformTask = transformTaskRepository.getByTaskId(nodeInstance.getTaskId());
+            ArgumentAssert.notNull(transformTask, "工作流节点绑定的转换任务不存在");
+            return transformTask;
+        }
+        ArgumentAssert.notEmpty(nodeInstance.getSourceModelCode(), "工作流节点未配置API模型");
+        List<TransformTask> tasks = transformTaskRepository.listByModelCode(nodeInstance.getSourceModelCode());
+        ArgumentAssert.notEmpty(tasks, "工作流节点API模型未匹配到可执行转换任务");
+        return tasks.getFirst();
     }
 
     private TaskRpcInvocation buildInvocation(TransformTask transformTask,

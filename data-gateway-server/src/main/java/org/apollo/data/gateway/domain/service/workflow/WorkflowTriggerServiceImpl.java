@@ -5,15 +5,19 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.workflow.WorkflowTriggerService;
 import org.apollo.data.gateway.domain.convert.workflow.WorkflowTriggerConvert;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTriggerDTO;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTriggerSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTriggerUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowTriggerVO;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.springframework.stereotype.Service;
 
@@ -38,6 +42,7 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
     private final WorkflowTriggerRepository workflowTriggerRepository;
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
     private final WorkflowNodeRepository workflowNodeRepository;
+    private final WorkflowContextFieldRepository workflowContextFieldRepository;
 
     @Override
     protected IService<WorkflowTrigger> repository() {
@@ -81,8 +86,10 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
 
     @Override
     protected void saveCheck(WorkflowTriggerSaveDTO saveDTO) {
+        fillTriggerSourceModel(saveDTO);
+        fillBusinessFieldConfig(saveDTO);
         checkConfig(saveDTO.getWorkflowId(), saveDTO.getTriggerNodeKey(), saveDTO.getTriggerType(),
-                saveDTO.getBusinessKeyCode(), saveDTO.getBusinessKeyName(), saveDTO.getBusinessKeyExpr());
+                saveDTO.getBusinessKeyCode(), saveDTO.getBusinessKeyExpr());
         if (saveDTO.getPriority() == null) {
             saveDTO.setPriority(0);
         }
@@ -94,8 +101,10 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
     @Override
     protected void updateCheck(WorkflowTriggerUpdateDTO updateDTO) {
         super.updateCheck(updateDTO);
+        fillTriggerSourceModel(updateDTO);
+        fillBusinessFieldConfig(updateDTO);
         checkConfig(updateDTO.getWorkflowId(), updateDTO.getTriggerNodeKey(), updateDTO.getTriggerType(),
-                updateDTO.getBusinessKeyCode(), updateDTO.getBusinessKeyName(), updateDTO.getBusinessKeyExpr());
+                updateDTO.getBusinessKeyCode(), updateDTO.getBusinessKeyExpr());
     }
 
     @Override
@@ -114,14 +123,76 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
     }
 
     private void checkConfig(Long workflowId, String triggerNodeKey, String triggerType,
-                             String businessKeyCode, String businessKeyName, String businessKeyExpr) {
+                             String businessKeyCode, String businessKeyExpr) {
         ArgumentAssert.notNull(workflowId, "工作流ID不能为空");
         ArgumentAssert.notNull(workflowDefinitionRepository.getById(workflowId), "工作流定义不存在");
         ArgumentAssert.notEmpty(triggerType, "触发类型不能为空");
         ArgumentAssert.notEmpty(triggerNodeKey, "触发节点编码不能为空");
         ArgumentAssert.notNull(workflowNodeRepository.getByWorkflowIdAndNodeKey(workflowId, triggerNodeKey), "触发节点不存在");
         ArgumentAssert.notEmpty(businessKeyCode, "业务标识编码不能为空");
-        ArgumentAssert.notEmpty(businessKeyName, "业务标识名称不能为空");
         ArgumentAssert.notEmpty(businessKeyExpr, "业务标识取值表达式不能为空");
+    }
+
+    private void fillTriggerSourceModel(WorkflowTriggerSaveDTO saveDTO) {
+        WorkflowNode triggerNode = getTriggerNode(saveDTO.getWorkflowId(), saveDTO.getTriggerNodeKey());
+        saveDTO.setSourceModelCode(triggerNode.getSourceModelCode());
+    }
+
+    private void fillTriggerSourceModel(WorkflowTriggerUpdateDTO updateDTO) {
+        WorkflowNode triggerNode = getTriggerNode(updateDTO.getWorkflowId(), updateDTO.getTriggerNodeKey());
+        updateDTO.setSourceModelCode(triggerNode.getSourceModelCode());
+    }
+
+    private WorkflowNode getTriggerNode(Long workflowId, String triggerNodeKey) {
+        ArgumentAssert.notNull(workflowId, "工作流ID不能为空");
+        ArgumentAssert.notEmpty(triggerNodeKey, "触发节点编码不能为空");
+        WorkflowNode triggerNode = workflowNodeRepository.getByWorkflowIdAndNodeKey(workflowId, triggerNodeKey);
+        ArgumentAssert.notNull(triggerNode, "触发节点不存在");
+        ArgumentAssert.notEmpty(triggerNode.getSourceModelCode(), "触发节点API模型不能为空");
+        return triggerNode;
+    }
+
+    private void fillBusinessFieldConfig(WorkflowTriggerSaveDTO saveDTO) {
+        WorkflowContextField businessKeyField = getContextField(saveDTO.getWorkflowId(), saveDTO.getBusinessKeyCode(), "业务标识字段不存在");
+        ArgumentAssert.notEmpty(businessKeyField.getSourceExpr(), "业务标识字段取值表达式不能为空");
+        saveDTO.setBusinessKeyName(resolveBusinessKeyName(businessKeyField, saveDTO.getBusinessKeyCode()));
+        saveDTO.setBusinessKeyExpr(businessKeyField.getSourceExpr());
+        saveDTO.setBusinessNameExpr(resolveOptionalContextFieldExpr(saveDTO.getWorkflowId(), saveDTO.getBusinessNameExpr()));
+    }
+
+    private void fillBusinessFieldConfig(WorkflowTriggerUpdateDTO updateDTO) {
+        WorkflowContextField businessKeyField = getContextField(updateDTO.getWorkflowId(), updateDTO.getBusinessKeyCode(), "业务标识字段不存在");
+        ArgumentAssert.notEmpty(businessKeyField.getSourceExpr(), "业务标识字段取值表达式不能为空");
+        updateDTO.setBusinessKeyName(resolveBusinessKeyName(businessKeyField, updateDTO.getBusinessKeyCode()));
+        updateDTO.setBusinessKeyExpr(businessKeyField.getSourceExpr());
+        updateDTO.setBusinessNameExpr(resolveOptionalContextFieldExpr(updateDTO.getWorkflowId(), updateDTO.getBusinessNameExpr()));
+    }
+
+    private String resolveBusinessKeyName(WorkflowContextField businessKeyField, String businessKeyCode) {
+        return StringUtils.defaultIfBlank(
+                businessKeyField.getFieldName(),
+                StringUtils.defaultIfBlank(businessKeyField.getFieldKey(), businessKeyCode)
+        );
+    }
+
+    private String resolveOptionalContextFieldExpr(Long workflowId, String fieldKeyOrExpr) {
+        if (fieldKeyOrExpr == null || fieldKeyOrExpr.isBlank()) {
+            return fieldKeyOrExpr;
+        }
+        return workflowContextFieldRepository.listByWorkflowId(workflowId).stream()
+                .filter(field -> fieldKeyOrExpr.equals(field.getFieldKey()))
+                .findFirst()
+                .map(WorkflowContextField::getSourceExpr)
+                .orElse(fieldKeyOrExpr);
+    }
+
+    private WorkflowContextField getContextField(Long workflowId, String fieldKey, String message) {
+        ArgumentAssert.notEmpty(fieldKey, "业务标识编码不能为空");
+        WorkflowContextField contextField = workflowContextFieldRepository.listByWorkflowId(workflowId).stream()
+                .filter(field -> fieldKey.equals(field.getFieldKey()))
+                .findFirst()
+                .orElse(null);
+        ArgumentAssert.notNull(contextField, message);
+        return contextField;
     }
 }

@@ -1,7 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.workflow;
 
 import cn.hutool.core.util.IdUtil;
-import com.github.sparkzxl.core.json.JsonUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -39,7 +38,6 @@ public class WorkflowRuntimeStoreService {
     private final WorkflowNodeRepository workflowNodeRepository;
     private final WorkflowEdgeRepository workflowEdgeRepository;
     private final MongoTemplate mongoTemplate;
-    private final WorkflowNodeInputMappingService nodeInputMappingService;
 
     public void initializeRuntime(WorkflowRuntimeInitMessage message) {
         WorkflowRuntimeContext context = message.getRuntimeContext();
@@ -83,7 +81,9 @@ public class WorkflowRuntimeStoreService {
         if (CollectionUtils.isEmpty(nodes)) {
             return;
         }
-        List<WorkflowEdge> edges = workflowEdgeRepository.listByWorkflowId(context.getWorkflowDefinition().getId());
+        List<WorkflowEdge> edges = Boolean.TRUE.equals(context.getWorkflowDefinition().getOrchestrationEnabled())
+                ? workflowEdgeRepository.listByWorkflowId(context.getWorkflowDefinition().getId())
+                : List.of();
         Map<String, List<String>> dependsMap = edges.stream()
                 .collect(Collectors.groupingBy(
                         WorkflowEdge::getToNodeKey,
@@ -103,13 +103,13 @@ public class WorkflowRuntimeStoreService {
             document.setNodeKey(node.getNodeKey());
             document.setNodeName(node.getNodeName());
             document.setNodeType(node.getNodeType());
-            document.setTaskId(node.getTaskId());
+            document.setSourceModelCode(node.getSourceModelCode());
+            document.setSourceModelName(node.getSourceModelName());
             document.setFailStrategy(node.getFailStrategy());
             document.setRetryPolicy(node.getRetryPolicy());
-            document.setInputMappings(node.getInputMappings());
             document.setStatus(resolveInitialNodeStatus(triggerNodeKey, triggerSuccess, dependsOnNodeKeys));
             document.setDependsOnNodeKeys(dependsOnNodeKeys);
-            document.setInput(buildInitialNodeInput(document, context, triggerNodeInstance, dependsOnNodeKeys));
+            document.setInput(buildInitialNodeInput(context));
             document.setRetryCount(0);
             nodeInstances.add(document);
         }
@@ -129,10 +129,11 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("nodeKey", document.getNodeKey())
                 .setOnInsert("nodeName", document.getNodeName())
                 .setOnInsert("nodeType", document.getNodeType())
+                .setOnInsert("sourceModelCode", document.getSourceModelCode())
+                .setOnInsert("sourceModelName", document.getSourceModelName())
                 .setOnInsert("taskId", document.getTaskId())
                 .setOnInsert("failStrategy", document.getFailStrategy())
                 .setOnInsert("retryPolicy", document.getRetryPolicy())
-                .setOnInsert("inputMappings", document.getInputMappings())
                 .setOnInsert("transformTaskInstanceId", document.getTransformTaskInstanceId())
                 .setOnInsert("status", document.getStatus())
                 .setOnInsert("dependsOnNodeKeys", document.getDependsOnNodeKeys())
@@ -149,28 +150,20 @@ public class WorkflowRuntimeStoreService {
     }
 
     private String resolveInitialNodeStatus(String triggerNodeKey, boolean triggerSuccess, List<String> dependsOnNodeKeys) {
+        if (dependsOnNodeKeys.isEmpty()) {
+            return "READY";
+        }
         if (triggerSuccess && dependsOnNodeKeys.size() == 1 && triggerNodeKey.equals(dependsOnNodeKeys.getFirst())) {
             return "READY";
         }
         return "WAITING";
     }
 
-    private Map<String, Object> buildInitialNodeInput(WorkflowNodeInstanceDocument nodeInstance,
-                                                      WorkflowRuntimeContext context,
-                                                      WorkflowNodeInstanceDocument triggerNodeInstance,
-                                                      List<String> dependsOnNodeKeys) {
+    private Map<String, Object> buildInitialNodeInput(WorkflowRuntimeContext context) {
         Map<String, Object> input = new LinkedHashMap<>();
         if (context.getContextData() != null) {
             input.putAll(context.getContextData());
         }
-        if (triggerNodeInstance == null || triggerNodeInstance.getOutput() == null
-                || !dependsOnNodeKeys.contains(triggerNodeInstance.getNodeKey())) {
-            return input;
-        }
-        input.put("upstreamOutputs", Map.of(triggerNodeInstance.getNodeKey(), triggerNodeInstance.getOutput()));
-        if (dependsOnNodeKeys.size() == 1) {
-            input.putAll(triggerNodeInstance.getOutput());
-        }
-        return nodeInputMappingService.apply(nodeInstance, input);
+        return input;
     }
 }
