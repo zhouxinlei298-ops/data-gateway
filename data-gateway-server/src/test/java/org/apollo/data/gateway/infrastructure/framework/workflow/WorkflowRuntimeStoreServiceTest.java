@@ -1,0 +1,94 @@
+package org.apollo.data.gateway.infrastructure.framework.workflow;
+
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
+import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitMessage;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class WorkflowRuntimeStoreServiceTest {
+
+    @Test
+    void initializeRuntimeBuildsReadyNodeInputFromTriggerOutput() {
+        WorkflowNodeRepository nodeRepository = mock(WorkflowNodeRepository.class);
+        WorkflowEdgeRepository edgeRepository = mock(WorkflowEdgeRepository.class);
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        WorkflowRuntimeStoreService service = new WorkflowRuntimeStoreService(
+                nodeRepository, edgeRepository, mongoTemplate);
+
+        WorkflowDefinition definition = new WorkflowDefinition()
+                .setId(10L)
+                .setTenantId("tenant-1")
+                .setWorkflowKey("wf-key")
+                .setVersion(1)
+                .setBizType("PROJECT");
+        WorkflowNode triggerNode = new WorkflowNode()
+                .setNodeKey("start")
+                .setTaskId("task-start");
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowDefinition(definition)
+                .setWorkflowInstanceId("wf-1")
+                .setTriggerNode(triggerNode)
+                .setBusinessKeyCode("projectCode")
+                .setBusinessKeyValue("P001")
+                .setContextData(Map.of("projectCode", "P001"));
+        WorkflowNodeInstanceDocument triggerNodeInstance = new WorkflowNodeInstanceDocument()
+                .setTenantId("tenant-1")
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("start")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
+                .setOutput(Map.of("projectName", "Project A"));
+        WorkflowNode nextNode = new WorkflowNode()
+                .setNodeKey("next")
+                .setNodeName("Next")
+                .setNodeType("TASK")
+                .setTaskId("task-next");
+        WorkflowEdge edge = new WorkflowEdge()
+                .setFromNodeKey("start")
+                .setToNodeKey("next");
+        when(nodeRepository.listByWorkflowId(10L)).thenReturn(List.of(triggerNode, nextNode));
+        when(edgeRepository.listByWorkflowId(10L)).thenReturn(List.of(edge));
+
+        service.initializeRuntime(new WorkflowRuntimeInitMessage()
+                .setRuntimeContext(context)
+                .setTriggerNodeInstance(triggerNodeInstance));
+
+        ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
+        verify(mongoTemplate, atLeastOnce()).upsert(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
+        assertThat(updateCaptor.getAllValues())
+                .anySatisfy(update -> assertThat(inputOnInsert(update))
+                        .containsEntry("projectCode", "P001")
+                        .containsEntry("projectName", "Project A")
+                        .containsKey("upstreamOutputs"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> inputOnInsert(Update update) {
+        Object setOnInsert = update.getUpdateObject().get("$setOnInsert");
+        if (setOnInsert instanceof org.bson.Document document) {
+            Object input = document.get("input");
+            if (input instanceof Map<?, ?> map) {
+                return (Map<String, Object>) map;
+            }
+        }
+        return Map.of();
+    }
+}
