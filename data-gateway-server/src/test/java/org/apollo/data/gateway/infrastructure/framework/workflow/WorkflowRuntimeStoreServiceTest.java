@@ -32,7 +32,10 @@ class WorkflowRuntimeStoreServiceTest {
         WorkflowEdgeRepository edgeRepository = mock(WorkflowEdgeRepository.class);
         MongoTemplate mongoTemplate = mock(MongoTemplate.class);
         WorkflowRuntimeStoreService service = new WorkflowRuntimeStoreService(
-                nodeRepository, edgeRepository, mongoTemplate);
+                nodeRepository,
+                edgeRepository,
+                mongoTemplate,
+                new WorkflowNodeInputMappingService(new WorkflowExpressionExtractor()));
 
         WorkflowDefinition definition = new WorkflowDefinition()
                 .setId(10L)

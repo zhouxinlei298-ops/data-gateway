@@ -39,6 +39,7 @@ public class WorkflowRuntimeStoreService {
     private final WorkflowNodeRepository workflowNodeRepository;
     private final WorkflowEdgeRepository workflowEdgeRepository;
     private final MongoTemplate mongoTemplate;
+    private final WorkflowNodeInputMappingService nodeInputMappingService;
 
     public void initializeRuntime(WorkflowRuntimeInitMessage message) {
         WorkflowRuntimeContext context = message.getRuntimeContext();
@@ -103,9 +104,11 @@ public class WorkflowRuntimeStoreService {
             document.setNodeName(node.getNodeName());
             document.setNodeType(node.getNodeType());
             document.setTaskId(node.getTaskId());
+            document.setFailStrategy(node.getFailStrategy());
+            document.setRetryPolicy(node.getRetryPolicy());
             document.setStatus(resolveInitialNodeStatus(triggerNodeKey, triggerSuccess, dependsOnNodeKeys));
             document.setDependsOnNodeKeys(dependsOnNodeKeys);
-            document.setInput(buildInitialNodeInput(context, triggerNodeInstance, dependsOnNodeKeys));
+            document.setInput(buildInitialNodeInput(document, context, triggerNodeInstance, dependsOnNodeKeys));
             document.setRetryCount(0);
             nodeInstances.add(document);
         }
@@ -126,6 +129,8 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("nodeName", document.getNodeName())
                 .setOnInsert("nodeType", document.getNodeType())
                 .setOnInsert("taskId", document.getTaskId())
+                .setOnInsert("failStrategy", document.getFailStrategy())
+                .setOnInsert("retryPolicy", document.getRetryPolicy())
                 .setOnInsert("transformTaskInstanceId", document.getTransformTaskInstanceId())
                 .setOnInsert("status", document.getStatus())
                 .setOnInsert("dependsOnNodeKeys", document.getDependsOnNodeKeys())
@@ -148,7 +153,8 @@ public class WorkflowRuntimeStoreService {
         return "WAITING";
     }
 
-    private Map<String, Object> buildInitialNodeInput(WorkflowRuntimeContext context,
+    private Map<String, Object> buildInitialNodeInput(WorkflowNodeInstanceDocument nodeInstance,
+                                                      WorkflowRuntimeContext context,
                                                       WorkflowNodeInstanceDocument triggerNodeInstance,
                                                       List<String> dependsOnNodeKeys) {
         Map<String, Object> input = new LinkedHashMap<>();
@@ -163,6 +169,6 @@ public class WorkflowRuntimeStoreService {
         if (dependsOnNodeKeys.size() == 1) {
             input.putAll(triggerNodeInstance.getOutput());
         }
-        return input;
+        return nodeInputMappingService.apply(nodeInstance, input);
     }
 }

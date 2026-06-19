@@ -31,6 +31,8 @@ public class WorkflowNodeInstanceVO implements Serializable {
     private String taskId;
     private Long transformTaskInstanceId;
     private String status;
+    private String failStrategy;
+    private String retryPolicy;
     private List<String> dependsOnNodeKeys;
     private Map<String, Object> input;
     private Map<String, Object> output;

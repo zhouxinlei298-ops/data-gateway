@@ -46,6 +46,10 @@ public class WorkflowRuntimeProgressService {
     public static final String INSTANCE_STATUS_SUCCESS = "SUCCESS";
     public static final String INSTANCE_STATUS_FAILED = "FAILED";
 
+    public static final String FAIL_STRATEGY_STOP = "STOP";
+    public static final String FAIL_STRATEGY_CONTINUE = "CONTINUE";
+    public static final String FAIL_STRATEGY_COMPENSATE = "COMPENSATE";
+
     private static final Set<String> TERMINAL_NODE_STATUS = Set.of(
             NODE_STATUS_SUCCESS,
             NODE_STATUS_FAILED,
@@ -53,6 +57,7 @@ public class WorkflowRuntimeProgressService {
     );
 
     private final MongoTemplate mongoTemplate;
+    private final WorkflowNodeInputMappingService nodeInputMappingService;
 
     /**
      * 根据已持久化的转换任务实例推进绑定的工作流节点实例。
@@ -131,18 +136,19 @@ public class WorkflowRuntimeProgressService {
             boolean dependencyAllSuccess = dependsOnNodeKeys.stream()
                     .map(nodeMap::get)
                     .filter(Objects::nonNull)
-                    .allMatch(dep -> NODE_STATUS_SUCCESS.equals(dep.getStatus()));
+                    .allMatch(this::isDependencySatisfied);
             if (!dependencyAllSuccess) {
                 continue;
             }
-            Map<String, Object> input = buildReadyNodeInput(workflowInstance, dependsOnNodeKeys, nodeMap);
+            Map<String, Object> input = buildReadyNodeInput(nodeInstance, workflowInstance, dependsOnNodeKeys, nodeMap);
             updateNodeStatus(nodeInstance, NODE_STATUS_READY, "依赖节点已全部成功，节点进入待执行状态", input);
             readyNodeKeys.add(nodeInstance.getNodeKey());
         }
         return readyNodeKeys;
     }
 
-    private Map<String, Object> buildReadyNodeInput(WorkflowInstanceDocument workflowInstance,
+    private Map<String, Object> buildReadyNodeInput(WorkflowNodeInstanceDocument nodeInstance,
+                                                    WorkflowInstanceDocument workflowInstance,
                                                     List<String> dependsOnNodeKeys,
                                                     Map<String, WorkflowNodeInstanceDocument> nodeMap) {
         Map<String, Object> input = new LinkedHashMap<>();
@@ -168,7 +174,7 @@ public class WorkflowRuntimeProgressService {
                 input.putAll(dependency.getOutput());
             }
         }
-        return input;
+        return nodeInputMappingService.apply(nodeInstance, input);
     }
 
     private void refreshWorkflowInstanceStatus(String workflowInstanceId,
@@ -176,6 +182,7 @@ public class WorkflowRuntimeProgressService {
         LocalDateTime now = LocalDateTime.now();
         List<String> failedNodeKeys = nodeInstances.stream()
                 .filter(node -> NODE_STATUS_FAILED.equals(node.getStatus()))
+                .filter(node -> !isContinueOnFailure(node))
                 .map(WorkflowNodeInstanceDocument::getNodeKey)
                 .toList();
         if (CollectionUtils.isNotEmpty(failedNodeKeys)) {
@@ -195,6 +202,17 @@ public class WorkflowRuntimeProgressService {
                 .map(WorkflowNodeInstanceDocument::getNodeKey)
                 .toList();
         updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_RUNNING, currentNodeKeys, null);
+    }
+
+    private boolean isDependencySatisfied(WorkflowNodeInstanceDocument nodeInstance) {
+        if (NODE_STATUS_SUCCESS.equals(nodeInstance.getStatus())) {
+            return true;
+        }
+        return NODE_STATUS_FAILED.equals(nodeInstance.getStatus()) && isContinueOnFailure(nodeInstance);
+    }
+
+    private boolean isContinueOnFailure(WorkflowNodeInstanceDocument nodeInstance) {
+        return FAIL_STRATEGY_CONTINUE.equalsIgnoreCase(nodeInstance.getFailStrategy());
     }
 
     private void updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance, String status, String reason) {
