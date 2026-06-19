@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_definition` (
   `biz_type` varchar(64) DEFAULT NULL COMMENT '业务类型',
   `version` int NOT NULL DEFAULT 1 COMMENT '工作流版本',
   `orchestration_enabled` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否启用编排连线',
-  `status` tinyint(1) NOT NULL DEFAULT 1 COMMENT '状态：0-禁用，1-启用',
+  `status` tinyint(1) NOT NULL DEFAULT 0 COMMENT '状态：0-禁用，1-启用',
   `created_at` datetime DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`),

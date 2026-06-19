@@ -111,7 +111,7 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
             saveDTO.setOrchestrationEnabled(Boolean.FALSE);
         }
         if (saveDTO.getStatus() == null) {
-            saveDTO.setStatus(Boolean.TRUE);
+            saveDTO.setStatus(Boolean.FALSE);
         }
     }
 
@@ -156,15 +156,16 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
         validateEdges(definition, edges, nodeMap, result);
 
         boolean passed = result.getErrors().isEmpty();
+        if (passed && !Boolean.TRUE.equals(definition.getStatus())) {
+            definition.setStatus(Boolean.TRUE);
+            workflowDefinitionRepository.updateById(definition);
+        }
         result.setPassed(passed);
         result.setSummary(passed ? "工作流配置校验通过" : "工作流配置校验未通过");
         return result;
     }
 
     private void validateDefinition(WorkflowDefinition definition, WorkflowConfigValidateVO result) {
-        if (!Boolean.TRUE.equals(definition.getStatus())) {
-            result.addError("工作流定义未启用");
-        }
         if (StringUtils.isBlank(definition.getWorkflowKey())) {
             result.addError("工作流唯一标识不能为空");
         }

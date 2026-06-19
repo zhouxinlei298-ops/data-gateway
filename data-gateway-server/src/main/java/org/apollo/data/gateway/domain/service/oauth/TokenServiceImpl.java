@@ -14,6 +14,7 @@ import org.apollo.data.gateway.application.service.oauth.TokenService;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.apollo.data.gateway.infrastructure.entity.common.AccessTokenData;
 import org.apollo.data.gateway.infrastructure.entity.common.AuthRequest;
+import org.apollo.data.gateway.infrastructure.entity.common.CaptchaData;
 import org.apollo.data.gateway.infrastructure.entity.common.LoginUserInfo;
 import org.apollo.data.gateway.domain.repository.system.UserRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.User;
@@ -29,8 +30,20 @@ import org.springframework.stereotype.Service;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.security.SecureRandom;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.Date;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * description: 登录认证 服务实现类
@@ -40,6 +53,13 @@ import java.util.Date;
  */
 @Service
 public class TokenServiceImpl implements TokenService {
+
+    private static final String CAPTCHA_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+    private static final int CAPTCHA_LENGTH = 4;
+    private static final int CAPTCHA_WIDTH = 120;
+    private static final int CAPTCHA_HEIGHT = 42;
+    private static final Duration CAPTCHA_EXPIRE = Duration.ofMinutes(5);
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     @Autowired
     private UserRepository userRepository;
@@ -51,7 +71,20 @@ public class TokenServiceImpl implements TokenService {
     private CacheService cacheService;
 
     @Override
+    public CaptchaData createCaptcha() {
+        String captchaCode = randomCaptchaCode();
+        String captchaKey = UUID.randomUUID().toString().replace("-", "");
+        String cacheKey = StrUtil.format(CacheKeyDefinition.LOGIN_CAPTCHA, captchaKey);
+        cacheService.set(cacheKey, captchaCode.toLowerCase(Locale.ROOT), CAPTCHA_EXPIRE);
+        CaptchaData captchaData = new CaptchaData();
+        captchaData.setCaptchaKey(captchaKey);
+        captchaData.setImage(renderCaptchaImage(captchaCode));
+        return captchaData;
+    }
+
+    @Override
     public AccessTokenData login(AuthRequest authRequest) {
+        verifyCaptcha(authRequest);
         String username = authRequest.getUsername();
         User user = userRepository.getByUsername(username);
         ArgumentAssert.notNull(user, "账户不存在");
@@ -70,6 +103,58 @@ public class TokenServiceImpl implements TokenService {
         //设置accessToken缓存
         settingCacheToken(accessTokenData, authUserInfo);
         return accessTokenData;
+    }
+
+    private void verifyCaptcha(AuthRequest authRequest) {
+        String cacheKey = StrUtil.format(CacheKeyDefinition.LOGIN_CAPTCHA, authRequest.getCaptchaKey());
+        String captchaCode = cacheService.get(cacheKey);
+        try {
+            ArgumentAssert.notEmpty(captchaCode, "验证码已过期，请刷新后重试");
+            String inputCode = StrUtil.trim(authRequest.getCaptchaCode());
+            ArgumentAssert.isTrue(StringUtils.equalsIgnoreCase(captchaCode, inputCode), "验证码不正确");
+        } finally {
+            cacheService.del(cacheKey);
+        }
+    }
+
+    private String randomCaptchaCode() {
+        StringBuilder builder = new StringBuilder(CAPTCHA_LENGTH);
+        for (int i = 0; i < CAPTCHA_LENGTH; i++) {
+            builder.append(CAPTCHA_CHARS.charAt(SECURE_RANDOM.nextInt(CAPTCHA_CHARS.length())));
+        }
+        return builder.toString();
+    }
+
+    private String renderCaptchaImage(String captchaCode) {
+        BufferedImage image = new BufferedImage(CAPTCHA_WIDTH, CAPTCHA_HEIGHT, BufferedImage.TYPE_INT_RGB);
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        Graphics2D graphics = image.createGraphics();
+        try {
+            graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            graphics.setColor(new Color(244, 247, 252));
+            graphics.fillRect(0, 0, CAPTCHA_WIDTH, CAPTCHA_HEIGHT);
+            for (int i = 0; i < 12; i++) {
+                graphics.setColor(new Color(random.nextInt(120, 210), random.nextInt(120, 210), random.nextInt(120, 210)));
+                int x1 = random.nextInt(CAPTCHA_WIDTH);
+                int y1 = random.nextInt(CAPTCHA_HEIGHT);
+                int x2 = random.nextInt(CAPTCHA_WIDTH);
+                int y2 = random.nextInt(CAPTCHA_HEIGHT);
+                graphics.drawLine(x1, y1, x2, y2);
+            }
+            graphics.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 28));
+            for (int i = 0; i < captchaCode.length(); i++) {
+                graphics.setColor(new Color(random.nextInt(20, 120), random.nextInt(40, 130), random.nextInt(80, 180)));
+                graphics.drawString(String.valueOf(captchaCode.charAt(i)), 18 + i * 24, 30 + random.nextInt(-3, 4));
+            }
+        } finally {
+            graphics.dispose();
+        }
+        try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
+            ImageIO.write(image, "png", outputStream);
+            return "data:image/png;base64," + Base64.getEncoder().encodeToString(outputStream.toByteArray());
+        } catch (Exception ex) {
+            throw new IllegalStateException("生成验证码失败", ex);
+        }
     }
 
     private String createJwtToken(LoginUserInfo authUserInfo) {
@@ -103,7 +188,10 @@ public class TokenServiceImpl implements TokenService {
     @Override
     public boolean logout() {
         HttpServletRequest httpServletRequest = RequestContextHelper.currentHttpServletRequest();
-        String token = HttpRequestUtils.getHeader(httpServletRequest, "token");
+        String token = HttpRequestUtils.getHeader(httpServletRequest, BaseContextConstants.JWT_TOKEN_HEADER);
+        if (StringUtils.isBlank(token)) {
+            token = HttpRequestUtils.getHeader(httpServletRequest, "token");
+        }
         String accessToken = Strings.CS.removeStart(token, BaseContextConstants.BEARER_TOKEN);
         String generateKey = StrUtil.format(CacheKeyDefinition.AUTH_USER_TOKEN, accessToken);
         cacheService.del(generateKey);

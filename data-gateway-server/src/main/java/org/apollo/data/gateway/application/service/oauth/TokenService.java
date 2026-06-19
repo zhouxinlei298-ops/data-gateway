@@ -3,6 +3,7 @@ package org.apollo.data.gateway.application.service.oauth;
 
 import org.apollo.data.gateway.infrastructure.entity.common.AccessTokenData;
 import org.apollo.data.gateway.infrastructure.entity.common.AuthRequest;
+import org.apollo.data.gateway.infrastructure.entity.common.CaptchaData;
 import org.apollo.data.gateway.infrastructure.entity.common.LoginUserInfo;
 
 /**
@@ -13,6 +14,12 @@ import org.apollo.data.gateway.infrastructure.entity.common.LoginUserInfo;
  */
 public interface TokenService {
 
+    /**
+     * 创建登录验证码
+     *
+     * @return CaptchaData
+     */
+    CaptchaData createCaptcha();
 
     /**
      * 登录

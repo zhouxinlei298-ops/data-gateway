@@ -10,8 +10,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.oauth.TokenService;
 import org.apollo.data.gateway.infrastructure.entity.common.AccessTokenData;
 import org.apollo.data.gateway.infrastructure.entity.common.AuthRequest;
+import org.apollo.data.gateway.infrastructure.entity.common.CaptchaData;
 import org.apollo.data.gateway.infrastructure.entity.common.LoginUserInfo;
 import org.springframework.web.bind.annotation.*;
+
+import jakarta.validation.Valid;
 
 /**
  * <p>
@@ -31,10 +34,17 @@ public class TokenController {
 
     private final TokenService tokenService;
 
-    @Operation(summary = "用户登录", method="POST")
+    @Operation(summary = "获取登录验证码", method = "GET")
+    @HttpRequestLog(value = "获取登录验证码")
+    @GetMapping("/captcha")
+    public CaptchaData captcha() {
+        return tokenService.createCaptcha();
+    }
+
+    @Operation(summary = "用户登录", method = "POST")
     @HttpRequestLog(value = "用户登录")
     @PostMapping("/login")
-    public AccessTokenData login(@RequestBody AuthRequest authRequest) {
+    public AccessTokenData login(@Valid @RequestBody AuthRequest authRequest) {
         return tokenService.login(authRequest);
     }
 

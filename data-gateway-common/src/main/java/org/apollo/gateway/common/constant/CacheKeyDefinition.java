@@ -19,6 +19,11 @@ public interface CacheKeyDefinition {
     String AUTH_USER_TOKEN = UNIFORM_PREFIX + "login_user_token:{}";
 
     /**
+     * data-gateway:login_captcha:{captchaKey}
+     */
+    String LOGIN_CAPTCHA = UNIFORM_PREFIX + "login_captcha:{}";
+
+    /**
      * 字典项 前缀
      * 完整key: data-gateway:dict:{dictId} -> obj
      */
