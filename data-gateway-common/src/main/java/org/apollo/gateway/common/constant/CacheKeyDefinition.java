@@ -113,4 +113,40 @@ public interface CacheKeyDefinition {
      * 完整key: data-gateway:value_mapping:{tenantId}:{valueMappingId} -> Map<String, String>
      */
     String VALUE_MAPPING = UNIFORM_PREFIX + "value_mapping:{}:{}";
+
+    /**
+     * 工作流触发规则列表
+     * 完整key: data-gateway:workflow_trigger_list:{tenantId}:{appId}:{modelCode}
+     */
+    String WORKFLOW_TRIGGER_LIST = UNIFORM_PREFIX + "workflow_trigger_list:{}:{}:{}";
+
+    /**
+     * 工作流触发规则列表匹配前缀
+     * 完整key: data-gateway:workflow_trigger_list:{tenantId}:*
+     */
+    String WORKFLOW_TRIGGER_LIST_TENANT = UNIFORM_PREFIX + "workflow_trigger_list:{}:*";
+
+    /**
+     * 工作流上下文字段列表
+     * 完整key: data-gateway:workflow_context_field_list:{tenantId}:{workflowId}
+     */
+    String WORKFLOW_CONTEXT_FIELD_LIST = UNIFORM_PREFIX + "workflow_context_field_list:{}:{}";
+
+    /**
+     * 工作流节点列表
+     * 完整key: data-gateway:workflow_node_list:{tenantId}:{workflowId}
+     */
+    String WORKFLOW_NODE_LIST = UNIFORM_PREFIX + "workflow_node_list:{}:{}";
+
+    /**
+     * 工作流连线列表
+     * 完整key: data-gateway:workflow_edge_list:{tenantId}:{workflowId}
+     */
+    String WORKFLOW_EDGE_LIST = UNIFORM_PREFIX + "workflow_edge_list:{}:{}";
+
+    /**
+     * 工作流短期幂等锁
+     * 完整key: data-gateway:workflow_idem:{tenantId}:{workflowKey}:{version}:{businessKeyCode}:{businessKeyValue}
+     */
+    String WORKFLOW_IDEMPOTENT = UNIFORM_PREFIX + "workflow_idem:{}:{}:{}:{}:{}";
 }

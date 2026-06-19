@@ -1,0 +1,44 @@
+package org.apollo.data.gateway.domain.model.vo.workflow;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+import lombok.experimental.Accessors;
+
+import java.io.Serializable;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 工作流节点实例VO。
+ *
+ * @author zhouxinlei
+ * @since 2026-06-19
+ */
+@Data
+@Accessors(chain = true)
+@Schema(description = "工作流节点实例VO")
+public class WorkflowNodeInstanceVO implements Serializable {
+
+    private static final long serialVersionUID = -8696129929600477540L;
+
+    private Long id;
+    private String tenantId;
+    private String workflowInstanceId;
+    private String nodeKey;
+    private String nodeName;
+    private String nodeType;
+    private String taskId;
+    private Long transformTaskInstanceId;
+    private String status;
+    private List<String> dependsOnNodeKeys;
+    private Map<String, Object> input;
+    private Map<String, Object> output;
+    private String errorCode;
+    private String errorMessage;
+    private Integer retryCount;
+    private LocalDateTime startedAt;
+    private LocalDateTime finishedAt;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+}

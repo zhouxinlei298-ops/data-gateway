@@ -1,19 +1,28 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
+import cn.hutool.core.util.IdUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.context.ReactorRequestContextHolder;
+import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.message.TaskRuntimeDataProducer;
+import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitMessage;
+import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitProducer;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowIdempotentService;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -40,6 +49,10 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
 
     @Autowired
     private TaskRuntimeDataProducer taskRuntimeDataProducer;
+    @Autowired
+    private WorkflowRuntimeInitProducer workflowRuntimeInitProducer;
+    @Autowired
+    private WorkflowIdempotentService workflowIdempotentService;
 
     /**
      * 执行过滤器核心逻辑：从上下文中获取任务实例和任务日志，通过消息队列异步投递到后端进行持久化。
@@ -55,6 +68,8 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
         return Mono.deferContextual(contextView -> {
             List<TransformTaskInstanceDocument> taskInstances = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST);
             List<TransformTaskLogDocument> taskLogs = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TASK_LOG_LIST);
+            WorkflowRuntimeContext workflowContext = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+            BatchTaskExecutionResult batchResult = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR);
             Map<String, Object> localContextMap = ReactorRequestContextHolder.getContextMap(contextView);
 
             taskRuntimeDataProducer.sendAsync(taskInstances, taskLogs, localContextMap)
@@ -62,8 +77,85 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
                             unused -> {
                             },
                             e -> log.error("运行时数据消息发送失败，不影响响应返回", e));
+            if (workflowContext != null && workflowContext.isNewInstance()) {
+                WorkflowNodeInstanceDocument triggerNodeInstance = buildTriggerNodeInstance(workflowContext, taskInstances, batchResult);
+                WorkflowRuntimeInitMessage message = new WorkflowRuntimeInitMessage()
+                        .setRuntimeContext(workflowContext)
+                        .setTriggerNodeInstance(triggerNodeInstance)
+                        .setLocalContextMap(localContextMap);
+                try {
+                    workflowRuntimeInitProducer.send(message);
+                } catch (Exception e) {
+                    workflowIdempotentService.release(workflowContext.getIdempotentRedisKey());
+                    log.error("工作流运行态初始化消息发送失败，已释放幂等锁", e);
+                    return Mono.error(e);
+                }
+            }
             return chain.filter(exchange);
         });
+    }
+
+    private WorkflowNodeInstanceDocument buildTriggerNodeInstance(WorkflowRuntimeContext workflowContext,
+                                                                  List<TransformTaskInstanceDocument> taskInstances,
+                                                                  BatchTaskExecutionResult batchResult) {
+        if (workflowContext == null || workflowContext.getTriggerNode() == null || taskInstances == null) {
+            return null;
+        }
+        return taskInstances.stream()
+                .filter(instance -> workflowContext.getTriggerNode().getTaskId().equals(instance.getTaskId()))
+                .findFirst()
+                .map(instance -> {
+                    WorkflowNodeInstanceDocument nodeInstance = new WorkflowNodeInstanceDocument();
+                    nodeInstance.setId(IdUtil.getSnowflakeNextId());
+                    nodeInstance.setTenantId(instance.getTenantId());
+                    nodeInstance.setWorkflowInstanceId(workflowContext.getWorkflowInstanceId());
+                    nodeInstance.setNodeKey(workflowContext.getTriggerNode().getNodeKey());
+                    nodeInstance.setNodeName(workflowContext.getTriggerNode().getNodeName());
+                    nodeInstance.setNodeType(workflowContext.getTriggerNode().getNodeType());
+                    nodeInstance.setTaskId(workflowContext.getTriggerNode().getTaskId());
+                    nodeInstance.setTransformTaskInstanceId(instance.getId());
+                    nodeInstance.setStatus("RUNNING");
+                    if (Integer.valueOf(3).equals(instance.getStatus())) {
+                        nodeInstance.setStatus("SUCCESS");
+                    } else if (Integer.valueOf(4).equals(instance.getStatus())) {
+                        nodeInstance.setStatus("FAILED");
+                    }
+                    nodeInstance.setInput(workflowContext.getContextData());
+                    applyTriggerNodeOutput(nodeInstance, instance, batchResult);
+                    nodeInstance.setRetryCount(0);
+                    nodeInstance.setStartedAt(LocalDateTime.now());
+                    nodeInstance.setFinishedAt(LocalDateTime.now());
+                    return nodeInstance;
+                })
+                .orElse(null);
+    }
+
+    private void applyTriggerNodeOutput(WorkflowNodeInstanceDocument nodeInstance,
+                                        TransformTaskInstanceDocument instance,
+                                        BatchTaskExecutionResult batchResult) {
+        if (batchResult == null || batchResult.getResults() == null) {
+            return;
+        }
+        TaskExecutionResult result = batchResult.getResults().get(instance.getTaskId());
+        if (result == null) {
+            return;
+        }
+        nodeInstance.setOutput(normalizeOutput(result.getData()));
+        if (!result.isSuccess()) {
+            nodeInstance.setErrorCode(result.getErrorCode());
+            nodeInstance.setErrorMessage(result.getErrorMessage());
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> normalizeOutput(Object data) {
+        if (data instanceof Map<?, ?> map) {
+            return (Map<String, Object>) map;
+        }
+        if (data == null) {
+            return Map.of();
+        }
+        return Map.of("data", data);
     }
 
     /**

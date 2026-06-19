@@ -4,6 +4,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.entity.AlarmPushLogEntity;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.Sort;
@@ -89,6 +91,44 @@ public class MongoIndexAutoConfig {
             );
             createSimpleIndex(TransformTaskLogDocument.class,
                     "transform_task_log_taskId_idx", "taskId");
+
+            // ========== Workflow 索引 ==========
+            createUniqueCompoundIndex(
+                    WorkflowInstanceDocument.class,
+                    "workflow_instance_biz_unique_idx",
+                    new String[]{"tenantId", "workflowKey", "workflowVersion", "businessKeyCode", "businessKeyValue"},
+                    new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC}
+            );
+            createCompoundIndex(
+                    WorkflowInstanceDocument.class,
+                    "workflow_instance_tenant_status_idx",
+                    new String[]{"tenantId", "workflowKey", "status", "createdAt"},
+                    new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.DESC}
+            );
+            createCompoundIndex(
+                    WorkflowInstanceDocument.class,
+                    "workflow_instance_business_key_idx",
+                    new String[]{"tenantId", "businessKeyCode", "businessKeyValue"},
+                    new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC}
+            );
+            createCompoundIndex(
+                    WorkflowInstanceDocument.class,
+                    "workflow_instance_business_name_idx",
+                    new String[]{"tenantId", "businessObjectName"},
+                    new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.ASC}
+            );
+            createUniqueCompoundIndex(
+                    WorkflowNodeInstanceDocument.class,
+                    "workflow_node_instance_unique_idx",
+                    new String[]{"workflowInstanceId", "nodeKey"},
+                    new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.ASC}
+            );
+            createCompoundIndex(
+                    WorkflowNodeInstanceDocument.class,
+                    "workflow_node_instance_status_idx",
+                    new String[]{"tenantId", "workflowInstanceId", "status"},
+                    new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC}
+            );
         } catch (Exception e) {
             log.error("创建MongoDB索引失败", e);
         }
@@ -148,6 +188,17 @@ public class MongoIndexAutoConfig {
      * @param directions  排序方向数组
      */
     private void createCompoundIndex(Class<?> entityClass, String indexName, String[] fieldNames, Sort.Direction[] directions) {
+        createCompoundIndex(entityClass, indexName, fieldNames, directions, false);
+    }
+
+    /**
+     * 创建唯一复合索引（如果不存在）
+     */
+    private void createUniqueCompoundIndex(Class<?> entityClass, String indexName, String[] fieldNames, Sort.Direction[] directions) {
+        createCompoundIndex(entityClass, indexName, fieldNames, directions, true);
+    }
+
+    private void createCompoundIndex(Class<?> entityClass, String indexName, String[] fieldNames, Sort.Direction[] directions, boolean unique) {
         try {
             String collectionName = mongoTemplate.getCollectionName(entityClass);
             boolean exists = false;
@@ -160,11 +211,14 @@ public class MongoIndexAutoConfig {
             }
             if (!exists) {
                 Index index = new Index().named(indexName);
+                if (unique) {
+                    index = index.unique();
+                }
                 for (int i = 0; i < fieldNames.length; i++) {
                     index = index.on(fieldNames[i], directions[i]);
                 }
                 mongoTemplate.indexOps(entityClass).createIndex(index);
-                log.info("创建复合索引 {} 成功", indexName);
+                log.info("创建{}复合索引 {} 成功", unique ? "唯一" : "", indexName);
             } else {
                 log.info("复合索引 {} 已存在，跳过创建", indexName);
             }

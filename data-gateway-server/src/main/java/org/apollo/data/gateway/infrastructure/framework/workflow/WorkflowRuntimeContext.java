@@ -1,0 +1,35 @@
+package org.apollo.data.gateway.infrastructure.framework.workflow;
+
+import lombok.Data;
+import lombok.experimental.Accessors;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
+
+import java.io.Serializable;
+import java.util.Map;
+
+/**
+ * 当前请求命中的工作流运行时上下文。
+ *
+ * @author zhouxinlei
+ * @since 2026-06-19
+ */
+@Data
+@Accessors(chain = true)
+public class WorkflowRuntimeContext implements Serializable {
+
+    private static final long serialVersionUID = -8624571700014294909L;
+
+    private String workflowInstanceId;
+    private boolean newInstance;
+    private String idempotentRedisKey;
+    private WorkflowDefinition workflowDefinition;
+    private WorkflowTrigger workflowTrigger;
+    private WorkflowNode triggerNode;
+    private String businessKeyCode;
+    private String businessKeyName;
+    private String businessKeyValue;
+    private String businessObjectName;
+    private Map<String, Object> contextData;
+}

@@ -3,11 +3,21 @@ package org.apollo.data.gateway.infrastructure.framework.message;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.framework.service.TaskRuntimeStoreService;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowReadyNodeExecutor;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeProgressService;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
  * 转换任务运行数据消息消费者
@@ -27,6 +37,9 @@ public class TaskRuntimeDataConsumer implements Consumer<TaskRuntimeDataMessage>
 
     /** 任务运行数据持久化服务 */
     private final TaskRuntimeStoreService taskRuntimeStoreService;
+    private final WorkflowRuntimeProgressService workflowRuntimeProgressService;
+    private final WorkflowReadyNodeExecutor workflowReadyNodeExecutor;
+    private final MongoTemplate mongoTemplate;
 
     /**
      * Spring Cloud Stream 函数式消费者入口
@@ -52,6 +65,9 @@ public class TaskRuntimeDataConsumer implements Consumer<TaskRuntimeDataMessage>
             taskRuntimeStoreService.saveRuntimeData(
                     message.getTaskInstances(),
                     message.getTaskLogs());
+            Set<String> workflowInstanceIds = resolveWorkflowInstanceIds(message.getTaskInstances());
+            workflowRuntimeProgressService.progressByTaskInstances(message.getTaskInstances());
+            workflowInstanceIds.forEach(workflowReadyNodeExecutor::drainReadyNodes);
             log.info("处理【转换任务数据持久化】保存消息成功，binding=taskRuntimeDataConsumer-in-0, taskInstanceCount={}, taskLogCount={}",
                     size(message.getTaskInstances()),
                     size(message.getTaskLogs()));
@@ -68,5 +84,29 @@ public class TaskRuntimeDataConsumer implements Consumer<TaskRuntimeDataMessage>
 
     private static int size(List<?> list) {
         return list == null ? 0 : list.size();
+    }
+
+    private Set<String> resolveWorkflowInstanceIds(List<TransformTaskInstanceDocument> taskInstances) {
+        if (taskInstances == null || taskInstances.isEmpty()) {
+            return Set.of();
+        }
+        List<Long> taskInstanceIds = taskInstances.stream()
+                .map(TransformTaskInstanceDocument::getId)
+                .filter(Objects::nonNull)
+                .toList();
+        if (taskInstanceIds.isEmpty()) {
+            return Set.of();
+        }
+        List<WorkflowNodeInstanceDocument> nodeInstances = mongoTemplate.find(
+                        new Query(Criteria.where("transformTaskInstanceId").in(taskInstanceIds)),
+                        WorkflowNodeInstanceDocument.class);
+        if (nodeInstances == null || nodeInstances.isEmpty()) {
+            return Set.of();
+        }
+        return nodeInstances
+                .stream()
+                .map(WorkflowNodeInstanceDocument::getWorkflowInstanceId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
     }
 }

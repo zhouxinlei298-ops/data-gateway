@@ -1,0 +1,108 @@
+package org.apollo.data.gateway.infrastructure.entity.mongo;
+
+import com.github.sparkzxl.mongodb.entity.Entity;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.experimental.Accessors;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
+
+import java.io.Serializable;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 工作流节点实例 MongoDB 文档。
+ *
+ * @author zhouxinlei
+ * @since 2026-06-19
+ */
+@Data
+@EqualsAndHashCode(callSuper = true)
+@Accessors(chain = true)
+@Document(collection = "workflow_node_instance")
+@Schema(description = "工作流节点实例")
+public class WorkflowNodeInstanceDocument extends Entity<Long> implements Serializable {
+
+    private static final long serialVersionUID = 5994236992536161738L;
+
+    @Schema(description = "租户ID")
+    @Indexed
+    @Field("tenantId")
+    private String tenantId;
+
+    @Schema(description = "工作流实例ID")
+    @Indexed
+    @Field("workflowInstanceId")
+    private String workflowInstanceId;
+
+    @Schema(description = "节点编码")
+    @Indexed
+    @Field("nodeKey")
+    private String nodeKey;
+
+    @Schema(description = "节点名称")
+    @Field("nodeName")
+    private String nodeName;
+
+    @Schema(description = "节点类型")
+    @Field("nodeType")
+    private String nodeType;
+
+    @Schema(description = "转换任务ID")
+    @Field("taskId")
+    private String taskId;
+
+    @Schema(description = "转换任务实例ID")
+    @Indexed
+    @Field("transformTaskInstanceId")
+    private Long transformTaskInstanceId;
+
+    @Schema(description = "状态：WAITING/READY/RUNNING/SUCCESS/FAILED/SKIPPED")
+    @Indexed
+    @Field("status")
+    private String status;
+
+    @Schema(description = "失败策略：STOP/CONTINUE/COMPENSATE")
+    @Field("failStrategy")
+    private String failStrategy;
+
+    @Schema(description = "重试策略JSON")
+    @Field("retryPolicy")
+    private String retryPolicy;
+
+    @Schema(description = "依赖节点编码")
+    @Field("dependsOnNodeKeys")
+    private List<String> dependsOnNodeKeys;
+
+    @Schema(description = "节点输入")
+    @Field("input")
+    private Map<String, Object> input;
+
+    @Schema(description = "节点输出")
+    @Field("output")
+    private Map<String, Object> output;
+
+    @Schema(description = "异常码")
+    @Field("errorCode")
+    private String errorCode;
+
+    @Schema(description = "异常信息")
+    @Field("errorMessage")
+    private String errorMessage;
+
+    @Schema(description = "重试次数")
+    @Field("retryCount")
+    private Integer retryCount;
+
+    @Schema(description = "开始时间")
+    @Field("startedAt")
+    private LocalDateTime startedAt;
+
+    @Schema(description = "结束时间")
+    @Field("finishedAt")
+    private LocalDateTime finishedAt;
+}

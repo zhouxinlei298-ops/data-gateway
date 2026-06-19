@@ -38,28 +38,34 @@ public enum SortedApiEnum {
     REQUEST_DATA_SCHEMA_MAPPING_FILTER(Integer.MIN_VALUE + 3, "请求数据结构映射过滤器"),
 
     /**
-     * 数据转换任务准备过滤器（第5个执行）
+     * 工作流触发解析过滤器（第5个执行）
+     * 职责：匹配工作流触发规则、提取业务标识、执行短期幂等判断
+     */
+    WORKFLOW_TRIGGER_RESOLVE_FILTER(Integer.MIN_VALUE + 4, "工作流触发解析过滤器"),
+
+    /**
+     * 数据转换任务准备过滤器（第6个执行）
      * 职责：查询转换任务配置、执行请求转换、创建任务实例
      */
-    TRANSFORM_TASK_INSTANCE_CREATE_FILTER(Integer.MIN_VALUE + 4, "数据转换任务准备过滤器"),
+    TRANSFORM_TASK_INSTANCE_CREATE_FILTER(Integer.MIN_VALUE + 5, "数据转换任务准备过滤器"),
 
     /**
-     * 数据转换任务实例RPC请求过滤器（第6个执行）
+     * 数据转换任务实例RPC请求过滤器（第7个执行）
      * 职责：并行执行RPC请求
      */
-    TRANSFORM_TASK_INSTANCE_RPC_FILTER(Integer.MIN_VALUE + 5, "数据转换任务实例RPC请求过滤器"),
+    TRANSFORM_TASK_INSTANCE_RPC_FILTER(Integer.MIN_VALUE + 6, "数据转换任务实例RPC请求过滤器"),
 
     /**
-     * 数据转换任务实例持久化过滤器（第7个执行）
+     * 数据转换任务实例持久化过滤器（第8个执行）
      * 职责：持久化运行时数据（任务实例、日志）
      */
-    TRANSFORM_TASK_INSTANCE_PERSIST_FILTER(Integer.MIN_VALUE + 6, "数据转换任务实例持久化过滤器"),
+    TRANSFORM_TASK_INSTANCE_PERSIST_FILTER(Integer.MIN_VALUE + 7, "数据转换任务实例持久化过滤器"),
 
     /**
-     * 数据转换任务实例RPC响应数据过滤器（第8个执行）
+     * 数据转换任务实例RPC响应数据过滤器（第9个执行）
      * 职责：将处理后的RPC响应数据写入上下文
      */
-    TRANSFORM_TASK_INSTANCE_RPC_RESPONSE_DATA_FILTER(Integer.MIN_VALUE + 7, "数据转换任务实例RPC响应数据过滤器"),
+    TRANSFORM_TASK_INSTANCE_RPC_RESPONSE_DATA_FILTER(Integer.MIN_VALUE + 8, "数据转换任务实例RPC响应数据过滤器"),
 
     /**
      * 数据转换任务实例RPC响应处理过滤器（最后执行）

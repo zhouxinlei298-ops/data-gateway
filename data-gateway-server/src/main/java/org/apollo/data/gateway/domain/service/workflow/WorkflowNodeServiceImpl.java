@@ -1,0 +1,133 @@
+package org.apollo.data.gateway.domain.service.workflow;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.application.service.workflow.WorkflowNodeService;
+import org.apollo.data.gateway.domain.convert.workflow.WorkflowNodeConvert;
+import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowNodeDTO;
+import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowNodeSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowNodeUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowNodeVO;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * 工作流节点服务实现。
+ *
+ * @author zhouxinlei
+ * @since 2026-06-19
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class WorkflowNodeServiceImpl extends AbstractWorkflowCrudService<
+        WorkflowNode,
+        WorkflowNodeDTO,
+        WorkflowNodeSaveDTO,
+        WorkflowNodeUpdateDTO,
+        WorkflowNodeVO> implements WorkflowNodeService {
+
+    private final WorkflowNodeRepository workflowNodeRepository;
+    private final WorkflowDefinitionRepository workflowDefinitionRepository;
+
+    @Override
+    protected IService<WorkflowNode> repository() {
+        return workflowNodeRepository;
+    }
+
+    @Override
+    protected WorkflowNode convertQuery(WorkflowNodeDTO dto) {
+        return WorkflowNodeConvert.INSTANCE.convertWorkflowNode(dto);
+    }
+
+    @Override
+    protected WorkflowNode convertSave(WorkflowNodeSaveDTO saveDTO) {
+        return WorkflowNodeConvert.INSTANCE.convertWorkflowNode(saveDTO);
+    }
+
+    @Override
+    protected WorkflowNode convertUpdate(WorkflowNodeUpdateDTO updateDTO) {
+        return WorkflowNodeConvert.INSTANCE.convertWorkflowNode(updateDTO);
+    }
+
+    @Override
+    protected WorkflowNodeVO convertVO(WorkflowNode entity) {
+        return WorkflowNodeConvert.INSTANCE.convertWorkflowNodeVo(entity);
+    }
+
+    @Override
+    protected List<WorkflowNodeVO> convertVOList(List<WorkflowNode> entities) {
+        return WorkflowNodeConvert.INSTANCE.convertWorkflowNodeVoList(entities);
+    }
+
+    @Override
+    protected Page<WorkflowNodeVO> convertVOPage(Page<WorkflowNode> page) {
+        return WorkflowNodeConvert.INSTANCE.convertWorkflowNodeVoPage(page);
+    }
+
+    @Override
+    protected Long updateId(WorkflowNodeUpdateDTO updateDTO) {
+        return updateDTO.getId();
+    }
+
+    @Override
+    protected void saveCheck(WorkflowNodeSaveDTO saveDTO) {
+        checkConfig(saveDTO.getWorkflowId(), saveDTO.getNodeKey(), saveDTO.getNodeName(), saveDTO.getNodeType());
+        if (saveDTO.getRunMode() == null) {
+            saveDTO.setRunMode("SYNC");
+        }
+        if (saveDTO.getFailStrategy() == null) {
+            saveDTO.setFailStrategy("STOP");
+        }
+        if (saveDTO.getSort() == null) {
+            saveDTO.setSort(0);
+        }
+        if (saveDTO.getStatus() == null) {
+            saveDTO.setStatus(Boolean.TRUE);
+        }
+    }
+
+    @Override
+    protected void updateCheck(WorkflowNodeUpdateDTO updateDTO) {
+        super.updateCheck(updateDTO);
+        checkConfig(updateDTO.getWorkflowId(), updateDTO.getNodeKey(), updateDTO.getNodeName(), updateDTO.getNodeType());
+    }
+
+    @Override
+    protected void afterSave(WorkflowNode entity) {
+        workflowNodeRepository.clearListCache(entity.getWorkflowId());
+    }
+
+    @Override
+    protected void afterUpdate(WorkflowNode entity) {
+        workflowNodeRepository.clearListCache(entity.getWorkflowId());
+    }
+
+    @Override
+    protected void afterUpdate(WorkflowNode entity, WorkflowNode oldEntity) {
+        if (oldEntity != null) {
+            workflowNodeRepository.clearListCache(oldEntity.getWorkflowId());
+        }
+        workflowNodeRepository.clearListCache(entity.getWorkflowId());
+    }
+
+    @Override
+    protected void afterDelete(WorkflowNode entity) {
+        workflowNodeRepository.clearListCache(entity.getWorkflowId());
+    }
+
+    private void checkConfig(Long workflowId, String nodeKey, String nodeName, String nodeType) {
+        ArgumentAssert.notNull(workflowId, "工作流ID不能为空");
+        ArgumentAssert.notNull(workflowDefinitionRepository.getById(workflowId), "工作流定义不存在");
+        ArgumentAssert.notEmpty(nodeKey, "节点编码不能为空");
+        ArgumentAssert.notEmpty(nodeName, "节点名称不能为空");
+        ArgumentAssert.notEmpty(nodeType, "节点类型不能为空");
+    }
+}

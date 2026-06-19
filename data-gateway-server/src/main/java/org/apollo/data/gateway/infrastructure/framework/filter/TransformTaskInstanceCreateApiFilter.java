@@ -24,6 +24,7 @@ import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefin
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 import org.apollo.data.gateway.infrastructure.framework.utils.ServerRequestUtils;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
@@ -84,7 +85,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
             RequestDataParam requestDataParam = exchange.getRequestDataParam();
             String modelCode = requestDataParam.getCode();
             ApplicationData applicationData = applicationApiData.getApplicationData();
-            List<TransformTask> transformTaskList = transformTaskRepository.listByAppIdAndModelCode(applicationData.getAppId(), modelCode);
+            List<TransformTask> transformTaskList = resolveTransformTasks(exchange, applicationData.getAppId(), modelCode);
             ArgumentAssert.notNull(transformTaskList, "抱歉，该功能暂时还不能使用。请联系管理员了解详情，谢谢！");
 
             List<TaskRpcInvocation> taskRpcInvocationList = transformTaskList.stream()
@@ -135,6 +136,16 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
         setStatus(transformTaskInstance);
 
         return transformTaskInstance;
+    }
+
+    private List<TransformTask> resolveTransformTasks(ServerApiDataExchange exchange, String appId, String modelCode) {
+        WorkflowRuntimeContext workflowContext = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        if (workflowContext != null && workflowContext.getTriggerNode() != null) {
+            TransformTask task = transformTaskRepository.getByTaskId(workflowContext.getTriggerNode().getTaskId());
+            ArgumentAssert.notNull(task, "工作流触发节点绑定的转换任务不存在");
+            return List.of(task);
+        }
+        return transformTaskRepository.listByAppIdAndModelCode(appId, modelCode);
     }
 
     /**

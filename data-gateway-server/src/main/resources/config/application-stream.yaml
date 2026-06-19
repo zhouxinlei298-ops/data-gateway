@@ -1,7 +1,7 @@
 spring:
   cloud:
     function:
-      definition: taskRuntimeDataConsumer;transformTaskDailyStatsConsumer
+      definition: taskRuntimeDataConsumer;transformTaskDailyStatsConsumer;workflowRuntimeInitConsumer
     stream:
       bindings:
         #topic生产者
@@ -22,6 +22,16 @@ spring:
         transformTaskDailyStatsConsumer-in-0:
           destination: data-gateway.task-daily-stats.exchange
           group: data-gateway.task-daily-stats.save.queue
+          content-type: application/json
+          consumer:
+            max-attempts: 3
+            concurrency: 2
+        workflowRuntimeInit-out-0:
+          destination: data-gateway.workflow-runtime.exchange
+          content-type: application/json
+        workflowRuntimeInitConsumer-in-0:
+          destination: data-gateway.workflow-runtime.exchange
+          group: data-gateway.workflow-runtime.init.queue
           content-type: application/json
           consumer:
             max-attempts: 3
@@ -58,6 +68,23 @@ spring:
               dead-letter-exchange: data-gateway.task-daily-stats.dlx
               dead-letter-routing-key: task-daily-stats.save.dead
               dead-letter-queue-name: data-gateway.task-daily-stats.save.dlq
+              republish-to-dlq: false
+              requeue-rejected: false
+              max-concurrency: 8
+              prefetch: 20
+          workflowRuntimeInit-out-0:
+            producer:
+              exchange-type: direct
+              routing-key: workflow-runtime.init
+          workflowRuntimeInitConsumer-in-0:
+            consumer:
+              exchange-type: direct
+              binding-routing-key: workflow-runtime.init
+              queue-name-group-only: true
+              auto-bind-dlq: true
+              dead-letter-exchange: data-gateway.workflow-runtime.dlx
+              dead-letter-routing-key: workflow-runtime.init.dead
+              dead-letter-queue-name: data-gateway.workflow-runtime.init.dlq
               republish-to-dlq: false
               requeue-rejected: false
               max-concurrency: 8
