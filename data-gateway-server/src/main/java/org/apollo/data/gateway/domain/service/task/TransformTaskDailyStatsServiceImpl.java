@@ -12,6 +12,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -198,6 +199,11 @@ public class TransformTaskDailyStatsServiceImpl implements TransformTaskDailySta
         return assignment(transformTaskDailyStatsVo);
     }
 
+    @Override
+    public List<LocalDate> listDistinctStatDates() {
+        return transformTaskDailyStatsRepository.listDistinctStatDates();
+    }
+
     /**
      * 详情显示模型转换
      *
@@ -223,4 +229,3 @@ public class TransformTaskDailyStatsServiceImpl implements TransformTaskDailySta
     }
 
 }
-

@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.task.TaskInstanceExecuteService;
+import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsService;
 import org.apollo.data.gateway.application.service.task.TransformTaskInstanceService;
 import org.apollo.data.gateway.domain.model.dto.task.TaskInstanceExecuteDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceQueryDTO;
@@ -19,6 +20,9 @@ import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceUpdate
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.List;
 
 /**
  * <p>
@@ -38,6 +42,7 @@ public class TransformTaskInstanceController {
 
     private final TransformTaskInstanceService transformTaskInstanceService;
     private final TaskInstanceExecuteService taskInstanceExecuteService;
+    private final TransformTaskDailyStatsService transformTaskDailyStatsService;
 
     /**
      * 数据转换任务实例分页查询
@@ -118,6 +123,13 @@ public class TransformTaskInstanceController {
     @PostMapping("/executeData")
         public R<Boolean> executeData(@Validated @RequestBody TaskInstanceExecuteDTO executeDataDto) {
         return taskInstanceExecuteService.executeData(executeDataDto);
+    }
+
+    @Operation(summary = "查询存在任务统计数据的日期集合", method="GET")
+    @HttpRequestLog(value = "查询存在任务统计数据的日期集合")
+    @GetMapping("/statDates")
+    public List<LocalDate> listStatDates() {
+        return transformTaskDailyStatsService.listDistinctStatDates();
     }
 
 }

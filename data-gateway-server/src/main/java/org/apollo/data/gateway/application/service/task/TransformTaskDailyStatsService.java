@@ -4,6 +4,7 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStat
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsVO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsDTO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -40,5 +41,12 @@ public interface TransformTaskDailyStatsService {
      * @return TransformTaskDailyStatsVO
      */
     TransformTaskDailyStatsVO getById(Long id);
+
+    /**
+     * 查询存在任务统计数据的日期集合。
+     *
+     * @return 去重后的统计日期集合
+     */
+    List<LocalDate> listDistinctStatDates();
 
 }

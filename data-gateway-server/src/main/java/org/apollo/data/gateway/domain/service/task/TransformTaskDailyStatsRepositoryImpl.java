@@ -1,10 +1,15 @@
 package org.apollo.data.gateway.domain.service.task;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 import org.apollo.data.gateway.infrastructure.mapper.TransformTaskDailyStatsMapper;
 import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsRepository;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Repository;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * <p>
@@ -17,4 +22,16 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class TransformTaskDailyStatsRepositoryImpl extends ServiceImpl<TransformTaskDailyStatsMapper, TransformTaskDailyStats> implements TransformTaskDailyStatsRepository {
 
+    @Override
+    public List<LocalDate> listDistinctStatDates() {
+        QueryWrapper<TransformTaskDailyStats> queryWrapper = new QueryWrapper<>();
+        queryWrapper.select("DISTINCT stat_date");
+        queryWrapper.lambda().isNotNull(TransformTaskDailyStats::getStatDate);
+        queryWrapper.lambda().orderByDesc(TransformTaskDailyStats::getStatDate);
+        return list(queryWrapper)
+                .stream()
+                .map(TransformTaskDailyStats::getStatDate)
+                .filter(Objects::nonNull)
+                .toList();
+    }
 }

@@ -3,6 +3,9 @@ package org.apollo.data.gateway.application.service.task;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.time.LocalDate;
+import java.util.List;
+
 /**
  * <p>
  * 数据转换任务每日统计 仓储类
@@ -13,5 +16,11 @@ import com.baomidou.mybatisplus.extension.service.IService;
  */
 public interface TransformTaskDailyStatsRepository extends IService<TransformTaskDailyStats> {
 
+    /**
+     * 查询每日统计中存在数据的统计日期集合。
+     *
+     * @return 去重后的统计日期集合
+     */
+    List<LocalDate> listDistinctStatDates();
 
 }
