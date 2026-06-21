@@ -1,7 +1,8 @@
 package org.apollo.data.gateway.domain.service.workflow;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,8 +15,12 @@ import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowContextFieldVO;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -28,64 +33,95 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class WorkflowContextFieldServiceImpl extends AbstractWorkflowCrudService<
-        WorkflowContextField,
-        WorkflowContextFieldDTO,
-        WorkflowContextFieldSaveDTO,
-        WorkflowContextFieldUpdateDTO,
-        WorkflowContextFieldVO> implements WorkflowContextFieldService {
+public class WorkflowContextFieldServiceImpl implements WorkflowContextFieldService {
 
     private final WorkflowContextFieldRepository workflowContextFieldRepository;
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
 
     @Override
-    protected IService<WorkflowContextField> repository() {
-        return workflowContextFieldRepository;
+    public Page<WorkflowContextFieldVO> page(Page<WorkflowContextField> page, WorkflowContextFieldDTO dto) {
+        queryPageCheck(dto);
+        WorkflowContextField entity = convertPageQueryModel(dto);
+        QueryWrapper<WorkflowContextField> queryWrapper = new QueryWrapper<>(entity);
+        buildPageQueryWrapper(entity, queryWrapper);
+        Page<WorkflowContextField> contextFieldPage = workflowContextFieldRepository.page(page, queryWrapper);
+        return assignment(convertContextFieldVoPage(contextFieldPage));
     }
 
-    @Override
-    protected WorkflowContextField convertQuery(WorkflowContextFieldDTO dto) {
+    private void queryPageCheck(WorkflowContextFieldDTO dto) {
+    }
+
+    private WorkflowContextField convertPageQueryModel(WorkflowContextFieldDTO dto) {
         return WorkflowContextFieldConvert.INSTANCE.convertWorkflowContextField(dto);
     }
 
-    @Override
-    protected WorkflowContextField convertSave(WorkflowContextFieldSaveDTO saveDTO) {
-        return WorkflowContextFieldConvert.INSTANCE.convertWorkflowContextField(saveDTO);
+    private void buildPageQueryWrapper(WorkflowContextField entity, QueryWrapper<WorkflowContextField> queryWrapper) {
     }
 
-    @Override
-    protected WorkflowContextField convertUpdate(WorkflowContextFieldUpdateDTO updateDTO) {
-        return WorkflowContextFieldConvert.INSTANCE.convertWorkflowContextField(updateDTO);
-    }
-
-    @Override
-    protected WorkflowContextFieldVO convertVO(WorkflowContextField entity) {
-        return WorkflowContextFieldConvert.INSTANCE.convertWorkflowContextFieldVo(entity);
-    }
-
-    @Override
-    protected List<WorkflowContextFieldVO> convertVOList(List<WorkflowContextField> entities) {
-        return WorkflowContextFieldConvert.INSTANCE.convertWorkflowContextFieldVoList(entities);
-    }
-
-    @Override
-    protected Page<WorkflowContextFieldVO> convertVOPage(Page<WorkflowContextField> page) {
+    private Page<WorkflowContextFieldVO> convertContextFieldVoPage(Page<WorkflowContextField> page) {
         return WorkflowContextFieldConvert.INSTANCE.convertWorkflowContextFieldVoPage(page);
     }
 
-    @Override
-    protected Long updateId(WorkflowContextFieldUpdateDTO updateDTO) {
-        return updateDTO.getId();
+    private Page<WorkflowContextFieldVO> assignment(Page<WorkflowContextFieldVO> voPage) {
+        return voPage;
     }
 
     @Override
-    protected Long extractWorkflowId(WorkflowContextField entity) {
-        return entity == null ? null : entity.getWorkflowId();
+    public List<WorkflowContextFieldVO> list(WorkflowContextFieldDTO dto) {
+        queryListCheck(dto);
+        WorkflowContextField entity = convertListQueryModel(dto);
+        QueryWrapper<WorkflowContextField> queryWrapper = new QueryWrapper<>(entity);
+        buildListQueryWrapper(entity, queryWrapper);
+        List<WorkflowContextField> contextFieldList = workflowContextFieldRepository.list(queryWrapper);
+        return assignment(convertContextFieldVoList(contextFieldList));
+    }
+
+    private void queryListCheck(WorkflowContextFieldDTO dto) {
+    }
+
+    private WorkflowContextField convertListQueryModel(WorkflowContextFieldDTO dto) {
+        return WorkflowContextFieldConvert.INSTANCE.convertWorkflowContextField(dto);
+    }
+
+    private void buildListQueryWrapper(WorkflowContextField entity, QueryWrapper<WorkflowContextField> queryWrapper) {
+    }
+
+    private List<WorkflowContextFieldVO> convertContextFieldVoList(List<WorkflowContextField> list) {
+        return WorkflowContextFieldConvert.INSTANCE.convertWorkflowContextFieldVoList(list);
+    }
+
+    private List<WorkflowContextFieldVO> assignment(List<WorkflowContextFieldVO> voList) {
+        return voList;
     }
 
     @Override
-    protected void saveCheck(WorkflowContextFieldSaveDTO saveDTO) {
+    public WorkflowContextFieldVO getById(Long id) {
+        WorkflowContextField entity = workflowContextFieldRepository.getById(id);
+        return assignment(convertContextFieldVo(entity));
+    }
+
+    private WorkflowContextFieldVO convertContextFieldVo(WorkflowContextField entity) {
+        return WorkflowContextFieldConvert.INSTANCE.convertWorkflowContextFieldVo(entity);
+    }
+
+    private WorkflowContextFieldVO assignment(WorkflowContextFieldVO vo) {
+        return vo;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public boolean save(WorkflowContextFieldSaveDTO saveDTO) {
+        saveCheck(saveDTO);
+        WorkflowContextField entity = convertSaveModel(saveDTO);
+        boolean result = workflowContextFieldRepository.save(entity);
+        if (result) {
+            afterSave(entity);
+        }
+        return result;
+    }
+
+    private void saveCheck(WorkflowContextFieldSaveDTO saveDTO) {
         assertWorkflowNotEnabled(saveDTO.getWorkflowId());
         checkConfig(saveDTO.getWorkflowId(), saveDTO.getFieldKey(), saveDTO.getFieldName(), saveDTO.getSourceExpr());
         if (saveDTO.getExtractSource() == null) {
@@ -108,27 +144,45 @@ public class WorkflowContextFieldServiceImpl extends AbstractWorkflowCrudService
         }
     }
 
+    private WorkflowContextField convertSaveModel(WorkflowContextFieldSaveDTO saveDTO) {
+        return WorkflowContextFieldConvert.INSTANCE.convertWorkflowContextField(saveDTO);
+    }
+
+    private void afterSave(WorkflowContextField entity) {
+        workflowContextFieldRepository.clearListCache(entity.getWorkflowId());
+        workflowRuntimeRouteService.clearTenantRouteCache();
+    }
+
     @Override
-    protected void updateCheck(WorkflowContextFieldUpdateDTO updateDTO) {
-        super.updateCheck(updateDTO);
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public boolean updateById(WorkflowContextFieldUpdateDTO updateDTO) {
+        updateCheck(updateDTO);
+        WorkflowContextField oldEntity = workflowContextFieldRepository.getById(updateDTO.getId());
+        WorkflowContextField entity = convertUpdateModel(updateDTO);
+        LambdaUpdateWrapper<WorkflowContextField> updateWrapper = new LambdaUpdateWrapper<>();
+        buildUpdateWrapper(entity, updateWrapper);
+        boolean result = workflowContextFieldRepository.update(entity, updateWrapper);
+        if (result) {
+            afterUpdate(entity, oldEntity);
+        }
+        return result;
+    }
+
+    private void updateCheck(WorkflowContextFieldUpdateDTO updateDTO) {
+        ArgumentAssert.notNull(updateDTO.getId(), "id不能为空");
         assertWorkflowNotEnabled(updateDTO.getWorkflowId());
         checkConfig(updateDTO.getWorkflowId(), updateDTO.getFieldKey(), updateDTO.getFieldName(), updateDTO.getSourceExpr());
     }
 
-    @Override
-    protected void afterSave(WorkflowContextField entity) {
-        workflowContextFieldRepository.clearListCache(entity.getWorkflowId());
-        workflowRuntimeRouteService.clearTenantRouteCache();
+    private WorkflowContextField convertUpdateModel(WorkflowContextFieldUpdateDTO updateDTO) {
+        return WorkflowContextFieldConvert.INSTANCE.convertWorkflowContextField(updateDTO);
     }
 
-    @Override
-    protected void afterUpdate(WorkflowContextField entity) {
-        workflowContextFieldRepository.clearListCache(entity.getWorkflowId());
-        workflowRuntimeRouteService.clearTenantRouteCache();
+    private void buildUpdateWrapper(WorkflowContextField entity, LambdaUpdateWrapper<WorkflowContextField> updateWrapper) {
+        updateWrapper.eq(WorkflowContextField::getId, entity.getId());
     }
 
-    @Override
-    protected void afterUpdate(WorkflowContextField entity, WorkflowContextField oldEntity) {
+    private void afterUpdate(WorkflowContextField entity, WorkflowContextField oldEntity) {
         if (oldEntity != null) {
             workflowContextFieldRepository.clearListCache(oldEntity.getWorkflowId());
         }
@@ -137,9 +191,38 @@ public class WorkflowContextFieldServiceImpl extends AbstractWorkflowCrudService
     }
 
     @Override
-    protected void afterDelete(WorkflowContextField entity) {
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public boolean deleteById(Long id) {
+        WorkflowContextField entity = workflowContextFieldRepository.getById(id);
+        deleteCheck(entity);
+        boolean result = workflowContextFieldRepository.removeById(id);
+        if (result) {
+            afterDelete(entity);
+        }
+        return result;
+    }
+
+    private void deleteCheck(WorkflowContextField entity) {
+        ArgumentAssert.notNull(entity, "配置不存在，无法删除");
+        assertWorkflowNotEnabled(entity.getWorkflowId());
+    }
+
+    private void afterDelete(WorkflowContextField entity) {
         workflowContextFieldRepository.clearListCache(entity.getWorkflowId());
         workflowRuntimeRouteService.clearTenantRouteCache();
+    }
+
+    /**
+     * 断言工作流定义允许编辑（未启用状态）。
+     */
+    private void assertWorkflowNotEnabled(Long workflowId) {
+        if (workflowId == null) {
+            return;
+        }
+        WorkflowDefinition definition = workflowDefinitionRepository.getById(workflowId);
+        if (definition != null && Boolean.TRUE.equals(definition.getStatus())) {
+            ArgumentAssert.isTrue(false, "工作流已启用，配置已锁定，请创建新版本后修改");
+        }
     }
 
     private void checkConfig(Long workflowId, String fieldKey, String fieldName, String sourceExpr) {

@@ -1,8 +1,9 @@
 package org.apollo.data.gateway.domain.service.workflow;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,10 +19,14 @@ import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepo
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -34,12 +39,7 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
-        WorkflowTrigger,
-        WorkflowTriggerDTO,
-        WorkflowTriggerSaveDTO,
-        WorkflowTriggerUpdateDTO,
-        WorkflowTriggerVO> implements WorkflowTriggerService {
+public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
 
     private static final String NODE_TYPE_START = "START";
 
@@ -50,43 +50,65 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
 
     @Override
-    protected IService<WorkflowTrigger> repository() {
-        return workflowTriggerRepository;
+    public Page<WorkflowTriggerVO> page(Page<WorkflowTrigger> page, WorkflowTriggerDTO dto) {
+        queryPageCheck(dto);
+        WorkflowTrigger entity = convertPageQueryModel(dto);
+        QueryWrapper<WorkflowTrigger> queryWrapper = new QueryWrapper<>(entity);
+        buildPageQueryWrapper(entity, queryWrapper);
+        Page<WorkflowTrigger> triggerPage = workflowTriggerRepository.page(page, queryWrapper);
+        return assignment(convertTriggerVoPage(triggerPage));
     }
 
-    @Override
-    protected WorkflowTrigger convertQuery(WorkflowTriggerDTO dto) {
+    private void queryPageCheck(WorkflowTriggerDTO dto) {
+    }
+
+    private WorkflowTrigger convertPageQueryModel(WorkflowTriggerDTO dto) {
         return WorkflowTriggerConvert.INSTANCE.convertWorkflowTrigger(dto);
     }
 
-    @Override
-    protected WorkflowTrigger convertSave(WorkflowTriggerSaveDTO saveDTO) {
-        return WorkflowTriggerConvert.INSTANCE.convertWorkflowTrigger(saveDTO);
+    private void buildPageQueryWrapper(WorkflowTrigger entity, QueryWrapper<WorkflowTrigger> queryWrapper) {
     }
 
-    @Override
-    protected WorkflowTrigger convertUpdate(WorkflowTriggerUpdateDTO updateDTO) {
-        return WorkflowTriggerConvert.INSTANCE.convertWorkflowTrigger(updateDTO);
-    }
-
-    @Override
-    protected WorkflowTriggerVO convertVO(WorkflowTrigger entity) {
-        return WorkflowTriggerConvert.INSTANCE.convertWorkflowTriggerVo(entity);
-    }
-
-    @Override
-    protected List<WorkflowTriggerVO> convertVOList(List<WorkflowTrigger> entities) {
-        return WorkflowTriggerConvert.INSTANCE.convertWorkflowTriggerVoList(entities);
-    }
-
-    @Override
-    protected Page<WorkflowTriggerVO> convertVOPage(Page<WorkflowTrigger> page) {
+    private Page<WorkflowTriggerVO> convertTriggerVoPage(Page<WorkflowTrigger> page) {
         return WorkflowTriggerConvert.INSTANCE.convertWorkflowTriggerVoPage(page);
     }
 
+    private Page<WorkflowTriggerVO> assignment(Page<WorkflowTriggerVO> voPage) {
+        return voPage;
+    }
+
     @Override
-    protected Long updateId(WorkflowTriggerUpdateDTO updateDTO) {
-        return updateDTO.getId();
+    public List<WorkflowTriggerVO> list(WorkflowTriggerDTO dto) {
+        queryListCheck(dto);
+        WorkflowTrigger entity = convertListQueryModel(dto);
+        QueryWrapper<WorkflowTrigger> queryWrapper = new QueryWrapper<>(entity);
+        buildListQueryWrapper(entity, queryWrapper);
+        List<WorkflowTrigger> triggerList = workflowTriggerRepository.list(queryWrapper);
+        return assignment(convertTriggerVoList(triggerList));
+    }
+
+    private void queryListCheck(WorkflowTriggerDTO dto) {
+    }
+
+    private WorkflowTrigger convertListQueryModel(WorkflowTriggerDTO dto) {
+        return WorkflowTriggerConvert.INSTANCE.convertWorkflowTrigger(dto);
+    }
+
+    private void buildListQueryWrapper(WorkflowTrigger entity, QueryWrapper<WorkflowTrigger> queryWrapper) {
+    }
+
+    private List<WorkflowTriggerVO> convertTriggerVoList(List<WorkflowTrigger> list) {
+        return WorkflowTriggerConvert.INSTANCE.convertWorkflowTriggerVoList(list);
+    }
+
+    private List<WorkflowTriggerVO> assignment(List<WorkflowTriggerVO> voList) {
+        return voList;
+    }
+
+    @Override
+    public WorkflowTriggerVO getById(Long id) {
+        WorkflowTrigger entity = workflowTriggerRepository.getById(id);
+        return assignment(convertTriggerVo(entity));
     }
 
     @Override
@@ -95,16 +117,30 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
         WorkflowTrigger trigger = workflowTriggerRepository.getOne(new LambdaQueryWrapper<WorkflowTrigger>()
                 .eq(WorkflowTrigger::getWorkflowId, workflowId)
                 .last("LIMIT 1"));
-        return trigger == null ? null : convertVO(trigger);
+        return trigger == null ? null : convertTriggerVo(trigger);
+    }
+
+    private WorkflowTriggerVO convertTriggerVo(WorkflowTrigger entity) {
+        return WorkflowTriggerConvert.INSTANCE.convertWorkflowTriggerVo(entity);
+    }
+
+    private WorkflowTriggerVO assignment(WorkflowTriggerVO vo) {
+        return vo;
     }
 
     @Override
-    protected Long extractWorkflowId(WorkflowTrigger entity) {
-        return entity == null ? null : entity.getWorkflowId();
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public boolean save(WorkflowTriggerSaveDTO saveDTO) {
+        saveCheck(saveDTO);
+        WorkflowTrigger entity = convertSaveModel(saveDTO);
+        boolean result = workflowTriggerRepository.save(entity);
+        if (result) {
+            afterSave(entity);
+        }
+        return result;
     }
 
-    @Override
-    protected void saveCheck(WorkflowTriggerSaveDTO saveDTO) {
+    private void saveCheck(WorkflowTriggerSaveDTO saveDTO) {
         assertWorkflowNotEnabled(saveDTO.getWorkflowId());
         if (saveDTO.getPriority() == null) {
             saveDTO.setPriority(0);
@@ -119,9 +155,32 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
         checkSingleTrigger(saveDTO.getWorkflowId(), null);
     }
 
+    private WorkflowTrigger convertSaveModel(WorkflowTriggerSaveDTO saveDTO) {
+        return WorkflowTriggerConvert.INSTANCE.convertWorkflowTrigger(saveDTO);
+    }
+
+    private void afterSave(WorkflowTrigger entity) {
+        workflowTriggerRepository.clearTriggerListCache();
+        workflowRuntimeRouteService.clearTenantRouteCache();
+    }
+
     @Override
-    protected void updateCheck(WorkflowTriggerUpdateDTO updateDTO) {
-        super.updateCheck(updateDTO);
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public boolean updateById(WorkflowTriggerUpdateDTO updateDTO) {
+        updateCheck(updateDTO);
+        WorkflowTrigger oldEntity = workflowTriggerRepository.getById(updateDTO.getId());
+        WorkflowTrigger entity = convertUpdateModel(updateDTO);
+        LambdaUpdateWrapper<WorkflowTrigger> updateWrapper = new LambdaUpdateWrapper<>();
+        buildUpdateWrapper(entity, updateWrapper);
+        boolean result = workflowTriggerRepository.update(entity, updateWrapper);
+        if (result) {
+            afterUpdate(entity);
+        }
+        return result;
+    }
+
+    private void updateCheck(WorkflowTriggerUpdateDTO updateDTO) {
+        ArgumentAssert.notNull(updateDTO.getId(), "id不能为空");
         assertWorkflowNotEnabled(updateDTO.getWorkflowId());
         fillTriggerSourceModel(updateDTO);
         fillBusinessFieldConfig(updateDTO);
@@ -130,22 +189,52 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
         checkSingleTrigger(updateDTO.getWorkflowId(), updateDTO.getId());
     }
 
-    @Override
-    protected void afterSave(WorkflowTrigger entity) {
+    private WorkflowTrigger convertUpdateModel(WorkflowTriggerUpdateDTO updateDTO) {
+        return WorkflowTriggerConvert.INSTANCE.convertWorkflowTrigger(updateDTO);
+    }
+
+    private void buildUpdateWrapper(WorkflowTrigger entity, LambdaUpdateWrapper<WorkflowTrigger> updateWrapper) {
+        updateWrapper.eq(WorkflowTrigger::getId, entity.getId());
+    }
+
+    private void afterUpdate(WorkflowTrigger entity) {
         workflowTriggerRepository.clearTriggerListCache();
         workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     @Override
-    protected void afterUpdate(WorkflowTrigger entity) {
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public boolean deleteById(Long id) {
+        WorkflowTrigger entity = workflowTriggerRepository.getById(id);
+        deleteCheck(entity);
+        boolean result = workflowTriggerRepository.removeById(id);
+        if (result) {
+            afterDelete(entity);
+        }
+        return result;
+    }
+
+    private void deleteCheck(WorkflowTrigger entity) {
+        ArgumentAssert.notNull(entity, "配置不存在，无法删除");
+        assertWorkflowNotEnabled(entity.getWorkflowId());
+    }
+
+    private void afterDelete(WorkflowTrigger entity) {
         workflowTriggerRepository.clearTriggerListCache();
         workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
-    @Override
-    protected void afterDelete(WorkflowTrigger entity) {
-        workflowTriggerRepository.clearTriggerListCache();
-        workflowRuntimeRouteService.clearTenantRouteCache();
+    /**
+     * 断言工作流定义允许编辑（未启用状态）。
+     */
+    private void assertWorkflowNotEnabled(Long workflowId) {
+        if (workflowId == null) {
+            return;
+        }
+        WorkflowDefinition definition = workflowDefinitionRepository.getById(workflowId);
+        if (definition != null && Boolean.TRUE.equals(definition.getStatus())) {
+            ArgumentAssert.isTrue(false, "工作流已启用，配置已锁定，请创建新版本后修改");
+        }
     }
 
     private void checkConfig(Long workflowId, String triggerNodeKey, String triggerType,
@@ -157,6 +246,16 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
         ArgumentAssert.notNull(workflowNodeRepository.getByWorkflowIdAndNodeKey(workflowId, triggerNodeKey), "触发节点不存在");
         ArgumentAssert.notEmpty(businessKeyCode, "业务标识编码不能为空");
         ArgumentAssert.notEmpty(businessKeyExpr, "业务标识取值表达式不能为空");
+    }
+
+    private void checkSingleTrigger(Long workflowId, Long currentId) {
+        LambdaQueryWrapper<WorkflowTrigger> wrapper = new LambdaQueryWrapper<WorkflowTrigger>()
+                .eq(WorkflowTrigger::getWorkflowId, workflowId);
+        if (currentId != null) {
+            wrapper.ne(WorkflowTrigger::getId, currentId);
+        }
+        long count = workflowTriggerRepository.count(wrapper);
+        ArgumentAssert.isTrue(count == 0, "每个工作流定义只能配置一条触发规则");
     }
 
     private void fillTriggerSourceModel(WorkflowTriggerSaveDTO saveDTO) {
@@ -179,16 +278,6 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
         return triggerNode;
     }
 
-    private void checkSingleTrigger(Long workflowId, Long currentId) {
-        LambdaQueryWrapper<WorkflowTrigger> wrapper = new LambdaQueryWrapper<WorkflowTrigger>()
-                .eq(WorkflowTrigger::getWorkflowId, workflowId);
-        if (currentId != null) {
-            wrapper.ne(WorkflowTrigger::getId, currentId);
-        }
-        long count = workflowTriggerRepository.count(wrapper);
-        ArgumentAssert.isTrue(count == 0, "每个工作流定义只能配置一条触发规则");
-    }
-
     private void fillBusinessFieldConfig(WorkflowTriggerSaveDTO saveDTO) {
         WorkflowContextField businessKeyField = getContextField(saveDTO.getWorkflowId(), saveDTO.getBusinessKeyCode(), "业务标识字段不存在");
         ArgumentAssert.notEmpty(businessKeyField.getSourceExpr(), "业务标识字段取值表达式不能为空");
@@ -198,7 +287,7 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
     }
 
     private void fillBusinessFieldConfig(WorkflowTriggerUpdateDTO updateDTO) {
-        var businessKeyField = getContextField(updateDTO.getWorkflowId(), updateDTO.getBusinessKeyCode(), "业务标识字段不存在");
+        WorkflowContextField businessKeyField = getContextField(updateDTO.getWorkflowId(), updateDTO.getBusinessKeyCode(), "业务标识字段不存在");
         ArgumentAssert.notEmpty(businessKeyField.getSourceExpr(), "业务标识字段取值表达式不能为空");
         updateDTO.setBusinessKeyName(resolveBusinessKeyName(businessKeyField, updateDTO.getBusinessKeyCode()));
         updateDTO.setBusinessKeyExpr(businessKeyField.getSourceExpr());
@@ -208,8 +297,7 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
     private String resolveBusinessKeyName(WorkflowContextField businessKeyField, String businessKeyCode) {
         return StringUtils.defaultIfBlank(
                 businessKeyField.getFieldName(),
-                StringUtils.defaultIfBlank(businessKeyField.getFieldKey(), businessKeyCode)
-        );
+                StringUtils.defaultIfBlank(businessKeyField.getFieldKey(), businessKeyCode));
     }
 
     private String resolveOptionalContextFieldExpr(Long workflowId, String fieldKeyOrExpr) {

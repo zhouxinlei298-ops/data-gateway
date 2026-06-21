@@ -1,8 +1,9 @@
 package org.apollo.data.gateway.domain.service.workflow;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,13 +15,21 @@ import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowDefinitionSaveD
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowDefinitionUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowConfigValidateVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowDefinitionVO;
-import org.apollo.data.gateway.domain.repository.workflow.*;
-import org.apollo.data.gateway.infrastructure.entity.workflow.*;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.stereotype.Service;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -42,12 +51,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
-        WorkflowDefinition,
-        WorkflowDefinitionDTO,
-        WorkflowDefinitionSaveDTO,
-        WorkflowDefinitionUpdateDTO,
-        WorkflowDefinitionVO> implements WorkflowDefinitionService {
+public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService {
 
     private static final String NODE_TYPE_START = "START";
     private static final String NODE_TYPE_TASK = "TASK";
@@ -61,47 +65,90 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
 
     @Override
-    protected IService<WorkflowDefinition> repository() {
-        return workflowDefinitionRepository;
+    public Page<WorkflowDefinitionVO> page(Page<WorkflowDefinition> page, WorkflowDefinitionDTO dto) {
+        queryPageCheck(dto);
+        WorkflowDefinition entity = convertPageQueryModel(dto);
+        QueryWrapper<WorkflowDefinition> queryWrapper = new QueryWrapper<>(entity);
+        buildPageQueryWrapper(entity, queryWrapper);
+        Page<WorkflowDefinition> definitionPage = workflowDefinitionRepository.page(page, queryWrapper);
+        return assignment(convertDefinitionVoPage(definitionPage));
     }
 
-    @Override
-    protected WorkflowDefinition convertQuery(WorkflowDefinitionDTO dto) {
+    private void queryPageCheck(WorkflowDefinitionDTO dto) {
+    }
+
+    private WorkflowDefinition convertPageQueryModel(WorkflowDefinitionDTO dto) {
         return WorkflowDefinitionConvert.INSTANCE.convertWorkflowDefinition(dto);
     }
 
-    @Override
-    protected WorkflowDefinition convertSave(WorkflowDefinitionSaveDTO saveDTO) {
-        return WorkflowDefinitionConvert.INSTANCE.convertWorkflowDefinition(saveDTO);
+    private void buildPageQueryWrapper(WorkflowDefinition entity, QueryWrapper<WorkflowDefinition> queryWrapper) {
+        queryWrapper.lambda().orderByDesc(WorkflowDefinition::getUpdatedAt);
     }
 
-    @Override
-    protected WorkflowDefinition convertUpdate(WorkflowDefinitionUpdateDTO updateDTO) {
-        return WorkflowDefinitionConvert.INSTANCE.convertWorkflowDefinition(updateDTO);
-    }
-
-    @Override
-    protected WorkflowDefinitionVO convertVO(WorkflowDefinition entity) {
-        return WorkflowDefinitionConvert.INSTANCE.convertWorkflowDefinitionVo(entity);
-    }
-
-    @Override
-    protected List<WorkflowDefinitionVO> convertVOList(List<WorkflowDefinition> entities) {
-        return WorkflowDefinitionConvert.INSTANCE.convertWorkflowDefinitionVoList(entities);
-    }
-
-    @Override
-    protected Page<WorkflowDefinitionVO> convertVOPage(Page<WorkflowDefinition> page) {
+    private Page<WorkflowDefinitionVO> convertDefinitionVoPage(Page<WorkflowDefinition> page) {
         return WorkflowDefinitionConvert.INSTANCE.convertWorkflowDefinitionVoPage(page);
     }
 
-    @Override
-    protected Long updateId(WorkflowDefinitionUpdateDTO updateDTO) {
-        return updateDTO.getId();
+    private Page<WorkflowDefinitionVO> assignment(Page<WorkflowDefinitionVO> voPage) {
+        return voPage;
     }
 
     @Override
-    protected void saveCheck(WorkflowDefinitionSaveDTO saveDTO) {
+    public List<WorkflowDefinitionVO> list(WorkflowDefinitionDTO dto) {
+        queryListCheck(dto);
+        WorkflowDefinition entity = convertListQueryModel(dto);
+        QueryWrapper<WorkflowDefinition> queryWrapper = new QueryWrapper<>(entity);
+        buildListQueryWrapper(entity, queryWrapper);
+        List<WorkflowDefinition> definitionList = workflowDefinitionRepository.list(queryWrapper);
+        return assignment(convertDefinitionVoList(definitionList));
+    }
+
+    private void queryListCheck(WorkflowDefinitionDTO dto) {
+    }
+
+    private WorkflowDefinition convertListQueryModel(WorkflowDefinitionDTO dto) {
+        return WorkflowDefinitionConvert.INSTANCE.convertWorkflowDefinition(dto);
+    }
+
+    private void buildListQueryWrapper(WorkflowDefinition entity, QueryWrapper<WorkflowDefinition> queryWrapper) {
+        queryWrapper.lambda().orderByDesc(WorkflowDefinition::getUpdatedAt);
+    }
+
+    private List<WorkflowDefinitionVO> convertDefinitionVoList(List<WorkflowDefinition> list) {
+        return WorkflowDefinitionConvert.INSTANCE.convertWorkflowDefinitionVoList(list);
+    }
+
+    private List<WorkflowDefinitionVO> assignment(List<WorkflowDefinitionVO> voList) {
+        return voList;
+    }
+
+    @Override
+    public WorkflowDefinitionVO getById(Long id) {
+        WorkflowDefinition entity = workflowDefinitionRepository.getById(id);
+        return assignment(convertDefinitionVo(entity));
+    }
+
+    private WorkflowDefinitionVO convertDefinitionVo(WorkflowDefinition entity) {
+        return WorkflowDefinitionConvert.INSTANCE.convertWorkflowDefinitionVo(entity);
+    }
+
+    private WorkflowDefinitionVO assignment(WorkflowDefinitionVO vo) {
+        return vo;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public boolean save(WorkflowDefinitionSaveDTO saveDTO) {
+        saveCheck(saveDTO);
+        WorkflowDefinition entity = convertSaveModel(saveDTO);
+        boolean result = workflowDefinitionRepository.save(entity);
+        if (result) {
+            afterSave(entity);
+        }
+        return result;
+    }
+
+    private void saveCheck(WorkflowDefinitionSaveDTO saveDTO) {
         ArgumentAssert.notEmpty(saveDTO.getWorkflowKey(), "工作流唯一标识不能为空");
         ArgumentAssert.notEmpty(saveDTO.getWorkflowName(), "工作流名称不能为空");
         ArgumentAssert.notEmpty(saveDTO.getBizType(), "业务类型不能为空");
@@ -117,9 +164,31 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
         }
     }
 
+    private WorkflowDefinition convertSaveModel(WorkflowDefinitionSaveDTO saveDTO) {
+        return WorkflowDefinitionConvert.INSTANCE.convertWorkflowDefinition(saveDTO);
+    }
+
+    private void afterSave(WorkflowDefinition entity) {
+        workflowRuntimeRouteService.clearTenantRouteCache();
+    }
+
     @Override
-    protected void updateCheck(WorkflowDefinitionUpdateDTO updateDTO) {
-        super.updateCheck(updateDTO);
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public boolean updateById(WorkflowDefinitionUpdateDTO updateDTO) {
+        updateCheck(updateDTO);
+        WorkflowDefinition oldEntity = workflowDefinitionRepository.getById(updateDTO.getId());
+        WorkflowDefinition entity = convertUpdateModel(updateDTO);
+        LambdaUpdateWrapper<WorkflowDefinition> updateWrapper = new LambdaUpdateWrapper<>();
+        buildUpdateWrapper(entity, updateWrapper);
+        boolean result = workflowDefinitionRepository.update(entity, updateWrapper);
+        if (result) {
+            afterUpdate(entity);
+        }
+        return result;
+    }
+
+    private void updateCheck(WorkflowDefinitionUpdateDTO updateDTO) {
+        ArgumentAssert.notNull(updateDTO.getId(), "id不能为空");
         ArgumentAssert.notEmpty(updateDTO.getWorkflowKey(), "工作流唯一标识不能为空");
         ArgumentAssert.notEmpty(updateDTO.getWorkflowName(), "工作流名称不能为空");
         ArgumentAssert.notEmpty(updateDTO.getBizType(), "业务类型不能为空");
@@ -130,6 +199,41 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
         boolean manualEnable = !Boolean.TRUE.equals(oldEntity == null ? null : oldEntity.getStatus())
                 && Boolean.TRUE.equals(updateDTO.getStatus());
         ArgumentAssert.isFalse(manualEnable, "工作流定义不能手动启用，请完成配置校验后自动启用");
+    }
+
+    private WorkflowDefinition convertUpdateModel(WorkflowDefinitionUpdateDTO updateDTO) {
+        return WorkflowDefinitionConvert.INSTANCE.convertWorkflowDefinition(updateDTO);
+    }
+
+    private void buildUpdateWrapper(WorkflowDefinition entity, LambdaUpdateWrapper<WorkflowDefinition> updateWrapper) {
+        updateWrapper.eq(WorkflowDefinition::getId, entity.getId());
+    }
+
+    private void afterUpdate(WorkflowDefinition entity) {
+        workflowRuntimeRouteService.clearTenantRouteCache();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public boolean deleteById(Long id) {
+        WorkflowDefinition entity = workflowDefinitionRepository.getById(id);
+        deleteCheck(entity);
+        boolean result = workflowDefinitionRepository.removeById(id);
+        if (result) {
+            afterDelete(entity);
+        }
+        return result;
+    }
+
+    private void deleteCheck(WorkflowDefinition entity) {
+        ArgumentAssert.notNull(entity, "工作流定义不存在");
+        if (Boolean.TRUE.equals(entity.getStatus())) {
+            ArgumentAssert.isTrue(false, "工作流已启用，不能删除已启用的工作流定义，请先创建新版本或禁用后删除");
+        }
+    }
+
+    private void afterDelete(WorkflowDefinition entity) {
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     @Override
@@ -178,7 +282,7 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
             workflowTriggerRepository.save(newTrigger);
         }
 
-        // 复制节点，建立旧 id -> 新实体 的映射（连线和节点引用的是 nodeKey，不需要 id 映射）
+        // 复制节点（连线和节点引用的是 nodeKey，不需要 id 映射）
         List<WorkflowNode> sourceNodes = workflowNodeRepository.listByWorkflowId(workflowId);
         for (WorkflowNode node : sourceNodes) {
             WorkflowNode newNode = new WorkflowNode();
@@ -247,8 +351,7 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
         List<WorkflowNode> nodes = workflowNodeRepository.listByWorkflowId(workflowId);
         List<WorkflowContextField> contextFields = workflowContextFieldRepository.listByWorkflowId(workflowId);
         List<WorkflowTrigger> triggers = workflowTriggerRepository.list(new LambdaQueryWrapper<WorkflowTrigger>()
-                .eq(WorkflowTrigger::getWorkflowId, workflowId)
-        );
+                .eq(WorkflowTrigger::getWorkflowId, workflowId));
         List<WorkflowEdge> edges = workflowEdgeRepository.listByWorkflowId(workflowId);
 
         Map<String, WorkflowNode> nodeMap = nodes.stream()
@@ -284,29 +387,6 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
         result.setPassed(passed);
         result.setSummary(passed ? "工作流配置校验通过" : "工作流配置校验未通过");
         return result;
-    }
-
-    @Override
-    protected void afterSave(WorkflowDefinition entity) {
-        workflowRuntimeRouteService.clearTenantRouteCache();
-    }
-
-    @Override
-    protected void afterUpdate(WorkflowDefinition entity) {
-        workflowRuntimeRouteService.clearTenantRouteCache();
-    }
-
-    @Override
-    protected void deleteCheck(WorkflowDefinition entity) {
-        super.deleteCheck(entity);
-        if (entity != null && Boolean.TRUE.equals(entity.getStatus())) {
-            ArgumentAssert.isTrue(false, "工作流已启用，不能删除已启用的工作流定义，请先创建新版本或禁用后删除");
-        }
-    }
-
-    @Override
-    protected void afterDelete(WorkflowDefinition entity) {
-        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     private void deactivateOtherVersions(WorkflowDefinition activeDefinition) {

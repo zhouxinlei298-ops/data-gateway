@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.application.service.task;
+package org.apollo.data.gateway.domain.repository.task;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;

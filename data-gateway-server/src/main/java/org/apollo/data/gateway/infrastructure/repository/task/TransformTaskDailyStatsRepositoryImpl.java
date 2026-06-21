@@ -1,8 +1,8 @@
-package org.apollo.data.gateway.domain.service.task;
+package org.apollo.data.gateway.infrastructure.repository.task;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsRepository;
+import org.apollo.data.gateway.domain.repository.task.TransformTaskDailyStatsRepository;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 import org.apollo.data.gateway.infrastructure.mapper.TransformTaskDailyStatsMapper;
 import org.springframework.stereotype.Repository;

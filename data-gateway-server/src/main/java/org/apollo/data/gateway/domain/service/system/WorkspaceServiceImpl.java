@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.apollo.data.gateway.application.service.system.WorkspaceService;
-import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsRepository;
+import org.apollo.data.gateway.domain.repository.task.TransformTaskDailyStatsRepository;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceDailyStatsDimensionVO;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceDailyTrendVO;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceTransformTaskStatsVO;

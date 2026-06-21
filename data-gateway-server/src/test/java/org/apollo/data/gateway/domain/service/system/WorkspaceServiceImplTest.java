@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.domain.service.system;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsRepository;
+import org.apollo.data.gateway.domain.repository.task.TransformTaskDailyStatsRepository;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceDailyStatsDimensionVO;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceTransformTaskStatsVO;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceVO;
