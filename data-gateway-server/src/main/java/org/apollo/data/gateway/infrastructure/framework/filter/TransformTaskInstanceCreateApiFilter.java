@@ -25,6 +25,7 @@ import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefin
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 import org.apollo.data.gateway.infrastructure.framework.utils.ServerRequestUtils;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowMetricsService;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeProgressService;
 import org.apollo.gateway.common.entity.ApiData;
@@ -74,6 +75,8 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
     @Autowired
     private MongoTemplate mongoTemplate;
+    @Autowired
+    private WorkflowMetricsService metricsService;
 
     /**
      * 执行过滤器核心逻辑：查询转换任务配置、执行请求转换、创建任务实例并存入上下文。
@@ -183,6 +186,9 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
                                 .set("updatedAt", LocalDateTime.now()),
                         org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument.class)
                 .getModifiedCount();
+        if (modified == 0) {
+            metricsService.recordIdempotentConflict("mongo");
+        }
         ArgumentAssert.isTrue(modified > 0, "工作流当前节点已被处理，请勿重复提交");
     }
 

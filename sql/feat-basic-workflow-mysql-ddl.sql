@@ -78,21 +78,6 @@ SELECT 202606190018, '0', 'workflowFailStrategy', 'COMPENSATE', '补偿', 'COMPE
 WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowFailStrategy' AND `data_value` = 'COMPENSATE' AND `is_delete` = 0);
 
 INSERT INTO `sys_dict_group` (`id`, `type`, `code`, `name`, `describe_`, `status`, `is_delete`, `created_at`, `updated_at`)
-SELECT 202606190019, 'business', 'workflowContextFieldType', '工作流上下文字段类型', '工作流上下文字段的数据类型', 1, 0, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM `sys_dict_group` WHERE `code` = 'workflowContextFieldType' AND `is_delete` = 0);
-INSERT INTO `sys_dict` (`id`, `parent_id`, `data_type`, `data_code`, `data_name`, `data_value`, `sort`, `status`, `is_delete`, `created_at`, `updated_at`)
-SELECT 202606190020, '0', 'workflowContextFieldType', 'STRING', '字符串', 'STRING', 1, 1, 0, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowContextFieldType' AND `data_value` = 'STRING' AND `is_delete` = 0);
-INSERT INTO `sys_dict` (`id`, `parent_id`, `data_type`, `data_code`, `data_name`, `data_value`, `sort`, `status`, `is_delete`, `created_at`, `updated_at`)
-SELECT 202606190021, '0', 'workflowContextFieldType', 'NUMBER', '数字', 'NUMBER', 2, 1, 0, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowContextFieldType' AND `data_value` = 'NUMBER' AND `is_delete` = 0);
-INSERT INTO `sys_dict` (`id`, `parent_id`, `data_type`, `data_code`, `data_name`, `data_value`, `sort`, `status`, `is_delete`, `created_at`, `updated_at`)
-SELECT 202606190022, '0', 'workflowContextFieldType', 'BOOLEAN', '布尔', 'BOOLEAN', 3, 1, 0, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowContextFieldType' AND `data_value` = 'BOOLEAN' AND `is_delete` = 0);
-INSERT INTO `sys_dict` (`id`, `parent_id`, `data_type`, `data_code`, `data_name`, `data_value`, `sort`, `status`, `is_delete`, `created_at`, `updated_at`)
-SELECT 202606190023, '0', 'workflowContextFieldType', 'OBJECT', '对象', 'OBJECT', 4, 1, 0, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowContextFieldType' AND `data_value` = 'OBJECT' AND `is_delete` = 0);
-
 INSERT INTO `sys_dict_group` (`id`, `type`, `code`, `name`, `describe_`, `status`, `is_delete`, `created_at`, `updated_at`)
 SELECT 202606190024, 'business', 'workflowExtractSource', '工作流上下文提取来源', '工作流上下文字段提取来源', 1, 0, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM `sys_dict_group` WHERE `code` = 'workflowExtractSource' AND `is_delete` = 0);
@@ -163,7 +148,6 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_context_field` (
   `workflow_id` bigint NOT NULL COMMENT '工作流ID',
   `field_key` varchar(128) NOT NULL COMMENT '字段编码',
   `field_name` varchar(128) NOT NULL COMMENT '字段名称',
-  `field_type` varchar(32) DEFAULT 'STRING' COMMENT '字段类型',
   `source_expr` varchar(255) NOT NULL COMMENT '取值表达式',
   `extract_source` varchar(32) NOT NULL DEFAULT 'SCHEMA_BODY' COMMENT '提取来源',
   `is_required` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否必填',

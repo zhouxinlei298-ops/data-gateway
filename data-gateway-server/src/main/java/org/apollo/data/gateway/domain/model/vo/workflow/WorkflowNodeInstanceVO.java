@@ -3,6 +3,7 @@ package org.apollo.data.gateway.domain.model.vo.workflow;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowStatusEnum;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -20,7 +21,7 @@ import java.util.Map;
 @Schema(description = "工作流节点实例VO")
 public class WorkflowNodeInstanceVO implements Serializable {
 
-    private static final long serialVersionUID = -8696129929600477540L;
+    private static final long serialVersionUID = -8696129929600477554L;
 
     private Long id;
     private String tenantId;
@@ -45,4 +46,9 @@ public class WorkflowNodeInstanceVO implements Serializable {
     private LocalDateTime finishedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    @Schema(description = "状态名称")
+    public String getStatusName() {
+        return WorkflowStatusEnum.getDesc(status);
+    }
 }

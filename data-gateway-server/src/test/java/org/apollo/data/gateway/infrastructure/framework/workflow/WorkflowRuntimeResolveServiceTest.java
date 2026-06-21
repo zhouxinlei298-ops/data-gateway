@@ -1,0 +1,348 @@
+package org.apollo.data.gateway.infrastructure.framework.workflow;
+
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
+import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * {@link WorkflowRuntimeResolveService} 单元测试。
+ *
+ * @author zhouxinlei
+ * @since 2026-06-21
+ */
+class WorkflowRuntimeResolveServiceTest {
+
+    private WorkflowRuntimeRouteService routeService;
+    private WorkflowContextFieldRepository contextFieldRepository;
+    private WorkflowExpressionExtractor expressionExtractor;
+    private WorkflowIdempotentService idempotentService;
+    private MongoTemplate mongoTemplate;
+    private WorkflowRuntimeResolveService service;
+
+    @BeforeEach
+    void setUp() {
+        routeService = mock(WorkflowRuntimeRouteService.class);
+        contextFieldRepository = mock(WorkflowContextFieldRepository.class);
+        expressionExtractor = mock(WorkflowExpressionExtractor.class);
+        idempotentService = mock(WorkflowIdempotentService.class);
+        mongoTemplate = mock(MongoTemplate.class);
+        service = new WorkflowRuntimeResolveService(
+                routeService, contextFieldRepository, expressionExtractor, idempotentService, mongoTemplate);
+        RequestLocalContextHolder.setTenantId("tenant-1");
+    }
+
+    @AfterEach
+    void tearDown() {
+        RequestLocalContextHolder.remove();
+    }
+
+    @Test
+    void resolveReturnsNullWhenModelRouteUnmatched() {
+        ServerApiDataExchange exchange = exchangeWithModelCode("model-unknown");
+        when(routeService.getModelRoute("model-unknown")).thenReturn(WorkflowRuntimeModelRoute.empty());
+
+        WorkflowTriggerResult result = service.resolve(exchange);
+
+        assertThat(result).isNull();
+        verify(routeService, never()).getWorkflowRoute(any());
+    }
+
+    @Test
+    void resolveReturnsNullWhenWorkflowRouteUnmatched() {
+        ServerApiDataExchange exchange = exchangeWithModelCode("model-start");
+        when(routeService.getModelRoute("model-start")).thenReturn(modelRoute("model-start", 10L, "start", "START"));
+        when(routeService.getWorkflowRoute(10L)).thenReturn(WorkflowRuntimeRoute.empty());
+
+        WorkflowTriggerResult result = service.resolve(exchange);
+
+        assertThat(result).isNull();
+    }
+
+    @Test
+    void resolveStartNodeDuplicateReturnsDuplicateResult() {
+        Map<String, Object> body = Map.of("projectCode", "P001", "projectName", "Project A");
+        ServerApiDataExchange exchange = exchangeWithBody("model-start", body);
+        WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
+        when(routeService.getModelRoute("model-start")).thenReturn(modelRoute("model-start", 10L, "start", "START"));
+        when(routeService.getWorkflowRoute(10L)).thenReturn(route);
+        when(expressionExtractor.extractAsString(body, "/projectCode")).thenReturn("P001");
+        when(expressionExtractor.extractAsString(body, "/projectName")).thenReturn("Project A");
+        WorkflowInstanceDocument existed = new WorkflowInstanceDocument()
+                .setWorkflowInstanceId("wf-exist-1")
+                .setBusinessObjectName("Project A");
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(existed);
+        when(contextFieldRepository.listByWorkflowId(10L)).thenReturn(List.of());
+
+        WorkflowTriggerResult result = service.resolve(exchange);
+
+        assertThat(result).isNotNull();
+        assertThat(result.duplicate()).isTrue();
+        assertThat(result.status()).isEqualTo("DUPLICATE");
+        assertThat(result.workflowInstanceId()).isEqualTo("wf-exist-1");
+        verify(idempotentService, never()).tryAcquire(any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void resolveStartNodeNewAcquiresIdempotentAndSetsContext() {
+        Map<String, Object> body = new HashMap<>();
+        body.put("projectCode", "P001");
+        body.put("projectName", "Project A");
+        ServerApiDataExchange exchange = exchangeWithBody("model-start", body);
+        WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
+        when(routeService.getModelRoute("model-start")).thenReturn(modelRoute("model-start", 10L, "start", "START"));
+        when(routeService.getWorkflowRoute(10L)).thenReturn(route);
+        when(expressionExtractor.extractAsString(body, "/projectCode")).thenReturn("P001");
+        when(expressionExtractor.extractAsString(body, "/projectName")).thenReturn("Project A");
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(null);
+        when(contextFieldRepository.listByWorkflowId(10L)).thenReturn(List.of());
+        WorkflowIdempotentService.WorkflowIdempotentResult idem =
+                new WorkflowIdempotentService.WorkflowIdempotentResult(true, "wf-new-1", "redis-key-1");
+        when(idempotentService.tryAcquire(eq("tenant-1"), eq("wf-10"), eq(1), eq("projectCode"), eq("P001"), anyString(), eq("Project A")))
+                .thenReturn(idem);
+
+        WorkflowTriggerResult result = service.resolve(exchange);
+
+        assertThat(result).isNull();
+        WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        assertThat(context).isNotNull();
+        assertThat(context.isNewInstance()).isTrue();
+        assertThat(context.isStartNodeRequest()).isTrue();
+        assertThat(context.getBusinessKeyValue()).isEqualTo("P001");
+        assertThat(context.getIdempotentRedisKey()).isEqualTo("redis-key-1");
+    }
+
+    @Test
+    void resolveTaskNodeReadyAllowsExecution() {
+        Map<String, Object> body = Map.of("projectCode", "P001");
+        ServerApiDataExchange exchange = exchangeWithBody("model-task", body);
+        WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
+        route.getNodesBySourceModelCode().put("model-task", node("task", "TASK", "model-task"));
+        route.getNodesByNodeKey().put("task", node("task", "TASK", "model-task"));
+        when(routeService.getModelRoute("model-task")).thenReturn(modelRoute("model-task", 10L, "task", "TASK"));
+        when(routeService.getWorkflowRoute(10L)).thenReturn(route);
+        when(expressionExtractor.extractAsString(body, "/projectCode")).thenReturn("P001");
+        WorkflowInstanceDocument instance = new WorkflowInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setBusinessObjectName("Project A");
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(instance);
+        WorkflowNodeInstanceDocument nodeInstance = new WorkflowNodeInstanceDocument()
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_READY);
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(nodeInstance);
+        when(contextFieldRepository.listByWorkflowId(10L)).thenReturn(List.of());
+
+        WorkflowTriggerResult result = service.resolve(exchange);
+
+        assertThat(result).isNull();
+        WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        assertThat(context).isNotNull();
+        assertThat(context.isStartNodeRequest()).isFalse();
+        assertThat(context.getCurrentNodeInstance()).isSameAs(nodeInstance);
+    }
+
+    @Test
+    void resolveTaskNodeSuccessReturnsDuplicateResult() {
+        Map<String, Object> body = Map.of("projectCode", "P001");
+        ServerApiDataExchange exchange = exchangeWithBody("model-task", body);
+        WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
+        route.getNodesBySourceModelCode().put("model-task", node("task", "TASK", "model-task"));
+        route.getNodesByNodeKey().put("task", node("task", "TASK", "model-task"));
+        when(routeService.getModelRoute("model-task")).thenReturn(modelRoute("model-task", 10L, "task", "TASK"));
+        when(routeService.getWorkflowRoute(10L)).thenReturn(route);
+        when(expressionExtractor.extractAsString(body, "/projectCode")).thenReturn("P001");
+        WorkflowInstanceDocument instance = new WorkflowInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setBusinessObjectName("Project A");
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(instance);
+        WorkflowNodeInstanceDocument nodeInstance = new WorkflowNodeInstanceDocument()
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(nodeInstance);
+        when(contextFieldRepository.listByWorkflowId(10L)).thenReturn(List.of());
+
+        WorkflowTriggerResult result = service.resolve(exchange);
+
+        assertThat(result).isNotNull();
+        assertThat(result.duplicate()).isTrue();
+        assertThat(result.status()).isEqualTo("SUCCESS");
+    }
+
+    @Test
+    void resolveTaskNodeWaitingThrows() {
+        Map<String, Object> body = Map.of("projectCode", "P001");
+        ServerApiDataExchange exchange = exchangeWithBody("model-task", body);
+        WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
+        route.getNodesBySourceModelCode().put("model-task", node("task", "TASK", "model-task"));
+        route.getNodesByNodeKey().put("task", node("task", "TASK", "model-task"));
+        when(routeService.getModelRoute("model-task")).thenReturn(modelRoute("model-task", 10L, "task", "TASK"));
+        when(routeService.getWorkflowRoute(10L)).thenReturn(route);
+        when(expressionExtractor.extractAsString(body, "/projectCode")).thenReturn("P001");
+        WorkflowInstanceDocument instance = new WorkflowInstanceDocument().setWorkflowInstanceId("wf-1");
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(instance);
+        WorkflowNodeInstanceDocument nodeInstance = new WorkflowNodeInstanceDocument()
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_WAITING);
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(nodeInstance);
+
+        assertThatThrownBy(() -> service.resolve(exchange))
+                .hasMessageContaining("前置节点未完成");
+    }
+
+    @Test
+    void resolveTaskNodeRunningThrows() {
+        Map<String, Object> body = Map.of("projectCode", "P001");
+        ServerApiDataExchange exchange = exchangeWithBody("model-task", body);
+        WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
+        route.getNodesBySourceModelCode().put("model-task", node("task", "TASK", "model-task"));
+        route.getNodesByNodeKey().put("task", node("task", "TASK", "model-task"));
+        when(routeService.getModelRoute("model-task")).thenReturn(modelRoute("model-task", 10L, "task", "TASK"));
+        when(routeService.getWorkflowRoute(10L)).thenReturn(route);
+        when(expressionExtractor.extractAsString(body, "/projectCode")).thenReturn("P001");
+        WorkflowInstanceDocument instance = new WorkflowInstanceDocument().setWorkflowInstanceId("wf-1");
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(instance);
+        WorkflowNodeInstanceDocument nodeInstance = new WorkflowNodeInstanceDocument()
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(nodeInstance);
+
+        assertThatThrownBy(() -> service.resolve(exchange))
+                .hasMessageContaining("正在执行");
+    }
+
+    @Test
+    void resolveTaskNodeFailedThrows() {
+        Map<String, Object> body = Map.of("projectCode", "P001");
+        ServerApiDataExchange exchange = exchangeWithBody("model-task", body);
+        WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
+        route.getNodesBySourceModelCode().put("model-task", node("task", "TASK", "model-task"));
+        route.getNodesByNodeKey().put("task", node("task", "TASK", "model-task"));
+        when(routeService.getModelRoute("model-task")).thenReturn(modelRoute("model-task", 10L, "task", "TASK"));
+        when(routeService.getWorkflowRoute(10L)).thenReturn(route);
+        when(expressionExtractor.extractAsString(body, "/projectCode")).thenReturn("P001");
+        WorkflowInstanceDocument instance = new WorkflowInstanceDocument().setWorkflowInstanceId("wf-1");
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(instance);
+        WorkflowNodeInstanceDocument nodeInstance = new WorkflowNodeInstanceDocument()
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED);
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(nodeInstance);
+
+        assertThatThrownBy(() -> service.resolve(exchange))
+                .hasMessageContaining("已失败");
+    }
+
+    @Test
+    void resolveTaskNodeThrowsWhenInstanceMissing() {
+        Map<String, Object> body = Map.of("projectCode", "P001");
+        ServerApiDataExchange exchange = exchangeWithBody("model-task", body);
+        WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
+        route.getNodesBySourceModelCode().put("model-task", node("task", "TASK", "model-task"));
+        route.getNodesByNodeKey().put("task", node("task", "TASK", "model-task"));
+        when(routeService.getModelRoute("model-task")).thenReturn(modelRoute("model-task", 10L, "task", "TASK"));
+        when(routeService.getWorkflowRoute(10L)).thenReturn(route);
+        when(expressionExtractor.extractAsString(body, "/projectCode")).thenReturn("P001");
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(null);
+
+        assertThatThrownBy(() -> service.resolve(exchange))
+                .hasMessageContaining("工作流实例不存在");
+    }
+
+    @Test
+    void resolveStartNodeThrowsWhenBusinessKeyEmpty() {
+        Map<String, Object> body = new HashMap<>();
+        ServerApiDataExchange exchange = exchangeWithBody("model-start", body);
+        WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
+        when(routeService.getModelRoute("model-start")).thenReturn(modelRoute("model-start", 10L, "start", "START"));
+        when(routeService.getWorkflowRoute(10L)).thenReturn(route);
+        when(expressionExtractor.extractAsString(anyMap(), anyString())).thenReturn("");
+
+        assertThatThrownBy(() -> service.resolve(exchange))
+                .hasMessageContaining("业务标识不能为空");
+    }
+
+    private ServerApiDataExchange exchangeWithModelCode(String modelCode) {
+        return exchangeWithBody(modelCode, Map.of());
+    }
+
+    private ServerApiDataExchange exchangeWithBody(String modelCode, Map<String, Object> body) {
+        ServerApiDataExchange exchange = mock(ServerApiDataExchange.class);
+        Map<String, Object> attributes = new HashMap<>();
+        RequestDataParam requestDataParam = new RequestDataParam();
+        requestDataParam.setCode(modelCode);
+        when(exchange.getRequestDataParam()).thenReturn(requestDataParam);
+        when(exchange.getAttributes()).thenReturn(attributes);
+        RequestBodyData bodyData = new RequestBodyData();
+        bodyData.setBody(body);
+        attributes.put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY, bodyData);
+        when(exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY)).thenReturn(bodyData);
+        when(exchange.getAttribute(eq(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT))).thenAnswer(inv -> attributes.get(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT));
+        return exchange;
+    }
+
+    private WorkflowRuntimeModelRoute modelRoute(String modelCode, Long workflowId, String nodeKey, String nodeType) {
+        return new WorkflowRuntimeModelRoute()
+                .setMatched(true)
+                .setWorkflowId(workflowId)
+                .setNodeKey(nodeKey)
+                .setNodeType(nodeType)
+                .setSourceModelCode(modelCode);
+    }
+
+    private WorkflowRuntimeRoute buildRoute(Long workflowId, String startNodeKey, String startModelCode, String startNodeType) {
+        WorkflowDefinition definition = new WorkflowDefinition()
+                .setId(workflowId)
+                .setTenantId("tenant-1")
+                .setWorkflowKey("wf-" + workflowId)
+                .setVersion(1)
+                .setBizType("PROJECT")
+                .setStatus(Boolean.TRUE);
+        WorkflowTrigger trigger = new WorkflowTrigger()
+                .setWorkflowId(workflowId)
+                .setTriggerNodeKey(startNodeKey)
+                .setStartModelCode(startModelCode)
+                .setBusinessKeyCode("projectCode")
+                .setBusinessKeyExpr("/projectCode")
+                .setBusinessNameExpr("/projectName")
+                .setStatus(Boolean.TRUE);
+        WorkflowNode startNode = node(startNodeKey, startNodeType, startModelCode);
+        Map<String, WorkflowNode> byModel = new HashMap<>();
+        byModel.put(startModelCode, startNode);
+        Map<String, WorkflowNode> byKey = new HashMap<>();
+        byKey.put(startNodeKey, startNode);
+        return new WorkflowRuntimeRoute()
+                .setMatched(true)
+                .setWorkflowDefinition(definition)
+                .setWorkflowTrigger(trigger)
+                .setNodesBySourceModelCode(byModel)
+                .setNodesByNodeKey(byKey);
+    }
+
+    private WorkflowNode node(String nodeKey, String nodeType, String modelCode) {
+        return new WorkflowNode()
+                .setNodeKey(nodeKey)
+                .setNodeType(nodeType)
+                .setSourceModelCode(modelCode);
+    }
+}

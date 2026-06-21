@@ -32,8 +32,6 @@ public class WorkflowContextFieldSaveDTO implements Serializable {
     @Schema(description = "字段名称")
     private String fieldName;
 
-    @Schema(description = "字段类型")
-    private String fieldType;
 
     @Schema(description = "取值表达式")
     private String sourceExpr;

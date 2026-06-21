@@ -19,6 +19,10 @@ import org.apollo.data.gateway.infrastructure.entity.workflow.*;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -310,6 +314,9 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
         } else if (StringUtils.isBlank(businessKeyField.getSourceExpr())) {
             result.addError("业务标识字段取值表达式不能为空：" + trigger.getBusinessKeyCode());
         }
+        if (StringUtils.isBlank(trigger.getBusinessKeyName())) {
+            result.addError("触发规则业务标识名称不能为空");
+        }
         if (StringUtils.isBlank(trigger.getBusinessKeyExpr())) {
             result.addError("触发规则业务标识取值表达式不能为空");
         }
@@ -368,6 +375,81 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
                 result.addError("节点连线不能指向自身：" + StringUtils.defaultString(edge.getFromNodeKey(), ""));
             }
         });
+        // 构建邻接表
+        Map<String, List<String>> adjacency = nodeMap.keySet().stream()
+                .collect(Collectors.toMap(Function.identity(), k -> new ArrayList<>()));
+        edges.stream()
+                .filter(edge -> nodeMap.containsKey(edge.getFromNodeKey()) && nodeMap.containsKey(edge.getToNodeKey()))
+                .forEach(edge -> adjacency.get(edge.getFromNodeKey()).add(edge.getToNodeKey()));
+        // 环检测
+        if (hasCycle(adjacency)) {
+            result.addError("节点连线存在环路，请检查连线配置");
+        }
+        // START 可达性校验
+        String startNodeKey = nodeMap.values().stream()
+                .filter(node -> NODE_TYPE_START.equals(node.getNodeType()))
+                .map(WorkflowNode::getNodeKey)
+                .findFirst()
+                .orElse(null);
+        if (startNodeKey != null) {
+            Set<String> reachable = reachableNodes(startNodeKey, adjacency);
+            nodeMap.values().stream()
+                    .filter(node -> !NODE_TYPE_START.equals(node.getNodeType()))
+                    .filter(node -> !reachable.contains(node.getNodeKey()))
+                    .forEach(node -> result.addError("节点 " + node.getNodeKey() + " 无法从开始节点到达"));
+            // END 可达性校验
+            boolean endReachable = nodeMap.values().stream()
+                    .filter(node -> NODE_TYPE_END.equals(node.getNodeType()))
+                    .anyMatch(node -> reachable.contains(node.getNodeKey()));
+            if (!endReachable) {
+                result.addError("结束节点无法从开始节点到达");
+            }
+        }
+    }
+
+    private boolean hasCycle(Map<String, List<String>> adjacency) {
+        Set<String> visited = new HashSet<>();
+        Set<String> onStack = new HashSet<>();
+        for (String node : adjacency.keySet()) {
+            if (dfsDetectCycle(node, adjacency, visited, onStack)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean dfsDetectCycle(String node, Map<String, List<String>> adjacency, Set<String> visited, Set<String> onStack) {
+        if (onStack.contains(node)) {
+            return true;
+        }
+        if (visited.contains(node)) {
+            return false;
+        }
+        visited.add(node);
+        onStack.add(node);
+        for (String neighbor : adjacency.getOrDefault(node, List.of())) {
+            if (dfsDetectCycle(neighbor, adjacency, visited, onStack)) {
+                return true;
+            }
+        }
+        onStack.remove(node);
+        return false;
+    }
+
+    private Set<String> reachableNodes(String start, Map<String, List<String>> adjacency) {
+        Set<String> visited = new HashSet<>();
+        Deque<String> queue = new ArrayDeque<>();
+        queue.add(start);
+        visited.add(start);
+        while (!queue.isEmpty()) {
+            String current = queue.poll();
+            for (String neighbor : adjacency.getOrDefault(current, List.of())) {
+                if (visited.add(neighbor)) {
+                    queue.add(neighbor);
+                }
+            }
+        }
+        return visited;
     }
 
     private Set<String> findDuplicateKeys(List<String> keys) {

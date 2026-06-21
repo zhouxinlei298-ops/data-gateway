@@ -140,7 +140,7 @@ class WorkflowRuntimeProgressServiceTest {
     }
 
     private WorkflowRuntimeProgressService newService(MongoTemplate mongoTemplate) {
-        return new WorkflowRuntimeProgressService(mongoTemplate);
+        return new WorkflowRuntimeProgressService(mongoTemplate, mock(WorkflowMetricsService.class));
     }
 
     @SuppressWarnings("unchecked")

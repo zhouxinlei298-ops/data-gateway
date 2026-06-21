@@ -110,6 +110,71 @@ class WorkflowDefinitionServiceImplTest {
     }
 
     @Test
+    void validateConfig_detectsCycleInEdges() {
+        when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(false, true));
+        when(workflowNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
+                node("start", "START", "project-create"),
+                node("task", "TASK", "project-task"),
+                node("end", "END", "project-end")
+        ));
+        when(workflowContextFieldRepository.listByWorkflowId(1L)).thenReturn(List.of(contextField("projectCode", "/projectCode")));
+        when(workflowTriggerRepository.list(anyWrapper())).thenReturn(List.of(trigger("start", "project-create", "projectCode", "/projectCode")));
+        // task -> end -> task 形成环
+        when(workflowEdgeRepository.listByWorkflowId(1L)).thenReturn(List.of(
+                edge("start", "task"),
+                edge("task", "end"),
+                edge("end", "task")
+        ));
+
+        WorkflowConfigValidateVO result = service.validateConfig(1L);
+
+        assertThat(result.getPassed()).isFalse();
+        assertThat(result.getErrors()).anyMatch(err -> err.contains("环路"));
+    }
+
+    @Test
+    void validateConfig_detectsUnreachableNodeFromStart() {
+        when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(false, true));
+        when(workflowNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
+                node("start", "START", "project-create"),
+                node("task", "TASK", "project-task"),
+                node("end", "END", "project-end")
+        ));
+        when(workflowContextFieldRepository.listByWorkflowId(1L)).thenReturn(List.of(contextField("projectCode", "/projectCode")));
+        when(workflowTriggerRepository.list(anyWrapper())).thenReturn(List.of(trigger("start", "project-create", "projectCode", "/projectCode")));
+        // start 只连 end，task 不可达
+        when(workflowEdgeRepository.listByWorkflowId(1L)).thenReturn(List.of(
+                edge("start", "end")
+        ));
+
+        WorkflowConfigValidateVO result = service.validateConfig(1L);
+
+        assertThat(result.getPassed()).isFalse();
+        assertThat(result.getErrors()).anyMatch(err -> err.contains("无法从开始节点到达") && err.contains("task"));
+    }
+
+    @Test
+    void validateConfig_detectsEndNotReachableFromStart() {
+        when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(false, true));
+        when(workflowNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
+                node("start", "START", "project-create"),
+                node("task", "TASK", "project-task"),
+                node("end", "END", "project-end")
+        ));
+        when(workflowContextFieldRepository.listByWorkflowId(1L)).thenReturn(List.of(contextField("projectCode", "/projectCode")));
+        when(workflowTriggerRepository.list(anyWrapper())).thenReturn(List.of(trigger("start", "project-create", "projectCode", "/projectCode")));
+        // start -> task，end 不可达
+        when(workflowEdgeRepository.listByWorkflowId(1L)).thenReturn(List.of(
+                edge("start", "task")
+        ));
+
+        WorkflowConfigValidateVO result = service.validateConfig(1L);
+
+        assertThat(result.getPassed()).isFalse();
+        assertThat(result.getErrors()).anyMatch(err -> err.contains("结束节点无法从开始节点到达"));
+    }
+
+    @Test
     void updateById_rejectsManualEnableFromDisabledDefinition() {
         when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(false, false));
         WorkflowDefinitionUpdateDTO updateDTO = new WorkflowDefinitionUpdateDTO()
@@ -161,6 +226,14 @@ class WorkflowDefinitionServiceImplTest {
                 .setStatus(true);
     }
 
+    private WorkflowEdge edge(String from, String to) {
+        return new WorkflowEdge()
+                .setWorkflowId(1L)
+                .setFromNodeKey(from)
+                .setToNodeKey(to)
+                .setStatus(true);
+    }
+
     private WorkflowTrigger trigger(String triggerNodeKey, String startModelCode, String businessKeyCode, String businessKeyExpr) {
         return new WorkflowTrigger()
                 .setWorkflowId(1L)
@@ -168,6 +241,7 @@ class WorkflowDefinitionServiceImplTest {
                 .setStartModelCode(startModelCode)
                 .setTriggerNodeKey(triggerNodeKey)
                 .setBusinessKeyCode(businessKeyCode)
+                .setBusinessKeyName("项目编码")
                 .setBusinessKeyExpr(businessKeyExpr)
                 .setStatus(true);
     }

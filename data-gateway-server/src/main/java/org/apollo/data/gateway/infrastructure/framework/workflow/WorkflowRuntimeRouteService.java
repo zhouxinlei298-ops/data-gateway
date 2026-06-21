@@ -40,14 +40,17 @@ public class WorkflowRuntimeRouteService {
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
     private final WorkflowNodeRepository workflowNodeRepository;
     private final WorkflowTriggerRepository workflowTriggerRepository;
+    private final WorkflowMetricsService metricsService;
 
     public WorkflowRuntimeModelRoute getModelRoute(String modelCode) {
         String tenantId = RequestLocalContextHolder.getTenantId();
         String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL, tenantId, modelCode);
         WorkflowRuntimeModelRoute cached = cacheService.get(cacheKey);
         if (cached != null) {
+            metricsService.recordRouteCache("model", cached.isMatched() ? "hit" : "empty");
             return cached;
         }
+        metricsService.recordRouteCache("model", "miss");
         WorkflowRuntimeModelRoute route = loadModelRoute(modelCode);
         cacheService.set(cacheKey, route, route.isMatched() ? ROUTE_TTL : EMPTY_ROUTE_TTL);
         return route;
@@ -58,8 +61,10 @@ public class WorkflowRuntimeRouteService {
         String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION, tenantId, workflowId);
         WorkflowRuntimeRoute cached = cacheService.get(cacheKey);
         if (cached != null) {
+            metricsService.recordRouteCache("workflow", cached.isMatched() ? "hit" : "empty");
             return cached;
         }
+        metricsService.recordRouteCache("workflow", "miss");
         WorkflowRuntimeRoute route = loadWorkflowRoute(workflowId);
         cacheService.set(cacheKey, route, route.isMatched() ? ROUTE_TTL : EMPTY_ROUTE_TTL);
         return route;

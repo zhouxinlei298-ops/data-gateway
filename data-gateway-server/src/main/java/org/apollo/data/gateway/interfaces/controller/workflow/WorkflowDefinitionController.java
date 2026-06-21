@@ -36,6 +36,7 @@ import java.util.List;
 public class WorkflowDefinitionController {
 
     private final WorkflowDefinitionService workflowDefinitionService;
+    private final org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService workflowRuntimeRouteService;
 
     @Operation(summary = "工作流定义分页查询", method = "POST")
     @Parameters({
@@ -90,5 +91,21 @@ public class WorkflowDefinitionController {
     @GetMapping("/validateConfig")
     public WorkflowConfigValidateVO validateConfig(@RequestParam(value = "id") Long id) {
         return workflowDefinitionService.validateConfig(id);
+    }
+
+    @Operation(summary = "清除当前租户工作流路由缓存", method = "DELETE")
+    @HttpRequestLog(value = "清除工作流路由缓存")
+    @DeleteMapping("/clearRouteCache")
+    public boolean clearRouteCache() {
+        workflowRuntimeRouteService.clearTenantRouteCache();
+        return true;
+    }
+
+    @Operation(summary = "预热指定工作流路由缓存", method = "POST")
+    @HttpRequestLog(value = "预热工作流路由缓存")
+    @PostMapping("/warmUpRouteCache")
+    public boolean warmUpRouteCache(@RequestParam(value = "id") Long id) {
+        workflowRuntimeRouteService.warmUpWorkflowRoute(id);
+        return true;
     }
 }

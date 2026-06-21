@@ -51,6 +51,7 @@ public class WorkflowRuntimeProgressService {
     );
 
     private final MongoTemplate mongoTemplate;
+    private final WorkflowMetricsService metricsService;
 
     /**
      * 根据已持久化的转换任务实例推进绑定的工作流节点实例。
@@ -205,6 +206,7 @@ public class WorkflowRuntimeProgressService {
         if (input != null) {
             update.set("input", input);
         }
+        metricsService.recordNodeStatusTransition(nodeInstance.getNodeType(), status);
         mongoTemplate.updateFirst(
                 new Query(Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId())
                         .and("nodeKey").is(nodeInstance.getNodeKey())),

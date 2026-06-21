@@ -46,15 +46,6 @@ public class WorkflowContextField implements Serializable {
     @TableField("field_name")
     private String fieldName;
 
-    @Schema(description = "字段类型")
-    @TableField("field_type")
-    @EchoField(ref = "fieldTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowContextFieldType")
-    private String fieldType;
-
-    @Schema(description = "字段类型名称")
-    @TableField(exist = false)
-    private String fieldTypeName;
-
     @Schema(description = "取值表达式")
     @TableField("source_expr")
     private String sourceExpr;

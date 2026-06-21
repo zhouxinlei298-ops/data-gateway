@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.workflow;
 import cn.hutool.core.util.StrUtil;
 import com.github.sparkzxl.core.json.JsonUtils;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -23,9 +24,12 @@ public class WorkflowIdempotentService {
     private static final Duration IDEMPOTENT_TTL = Duration.ofMinutes(5);
 
     private final RedisTemplate<String, Object> redisTemplate;
+    private final WorkflowMetricsService metricsService;
 
-    public WorkflowIdempotentService(RedisTemplate<String, Object> redisTemplate) {
+    public WorkflowIdempotentService(RedisTemplate<String, Object> redisTemplate,
+                                     @Autowired(required = false) WorkflowMetricsService metricsService) {
         this.redisTemplate = redisTemplate;
+        this.metricsService = metricsService;
     }
 
     public WorkflowIdempotentResult tryAcquire(String tenantId,
@@ -47,6 +51,7 @@ public class WorkflowIdempotentService {
         }
         Object existing = redisTemplate.opsForValue().get(key);
         String existingWorkflowInstanceId = resolveWorkflowInstanceId(existing);
+        metricsService.recordIdempotentConflict("redis");
         return new WorkflowIdempotentResult(false, existingWorkflowInstanceId, key);
     }
 

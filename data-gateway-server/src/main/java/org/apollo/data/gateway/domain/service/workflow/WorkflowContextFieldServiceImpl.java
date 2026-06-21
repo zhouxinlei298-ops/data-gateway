@@ -82,9 +82,6 @@ public class WorkflowContextFieldServiceImpl extends AbstractWorkflowCrudService
     @Override
     protected void saveCheck(WorkflowContextFieldSaveDTO saveDTO) {
         checkConfig(saveDTO.getWorkflowId(), saveDTO.getFieldKey(), saveDTO.getFieldName(), saveDTO.getSourceExpr());
-        if (saveDTO.getFieldType() == null) {
-            saveDTO.setFieldType("STRING");
-        }
         if (saveDTO.getExtractSource() == null) {
             saveDTO.setExtractSource("SCHEMA_BODY");
         }
