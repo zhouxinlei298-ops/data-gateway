@@ -23,6 +23,9 @@ public class ValueMappingItemDTO implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    @Schema(description = "所属值映射规则ID")
+    private Long valueMappingId;
+
     @Schema(description = "源值")
     private String sourceValue;
 
