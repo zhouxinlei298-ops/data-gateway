@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.service.workflow;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -38,6 +39,8 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
         WorkflowTriggerSaveDTO,
         WorkflowTriggerUpdateDTO,
         WorkflowTriggerVO> implements WorkflowTriggerService {
+
+    private static final String NODE_TYPE_START = "START";
 
     private final WorkflowTriggerRepository workflowTriggerRepository;
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
@@ -86,16 +89,17 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
 
     @Override
     protected void saveCheck(WorkflowTriggerSaveDTO saveDTO) {
-        fillTriggerSourceModel(saveDTO);
-        fillBusinessFieldConfig(saveDTO);
-        checkConfig(saveDTO.getWorkflowId(), saveDTO.getTriggerNodeKey(), saveDTO.getTriggerType(),
-                saveDTO.getBusinessKeyCode(), saveDTO.getBusinessKeyExpr());
         if (saveDTO.getPriority() == null) {
             saveDTO.setPriority(0);
         }
         if (saveDTO.getStatus() == null) {
             saveDTO.setStatus(Boolean.TRUE);
         }
+        fillTriggerSourceModel(saveDTO);
+        fillBusinessFieldConfig(saveDTO);
+        checkConfig(saveDTO.getWorkflowId(), saveDTO.getTriggerNodeKey(), saveDTO.getTriggerType(),
+                saveDTO.getBusinessKeyCode(), saveDTO.getBusinessKeyExpr());
+        checkSingleEnabledTrigger(saveDTO.getWorkflowId(), null, saveDTO.getStatus());
     }
 
     @Override
@@ -105,6 +109,7 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
         fillBusinessFieldConfig(updateDTO);
         checkConfig(updateDTO.getWorkflowId(), updateDTO.getTriggerNodeKey(), updateDTO.getTriggerType(),
                 updateDTO.getBusinessKeyCode(), updateDTO.getBusinessKeyExpr());
+        checkSingleEnabledTrigger(updateDTO.getWorkflowId(), updateDTO.getId(), updateDTO.getStatus());
     }
 
     @Override
@@ -148,8 +153,23 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
         ArgumentAssert.notEmpty(triggerNodeKey, "触发节点编码不能为空");
         WorkflowNode triggerNode = workflowNodeRepository.getByWorkflowIdAndNodeKey(workflowId, triggerNodeKey);
         ArgumentAssert.notNull(triggerNode, "触发节点不存在");
+        ArgumentAssert.isTrue(NODE_TYPE_START.equals(triggerNode.getNodeType()), "触发节点必须是开始节点");
         ArgumentAssert.notEmpty(triggerNode.getSourceModelCode(), "触发节点API模型不能为空");
         return triggerNode;
+    }
+
+    private void checkSingleEnabledTrigger(Long workflowId, Long currentId, Boolean status) {
+        if (!Boolean.TRUE.equals(status)) {
+            return;
+        }
+        LambdaQueryWrapper<WorkflowTrigger> wrapper = new LambdaQueryWrapper<WorkflowTrigger>()
+                .eq(WorkflowTrigger::getWorkflowId, workflowId)
+                .eq(WorkflowTrigger::getStatus, Boolean.TRUE);
+        if (currentId != null) {
+            wrapper.ne(WorkflowTrigger::getId, currentId);
+        }
+        long count = workflowTriggerRepository.count(wrapper);
+        ArgumentAssert.isTrue(count == 0, "每个工作流定义只能配置一条启用的触发规则");
     }
 
     private void fillBusinessFieldConfig(WorkflowTriggerSaveDTO saveDTO) {
@@ -161,7 +181,7 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
     }
 
     private void fillBusinessFieldConfig(WorkflowTriggerUpdateDTO updateDTO) {
-        WorkflowContextField businessKeyField = getContextField(updateDTO.getWorkflowId(), updateDTO.getBusinessKeyCode(), "业务标识字段不存在");
+        var businessKeyField = getContextField(updateDTO.getWorkflowId(), updateDTO.getBusinessKeyCode(), "业务标识字段不存在");
         ArgumentAssert.notEmpty(businessKeyField.getSourceExpr(), "业务标识字段取值表达式不能为空");
         updateDTO.setBusinessKeyName(resolveBusinessKeyName(businessKeyField, updateDTO.getBusinessKeyCode()));
         updateDTO.setBusinessKeyExpr(businessKeyField.getSourceExpr());

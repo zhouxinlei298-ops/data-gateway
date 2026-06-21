@@ -1,0 +1,170 @@
+package org.apollo.data.gateway.domain.service.workflow;
+
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowDefinitionUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowConfigValidateVO;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class WorkflowDefinitionServiceImplTest {
+
+    private WorkflowDefinitionRepository workflowDefinitionRepository;
+    private WorkflowNodeRepository workflowNodeRepository;
+    private WorkflowContextFieldRepository workflowContextFieldRepository;
+    private WorkflowTriggerRepository workflowTriggerRepository;
+    private WorkflowEdgeRepository workflowEdgeRepository;
+    private WorkflowDefinitionServiceImpl service;
+
+    @BeforeEach
+    void setUp() {
+        workflowDefinitionRepository = mock(WorkflowDefinitionRepository.class);
+        workflowNodeRepository = mock(WorkflowNodeRepository.class);
+        workflowContextFieldRepository = mock(WorkflowContextFieldRepository.class);
+        workflowTriggerRepository = mock(WorkflowTriggerRepository.class);
+        workflowEdgeRepository = mock(WorkflowEdgeRepository.class);
+        service = new WorkflowDefinitionServiceImpl(
+                workflowDefinitionRepository,
+                workflowNodeRepository,
+                workflowContextFieldRepository,
+                workflowTriggerRepository,
+                workflowEdgeRepository
+        );
+    }
+
+    @Test
+    void validateConfig_enablesDisabledDefinitionWhenConfigPassed() {
+        WorkflowDefinition definition = workflowDefinition(false, false);
+        when(workflowDefinitionRepository.getById(1L)).thenReturn(definition);
+        when(workflowNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
+                node("start", "START", "project-create"),
+                node("task", "TASK", "project-task"),
+                node("end", "END", "project-end")
+        ));
+        when(workflowContextFieldRepository.listByWorkflowId(1L)).thenReturn(List.of(contextField("projectCode", "/projectCode")));
+        when(workflowTriggerRepository.list(anyWrapper())).thenReturn(List.of(trigger("start", "project-create", "projectCode", "/projectCode")));
+        when(workflowEdgeRepository.listByWorkflowId(1L)).thenReturn(List.of());
+
+        WorkflowConfigValidateVO result = service.validateConfig(1L);
+
+        assertThat(result.getPassed()).isTrue();
+        assertThat(definition.getStatus()).isTrue();
+        verify(workflowDefinitionRepository).updateById(definition);
+    }
+
+    @Test
+    void validateConfig_requiresStartTaskAndEndNodes() {
+        when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(false, false));
+        when(workflowNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(node("start", "START", "project-create")));
+        when(workflowContextFieldRepository.listByWorkflowId(1L)).thenReturn(List.of(contextField("projectCode", "/projectCode")));
+        when(workflowTriggerRepository.list(anyWrapper())).thenReturn(List.of(trigger("start", "project-create", "projectCode", "/projectCode")));
+        when(workflowEdgeRepository.listByWorkflowId(1L)).thenReturn(List.of());
+
+        WorkflowConfigValidateVO result = service.validateConfig(1L);
+
+        assertThat(result.getPassed()).isFalse();
+        assertThat(result.getErrors()).contains("节点定义必须包含任务节点", "节点定义必须包含结束节点");
+        verify(workflowDefinitionRepository, never()).updateById(any());
+    }
+
+    @Test
+    void validateConfig_requiresTriggerNodeToBeStart() {
+        when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(false, false));
+        when(workflowNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
+                node("start", "START", "project-create"),
+                node("task", "TASK", "project-task"),
+                node("end", "END", "project-end")
+        ));
+        when(workflowContextFieldRepository.listByWorkflowId(1L)).thenReturn(List.of(contextField("projectCode", "/projectCode")));
+        when(workflowTriggerRepository.list(anyWrapper())).thenReturn(List.of(trigger("task", "project-task", "projectCode", "/projectCode")));
+        when(workflowEdgeRepository.listByWorkflowId(1L)).thenReturn(List.of());
+
+        WorkflowConfigValidateVO result = service.validateConfig(1L);
+
+        assertThat(result.getPassed()).isFalse();
+        assertThat(result.getErrors()).contains("触发节点必须是开始节点：task");
+        verify(workflowDefinitionRepository, never()).updateById(any());
+    }
+
+    @Test
+    void updateById_rejectsManualEnableFromDisabledDefinition() {
+        when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(false, false));
+        WorkflowDefinitionUpdateDTO updateDTO = new WorkflowDefinitionUpdateDTO()
+                .setId(1L)
+                .setWorkflowKey("projectPush")
+                .setWorkflowName("项目推送")
+                .setBizType("PROJECT")
+                .setVersion(1)
+                .setOrchestrationEnabled(false)
+                .setStatus(true);
+
+        assertThatThrownBy(() -> service.updateById(updateDTO))
+                .hasMessageContaining("工作流定义不能手动启用");
+        verify(workflowDefinitionRepository, never()).updateById(any());
+    }
+
+    @SuppressWarnings("unchecked")
+    private Wrapper<WorkflowTrigger> anyWrapper() {
+        return any(Wrapper.class);
+    }
+
+    private WorkflowDefinition workflowDefinition(boolean status, boolean orchestrationEnabled) {
+        return new WorkflowDefinition()
+                .setId(1L)
+                .setWorkflowKey("projectPush")
+                .setWorkflowName("项目推送")
+                .setBizType("PROJECT")
+                .setVersion(1)
+                .setOrchestrationEnabled(orchestrationEnabled)
+                .setStatus(status);
+    }
+
+    private WorkflowNode node(String nodeKey, String nodeType, String sourceModelCode) {
+        return new WorkflowNode()
+                .setWorkflowId(1L)
+                .setNodeKey(nodeKey)
+                .setNodeName(nodeKey)
+                .setNodeType(nodeType)
+                .setSourceModelCode(sourceModelCode)
+                .setStatus(true);
+    }
+
+    private WorkflowContextField contextField(String fieldKey, String sourceExpr) {
+        return new WorkflowContextField()
+                .setWorkflowId(1L)
+                .setFieldKey(fieldKey)
+                .setFieldName("项目编码")
+                .setSourceExpr(sourceExpr)
+                .setStatus(true);
+    }
+
+    private WorkflowTrigger trigger(String triggerNodeKey, String sourceModelCode, String businessKeyCode, String businessKeyExpr) {
+        return new WorkflowTrigger()
+                .setWorkflowId(1L)
+                .setTriggerType("API_MODEL")
+                .setSourceModelCode(sourceModelCode)
+                .setTriggerNodeKey(triggerNodeKey)
+                .setBusinessKeyCode(businessKeyCode)
+                .setBusinessKeyExpr(businessKeyExpr)
+                .setStatus(true);
+    }
+}

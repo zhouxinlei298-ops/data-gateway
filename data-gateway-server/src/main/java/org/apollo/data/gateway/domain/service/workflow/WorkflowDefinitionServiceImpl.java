@@ -104,6 +104,7 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
         ArgumentAssert.notEmpty(saveDTO.getWorkflowKey(), "工作流唯一标识不能为空");
         ArgumentAssert.notEmpty(saveDTO.getWorkflowName(), "工作流名称不能为空");
         ArgumentAssert.notEmpty(saveDTO.getBizType(), "业务类型不能为空");
+        ArgumentAssert.isFalse(Boolean.TRUE.equals(saveDTO.getStatus()), "工作流定义不能手动启用，请完成配置校验后自动启用");
         if (saveDTO.getVersion() == null) {
             saveDTO.setVersion(1);
         }
@@ -121,6 +122,10 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
         ArgumentAssert.notEmpty(updateDTO.getWorkflowKey(), "工作流唯一标识不能为空");
         ArgumentAssert.notEmpty(updateDTO.getWorkflowName(), "工作流名称不能为空");
         ArgumentAssert.notEmpty(updateDTO.getBizType(), "业务类型不能为空");
+        WorkflowDefinition oldEntity = workflowDefinitionRepository.getById(updateDTO.getId());
+        boolean manualEnable = !Boolean.TRUE.equals(oldEntity == null ? null : oldEntity.getStatus())
+                && Boolean.TRUE.equals(updateDTO.getStatus());
+        ArgumentAssert.isFalse(manualEnable, "工作流定义不能手动启用，请完成配置校验后自动启用");
     }
 
     @Override
