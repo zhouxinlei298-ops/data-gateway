@@ -14,13 +14,43 @@ import java.util.List;
  */
 public interface ValueMappingItemService {
 
+    /**
+     * 根据值映射规则ID查询映射项列表
+     *
+     * @param valueMappingId 值映射规则ID
+     * @return List<ValueMappingItemVO>
+     */
     List<ValueMappingItemVO> listByValueMappingId(Long valueMappingId);
 
+    /**
+     * 值映射项详情查询
+     *
+     * @param id id
+     * @return ValueMappingItemVO
+     */
     ValueMappingItemVO getById(Long id);
 
+    /**
+     * 新增值映射项
+     *
+     * @param dto 值映射项新增对象
+     * @return boolean
+     */
     boolean save(ValueMappingItemSaveDTO dto);
 
+    /**
+     * 修改值映射项
+     *
+     * @param dto 值映射项修改对象
+     * @return boolean
+     */
     boolean updateById(ValueMappingItemUpdateDTO dto);
 
+    /**
+     * 删除值映射项
+     *
+     * @param id id
+     * @return boolean
+     */
     boolean deleteById(Long id);
 }
