@@ -47,7 +47,7 @@ public class WorkflowNodeDTO implements Serializable {
     @Schema(description = "运行模式：SYNC/ASYNC")
     private String runMode;
 
-    @Schema(description = "失败策略：STOP/CONTINUE/COMPENSATE")
+    @Schema(description = "失败策略：STOP/CONTINUE（默认 CONTINUE）")
     private String failStrategy;
 
     @Schema(description = "状态：0-禁用，1-启用")

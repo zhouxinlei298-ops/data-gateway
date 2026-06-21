@@ -73,10 +73,6 @@ WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowFailStra
 INSERT INTO `sys_dict` (`id`, `parent_id`, `data_type`, `data_code`, `data_name`, `data_value`, `sort`, `status`, `is_delete`, `created_at`, `updated_at`)
 SELECT 202606190017, '0', 'workflowFailStrategy', 'CONTINUE', '继续', 'CONTINUE', 2, 1, 0, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowFailStrategy' AND `data_value` = 'CONTINUE' AND `is_delete` = 0);
-INSERT INTO `sys_dict` (`id`, `parent_id`, `data_type`, `data_code`, `data_name`, `data_value`, `sort`, `status`, `is_delete`, `created_at`, `updated_at`)
-SELECT 202606190018, '0', 'workflowFailStrategy', 'COMPENSATE', '补偿', 'COMPENSATE', 3, 1, 0, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowFailStrategy' AND `data_value` = 'COMPENSATE' AND `is_delete` = 0);
-
 INSERT INTO `sys_dict_group` (`id`, `type`, `code`, `name`, `describe_`, `status`, `is_delete`, `created_at`, `updated_at`)
 INSERT INTO `sys_dict_group` (`id`, `type`, `code`, `name`, `describe_`, `status`, `is_delete`, `created_at`, `updated_at`)
 SELECT 202606190024, 'business', 'workflowExtractSource', '工作流上下文提取来源', '工作流上下文字段提取来源', 1, 0, NOW(), NOW()
@@ -174,7 +170,7 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_node` (
   `run_mode` varchar(32) DEFAULT 'SYNC' COMMENT '运行模式：SYNC/ASYNC',
   `retry_policy` text DEFAULT NULL COMMENT '重试策略JSON',
   `timeout_seconds` int DEFAULT NULL COMMENT '超时时间，单位秒',
-  `fail_strategy` varchar(32) DEFAULT 'STOP' COMMENT '失败策略：STOP/CONTINUE/COMPENSATE',
+  `fail_strategy` varchar(32) DEFAULT 'CONTINUE' COMMENT '失败策略：STOP/CONTINUE（默认 CONTINUE）',
   `sort` int NOT NULL DEFAULT 0 COMMENT '排序',
   `status` tinyint(1) NOT NULL DEFAULT 1 COMMENT '状态：0-禁用，1-启用',
   `created_at` datetime DEFAULT NULL COMMENT '创建时间',

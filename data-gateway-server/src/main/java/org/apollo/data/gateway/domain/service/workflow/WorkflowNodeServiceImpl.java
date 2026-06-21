@@ -108,7 +108,7 @@ public class WorkflowNodeServiceImpl extends AbstractWorkflowCrudService<
             saveDTO.setRunMode("SYNC");
         }
         if (saveDTO.getFailStrategy() == null) {
-            saveDTO.setFailStrategy("STOP");
+            saveDTO.setFailStrategy("CONTINUE");
         }
         if (saveDTO.getSort() == null) {
             saveDTO.setSort(0);

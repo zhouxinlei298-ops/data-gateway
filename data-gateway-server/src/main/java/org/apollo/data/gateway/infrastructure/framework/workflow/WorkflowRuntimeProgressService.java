@@ -42,7 +42,6 @@ public class WorkflowRuntimeProgressService {
 
     public static final String FAIL_STRATEGY_STOP = "STOP";
     public static final String FAIL_STRATEGY_CONTINUE = "CONTINUE";
-    public static final String FAIL_STRATEGY_COMPENSATE = "COMPENSATE";
 
     private static final Set<String> TERMINAL_NODE_STATUS = Set.of(
             NODE_STATUS_SUCCESS,
@@ -181,7 +180,8 @@ public class WorkflowRuntimeProgressService {
     }
 
     private boolean isContinueOnFailure(WorkflowNodeInstanceDocument nodeInstance) {
-        return FAIL_STRATEGY_CONTINUE.equalsIgnoreCase(nodeInstance.getFailStrategy());
+        // 默认 CONTINUE：只有显式 STOP 才阻断，其余（null/空/CONTINUE）均继续
+        return !FAIL_STRATEGY_STOP.equalsIgnoreCase(nodeInstance.getFailStrategy());
     }
 
     private void updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance, String status, String reason) {

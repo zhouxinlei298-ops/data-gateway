@@ -80,7 +80,7 @@ public class WorkflowNode implements Serializable {
     @TableField("timeout_seconds")
     private Integer timeoutSeconds;
 
-    @Schema(description = "失败策略：STOP/CONTINUE/COMPENSATE")
+    @Schema(description = "失败策略：STOP/CONTINUE（默认 CONTINUE）")
     @TableField("fail_strategy")
     @EchoField(ref = "failStrategyName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowFailStrategy")
     private String failStrategy;

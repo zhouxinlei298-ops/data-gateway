@@ -74,7 +74,7 @@ public class WorkflowNodeInstanceDocument extends Entity<Long> implements Serial
     @Field("status")
     private String status;
 
-    @Schema(description = "失败策略：STOP/CONTINUE/COMPENSATE")
+    @Schema(description = "失败策略：STOP/CONTINUE（默认 CONTINUE）")
     @Field("failStrategy")
     private String failStrategy;
 

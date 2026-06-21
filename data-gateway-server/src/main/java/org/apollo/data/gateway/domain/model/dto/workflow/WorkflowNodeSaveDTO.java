@@ -50,7 +50,7 @@ public class WorkflowNodeSaveDTO implements Serializable {
     @Schema(description = "超时时间，单位秒")
     private Integer timeoutSeconds;
 
-    @Schema(description = "失败策略：STOP/CONTINUE/COMPENSATE")
+    @Schema(description = "失败策略：STOP/CONTINUE（默认 CONTINUE）")
     private String failStrategy;
 
     @Schema(description = "排序")
