@@ -73,7 +73,7 @@ public class WorkflowRuntimeResolveService {
         String businessKeyValue = extractBusinessKey(trigger, schemaBody);
         WorkflowInstanceDocument existedInstance = findWorkflowInstance(definition, trigger, businessKeyValue);
         if (existedInstance != null) {
-            WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue)
+            WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, existedInstance.getContextData())
                     .setWorkflowInstanceId(existedInstance.getWorkflowInstanceId())
                     .setNewInstance(false)
                     .setWorkflowInstance(existedInstance)
@@ -99,7 +99,7 @@ public class WorkflowRuntimeResolveService {
                 workflowInstanceId,
                 businessObjectName);
         String effectiveWorkflowInstanceId = StringUtils.defaultIfBlank(idem.workflowInstanceId(), workflowInstanceId);
-        WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue)
+        WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, extractContextData(route.getContextFields(), schemaBody))
                 .setWorkflowInstanceId(effectiveWorkflowInstanceId)
                 .setNewInstance(idem.acquired())
                 .setIdempotentRedisKey(idem.redisKey())
@@ -129,7 +129,7 @@ public class WorkflowRuntimeResolveService {
         WorkflowNodeInstanceDocument nodeInstance = findNodeInstance(workflowInstance.getWorkflowInstanceId(), currentNode.getNodeKey());
         ArgumentAssert.notNull(nodeInstance, "工作流节点实例不存在");
         if (WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS.equals(nodeInstance.getStatus())) {
-            WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue)
+            WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, workflowInstance.getContextData())
                     .setWorkflowInstanceId(workflowInstance.getWorkflowInstanceId())
                     .setWorkflowInstance(workflowInstance)
                     .setCurrentNodeInstance(nodeInstance)
@@ -153,7 +153,7 @@ public class WorkflowRuntimeResolveService {
         ArgumentAssert.isTrue(WorkflowRuntimeProgressService.NODE_STATUS_READY.equals(nodeInstance.getStatus()),
                 "当前工作流节点状态不允许执行：" + nodeInstance.getStatus());
 
-        WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue)
+        WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, workflowInstance.getContextData())
                 .setWorkflowInstanceId(workflowInstance.getWorkflowInstanceId())
                 .setWorkflowInstance(workflowInstance)
                 .setCurrentNodeInstance(nodeInstance)
@@ -166,7 +166,8 @@ public class WorkflowRuntimeResolveService {
     private WorkflowRuntimeContext buildBaseContext(WorkflowRuntimeRoute route,
                                                     WorkflowNode currentNode,
                                                     Map<String, Object> schemaBody,
-                                                    String businessKeyValue) {
+                                                    String businessKeyValue,
+                                                    Map<String, Object> contextData) {
         WorkflowTrigger trigger = route.getWorkflowTrigger();
         WorkflowNode triggerNode = route.getNodesByNodeKey().get(trigger.getTriggerNodeKey());
         String businessObjectName = expressionExtractor.extractAsString(schemaBody, trigger.getBusinessNameExpr());
@@ -179,7 +180,7 @@ public class WorkflowRuntimeResolveService {
                 .setBusinessKeyName(trigger.getBusinessKeyName())
                 .setBusinessKeyValue(businessKeyValue)
                 .setBusinessObjectName(businessObjectName)
-                .setContextData(extractContextData(route.getContextFields(), schemaBody));
+                .setContextData(contextData);
     }
 
     private String extractBusinessKey(WorkflowTrigger trigger, Map<String, Object> schemaBody) {

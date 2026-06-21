@@ -104,3 +104,48 @@
 - 阶段四：`database-optimizer` + `sql-pro` + `vue-expert`
 - 阶段五：`monitoring-expert` + `sre-engineer` + `spring-boot-engineer`
 - 阶段六：`architecture-designer` + `brainstorming` + `writing-plans`
+
+## 阶段七：ApiFilter 热路径优化（运行期性能治理）
+
+> 专项针对 `/openapi/V2/pushData` 每次请求的 DB / Mongo 查询和重复计算做减法，把配置态数据全部收敛到路由缓存，运行态查询尽量合并或加索引。
+
+### 已完成
+
+1. ~~**上下文字段随路由缓存加载**~~：`List<WorkflowContextField>` 移入 `WorkflowRuntimeRoute`，由 `WorkflowRuntimeRouteService.loadWorkflowRoute()` 在缓存构建时一次性加载；`WorkflowRuntimeResolveService.extractContextData()` 改为从 `route.getContextFields()` 取字段，不再每次请求查 MySQL。（2026-06-21 完成，51 个测试通过）
+2. ~~**transformTaskInstanceId 索引**~~：`WorkflowNodeInstanceDocument.transformTaskInstanceId` 已有 `@Indexed`，由 `MongoIndexAutoConfig` 管理，无需新增。
+
+### 待完成
+
+3. **非 START 节点实例查询合并（评估后推迟）**
+   - 现状：`resolveTaskNode` 先 `findWorkflowInstance` 再 `findNodeInstance`，两次 Mongo 查询串行。
+   - 评估结论：两次查询各自走唯一复合索引（`workflow_instance_biz_unique_idx` 5字段 + `workflow_node_instance_unique_idx` 2字段），等值精确匹配，单次延迟在毫秒级。`` 聚合虽省一次往返，但引入新的查询模式、结果映射复杂度，可读性和维护成本明显上升，性价比不足。
+   - 决策：推迟到实例量增长后出现实际性能瓶颈时再做。
+
+4. ~~**业务标识索引复核**~~
+   - ✅ 已确认全部到位：`WorkflowInstanceDocument` 有唯一复合索引 `workflow_instance_biz_unique_idx (tenantId, workflowKey, workflowVersion, businessKeyCode, businessKeyValue)` 完美覆盖 `findWorkflowInstance` 查询；`WorkflowNodeInstanceDocument` 有唯一复合索引 `workflow_node_instance_unique_idx (workflowInstanceId, nodeKey)` 完美覆盖 `findNodeInstance` 查询；`transformTaskInstanceId` 单字段索引也已存在。无需新增。（2026-06-21 完成）
+5. **START 节点幂等查询 Redis 短路（评估后推迟）**
+   - 现状：每次 START 请求先查 Mongo `findWorkflowInstance` 判断实例是否存在，再查 Redis `tryAcquire` 幂等锁。
+   - 评估结论：优化方向是把 Redis 幂等锁查询提到 Mongo 之前，命中（`acquired=false`）直接返回 DUPLICATE。但 Redis 锁 TTL 仅 5 分钟，过期后仍需查 Mongo 做最终判定，且锁提前获取后若发现 Mongo 实例已存在需额外释放锁，边界处理变复杂。当前 Mongo 查询走唯一复合索引，等值匹配延迟很低。
+   - 决策：推迟。收益场景特定（5分钟内并发重复推送），当前 Mongo 查询开销可控。若后续上游高频重试成为瓶颈再做。
+
+6. ~~**`buildBaseContext` 重复表达式求值（非 START 节点跳过上下文重复提取）**~~
+   - ✅ `buildBaseContext` 改为接收 `contextData` 参数，由调用方决定来源。非 START 节点和 START 重复场景直接用 `workflowInstance.getContextData()`（START 时已固化的上下文），只有 START 新建实例场景才调用 `extractContextData()` 从请求体提取。非 START 节点不再每次请求跑全量上下文字段表达式解析。（2026-06-21 完成，51 个测试通过）
+7. **过滤器短路顺序（评估后推迟）**
+   - 现状：`WorkflowTriggerResolveApiFilter` 对非工作流请求也会 `callBlocking` 切到 `boundedElastic`，内部做 Redis 查询才发现不匹配。
+   - 评估结论：优化需要把 `getModelRoute` 的 Redis 查询提到 `callBlocking` 之前，但 `RequestLocalContextHolder`（租户上下文）只在 `callBlocking` 内部恢复，而缓存 key 构造依赖 `getTenantId()`。要实现提前判断需重构租户上下文传递方式，改动面大。
+   - 决策：推迟。当前 `callBlocking` 内部对未命中路由的请求逻辑很轻（一次 Redis GET 返回 null），线程切换开销可控。若后续非工作流请求占比高且出现实际瓶颈，再重构 `RequestLocalContextHolder` 在 reactive 线程上的获取方式。
+
+
+### 推荐执行顺序与完成状态
+
+| 项 | 内容 | 状态 |
+|---|---|---|
+| 1 | 上下文字段随路由缓存加载 | ✅ 完成 |
+| 2 | transformTaskInstanceId 索引 | ✅ 已存在 |
+| 3 | 非 START 节点查询合并 | 推迟（性价比不足） |
+| 4 | 业务标识索引复核 | ✅ 确认到位 |
+| 5 | START 节点幂等 Redis 短路 | 推迟（收益场景特定） |
+| 6 | 非 START 节点跳过上下文重复提取 | ✅ 完成 |
+| 7 | 过滤器短路顺序 | 推迟（需重构上下文传递） |
+
+高性价比项（索引复核 + 上下文优化）已完成，剩余项需结合实际业务场景和流量特征评估后再决策。
