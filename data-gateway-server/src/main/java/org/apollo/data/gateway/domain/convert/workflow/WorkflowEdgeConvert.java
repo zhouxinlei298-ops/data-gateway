@@ -22,15 +22,51 @@ public interface WorkflowEdgeConvert {
 
     WorkflowEdgeConvert INSTANCE = Mappers.getMapper(WorkflowEdgeConvert.class);
 
+    /**
+     * 工作流节点连线查询DTO转换为WorkflowEdge
+     *
+     * @param dto 工作流节点连线查询DTO对象
+     * @return WorkflowEdge
+     */
     WorkflowEdge convertWorkflowEdge(WorkflowEdgeDTO dto);
 
+    /**
+     * 工作流节点连线保存对象转换为WorkflowEdge
+     *
+     * @param dto 工作流节点连线保存对象
+     * @return WorkflowEdge
+     */
     WorkflowEdge convertWorkflowEdge(WorkflowEdgeSaveDTO dto);
 
+    /**
+     * 工作流节点连线更新对象转换为WorkflowEdge
+     *
+     * @param dto 工作流节点连线更新对象
+     * @return WorkflowEdge
+     */
     WorkflowEdge convertWorkflowEdge(WorkflowEdgeUpdateDTO dto);
 
+    /**
+     * WorkflowEdge转换为WorkflowEdgeVO
+     *
+     * @param entity 工作流节点连线实体对象
+     * @return WorkflowEdgeVO
+     */
     WorkflowEdgeVO convertWorkflowEdgeVo(WorkflowEdge entity);
 
+    /**
+     * WorkflowEdge列表转换为WorkflowEdgeVO列表
+     *
+     * @param list 工作流节点连线列表
+     * @return List<WorkflowEdgeVO>
+     */
     List<WorkflowEdgeVO> convertWorkflowEdgeVoList(List<WorkflowEdge> list);
 
+    /**
+     * WorkflowEdge分页对象转换为WorkflowEdgeVO分页对象
+     *
+     * @param page 工作流节点连线分页对象
+     * @return Page<WorkflowEdgeVO>
+     */
     Page<WorkflowEdgeVO> convertWorkflowEdgeVoPage(Page<WorkflowEdge> page);
 }

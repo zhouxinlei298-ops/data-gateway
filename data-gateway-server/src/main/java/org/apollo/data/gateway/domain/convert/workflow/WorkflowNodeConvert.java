@@ -22,15 +22,51 @@ public interface WorkflowNodeConvert {
 
     WorkflowNodeConvert INSTANCE = Mappers.getMapper(WorkflowNodeConvert.class);
 
+    /**
+     * 工作流节点查询DTO转换为WorkflowNode
+     *
+     * @param dto 工作流节点查询DTO对象
+     * @return WorkflowNode
+     */
     WorkflowNode convertWorkflowNode(WorkflowNodeDTO dto);
 
+    /**
+     * 工作流节点保存对象转换为WorkflowNode
+     *
+     * @param dto 工作流节点保存对象
+     * @return WorkflowNode
+     */
     WorkflowNode convertWorkflowNode(WorkflowNodeSaveDTO dto);
 
+    /**
+     * 工作流节点更新对象转换为WorkflowNode
+     *
+     * @param dto 工作流节点更新对象
+     * @return WorkflowNode
+     */
     WorkflowNode convertWorkflowNode(WorkflowNodeUpdateDTO dto);
 
+    /**
+     * WorkflowNode转换为WorkflowNodeVO
+     *
+     * @param entity 工作流节点实体对象
+     * @return WorkflowNodeVO
+     */
     WorkflowNodeVO convertWorkflowNodeVo(WorkflowNode entity);
 
+    /**
+     * WorkflowNode列表转换为WorkflowNodeVO列表
+     *
+     * @param list 工作流节点列表
+     * @return List<WorkflowNodeVO>
+     */
     List<WorkflowNodeVO> convertWorkflowNodeVoList(List<WorkflowNode> list);
 
+    /**
+     * WorkflowNode分页对象转换为WorkflowNodeVO分页对象
+     *
+     * @param page 工作流节点分页对象
+     * @return Page<WorkflowNodeVO>
+     */
     Page<WorkflowNodeVO> convertWorkflowNodeVoPage(Page<WorkflowNode> page);
 }

@@ -13,7 +13,18 @@ import java.util.List;
  */
 public interface WorkflowEdgeRepository extends IService<WorkflowEdge> {
 
+    /**
+     * 根据工作流ID查询节点连线列表（带缓存）
+     *
+     * @param workflowId 工作流ID
+     * @return List<WorkflowEdge>
+     */
     List<WorkflowEdge> listByWorkflowId(Long workflowId);
 
+    /**
+     * 清除指定工作流的节点连线列表缓存
+     *
+     * @param workflowId 工作流ID
+     */
     void clearListCache(Long workflowId);
 }

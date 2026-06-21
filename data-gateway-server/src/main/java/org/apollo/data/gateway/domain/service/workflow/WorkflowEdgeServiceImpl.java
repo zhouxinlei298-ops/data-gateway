@@ -41,6 +41,15 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     private final WorkflowNodeRepository workflowNodeRepository;
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
 
+    /**
+     * 工作流节点连线分页查询
+     *
+     * @param page: 分页入参
+     * @param dto:  工作流节点连线DTO分页查询对象
+     * @return Page<WorkflowEdgeVO>
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     @Override
     public Page<WorkflowEdgeVO> page(Page<WorkflowEdge> page, WorkflowEdgeDTO dto) {
         queryPageCheck(dto);
@@ -51,24 +60,71 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
         return assignment(convertEdgeVoPage(edgePage));
     }
 
+    /**
+     * 分页条件检查
+     *
+     * @param dto: 工作流节点连线DTO对象
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private void queryPageCheck(WorkflowEdgeDTO dto) {
     }
 
+    /**
+     * 分页查询模型转换
+     *
+     * @param dto: 工作流节点连线DTO对象
+     * @return WorkflowEdge
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private WorkflowEdge convertPageQueryModel(WorkflowEdgeDTO dto) {
         return WorkflowEdgeConvert.INSTANCE.convertWorkflowEdge(dto);
     }
 
+    /**
+     * 构建分页查询条件
+     *
+     * @param entity:       工作流节点连线
+     * @param queryWrapper: 查询Wrapper
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private void buildPageQueryWrapper(WorkflowEdge entity, QueryWrapper<WorkflowEdge> queryWrapper) {
     }
 
+    /**
+     * 分页显示模型转换
+     *
+     * @param page: 分页显示VO
+     * @return Page<WorkflowEdgeVO>
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private Page<WorkflowEdgeVO> convertEdgeVoPage(Page<WorkflowEdge> page) {
         return WorkflowEdgeConvert.INSTANCE.convertWorkflowEdgeVoPage(page);
     }
 
+    /**
+     * 分页,增强返回参数追加
+     *
+     * @param voPage: 分页显示VO
+     * @return Page<WorkflowEdgeVO>
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private Page<WorkflowEdgeVO> assignment(Page<WorkflowEdgeVO> voPage) {
         return voPage;
     }
 
+    /**
+     * 工作流节点连线列表查询
+     *
+     * @param dto: 工作流节点连线DTO查询对象
+     * @return List<WorkflowEdgeVO>
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     @Override
     public List<WorkflowEdgeVO> list(WorkflowEdgeDTO dto) {
         queryListCheck(dto);
@@ -79,38 +135,109 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
         return assignment(convertEdgeVoList(edgeList));
     }
 
+    /**
+     * 集合条件检查
+     *
+     * @param dto: 工作流节点连线DTO对象
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private void queryListCheck(WorkflowEdgeDTO dto) {
     }
 
+    /**
+     * 列表查询模型转换
+     *
+     * @param dto: 工作流节点连线DTO对象
+     * @return WorkflowEdge
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private WorkflowEdge convertListQueryModel(WorkflowEdgeDTO dto) {
         return WorkflowEdgeConvert.INSTANCE.convertWorkflowEdge(dto);
     }
 
+    /**
+     * 构建列表查询条件
+     *
+     * @param entity:       工作流节点连线
+     * @param queryWrapper: 查询Wrapper
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private void buildListQueryWrapper(WorkflowEdge entity, QueryWrapper<WorkflowEdge> queryWrapper) {
     }
 
+    /**
+     * 列表显示模型转换
+     *
+     * @param list: 工作流节点连线列表
+     * @return List<WorkflowEdgeVO>
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private List<WorkflowEdgeVO> convertEdgeVoList(List<WorkflowEdge> list) {
         return WorkflowEdgeConvert.INSTANCE.convertWorkflowEdgeVoList(list);
     }
 
+    /**
+     * 集合,增强返回参数追加
+     *
+     * @param voList: 工作流节点连线VO列表
+     * @return List<WorkflowEdgeVO>
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private List<WorkflowEdgeVO> assignment(List<WorkflowEdgeVO> voList) {
         return voList;
     }
 
+    /**
+     * 工作流节点连线详情查询
+     *
+     * @param id: id
+     * @return WorkflowEdgeVO
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     @Override
     public WorkflowEdgeVO getById(Long id) {
         WorkflowEdge entity = workflowEdgeRepository.getById(id);
         return assignment(convertEdgeVo(entity));
     }
 
+    /**
+     * 详情显示模型转换
+     *
+     * @param entity: 工作流节点连线
+     * @return WorkflowEdgeVO
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private WorkflowEdgeVO convertEdgeVo(WorkflowEdge entity) {
         return WorkflowEdgeConvert.INSTANCE.convertWorkflowEdgeVo(entity);
     }
 
+    /**
+     * 单条,增强返回参数追加
+     *
+     * @param vo: 工作流节点连线VO
+     * @return WorkflowEdgeVO
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private WorkflowEdgeVO assignment(WorkflowEdgeVO vo) {
         return vo;
     }
 
+    /**
+     * 新增工作流节点连线
+     *
+     * @param saveDTO 工作流节点连线新增对象
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(WorkflowEdgeSaveDTO saveDTO) {
@@ -123,6 +250,13 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
         return result;
     }
 
+    /**
+     * 保存检查
+     *
+     * @param saveDTO: 工作流节点连线保存Dto
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private void saveCheck(WorkflowEdgeSaveDTO saveDTO) {
         assertWorkflowNotEnabled(saveDTO.getWorkflowId());
         checkConfig(saveDTO.getWorkflowId(), saveDTO.getFromNodeKey(), saveDTO.getToNodeKey());
@@ -131,15 +265,38 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
         }
     }
 
+    /**
+     * 新增模型转换
+     *
+     * @param saveDTO: 工作流节点连线保存Dto
+     * @return WorkflowEdge
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private WorkflowEdge convertSaveModel(WorkflowEdgeSaveDTO saveDTO) {
         return WorkflowEdgeConvert.INSTANCE.convertWorkflowEdge(saveDTO);
     }
 
+    /**
+     * 新增后处理：失效连线列表缓存及工作流路由缓存
+     *
+     * @param entity: 工作流节点连线
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private void afterSave(WorkflowEdge entity) {
         workflowEdgeRepository.clearListCache(entity.getWorkflowId());
         workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
+    /**
+     * 修改工作流节点连线
+     *
+     * @param updateDTO 工作流节点连线修改对象
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(WorkflowEdgeUpdateDTO updateDTO) {
@@ -155,20 +312,51 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
         return result;
     }
 
+    /**
+     * 更新检查
+     *
+     * @param updateDTO: 工作流节点连线更新对象
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private void updateCheck(WorkflowEdgeUpdateDTO updateDTO) {
         ArgumentAssert.notNull(updateDTO.getId(), "id不能为空");
         assertWorkflowNotEnabled(updateDTO.getWorkflowId());
         checkConfig(updateDTO.getWorkflowId(), updateDTO.getFromNodeKey(), updateDTO.getToNodeKey());
     }
 
+    /**
+     * 修改模型转换
+     *
+     * @param updateDTO: 工作流节点连线更新对象
+     * @return WorkflowEdge
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private WorkflowEdge convertUpdateModel(WorkflowEdgeUpdateDTO updateDTO) {
         return WorkflowEdgeConvert.INSTANCE.convertWorkflowEdge(updateDTO);
     }
 
+    /**
+     * 构建修改条件
+     *
+     * @param entity:        工作流节点连线
+     * @param updateWrapper: 更新Wrapper
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private void buildUpdateWrapper(WorkflowEdge entity, LambdaUpdateWrapper<WorkflowEdge> updateWrapper) {
         updateWrapper.eq(WorkflowEdge::getId, entity.getId());
     }
 
+    /**
+     * 修改后处理：失效连线列表缓存及工作流路由缓存（覆盖新旧所属工作流）
+     *
+     * @param entity:    工作流节点连线
+     * @param oldEntity: 修改前的工作流节点连线
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private void afterUpdate(WorkflowEdge entity, WorkflowEdge oldEntity) {
         if (oldEntity != null) {
             workflowEdgeRepository.clearListCache(oldEntity.getWorkflowId());
@@ -177,6 +365,14 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
         workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
+    /**
+     * 删除
+     *
+     * @param id: id
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
@@ -189,18 +385,37 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
         return result;
     }
 
+    /**
+     * 删除检查
+     *
+     * @param entity: 工作流节点连线
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private void deleteCheck(WorkflowEdge entity) {
         ArgumentAssert.notNull(entity, "配置不存在，无法删除");
         assertWorkflowNotEnabled(entity.getWorkflowId());
     }
 
+    /**
+     * 删除后处理：失效连线列表缓存及工作流路由缓存
+     *
+     * @param entity: 工作流节点连线
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private void afterDelete(WorkflowEdge entity) {
         workflowEdgeRepository.clearListCache(entity.getWorkflowId());
         workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     /**
-     * 断言工作流定义允许编辑（未启用状态）。
+    * 断言工作流定义允许编辑（未启用状态）。
+     * 已启用的工作流定义配置锁定，不允许增删改子配置
+     *
+     * @param workflowId: 工作流ID
+     * @author zhouxinlei
+     * @since 2026-06-19
      */
     private void assertWorkflowNotEnabled(Long workflowId) {
         if (workflowId == null) {
@@ -212,6 +427,15 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
         }
     }
 
+    /**
+     * 连线配置校验：校验工作流定义存在、起止节点非空、不能相同且均存在
+     *
+     * @param workflowId:  工作流ID
+     * @param fromNodeKey: 起始节点编码
+     * @param toNodeKey:   目标节点编码
+     * @author zhouxinlei
+     * @since 2026-06-19
+     */
     private void checkConfig(Long workflowId, String fromNodeKey, String toNodeKey) {
         ArgumentAssert.notNull(workflowId, "工作流ID不能为空");
         ArgumentAssert.notNull(workflowDefinitionRepository.getById(workflowId), "工作流定义不存在");
