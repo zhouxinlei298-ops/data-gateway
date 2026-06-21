@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_definition` (
   `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`),
   KEY `idx_workflow_definition_tenant_key` (`tenant_id`, `workflow_key`, `version`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='通用工作流定义';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流定义';
 
 INSERT INTO `sys_dict_group` (`id`, `type`, `code`, `name`, `describe_`, `status`, `is_delete`, `created_at`, `updated_at`)
 SELECT 202606190001, 'business', 'workflowBizType', '工作流业务类型', '工作流定义可选择的业务类型', 1, 0, NOW(), NOW()

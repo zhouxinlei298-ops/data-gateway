@@ -12,16 +12,18 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * 通用工作流定义。
- *
+ * <p>
+ * 工作流定义
+ * </p>
  * @author zhouxinlei
- * @since 2026-06-19
+ * @since 2026-06-21 17:09:56
+ * @version 1.0
  */
 @Getter
 @Setter
 @Accessors(chain = true)
 @TableName("sys_workflow_definition")
-@Schema(description = "通用工作流定义")
+@Schema(description = "工作流定义")
 public class WorkflowDefinition implements Serializable {
 
     private static final long serialVersionUID = -776449618613805149L;
