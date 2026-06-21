@@ -10,6 +10,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
@@ -40,6 +41,7 @@ public class WorkflowRuntimeRouteService {
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
     private final WorkflowNodeRepository workflowNodeRepository;
     private final WorkflowTriggerRepository workflowTriggerRepository;
+    private final org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository workflowContextFieldRepository;
     private final WorkflowMetricsService metricsService;
 
     public WorkflowRuntimeModelRoute getModelRoute(String modelCode) {
@@ -144,12 +146,14 @@ public class WorkflowRuntimeRouteService {
                 .collect(Collectors.toMap(WorkflowNode::getSourceModelCode, Function.identity(), (left, right) -> left));
         Map<String, WorkflowNode> nodesByNodeKey = nodes.stream()
                 .collect(Collectors.toMap(WorkflowNode::getNodeKey, Function.identity(), (left, right) -> left));
+        List<WorkflowContextField> contextFields = workflowContextFieldRepository.listByWorkflowId(workflowId);
         return new WorkflowRuntimeRoute()
                 .setMatched(true)
                 .setWorkflowDefinition(definition)
                 .setWorkflowTrigger(trigger)
                 .setNodesBySourceModelCode(nodesBySourceModelCode)
-                .setNodesByNodeKey(nodesByNodeKey);
+                .setNodesByNodeKey(nodesByNodeKey)
+                .setContextFields(contextFields);
     }
 
     private void deleteByPattern(String pattern) {

@@ -1,7 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.workflow;
 
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
@@ -42,7 +41,6 @@ import static org.mockito.Mockito.when;
 class WorkflowPushDataSimulationTest {
 
     private WorkflowRuntimeRouteService routeService;
-    private WorkflowContextFieldRepository contextFieldRepository;
     private WorkflowExpressionExtractor expressionExtractor;
     private WorkflowIdempotentService idempotentService;
     private MongoTemplate mongoTemplate;
@@ -56,12 +54,11 @@ class WorkflowPushDataSimulationTest {
     @BeforeEach
     void setUp() {
         routeService = mock(WorkflowRuntimeRouteService.class);
-        contextFieldRepository = mock(WorkflowContextFieldRepository.class);
         expressionExtractor = new WorkflowExpressionExtractor(); // 真实实例
         idempotentService = mock(WorkflowIdempotentService.class);
         mongoTemplate = mock(MongoTemplate.class);
         resolveService = new WorkflowRuntimeResolveService(
-                routeService, contextFieldRepository, expressionExtractor, idempotentService, mongoTemplate);
+                routeService, expressionExtractor, idempotentService, mongoTemplate);
         RequestLocalContextHolder.setTenantId(TENANT_ID);
     }
 
@@ -94,7 +91,6 @@ class WorkflowPushDataSimulationTest {
         ServerApiDataExchange exchange = buildPushDataExchange("project_push_start", requestBody);
 
         setupRouteMock("project_push_start", "start", "START");
-        setupContextFields();
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(null);
         when(idempotentService.tryAcquire(
                 eq(TENANT_ID), eq(WORKFLOW_KEY), eq(1), eq("projectCode"),
@@ -130,7 +126,6 @@ class WorkflowPushDataSimulationTest {
         ServerApiDataExchange exchange = buildPushDataExchange("project_push_start", requestBody);
 
         setupRouteMock("project_push_start", "start", "START");
-        setupContextFields();
 
         WorkflowInstanceDocument existingInstance = new WorkflowInstanceDocument()
                 .setWorkflowInstanceId("wf-existing-001")
@@ -159,7 +154,6 @@ class WorkflowPushDataSimulationTest {
         ServerApiDataExchange exchange = buildPushDataExchange("project_confirm", requestBody);
 
         setupRouteWithTaskNode();
-        setupContextFields();
 
         WorkflowInstanceDocument instance = new WorkflowInstanceDocument()
                 .setWorkflowInstanceId("wf-001")
@@ -190,7 +184,6 @@ class WorkflowPushDataSimulationTest {
         ServerApiDataExchange exchange = buildPushDataExchange("project_confirm", requestBody);
 
         setupRouteWithTaskNode();
-        setupContextFields();
 
         WorkflowInstanceDocument instance = new WorkflowInstanceDocument().setWorkflowInstanceId("wf-001");
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(instance);
@@ -211,7 +204,6 @@ class WorkflowPushDataSimulationTest {
         ServerApiDataExchange exchange = buildPushDataExchange("project_confirm", requestBody);
 
         setupRouteWithTaskNode();
-        setupContextFields();
 
         WorkflowInstanceDocument instance = new WorkflowInstanceDocument()
                 .setWorkflowInstanceId("wf-001")
@@ -237,7 +229,6 @@ class WorkflowPushDataSimulationTest {
         ServerApiDataExchange exchange = buildPushDataExchange("project_confirm", requestBody);
 
         setupRouteWithTaskNode();
-        setupContextFields();
 
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(null);
 
@@ -255,7 +246,6 @@ class WorkflowPushDataSimulationTest {
         ServerApiDataExchange exchange = buildPushDataExchange("project_push_start", requestBody);
 
         setupRouteMock("project_push_start", "start", "START");
-        setupContextFields();
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> resolveService.resolve(exchange))
                 .hasMessageContaining("业务标识不能为空");
@@ -271,7 +261,6 @@ class WorkflowPushDataSimulationTest {
         ServerApiDataExchange exchange = buildPushDataExchange("project_push_start", requestBody);
 
         setupRouteMock("project_push_start", "start", "START");
-        setupContextFields();
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(null);
         when(idempotentService.tryAcquire(any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(new WorkflowIdempotentService.WorkflowIdempotentResult(true, "wf-001", "redis-key"));
@@ -342,7 +331,8 @@ class WorkflowPushDataSimulationTest {
                 .setWorkflowDefinition(definition)
                 .setWorkflowTrigger(trigger)
                 .setNodesBySourceModelCode(byModel)
-                .setNodesByNodeKey(byKey);
+                .setNodesByNodeKey(byKey)
+                .setContextFields(contextFields());
 
         when(routeService.getModelRoute(modelCode)).thenReturn(
                 new WorkflowRuntimeModelRoute().setMatched(true).setWorkflowId(WORKFLOW_ID)
@@ -384,7 +374,8 @@ class WorkflowPushDataSimulationTest {
                 .setWorkflowDefinition(definition)
                 .setWorkflowTrigger(trigger)
                 .setNodesBySourceModelCode(byModel)
-                .setNodesByNodeKey(byKey);
+                .setNodesByNodeKey(byKey)
+                .setContextFields(contextFields());
 
         when(routeService.getModelRoute("project_confirm")).thenReturn(
                 new WorkflowRuntimeModelRoute().setMatched(true).setWorkflowId(WORKFLOW_ID)
@@ -395,22 +386,21 @@ class WorkflowPushDataSimulationTest {
     /**
      * 设置上下文字段 mock：projectCode、projectName、projectType（带默认值）。
      */
-    private void setupContextFields() {
-        WorkflowContextField codeField = new WorkflowContextField()
-                .setFieldKey("projectCode")
-                .setFieldName("项目编码")
-                .setSourceExpr("projectCode");
-        WorkflowContextField nameField = new WorkflowContextField()
-                .setFieldKey("projectName")
-                .setFieldName("项目名称")
-                .setSourceExpr("projectName");
-        WorkflowContextField typeField = new WorkflowContextField()
-                .setFieldKey("projectType")
-                .setFieldName("项目类型")
-                .setSourceExpr("projectType")
-                .setDefaultValue("DEFAULT");
-
-        when(contextFieldRepository.listByWorkflowId(WORKFLOW_ID))
-                .thenReturn(List.of(codeField, nameField, typeField));
+    private java.util.List<WorkflowContextField> contextFields() {
+        return java.util.List.of(
+                new WorkflowContextField()
+                        .setFieldKey("projectCode")
+                        .setFieldName("项目编码")
+                        .setSourceExpr("projectCode"),
+                new WorkflowContextField()
+                        .setFieldKey("projectName")
+                        .setFieldName("项目名称")
+                        .setSourceExpr("projectName"),
+                new WorkflowContextField()
+                        .setFieldKey("projectType")
+                        .setFieldName("项目类型")
+                        .setSourceExpr("projectType")
+                        .setDefaultValue("DEFAULT")
+        );
     }
 }

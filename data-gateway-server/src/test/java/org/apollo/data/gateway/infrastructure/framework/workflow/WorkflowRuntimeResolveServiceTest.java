@@ -1,7 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.workflow;
 
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
@@ -41,7 +40,6 @@ import static org.mockito.Mockito.when;
 class WorkflowRuntimeResolveServiceTest {
 
     private WorkflowRuntimeRouteService routeService;
-    private WorkflowContextFieldRepository contextFieldRepository;
     private WorkflowExpressionExtractor expressionExtractor;
     private WorkflowIdempotentService idempotentService;
     private MongoTemplate mongoTemplate;
@@ -50,12 +48,11 @@ class WorkflowRuntimeResolveServiceTest {
     @BeforeEach
     void setUp() {
         routeService = mock(WorkflowRuntimeRouteService.class);
-        contextFieldRepository = mock(WorkflowContextFieldRepository.class);
         expressionExtractor = mock(WorkflowExpressionExtractor.class);
         idempotentService = mock(WorkflowIdempotentService.class);
         mongoTemplate = mock(MongoTemplate.class);
         service = new WorkflowRuntimeResolveService(
-                routeService, contextFieldRepository, expressionExtractor, idempotentService, mongoTemplate);
+                routeService, expressionExtractor, idempotentService, mongoTemplate);
         RequestLocalContextHolder.setTenantId("tenant-1");
     }
 
@@ -99,7 +96,6 @@ class WorkflowRuntimeResolveServiceTest {
                 .setWorkflowInstanceId("wf-exist-1")
                 .setBusinessObjectName("Project A");
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(existed);
-        when(contextFieldRepository.listByWorkflowId(10L)).thenReturn(List.of());
 
         WorkflowTriggerResult result = service.resolve(exchange);
 
@@ -122,7 +118,6 @@ class WorkflowRuntimeResolveServiceTest {
         when(expressionExtractor.extractAsString(body, "/projectCode")).thenReturn("P001");
         when(expressionExtractor.extractAsString(body, "/projectName")).thenReturn("Project A");
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(null);
-        when(contextFieldRepository.listByWorkflowId(10L)).thenReturn(List.of());
         WorkflowIdempotentService.WorkflowIdempotentResult idem =
                 new WorkflowIdempotentService.WorkflowIdempotentResult(true, "wf-new-1", "redis-key-1");
         when(idempotentService.tryAcquire(eq("tenant-1"), eq("wf-10"), eq(1), eq("projectCode"), eq("P001"), anyString(), eq("Project A")))
@@ -156,7 +151,6 @@ class WorkflowRuntimeResolveServiceTest {
         WorkflowNodeInstanceDocument nodeInstance = new WorkflowNodeInstanceDocument()
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_READY);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(nodeInstance);
-        when(contextFieldRepository.listByWorkflowId(10L)).thenReturn(List.of());
 
         WorkflowTriggerResult result = service.resolve(exchange);
 
@@ -184,7 +178,6 @@ class WorkflowRuntimeResolveServiceTest {
         WorkflowNodeInstanceDocument nodeInstance = new WorkflowNodeInstanceDocument()
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(nodeInstance);
-        when(contextFieldRepository.listByWorkflowId(10L)).thenReturn(List.of());
 
         WorkflowTriggerResult result = service.resolve(exchange);
 
@@ -336,7 +329,8 @@ class WorkflowRuntimeResolveServiceTest {
                 .setWorkflowDefinition(definition)
                 .setWorkflowTrigger(trigger)
                 .setNodesBySourceModelCode(byModel)
-                .setNodesByNodeKey(byKey);
+                .setNodesByNodeKey(byKey)
+                .setContextFields(java.util.List.of());
     }
 
     private WorkflowNode node(String nodeKey, String nodeType, String modelCode) {

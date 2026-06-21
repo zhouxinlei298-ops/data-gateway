@@ -2,11 +2,13 @@ package org.apollo.data.gateway.infrastructure.framework.workflow;
 
 import lombok.Data;
 import lombok.experimental.Accessors;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 
 import java.io.Serializable;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -26,6 +28,7 @@ public class WorkflowRuntimeRoute implements Serializable {
     private WorkflowTrigger workflowTrigger;
     private Map<String, WorkflowNode> nodesBySourceModelCode;
     private Map<String, WorkflowNode> nodesByNodeKey;
+    private List<WorkflowContextField> contextFields;
 
     public static WorkflowRuntimeRoute empty() {
         return new WorkflowRuntimeRoute().setMatched(false);

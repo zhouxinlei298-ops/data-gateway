@@ -6,7 +6,6 @@ import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
@@ -40,7 +39,6 @@ public class WorkflowRuntimeResolveService {
     private static final String NODE_TYPE_START = "START";
 
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
-    private final WorkflowContextFieldRepository workflowContextFieldRepository;
     private final WorkflowExpressionExtractor expressionExtractor;
     private final WorkflowIdempotentService idempotentService;
     private final MongoTemplate mongoTemplate;
@@ -181,7 +179,7 @@ public class WorkflowRuntimeResolveService {
                 .setBusinessKeyName(trigger.getBusinessKeyName())
                 .setBusinessKeyValue(businessKeyValue)
                 .setBusinessObjectName(businessObjectName)
-                .setContextData(extractContextData(route.getWorkflowDefinition().getId(), schemaBody));
+                .setContextData(extractContextData(route.getContextFields(), schemaBody));
     }
 
     private String extractBusinessKey(WorkflowTrigger trigger, Map<String, Object> schemaBody) {
@@ -209,9 +207,8 @@ public class WorkflowRuntimeResolveService {
                 WorkflowNodeInstanceDocument.class);
     }
 
-    private Map<String, Object> extractContextData(Long workflowId, Map<String, Object> schemaBody) {
+    private Map<String, Object> extractContextData(List<WorkflowContextField> fields, Map<String, Object> schemaBody) {
         Map<String, Object> contextData = new LinkedHashMap<>();
-        List<WorkflowContextField> fields = workflowContextFieldRepository.listByWorkflowId(workflowId);
         if (CollectionUtils.isEmpty(fields)) {
             return contextData;
         }

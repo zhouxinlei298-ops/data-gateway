@@ -42,6 +42,7 @@ class WorkflowRuntimeRouteServiceTest {
     private WorkflowDefinitionRepository definitionRepository;
     private WorkflowNodeRepository nodeRepository;
     private WorkflowTriggerRepository triggerRepository;
+    private org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository contextFieldRepository;
     private WorkflowMetricsService metricsService;
     private WorkflowRuntimeRouteService service;
 
@@ -51,10 +52,12 @@ class WorkflowRuntimeRouteServiceTest {
         definitionRepository = mock(WorkflowDefinitionRepository.class);
         nodeRepository = mock(WorkflowNodeRepository.class);
         triggerRepository = mock(WorkflowTriggerRepository.class);
+        contextFieldRepository = mock(org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository.class);
         metricsService = mock(WorkflowMetricsService.class);
         service = new WorkflowRuntimeRouteService(
-                cacheService, definitionRepository, nodeRepository, triggerRepository, metricsService);
+                cacheService, definitionRepository, nodeRepository, triggerRepository, contextFieldRepository, metricsService);
         RequestLocalContextHolder.setTenantId("tenant-1");
+        when(contextFieldRepository.listByWorkflowId(any())).thenReturn(java.util.List.of());
     }
 
     @AfterEach
