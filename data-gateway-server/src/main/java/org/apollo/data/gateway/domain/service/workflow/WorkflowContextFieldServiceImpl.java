@@ -80,7 +80,13 @@ public class WorkflowContextFieldServiceImpl extends AbstractWorkflowCrudService
     }
 
     @Override
+    protected Long extractWorkflowId(WorkflowContextField entity) {
+        return entity == null ? null : entity.getWorkflowId();
+    }
+
+    @Override
     protected void saveCheck(WorkflowContextFieldSaveDTO saveDTO) {
+        assertWorkflowNotEnabled(saveDTO.getWorkflowId());
         checkConfig(saveDTO.getWorkflowId(), saveDTO.getFieldKey(), saveDTO.getFieldName(), saveDTO.getSourceExpr());
         if (saveDTO.getExtractSource() == null) {
             saveDTO.setExtractSource("SCHEMA_BODY");
@@ -105,6 +111,7 @@ public class WorkflowContextFieldServiceImpl extends AbstractWorkflowCrudService
     @Override
     protected void updateCheck(WorkflowContextFieldUpdateDTO updateDTO) {
         super.updateCheck(updateDTO);
+        assertWorkflowNotEnabled(updateDTO.getWorkflowId());
         checkConfig(updateDTO.getWorkflowId(), updateDTO.getFieldKey(), updateDTO.getFieldName(), updateDTO.getSourceExpr());
     }
 

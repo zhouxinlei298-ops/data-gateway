@@ -93,6 +93,13 @@ public class WorkflowDefinitionController {
         return workflowDefinitionService.validateConfig(id);
     }
 
+    @Operation(summary = "创建工作流新版本", method = "POST")
+    @HttpRequestLog(value = "创建工作流新版本")
+    @PostMapping("/createNewVersion")
+    public Long createNewVersion(@RequestParam(value = "id") Long id) {
+        return workflowDefinitionService.createNewVersion(id);
+    }
+
     @Operation(summary = "清除当前租户工作流路由缓存", method = "DELETE")
     @HttpRequestLog(value = "清除工作流路由缓存")
     @DeleteMapping("/clearRouteCache")

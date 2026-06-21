@@ -17,6 +17,9 @@ import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowDefinitionVO;
 import org.apollo.data.gateway.domain.repository.workflow.*;
 import org.apollo.data.gateway.infrastructure.entity.workflow.*;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayDeque;
@@ -121,9 +124,112 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
         ArgumentAssert.notEmpty(updateDTO.getWorkflowName(), "工作流名称不能为空");
         ArgumentAssert.notEmpty(updateDTO.getBizType(), "业务类型不能为空");
         WorkflowDefinition oldEntity = workflowDefinitionRepository.getById(updateDTO.getId());
+        if (oldEntity != null && Boolean.TRUE.equals(oldEntity.getStatus())) {
+            ArgumentAssert.isTrue(false, "工作流已启用，配置已锁定，请创建新版本后修改");
+        }
         boolean manualEnable = !Boolean.TRUE.equals(oldEntity == null ? null : oldEntity.getStatus())
                 && Boolean.TRUE.equals(updateDTO.getStatus());
         ArgumentAssert.isFalse(manualEnable, "工作流定义不能手动启用，请完成配置校验后自动启用");
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public Long createNewVersion(Long workflowId) {
+        ArgumentAssert.notNull(workflowId, "工作流ID不能为空");
+        WorkflowDefinition source = workflowDefinitionRepository.getById(workflowId);
+        ArgumentAssert.notNull(source, "源工作流定义不存在");
+        ArgumentAssert.isTrue(Boolean.TRUE.equals(source.getStatus()),
+                "只能基于已启用的工作流创建新版本");
+
+        // 查找当前最大版本号
+        List<WorkflowDefinition> sameKeyList = workflowDefinitionRepository.list(
+                new LambdaQueryWrapper<WorkflowDefinition>()
+                        .eq(WorkflowDefinition::getWorkflowKey, source.getWorkflowKey()));
+        int maxVersion = sameKeyList.stream()
+                .mapToInt(WorkflowDefinition::getVersion)
+                .max()
+                .orElse(0);
+
+        // 创建新版本定义（草稿状态）
+        WorkflowDefinition newDef = new WorkflowDefinition();
+        newDef.setWorkflowKey(source.getWorkflowKey());
+        newDef.setWorkflowName(source.getWorkflowName());
+        newDef.setBizType(source.getBizType());
+        newDef.setVersion(maxVersion + 1);
+        newDef.setOrchestrationEnabled(source.getOrchestrationEnabled());
+        newDef.setStatus(Boolean.FALSE);
+        workflowDefinitionRepository.save(newDef);
+        Long newWorkflowId = newDef.getId();
+
+        // 复制触发规则
+        WorkflowTrigger sourceTrigger = workflowTriggerRepository.getByWorkflowId(workflowId);
+        if (sourceTrigger != null) {
+            WorkflowTrigger newTrigger = new WorkflowTrigger();
+            newTrigger.setWorkflowId(newWorkflowId);
+            newTrigger.setTriggerType(sourceTrigger.getTriggerType());
+            newTrigger.setStartModelCode(sourceTrigger.getStartModelCode());
+            newTrigger.setTriggerNodeKey(sourceTrigger.getTriggerNodeKey());
+            newTrigger.setBusinessKeyCode(sourceTrigger.getBusinessKeyCode());
+            newTrigger.setBusinessKeyName(sourceTrigger.getBusinessKeyName());
+            newTrigger.setBusinessKeyExpr(sourceTrigger.getBusinessKeyExpr());
+            newTrigger.setBusinessNameExpr(sourceTrigger.getBusinessNameExpr());
+            newTrigger.setPriority(sourceTrigger.getPriority());
+            newTrigger.setStatus(Boolean.TRUE);
+            workflowTriggerRepository.save(newTrigger);
+        }
+
+        // 复制节点，建立旧 id -> 新实体 的映射（连线和节点引用的是 nodeKey，不需要 id 映射）
+        List<WorkflowNode> sourceNodes = workflowNodeRepository.listByWorkflowId(workflowId);
+        for (WorkflowNode node : sourceNodes) {
+            WorkflowNode newNode = new WorkflowNode();
+            newNode.setWorkflowId(newWorkflowId);
+            newNode.setNodeKey(node.getNodeKey());
+            newNode.setNodeName(node.getNodeName());
+            newNode.setNodeType(node.getNodeType());
+            newNode.setSourceModelCode(node.getSourceModelCode());
+            newNode.setSourceModelName(node.getSourceModelName());
+            newNode.setRunMode(node.getRunMode());
+            newNode.setRetryPolicy(node.getRetryPolicy());
+            newNode.setTimeoutSeconds(node.getTimeoutSeconds());
+            newNode.setFailStrategy(node.getFailStrategy());
+            newNode.setSort(node.getSort());
+            newNode.setStatus(node.getStatus());
+            workflowNodeRepository.save(newNode);
+        }
+
+        // 复制上下文字段
+        List<WorkflowContextField> sourceFields = workflowContextFieldRepository.listByWorkflowId(workflowId);
+        for (WorkflowContextField field : sourceFields) {
+            WorkflowContextField newField = new WorkflowContextField();
+            newField.setWorkflowId(newWorkflowId);
+            newField.setFieldKey(field.getFieldKey());
+            newField.setFieldName(field.getFieldName());
+            newField.setSourceExpr(field.getSourceExpr());
+            newField.setExtractSource(field.getExtractSource());
+            newField.setRequiredFlag(field.getRequiredFlag());
+            newField.setSearchable(field.getSearchable());
+            newField.setSensitiveFlag(field.getSensitiveFlag());
+            newField.setDefaultValue(field.getDefaultValue());
+            newField.setSort(field.getSort());
+            newField.setStatus(field.getStatus());
+            workflowContextFieldRepository.save(newField);
+        }
+
+        // 复制连线
+        List<WorkflowEdge> sourceEdges = workflowEdgeRepository.listByWorkflowId(workflowId);
+        for (WorkflowEdge edge : sourceEdges) {
+            WorkflowEdge newEdge = new WorkflowEdge();
+            newEdge.setWorkflowId(newWorkflowId);
+            newEdge.setFromNodeKey(edge.getFromNodeKey());
+            newEdge.setToNodeKey(edge.getToNodeKey());
+            newEdge.setConditionExpr(edge.getConditionExpr());
+            newEdge.setStatus(edge.getStatus());
+            workflowEdgeRepository.save(newEdge);
+        }
+
+        log.info("创建工作流新版本成功，workflowKey={}, oldVersion={}, newVersion={}, newWorkflowId={}",
+                source.getWorkflowKey(), source.getVersion(), newDef.getVersion(), newWorkflowId);
+        return newWorkflowId;
     }
 
     @Override
@@ -162,6 +268,8 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
         if (passed) {
             try {
                 if (!Boolean.TRUE.equals(definition.getStatus())) {
+                    // 启用新版本前，停用同 workflowKey 的其他已启用版本
+                    deactivateOtherVersions(definition);
                     definition.setStatus(Boolean.TRUE);
                     workflowDefinitionRepository.updateById(definition);
                 }
@@ -189,8 +297,30 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
     }
 
     @Override
+    protected void deleteCheck(WorkflowDefinition entity) {
+        super.deleteCheck(entity);
+        if (entity != null && Boolean.TRUE.equals(entity.getStatus())) {
+            ArgumentAssert.isTrue(false, "工作流已启用，不能删除已启用的工作流定义，请先创建新版本或禁用后删除");
+        }
+    }
+
+    @Override
     protected void afterDelete(WorkflowDefinition entity) {
         workflowRuntimeRouteService.clearTenantRouteCache();
+    }
+
+    private void deactivateOtherVersions(WorkflowDefinition activeDefinition) {
+        List<WorkflowDefinition> sameKeyDefinitions = workflowDefinitionRepository.list(
+                new LambdaQueryWrapper<WorkflowDefinition>()
+                        .eq(WorkflowDefinition::getWorkflowKey, activeDefinition.getWorkflowKey())
+                        .eq(WorkflowDefinition::getStatus, Boolean.TRUE)
+                        .ne(WorkflowDefinition::getId, activeDefinition.getId()));
+        for (WorkflowDefinition old : sameKeyDefinitions) {
+            old.setStatus(Boolean.FALSE);
+            workflowDefinitionRepository.updateById(old);
+            log.info("停用旧版本工作流，workflowKey={}, oldVersion={}, newVersion={}",
+                    old.getWorkflowKey(), old.getVersion(), activeDefinition.getVersion());
+        }
     }
 
     private void validateDefinition(WorkflowDefinition definition, WorkflowConfigValidateVO result) {

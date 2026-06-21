@@ -82,7 +82,13 @@ public class WorkflowEdgeServiceImpl extends AbstractWorkflowCrudService<
     }
 
     @Override
+    protected Long extractWorkflowId(WorkflowEdge entity) {
+        return entity == null ? null : entity.getWorkflowId();
+    }
+
+    @Override
     protected void saveCheck(WorkflowEdgeSaveDTO saveDTO) {
+        assertWorkflowNotEnabled(saveDTO.getWorkflowId());
         checkConfig(saveDTO.getWorkflowId(), saveDTO.getFromNodeKey(), saveDTO.getToNodeKey());
         if (saveDTO.getStatus() == null) {
             saveDTO.setStatus(Boolean.TRUE);
@@ -92,6 +98,7 @@ public class WorkflowEdgeServiceImpl extends AbstractWorkflowCrudService<
     @Override
     protected void updateCheck(WorkflowEdgeUpdateDTO updateDTO) {
         super.updateCheck(updateDTO);
+        assertWorkflowNotEnabled(updateDTO.getWorkflowId());
         checkConfig(updateDTO.getWorkflowId(), updateDTO.getFromNodeKey(), updateDTO.getToNodeKey());
     }
 

@@ -5,6 +5,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.apollo.data.gateway.application.service.workflow.WorkflowCrudService;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +23,32 @@ import java.util.List;
 public abstract class AbstractWorkflowCrudService<Entity, DTO, SaveDTO, UpdateDTO, VO>
         implements WorkflowCrudService<Entity, DTO, SaveDTO, UpdateDTO, VO> {
 
+    @Autowired
+    protected WorkflowDefinitionRepository workflowDefinitionRepository;
+
     protected abstract IService<Entity> repository();
+
+    /**
+     * 断言工作流定义允许编辑（未启用状态）。
+     * 已启用的工作流定义配置锁定，不允许增删改子配置。
+     */
+    protected void assertWorkflowNotEnabled(Long workflowId) {
+        if (workflowId == null) {
+            return;
+        }
+        WorkflowDefinition definition = workflowDefinitionRepository.getById(workflowId);
+        if (definition != null && Boolean.TRUE.equals(definition.getStatus())) {
+            ArgumentAssert.isTrue(false, "工作流已启用，配置已锁定，请创建新版本后修改");
+        }
+    }
+
+    /**
+     * 从实体中提取 workflowId，用于删除时的编辑锁定检查。
+     * 子类可覆写以返回实体关联的 workflowId。
+     */
+    protected Long extractWorkflowId(Entity entity) {
+        return null;
+    }
 
     protected abstract Entity convertQuery(DTO dto);
 
@@ -107,6 +135,7 @@ public abstract class AbstractWorkflowCrudService<Entity, DTO, SaveDTO, UpdateDT
     public boolean deleteById(Long id) {
         Entity entity = repository().getById(id);
         deleteCheck(entity);
+        assertWorkflowNotEnabled(extractWorkflowId(entity));
         boolean result = repository().removeById(id);
         if (result) {
             afterDelete(entity);

@@ -101,8 +101,15 @@ public class WorkflowNodeServiceImpl extends AbstractWorkflowCrudService<
     }
 
     @Override
+    protected Long extractWorkflowId(WorkflowNode entity) {
+        return entity == null ? null : entity.getWorkflowId();
+    }
+
+    @Override
     protected void saveCheck(WorkflowNodeSaveDTO saveDTO) {
+        assertWorkflowNotEnabled(saveDTO.getWorkflowId());
         fillModelNodeInfo(saveDTO);
+        assertWorkflowNotEnabled(saveDTO.getWorkflowId());
         checkConfig(saveDTO.getWorkflowId(), saveDTO.getNodeKey(), saveDTO.getNodeName(), saveDTO.getNodeType(), saveDTO.getSourceModelCode());
         if (saveDTO.getRunMode() == null) {
             saveDTO.setRunMode("SYNC");
@@ -121,6 +128,7 @@ public class WorkflowNodeServiceImpl extends AbstractWorkflowCrudService<
     @Override
     protected void updateCheck(WorkflowNodeUpdateDTO updateDTO) {
         super.updateCheck(updateDTO);
+        assertWorkflowNotEnabled(updateDTO.getWorkflowId());
         fillModelNodeInfo(updateDTO);
         checkConfig(updateDTO.getWorkflowId(), updateDTO.getNodeKey(), updateDTO.getNodeName(), updateDTO.getNodeType(), updateDTO.getSourceModelCode());
     }

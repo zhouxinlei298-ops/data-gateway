@@ -82,11 +82,36 @@
 
 ### 阶段六：扩展能力预留
 
-1. **多工作流复用同一 modelCode**：第一版限制 `sourceModelCode` 唯一，后续通过 `matchCondition` 消歧，需要路由缓存值从单对象改为集合 + 匹配引擎。
-2. **executeData 推进工作流**：当前 `taskInstanceExecuteService.executeData` 不走 ApiFilter，未来若允许它推进节点，需补充 `TransformTaskInstance -> workflow_node_instance` 绑定查询 + 状态准入。
+1. **多工作流复用同一 modelCode**：推迟到有多灰度需求时评估（灰度触发已被版本不可变约束替代）。
+5. **灰度触发**：已被"版本不可变约束"替代——已上线工作流锁定，修改需创建新版本，新版本校验通过启用时旧版本自动停用。不再需要 matchCondition 匹配引擎。
+
+### 阶段八：工作流版本不可变约束
+
+> 后端 1-6 已完成（2026-06-21，52 个测试通过）。前端 7-9 已完成（2026-06-21，vue-tsc 类型检查通过）。
+
+> 目标：已启用（status=1）的工作流定义配置锁定，修改必须创建新版本，新版本启用时旧版本自动停用。替代灰度触发的 matchCondition 方案。
+
+#### 后端
+
+1. **DDL 约束**：`sys_workflow_definition` 加 `active_version` 标记列（同一 workflowKey 只有一个 active_version=1 的记录），或用唯一索引保障。
+2. ~~**创建新版本接口**~~：`WorkflowDefinitionService.createNewVersion(workflowId)` —— 基于当前工作流复制出 version+1 的草稿（status=false），连同触发规则、节点、上下文字段、连线一并复制。
+3. ~~**子配置编辑锁定**~~：Node / Trigger / ContextField / Edge 的 saveCheck / updateCheck / deleteCheck 增加"已启用工作流不可编辑"约束（通过 workflowId 反查 WorkflowDefinition.status，status=true 拒绝）。
+4. ~~**启用时自动停用旧版本**~~：`validateConfig` 校验通过启用新版本时，自动将同 workflowKey 的其他版本 status 置 false + 清缓存重建。
+5. ~~**工作流定义更新锁定**~~：已启用的工作流定义本身也不允许 update（workflowName/bizType 等基本属性也锁定）。
+6. ~~**删除约束**~~：已启用的工作流定义不允许删除。
+
+#### 前端
+
+7. **工作流定义列表**：已启用工作流的"编辑""删除"按钮隐藏或禁用，增加"创建新版本"按钮。
+8. **配置弹框**：已启用工作流的配置步骤（触发规则、上下文字段、节点定义、节点连线）只读，只显示数据不允许编辑。
+9. **版本信息展示**：列表和详情展示 version 和 status，区分草稿/已启用。
+2. ~~**executeData 推进工作流**~~
+   - ✅ `TaskInstanceExecuteServiceImpl.executeData()` 在 `handleExecutionResult` 之后调用 `workflowRuntimeProgressService.progressByTaskInstances(List.of(instance))`。任务实例已通过 `WorkflowNodeInstanceDocument.transformTaskInstanceId` 绑定节点实例，推进服务按此反查并更新节点状态。未绑定工作流的普通任务会被安全跳过。（2026-06-21 完成，52 个测试通过）
+   - 注意：`executeData` 作为管理后台手动执行入口，不走 ApiFilter 准入校验，不校验节点 READY 状态和连线依赖，管理员手动执行时绕过依赖约束是预期行为。
 3. **节点重试策略**：FAILED 节点第一版拒绝，后续结合重试次数、重试间隔开放。
-4. **节点失败策略**：失败后是否阻断整条工作流、是否允许跳过。
-5. **灰度触发**：触发规则 `matchCondition` 支持按比例、按租户子集灰度匹配。
+4. ~~**节点失败策略**~~
+   - ✅ STOP / CONTINUE 两种策略已闭环。默认行为改为 CONTINUE（`isContinueOnFailure` 反向判断：只有显式 STOP 才阻断）。COMPENSATE 移除。新建节点默认 `failStrategy = CONTINUE`。（2026-06-21 完成）
+
 
 ## 推荐执行顺序
 

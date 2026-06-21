@@ -99,7 +99,13 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
     }
 
     @Override
+    protected Long extractWorkflowId(WorkflowTrigger entity) {
+        return entity == null ? null : entity.getWorkflowId();
+    }
+
+    @Override
     protected void saveCheck(WorkflowTriggerSaveDTO saveDTO) {
+        assertWorkflowNotEnabled(saveDTO.getWorkflowId());
         if (saveDTO.getPriority() == null) {
             saveDTO.setPriority(0);
         }
@@ -116,6 +122,7 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
     @Override
     protected void updateCheck(WorkflowTriggerUpdateDTO updateDTO) {
         super.updateCheck(updateDTO);
+        assertWorkflowNotEnabled(updateDTO.getWorkflowId());
         fillTriggerSourceModel(updateDTO);
         fillBusinessFieldConfig(updateDTO);
         checkConfig(updateDTO.getWorkflowId(), updateDTO.getTriggerNodeKey(), updateDTO.getTriggerType(),

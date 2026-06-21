@@ -27,6 +27,7 @@ import org.apollo.data.gateway.infrastructure.framework.datasource.mapping.HttpS
 import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeProgressService;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -37,6 +38,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -60,6 +62,8 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
     @Autowired
     private MongoTemplate mongoTemplate;
+    @Autowired
+    private WorkflowRuntimeProgressService workflowRuntimeProgressService;
 
     @Override
     public R executeData(TaskInstanceExecuteDTO executeDto) {
@@ -107,6 +111,8 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
         }
 
         handleExecutionResult(instance, transformTaskLog);
+        // 执行完成后推进工作流节点状态（未绑定工作流的普通任务会被安全跳过）
+        workflowRuntimeProgressService.progressByTaskInstances(List.of(instance));
         return executeSuccess
                 ? R.success(Boolean.TRUE)
                 : R.failDetail(
