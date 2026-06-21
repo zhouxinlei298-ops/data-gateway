@@ -21,13 +21,43 @@ public interface ValueMappingItemConvert {
 
     ValueMappingItemConvert INSTANCE = Mappers.getMapper(ValueMappingItemConvert.class);
 
+    /**
+     * 值映射项DTO转换为ValueMappingItem
+     *
+     * @param dto 值映射项查询DTO对象
+     * @return ValueMappingItem
+     */
     ValueMappingItem convertEntity(ValueMappingItemDTO dto);
 
+    /**
+     * ValueMappingItem转换为ValueMappingItemVO
+     *
+     * @param entity 值映射项实体对象
+     * @return ValueMappingItemVO
+     */
     ValueMappingItemVO convertVo(ValueMappingItem entity);
 
+    /**
+     * ValueMappingItem列表转换为ValueMappingItemVO列表
+     *
+     * @param entities 值映射项列表
+     * @return List<ValueMappingItemVO>
+     */
     List<ValueMappingItemVO> convertVoList(List<ValueMappingItem> entities);
 
+    /**
+     * 值映射项保存对象转换为ValueMappingItem
+     *
+     * @param dto 值映射项保存对象
+     * @return ValueMappingItem
+     */
     ValueMappingItem convertEntity(ValueMappingItemSaveDTO dto);
 
+    /**
+     * 值映射项更新对象转换为ValueMappingItem
+     *
+     * @param dto 值映射项更新对象
+     * @return ValueMappingItem
+     */
     ValueMappingItem convertEntity(ValueMappingItemUpdateDTO dto);
 }
