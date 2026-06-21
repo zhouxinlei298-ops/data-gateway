@@ -21,9 +21,7 @@ import java.util.function.Function;
  * @since 2026-06-19
  */
 @Repository
-public class WorkflowNodeRepositoryImpl
-        extends ServiceImpl<WorkflowNodeMapper, WorkflowNode>
-        implements WorkflowNodeRepository {
+public class WorkflowNodeRepositoryImpl extends ServiceImpl<WorkflowNodeMapper, WorkflowNode> implements WorkflowNodeRepository {
 
     private final CacheService cacheService;
 

@@ -21,9 +21,7 @@ import java.util.function.Function;
  * @since 2026-06-19
  */
 @Repository
-public class WorkflowContextFieldRepositoryImpl
-        extends ServiceImpl<WorkflowContextFieldMapper, WorkflowContextField>
-        implements WorkflowContextFieldRepository {
+public class WorkflowContextFieldRepositoryImpl extends ServiceImpl<WorkflowContextFieldMapper, WorkflowContextField> implements WorkflowContextFieldRepository {
 
     private final CacheService cacheService;
 

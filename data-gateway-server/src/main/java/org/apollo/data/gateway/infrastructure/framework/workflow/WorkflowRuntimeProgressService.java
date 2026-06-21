@@ -101,6 +101,12 @@ public class WorkflowRuntimeProgressService {
         refreshWorkflowInstanceStatus(workflowInstanceId, nodeInstances);
     }
 
+    /**
+     * 查询指定工作流实例下的全部节点实例，按创建时间升序排列。
+     *
+     * @param workflowInstanceId: 工作流实例ID
+     * @return 节点实例列表
+     */
     private List<WorkflowNodeInstanceDocument> listNodeInstances(String workflowInstanceId) {
         return mongoTemplate.find(
                 new Query(Criteria.where("workflowInstanceId").is(workflowInstanceId))
@@ -108,12 +114,27 @@ public class WorkflowRuntimeProgressService {
                 WorkflowNodeInstanceDocument.class);
     }
 
+    /**
+     * 按工作流实例ID查询工作流实例。
+     *
+     * @param workflowInstanceId: 工作流实例ID
+     * @return 工作流实例；不存在时返回 {@code null}
+     */
     private WorkflowInstanceDocument findWorkflowInstance(String workflowInstanceId) {
         return mongoTemplate.findOne(
                 new Query(Criteria.where("workflowInstanceId").is(workflowInstanceId)),
                 WorkflowInstanceDocument.class);
     }
 
+    /**
+     * 释放依赖已满足的待执行节点：遍历 {@code WAITING} 节点，依赖全部成功或失败可继续时置为 {@code READY}。
+     * <p>释放节点的同时回填工作流上下文作为输入。</p>
+     *
+     * @param workflowInstance: 工作流实例，提供上下文数据
+     * @param nodeInstances:    全部节点实例
+     * @param nodeMap:          以节点键为键的节点实例映射，用于校验依赖
+     * @return 本次释放为 {@code READY} 的节点键列表
+     */
     private List<String> releaseReadyNodes(WorkflowInstanceDocument workflowInstance,
                                            List<WorkflowNodeInstanceDocument> nodeInstances,
                                            Map<String, WorkflowNodeInstanceDocument> nodeMap) {
@@ -140,11 +161,24 @@ public class WorkflowRuntimeProgressService {
         return readyNodeKeys;
     }
 
+    /**
+     * 构建 READY 节点的输入，默认以工作流实例上下文数据填充。
+     *
+     * @param workflowInstance: 工作流实例；为 {@code null} 时返回空集合
+     * @return 不可变的输入数据集合
+     */
     private Map<String, Object> buildReadyNodeInput(WorkflowInstanceDocument workflowInstance) {
         Map<String, Object> contextData = workflowInstance == null ? null : workflowInstance.getContextData();
         return contextData == null ? Map.of() : Map.copyOf(contextData);
     }
 
+    /**
+     * 刷新工作流实例状态：存在失败且不继续的节点时置 {@code FAILED}，
+     * 全部节点终态时置 {@code SUCCESS}，否则置 {@code RUNNING} 并更新当前节点键。
+     *
+     * @param workflowInstanceId: 工作流实例ID
+     * @param nodeInstances:      最新节点实例列表
+     */
     private void refreshWorkflowInstanceStatus(String workflowInstanceId,
                                                List<WorkflowNodeInstanceDocument> nodeInstances) {
         LocalDateTime now = LocalDateTime.now();
@@ -172,6 +206,12 @@ public class WorkflowRuntimeProgressService {
         updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_RUNNING, currentNodeKeys, null);
     }
 
+    /**
+     * 判断上游依赖是否满足：上游成功或上游失败但当前节点允许失败继续。
+     *
+     * @param nodeInstance: 上游依赖节点实例
+     * @return 依赖满足返回 {@code true}
+     */
     private boolean isDependencySatisfied(WorkflowNodeInstanceDocument nodeInstance) {
         if (NODE_STATUS_SUCCESS.equals(nodeInstance.getStatus())) {
             return true;
@@ -179,15 +219,36 @@ public class WorkflowRuntimeProgressService {
         return NODE_STATUS_FAILED.equals(nodeInstance.getStatus()) && isContinueOnFailure(nodeInstance);
     }
 
+    /**
+     * 判断节点失败后是否继续推进：仅当失败策略显式为 {@code STOP} 时阻断，其余（含空）均继续。
+     *
+     * @param nodeInstance: 节点实例
+     * @return 允许失败继续返回 {@code true}
+     */
     private boolean isContinueOnFailure(WorkflowNodeInstanceDocument nodeInstance) {
         // 默认 CONTINUE：只有显式 STOP 才阻断，其余（null/空/CONTINUE）均继续
         return !FAIL_STRATEGY_STOP.equalsIgnoreCase(nodeInstance.getFailStrategy());
     }
 
+    /**
+     * 更新节点状态并记录原因，无输入回填的重载入口。
+     *
+     * @param nodeInstance: 节点实例
+     * @param status:       目标状态
+     * @param reason:       状态变更原因，用于日志记录
+     */
     private void updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance, String status, String reason) {
         updateNodeStatus(nodeInstance, status, reason, null);
     }
 
+    /**
+     * 更新节点状态：终态幂等跳过，写状态与更新时间，终态补写完成时间，可选回填输入。
+     *
+     * @param nodeInstance: 节点实例
+     * @param status:       目标状态
+     * @param reason:       状态变更原因，用于日志记录
+     * @param input:        需回填的节点输入；为 {@code null} 时不更新输入
+     */
     private void updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance,
                                   String status,
                                   String reason,
@@ -216,6 +277,14 @@ public class WorkflowRuntimeProgressService {
                 nodeInstance.getWorkflowInstanceId(), nodeInstance.getNodeKey(), status, reason);
     }
 
+    /**
+     * 更新工作流实例状态、当前节点键，终态时补写完成时间。
+     *
+     * @param workflowInstanceId: 工作流实例ID
+     * @param status:             目标实例状态
+     * @param currentNodeKeys:    当前节点键列表
+     * @param finishedAt:         终态完成时间；非终态时传 {@code null}
+     */
     private void updateWorkflowInstance(String workflowInstanceId,
                                         String status,
                                         List<String> currentNodeKeys,
@@ -235,6 +304,12 @@ public class WorkflowRuntimeProgressService {
                 workflowInstanceId, status, currentNodeKeys);
     }
 
+    /**
+     * 将转换任务状态映射为工作流节点状态：成功→SUCCESS、失败→FAILED、处理中→RUNNING，其余返回 {@code null}。
+     *
+     * @param taskStatus: 转换任务状态码
+     * @return 映射后的节点状态；不可识别时返回 {@code null}
+     */
     private String resolveNodeStatus(Integer taskStatus) {
         if (TaskStatusEnum.SUCCESS.getCode().equals(taskStatus)) {
             return NODE_STATUS_SUCCESS;

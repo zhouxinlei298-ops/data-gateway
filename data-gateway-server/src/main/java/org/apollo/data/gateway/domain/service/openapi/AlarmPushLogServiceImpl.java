@@ -13,7 +13,7 @@ import org.apollo.data.gateway.domain.model.vo.AlarmPushLogDetailVO;
 import org.apollo.data.gateway.domain.model.vo.AlarmPushLogVO;
 import org.apollo.data.gateway.domain.model.vo.AlarmPushStatisticsVO;
 import org.apollo.data.gateway.infrastructure.entity.AlarmPushLogEntity;
-import org.apollo.data.gateway.infrastructure.repository.AlarmPushLogRepository;
+import org.apollo.data.gateway.infrastructure.repository.mongo.AlarmPushLogRepository;
 import org.apollo.gateway.common.enums.AlarmPushStatus;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;

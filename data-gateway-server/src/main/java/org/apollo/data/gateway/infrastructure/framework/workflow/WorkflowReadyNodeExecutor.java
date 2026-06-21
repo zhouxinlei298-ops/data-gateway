@@ -41,6 +41,11 @@ public class WorkflowReadyNodeExecutor {
     private final TaskRpcExecutionService taskRpcExecutionService;
     private final TaskRuntimeDataProducer taskRuntimeDataProducer;
 
+    /**
+     * 排空指定工作流实例下全部 READY 节点：逐个构造任务实例并执行。
+     *
+     * @param workflowInstanceId: 工作流实例ID；为空时直接跳过
+     */
     public void drainReadyNodes(String workflowInstanceId) {
         if (workflowInstanceId == null || workflowInstanceId.isBlank()) {
             return;
@@ -54,6 +59,14 @@ public class WorkflowReadyNodeExecutor {
         }
     }
 
+    /**
+     * 执行单个 READY 节点：构造转换任务实例，乐观锁抢占为 RUNNING 后发起 RPC 执行并处理结果。
+     * <p>RPC 结果通过 {@code block()} 同步等待；成功时回写输出并发送运行数据，
+     * 异常时标记节点执行错误并将任务置为 FAILED 后发送。</p>
+     *
+     * @param workflowInstanceId: 工作流实例ID
+     * @param nodeInstance:       待执行的节点实例
+     */
     private void executeReadyNode(String workflowInstanceId, WorkflowNodeInstanceDocument nodeInstance) {
         WorkflowInstanceDocument workflowInstance = mongoTemplate.findOne(
                 new Query(Criteria.where("workflowInstanceId").is(workflowInstanceId)),
@@ -85,6 +98,12 @@ public class WorkflowReadyNodeExecutor {
                 .block();
     }
 
+    /**
+     * 查询指定工作流实例下全部 READY 节点，按创建时间升序排列。
+     *
+     * @param workflowInstanceId: 工作流实例ID
+     * @return 待执行节点实例列表
+     */
     private List<WorkflowNodeInstanceDocument> listReadyNodes(String workflowInstanceId) {
         return mongoTemplate.find(
                 new Query(Criteria.where("workflowInstanceId").is(workflowInstanceId)
@@ -93,6 +112,14 @@ public class WorkflowReadyNodeExecutor {
                 WorkflowNodeInstanceDocument.class);
     }
 
+    /**
+     * 乐观锁抢占执行权：仅当节点仍为 {@code READY} 且未绑定任务实例时才置为 {@code RUNNING}。
+     * <p>抢占失败（已被其他消费者处理）返回 {@code false} 并跳过执行。</p>
+     *
+     * @param nodeInstance:            节点实例
+     * @param transformTaskInstanceId: 已构造的转换任务实例ID，绑定到节点实例
+     * @return 抢占成功返回 {@code true}；已被处理返回 {@code false}
+     */
     private boolean tryMarkRunning(WorkflowNodeInstanceDocument nodeInstance, Long transformTaskInstanceId) {
         Update update = new Update()
                 .set("status", WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
@@ -115,6 +142,12 @@ public class WorkflowReadyNodeExecutor {
         return true;
     }
 
+    /**
+     * 回写节点执行结果：成功写输出，失败额外补写错误码与错误信息。
+     *
+     * @param nodeInstance: 节点实例
+     * @param result:       任务执行结果
+     */
     private void updateNodeExecutionResult(WorkflowNodeInstanceDocument nodeInstance,
                                            TaskExecutionResult result) {
         Update update = new Update()
@@ -131,6 +164,12 @@ public class WorkflowReadyNodeExecutor {
                 WorkflowNodeInstanceDocument.class);
     }
 
+    /**
+     * 标记节点执行异常：写固定错误码与异常信息。
+     *
+     * @param nodeInstance: 节点实例
+     * @param error:        执行抛出的异常
+     */
     private void markNodeExecuteError(WorkflowNodeInstanceDocument nodeInstance, Throwable error) {
         Update update = new Update()
                 .set("errorCode", "WORKFLOW_NODE_EXECUTE_ERROR")
@@ -143,6 +182,12 @@ public class WorkflowReadyNodeExecutor {
                 WorkflowNodeInstanceDocument.class);
     }
 
+    /**
+     * 归一化任务输出：Map 原样返回，{@code null} 返回空集合，其余对象序列化为 JSON 后包装为 {@code data} 字段。
+     *
+     * @param data: 原始输出数据
+     * @return 归一化后的 Map 结构
+     */
     @SuppressWarnings("unchecked")
     private Map<String, Object> normalizeOutput(Object data) {
         if (data instanceof Map<?, ?> map) {

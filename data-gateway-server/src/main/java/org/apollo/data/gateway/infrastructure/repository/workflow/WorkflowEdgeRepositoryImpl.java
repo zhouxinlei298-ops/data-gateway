@@ -21,9 +21,7 @@ import java.util.function.Function;
  * @since 2026-06-19
  */
 @Repository
-public class WorkflowEdgeRepositoryImpl
-        extends ServiceImpl<WorkflowEdgeMapper, WorkflowEdge>
-        implements WorkflowEdgeRepository {
+public class WorkflowEdgeRepositoryImpl extends ServiceImpl<WorkflowEdgeMapper, WorkflowEdge> implements WorkflowEdgeRepository {
 
     private final CacheService cacheService;
 

@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.infrastructure.repository;
+package org.apollo.data.gateway.infrastructure.repository.mongo;
 
 import com.github.sparkzxl.mongodb.repository.BaseRepository;
 import org.apollo.data.gateway.infrastructure.entity.AlarmPushLogEntity;

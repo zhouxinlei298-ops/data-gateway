@@ -13,7 +13,5 @@ import org.springframework.stereotype.Repository;
  * @since 2026-06-19
  */
 @Repository
-public class WorkflowDefinitionRepositoryImpl
-        extends ServiceImpl<WorkflowDefinitionMapper, WorkflowDefinition>
-        implements WorkflowDefinitionRepository {
+public class WorkflowDefinitionRepositoryImpl extends ServiceImpl<WorkflowDefinitionMapper, WorkflowDefinition> implements WorkflowDefinitionRepository {
 }

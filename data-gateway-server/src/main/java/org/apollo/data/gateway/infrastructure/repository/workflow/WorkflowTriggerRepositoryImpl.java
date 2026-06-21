@@ -23,9 +23,7 @@ import java.util.function.Function;
  * @since 2026-06-19
  */
 @Repository
-public class WorkflowTriggerRepositoryImpl
-        extends ServiceImpl<WorkflowTriggerMapper, WorkflowTrigger>
-        implements WorkflowTriggerRepository {
+public class WorkflowTriggerRepositoryImpl extends ServiceImpl<WorkflowTriggerMapper, WorkflowTrigger> implements WorkflowTriggerRepository {
 
     private final CacheService cacheService;
 

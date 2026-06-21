@@ -44,6 +44,13 @@ public class WorkflowRuntimeRouteService {
     private final org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository workflowContextFieldRepository;
     private final WorkflowMetricsService metricsService;
 
+    /**
+     * 按模型编码获取模型路由，优先读取缓存；未命中时从库加载并回填缓存。
+     * <p>命中路由按 {@link #ROUTE_TTL} 缓存，未匹配路由按 {@link #EMPTY_ROUTE_TTL} 缓存以防穿透。</p>
+     *
+     * @param modelCode: API 模型编码
+     * @return 模型路由；未匹配到启用节点时返回未命中路由对象
+     */
     public WorkflowRuntimeModelRoute getModelRoute(String modelCode) {
         String tenantId = RequestLocalContextHolder.getTenantId();
         String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL, tenantId, modelCode);
@@ -58,6 +65,13 @@ public class WorkflowRuntimeRouteService {
         return route;
     }
 
+    /**
+     * 按工作流ID获取工作流路由，优先读取缓存；未命中时从库加载并回填缓存。
+     * <p>命中路由按 {@link #ROUTE_TTL} 缓存，未匹配路由按 {@link #EMPTY_ROUTE_TTL} 缓存以防空穿透。</p>
+     *
+     * @param workflowId: 工作流定义ID
+     * @return 工作流路由；工作流未启用或缺失时返回未命中路由对象
+     */
     public WorkflowRuntimeRoute getWorkflowRoute(Long workflowId) {
         String tenantId = RequestLocalContextHolder.getTenantId();
         String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION, tenantId, workflowId);
@@ -72,6 +86,13 @@ public class WorkflowRuntimeRouteService {
         return route;
     }
 
+    /**
+     * 预热工作流路由：构建工作流路由并其下所有节点的模型路由，批量回填两级缓存。
+     * <p>用于工作流发布或缓存清理后主动预热，避免首批请求发生缓存未命中。</p>
+     *
+     * @param workflowId: 工作流定义ID
+     * @return 预热成功的工作流路由
+     */
     public WorkflowRuntimeRoute warmUpWorkflowRoute(Long workflowId) {
         WorkflowRuntimeRoute route = loadWorkflowRoute(workflowId);
         ArgumentAssert.isTrue(route.isMatched(), "工作流运行期路由构建失败");
@@ -91,12 +112,21 @@ public class WorkflowRuntimeRouteService {
         return route;
     }
 
+    /**
+     * 清理当前租户的全部工作流路由缓存（模型路由与工作流路由），供工作流配置变更后失效缓存。
+     */
     public void clearTenantRouteCache() {
         String tenantId = RequestLocalContextHolder.getTenantId();
         deleteByPattern(StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL_TENANT, tenantId));
         deleteByPattern(StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION_TENANT, tenantId));
     }
 
+    /**
+     * 按模型编码从库加载模型路由：查询启用节点并校验所属工作流路由，要求唯一匹配。
+     *
+     * @param modelCode: API 模型编码
+     * @return 命中且唯一时返回模型路由；为空或匹配多个时返回未命中路由对象
+     */
     private WorkflowRuntimeModelRoute loadModelRoute(String modelCode) {
         if (modelCode == null || modelCode.isBlank()) {
             return WorkflowRuntimeModelRoute.empty();
@@ -126,6 +156,13 @@ public class WorkflowRuntimeRouteService {
                 .setSourceModelCode(node.getSourceModelCode());
     }
 
+    /**
+     * 按工作流ID从库加载工作流路由：组装定义、触发规则、节点映射与上下文字段。
+     * <p>任一关键配置缺失或未启用时返回未命中路由对象。</p>
+     *
+     * @param workflowId: 工作流定义ID
+     * @return 装配完成的工作流路由；不满足启用条件时返回未命中路由对象
+     */
     private WorkflowRuntimeRoute loadWorkflowRoute(Long workflowId) {
         if (workflowId == null) {
             return WorkflowRuntimeRoute.empty();
@@ -156,6 +193,11 @@ public class WorkflowRuntimeRouteService {
                 .setContextFields(contextFields);
     }
 
+    /**
+     * 按通配模式删除匹配的全部缓存键。
+     *
+     * @param pattern: 缓存键匹配模式
+     */
     private void deleteByPattern(String pattern) {
         Set<String> keys = cacheService.keys(pattern);
         if (CollectionUtils.isNotEmpty(keys)) {

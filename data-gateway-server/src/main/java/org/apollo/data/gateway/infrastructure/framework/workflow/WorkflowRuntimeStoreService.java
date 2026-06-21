@@ -39,6 +39,12 @@ public class WorkflowRuntimeStoreService {
     private final WorkflowEdgeRepository workflowEdgeRepository;
     private final MongoTemplate mongoTemplate;
 
+    /**
+     * 初始化工作流运行态：依次 upsert 工作流实例、触发节点实例与其余节点实例。
+     * <p>缺少运行上下文或工作流定义时记录告警并忽略。</p>
+     *
+     * @param message: 工作流运行态初始化消息，包含运行上下文与触发节点实例
+     */
     public void initializeRuntime(WorkflowRuntimeInitMessage message) {
         WorkflowRuntimeContext context = message.getRuntimeContext();
         if (context == null || context.getWorkflowDefinition() == null) {
@@ -50,6 +56,13 @@ public class WorkflowRuntimeStoreService {
         upsertRemainingNodeInstances(context, message.getTriggerNodeInstance());
     }
 
+    /**
+     * 按（工作流键、版本、业务键）唯一约束 upsert 工作流实例，仅首次插入时写入创建字段。
+     * <p>触发节点失败时实例整体状态置为 {@code FAILED}，否则置为 {@code RUNNING}。</p>
+     *
+     * @param context:             运行期上下文
+     * @param triggerNodeInstance: 触发节点实例，用于推导实例状态
+     */
     private void upsertWorkflowInstance(WorkflowRuntimeContext context, WorkflowNodeInstanceDocument triggerNodeInstance) {
         String workflowStatus = "FAILED".equals(getNodeStatus(triggerNodeInstance)) ? "FAILED" : "RUNNING";
         Query query = new Query(Criteria.where("tenantId").is(context.getWorkflowDefinition().getTenantId())
@@ -76,6 +89,13 @@ public class WorkflowRuntimeStoreService {
         mongoTemplate.upsert(query, update, WorkflowInstanceDocument.class);
     }
 
+    /**
+     * 初始化除触发节点外的其余节点实例：按编排边构建依赖关系并推导初始状态后逐个 upsert。
+     * <p>未开启编排时所有非触发节点默认为 {@code WAITING}；开启编排后按依赖是否满足推导 {@code READY}/{@code WAITING}。</p>
+     *
+     * @param context:             运行期上下文
+     * @param triggerNodeInstance: 触发节点实例，用于判断触发是否成功
+     */
     private void upsertRemainingNodeInstances(WorkflowRuntimeContext context, WorkflowNodeInstanceDocument triggerNodeInstance) {
         List<WorkflowNode> nodes = workflowNodeRepository.listByWorkflowId(context.getWorkflowDefinition().getId());
         if (CollectionUtils.isEmpty(nodes)) {
@@ -116,6 +136,11 @@ public class WorkflowRuntimeStoreService {
         nodeInstances.forEach(this::upsertNodeInstance);
     }
 
+    /**
+     * 按（工作流实例ID、节点键）唯一约束 upsert 节点实例，仅首次插入时写入创建字段。
+     *
+     * @param document: 节点实例文档；为 {@code null} 时直接跳过
+     */
     private void upsertNodeInstance(WorkflowNodeInstanceDocument document) {
         if (document == null) {
             return;
@@ -145,10 +170,24 @@ public class WorkflowRuntimeStoreService {
         mongoTemplate.upsert(query, update, WorkflowNodeInstanceDocument.class);
     }
 
+    /**
+     * 安全读取节点状态，节点实例为空时返回 {@code null}。
+     *
+     * @param nodeInstance: 节点实例
+     * @return 节点状态字符串；实例为空时返回 {@code null}
+     */
     private String getNodeStatus(WorkflowNodeInstanceDocument nodeInstance) {
         return nodeInstance == null ? null : nodeInstance.getStatus();
     }
 
+    /**
+     * 推导非触发节点的初始状态：无依赖或仅依赖已成功的触发节点时为 {@code READY}，否则为 {@code WAITING}。
+     *
+     * @param triggerNodeKey:    触发节点键
+     * @param triggerSuccess:    触发节点是否执行成功
+     * @param dependsOnNodeKeys: 当前节点的上游依赖节点键
+     * @return 初始节点状态（{@code READY} 或 {@code WAITING}）
+     */
     private String resolveInitialNodeStatus(String triggerNodeKey, boolean triggerSuccess, List<String> dependsOnNodeKeys) {
         if (dependsOnNodeKeys.isEmpty()) {
             return "READY";
@@ -159,6 +198,12 @@ public class WorkflowRuntimeStoreService {
         return "WAITING";
     }
 
+    /**
+     * 构建节点初始输入，默认拷贝工作流实例的上下文数据。
+     *
+     * @param context: 运行期上下文
+     * @return 节点初始输入数据
+     */
     private Map<String, Object> buildInitialNodeInput(WorkflowRuntimeContext context) {
         Map<String, Object> input = new LinkedHashMap<>();
         if (context.getContextData() != null) {

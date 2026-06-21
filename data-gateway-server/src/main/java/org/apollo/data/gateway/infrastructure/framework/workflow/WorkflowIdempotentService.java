@@ -26,12 +26,31 @@ public class WorkflowIdempotentService {
     private final RedisTemplate<String, Object> redisTemplate;
     private final WorkflowMetricsService metricsService;
 
+    /**
+     * 构造幂等服务，注入 Redis 模板；监控服务可选注入，缺失时不影响主流程。
+     *
+     * @param redisTemplate:  Redis 模板
+     * @param metricsService: 工作流监控服务，可为 {@code null}
+     */
     public WorkflowIdempotentService(RedisTemplate<String, Object> redisTemplate,
                                      @Autowired(required = false) WorkflowMetricsService metricsService) {
         this.redisTemplate = redisTemplate;
         this.metricsService = metricsService;
     }
 
+    /**
+     * 尝试按业务标识抢占幂等锁：使用 {@code setIfAbsent} 写入实例信息，TTL 内仅首个请求成功。
+     * <p>抢占成功返回 acquired=true；失败时读取已存在实例ID并记录冲突指标。</p>
+     *
+     * @param tenantId:           租户ID
+     * @param workflowKey:        工作流键
+     * @param workflowVersion:    工作流版本
+     * @param businessKeyCode:    业务键编码
+     * @param businessKeyValue:   业务键值
+     * @param workflowInstanceId: 当前请求生成的工作流实例ID
+     * @param businessObjectName: 业务对象名称
+     * @return 幂等抢占结果，acquired 标识是否抢占成功
+     */
     public WorkflowIdempotentResult tryAcquire(String tenantId,
                                                String workflowKey,
                                                Integer workflowVersion,
@@ -55,12 +74,27 @@ public class WorkflowIdempotentService {
         return new WorkflowIdempotentResult(false, existingWorkflowInstanceId, key);
     }
 
+    /**
+     * 释放幂等锁，删除指定 Redis 键。键为 {@code null} 时安全跳过。
+     *
+     * @param key: 幂等锁对应的 Redis 键
+     */
     public void release(String key) {
         if (key != null) {
             redisTemplate.delete(key);
         }
     }
 
+    /**
+     * 按租户、工作流与业务标识拼接幂等锁 Redis 键。
+     *
+     * @param tenantId:         租户ID
+     * @param workflowKey:      工作流键
+     * @param workflowVersion:  工作流版本
+     * @param businessKeyCode:  业务键编码
+     * @param businessKeyValue: 业务键值
+     * @return 幂等锁 Redis 键
+     */
     private String buildKey(String tenantId,
                             String workflowKey,
                             Integer workflowVersion,
@@ -70,6 +104,12 @@ public class WorkflowIdempotentService {
                 tenantId, workflowKey, workflowVersion, businessKeyCode, businessKeyValue);
     }
 
+    /**
+     * 从已存在的幂等值中解析工作流实例ID，兼容 Map 与 JSON 字符串两种存储形态。
+     *
+     * @param existing: Redis 中已存在的幂等值
+     * @return 解析出的工作流实例ID；为空或无法解析时返回 {@code null}
+     */
     @SuppressWarnings("unchecked")
     private String resolveWorkflowInstanceId(Object existing) {
         if (existing == null) {
@@ -84,6 +124,13 @@ public class WorkflowIdempotentService {
         return id == null ? null : String.valueOf(id);
     }
 
+    /**
+     * 幂等抢占结果。
+     *
+     * @param acquired:          是否抢占成功
+     * @param workflowInstanceId: 关联的工作流实例ID（抢占成功为本请求生成值，失败为已存在值）
+     * @param redisKey:          幂等锁对应的 Redis 键，用于成功后释放
+     */
     public record WorkflowIdempotentResult(boolean acquired, String workflowInstanceId, String redisKey) {
     }
 }
