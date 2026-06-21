@@ -4,9 +4,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,7 +39,7 @@ public class DictController {
 
     private final DictService dictService;
 
-    @Operation(summary = "数据词典分页查询", method="POST")
+    @Operation(summary = "数据词典分页查询", method = "POST")
     @Parameters({
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
@@ -51,21 +51,21 @@ public class DictController {
         return dictService.page(new Page<>(current, size), dictDto);
     }
 
-    @Operation(summary = "数据词典列表查询", method="POST")
+    @Operation(summary = "数据词典列表查询", method = "POST")
     @HttpRequestLog(value = "数据词典列表查询")
     @PostMapping("/list")
     public List<DictVO> dictList(@RequestBody DictDTO dictDto) {
         return dictService.list(dictDto);
     }
 
-    @Operation(summary = "字典项列表查询", method="GET")
+    @Operation(summary = "字典项列表查询", method = "GET")
     @HttpRequestLog(value = "字典项列表查询")
     @GetMapping("/listByDataType")
     public List<DictVO> listByDataType(@RequestParam(value = "dataType") String dataType) {
         return dictService.listByDataType(dataType);
     }
 
-    @Operation(summary = "数据词典详情查询", method="GET")
+    @Operation(summary = "数据词典详情查询", method = "GET")
     @HttpRequestLog(value = "数据词典详情查询")
     @GetMapping("/getById")
     public DictVO getDictById(@RequestParam(value = "id") Long id) {
@@ -73,7 +73,7 @@ public class DictController {
     }
 
 
-    @Operation(summary = "数据词典新增", method="POST")
+    @Operation(summary = "数据词典新增", method = "POST")
     @HttpRequestLog(value = "数据词典新增")
     @PostMapping("/save")
     public boolean saveDict(@Validated @RequestBody DictSaveDTO dictSaveDTO) {
@@ -81,28 +81,28 @@ public class DictController {
     }
 
 
-    @Operation(summary = "数据词典修改", method="POST")
+    @Operation(summary = "数据词典修改", method = "POST")
     @HttpRequestLog(value = "数据词典修改")
     @PostMapping("/update")
     public boolean updateDict(@Validated @RequestBody DictUpdateDTO dictUpdateDTO) {
         return dictService.updateById(dictUpdateDTO);
     }
 
-    @Operation(summary = "数据词典删除", method="DELETE")
+    @Operation(summary = "数据词典删除", method = "DELETE")
     @HttpRequestLog(value = "数据词典删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return dictService.deleteById(id);
     }
 
-    @Operation(summary = "Excel导入", method="POST")
+    @Operation(summary = "Excel导入", method = "POST")
     @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
         return dictService.importExcel(multipartFile);
     }
 
-    @Operation(summary = "Excel导出", method="POST")
+    @Operation(summary = "Excel导出", method = "POST")
     @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody DictDTO dictDto, HttpServletResponse response) {

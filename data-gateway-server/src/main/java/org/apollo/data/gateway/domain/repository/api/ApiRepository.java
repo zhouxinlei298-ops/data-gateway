@@ -2,8 +2,8 @@ package org.apollo.data.gateway.domain.repository.api;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
-import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantAPI;
+import org.apollo.gateway.common.entity.ApiData;
 
 import java.util.List;
 
@@ -62,13 +62,15 @@ public interface ApiRepository extends IService<Api> {
 
     /**
      * 清除API数据缓存
+     *
      * @param apiId API接口定义ID
      */
     void clearApiDataCache(Long apiId);
 
     /**
      * 清除API接口定义缓存
-     * @param appId 应用ID
+     *
+     * @param appId     应用ID
      * @param modelCode API模型编码
      */
     void clearApiByModelCodeCache(String appId, String modelCode);

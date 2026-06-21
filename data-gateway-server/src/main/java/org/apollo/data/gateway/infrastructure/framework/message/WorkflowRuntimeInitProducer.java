@@ -8,7 +8,6 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 import java.util.HashMap;
-import java.util.Map;
 
 /**
  * 工作流运行态初始化消息生产者。

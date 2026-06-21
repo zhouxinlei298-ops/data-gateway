@@ -9,9 +9,10 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.TypeConversionRu
  * <p>
  * 字段类型转换插件。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 public interface TypeConversionPlugin extends MappingRuntimePlugin {
 
@@ -26,9 +27,9 @@ public interface TypeConversionPlugin extends MappingRuntimePlugin {
     /**
      * 执行类型转换。
      *
-     * @param value 待转换值，可能是单值或列表
+     * @param value   待转换值，可能是单值或列表
      * @param context 映射执行上下文
-     * @param step 字段映射步骤
+     * @param step    字段映射步骤
      * @return 转换后的值
      */
     Object convert(Object value, MappingExecutionContext context, MappingFieldStep step);

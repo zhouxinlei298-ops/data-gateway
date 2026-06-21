@@ -16,9 +16,10 @@ import java.util.Map;
  * <p>
  * 映射规则骨架插件。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 public interface MappingRuleSkeletonPlugin<T> {
 
@@ -84,7 +85,7 @@ public interface MappingRuleSkeletonPlugin<T> {
     /**
      * 判断模板参数是否已在绑定规则配置中完成解析。
      *
-     * @param name 模板参数名
+     * @param name       模板参数名
      * @param ruleConfig 绑定后的规则配置
      * @return 参数已解析时返回 true
      */
@@ -95,9 +96,9 @@ public interface MappingRuleSkeletonPlugin<T> {
     /**
      * 将规则 JSON 节点解析到统一规则配置对象的对应槽位。
      *
-     * @param ruleNode 规则配置 JSON 节点
+     * @param ruleNode     规则配置 JSON 节点
      * @param objectMapper JSON 解析器
-     * @param ruleConfig 待写入的统一规则配置对象
+     * @param ruleConfig   待写入的统一规则配置对象
      * @throws Exception 当 JSON 无法解析为对应规则模型时抛出
      */
     default void parseRuleConfig(JsonNode ruleNode, ObjectMapper objectMapper, MappingRuleConfig ruleConfig) throws Exception {
@@ -125,9 +126,9 @@ public interface MappingRuleSkeletonPlugin<T> {
     /**
      * 将模板规则配置合并到绑定规则配置中。
      *
-     * @param bindingRuleConfig 绑定侧规则配置，会被合并结果更新
+     * @param bindingRuleConfig  绑定侧规则配置，会被合并结果更新
      * @param templateRuleConfig 模板侧规则配置
-     * @param context 模板绑定上下文
+     * @param context            模板绑定上下文
      */
     default void mergeTemplateRule(MappingRuleConfig bindingRuleConfig,
                                    MappingRuleConfig templateRuleConfig,

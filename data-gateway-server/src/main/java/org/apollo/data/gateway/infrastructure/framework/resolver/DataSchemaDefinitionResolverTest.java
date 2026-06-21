@@ -1,14 +1,13 @@
 package org.apollo.data.gateway.infrastructure.framework.resolver;
 
 import cn.hutool.core.util.IdUtil;
+import com.github.sparkzxl.core.json.JsonUtils;
 import com.google.common.collect.Maps;
-import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
-import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestSchemaDefinition;
-import com.github.sparkzxl.core.json.JsonUtils;
+import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 
-import java.util.HashMap;
 import java.util.Map;
 
 /**

@@ -2,16 +2,9 @@ package org.apollo.data.gateway.infrastructure.framework.mapping.skeleton;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
-import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRule;
-import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRuleType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfig;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonComponent;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateParamType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.ParamSpec;
-import org.apollo.data.gateway.infrastructure.framework.mapping.RuleConfigSpec;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
+import org.apollo.data.gateway.infrastructure.framework.mapping.*;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
@@ -23,9 +16,10 @@ import java.util.Map;
  * 字段合成规则骨架插件。
  * 维护 {@link ComposeRule} 的合成方式、字段配置约束和多源字段模板绑定规则。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class ComposeRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin<ComposeRule> {

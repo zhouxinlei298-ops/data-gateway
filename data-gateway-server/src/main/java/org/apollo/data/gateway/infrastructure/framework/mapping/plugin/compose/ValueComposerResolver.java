@@ -7,9 +7,10 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep
  * <p>
  * 字段合成插件解析器。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @FunctionalInterface
 public interface ValueComposerResolver {

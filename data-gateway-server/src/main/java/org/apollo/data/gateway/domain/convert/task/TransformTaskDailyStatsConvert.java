@@ -1,11 +1,12 @@
 package org.apollo.data.gateway.domain.convert.task;
 
-import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
-import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsVO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsDTO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsDTO;
+import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsVO;
+import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
+
 import java.util.List;
 
 /**

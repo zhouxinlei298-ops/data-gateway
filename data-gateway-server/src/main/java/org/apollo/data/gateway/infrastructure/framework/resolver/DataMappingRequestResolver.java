@@ -5,12 +5,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
+import com.github.sparkzxl.core.support.ArgumentException;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.framework.entity.DataFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
-import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
-import com.github.sparkzxl.core.util.ArgumentAssert;
-import com.github.sparkzxl.core.support.ArgumentException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -84,8 +84,8 @@ public class DataMappingRequestResolver {
      * <p>
      * 支持数组类型和对象类型的JsonNode：数组类型逐条解析，对象类型包装为单元素列表。
      *
-     * @param rootNode       JsonNode根节点
-     * @param requestFields  API请求字段映射定义列表
+     * @param rootNode      JsonNode根节点
+     * @param requestFields API请求字段映射定义列表
      * @return 解析后的Map列表；参数无效时返回空列表
      */
     public static List<Map<String, Object>> parseJsonToList(JsonNode rootNode, List<DataFieldMapping> requestFields) {
@@ -164,8 +164,8 @@ public class DataMappingRequestResolver {
      * 遍历字段映射定义，按paramPath路径从JsonNode中提取值，支持普通字段和集合字段，
      * 并执行必填校验和默认值填充。
      *
-     * @param rootNode       JsonNode根节点
-     * @param requestFields  API请求字段映射定义列表
+     * @param rootNode      JsonNode根节点
+     * @param requestFields API请求字段映射定义列表
      * @return 解析后的映射对象；参数无效时返回空Map
      */
     public static Map<String, Object> parseJsonToMap(JsonNode rootNode, List<DataFieldMapping> requestFields) {
@@ -413,8 +413,8 @@ public class DataMappingRequestResolver {
      * 应用值映射规则，将源值转换为目标值
      * 如果值不在映射规则中，保留原值
      *
-     * @param value         原始值
-     * @param fieldMapping  字段映射配置
+     * @param value        原始值
+     * @param fieldMapping 字段映射配置
      * @return 映射后的值或原值
      */
     private static Object applyValueMapping(Object value, DataFieldMapping fieldMapping) {
@@ -606,8 +606,7 @@ public class DataMappingRequestResolver {
         // 简化处理，实际可能需要更复杂的JSON解析
         Object parsedValue = parseDefaultValue(defaultValue, paramType);
 
-        if (parsedValue instanceof List) {
-            List<?> listValue = (List<?>) parsedValue;
+        if (parsedValue instanceof List<?> listValue) {
             for (Object item : listValue) {
                 Map<String, Object> itemMap = new HashMap<>();
                 itemMap.put(shortName, item);
@@ -670,11 +669,17 @@ public class DataMappingRequestResolver {
      * @since 2025-06-22 14:28:41
      */
     private static class CollectionData {
-        /** 集合名称到集合数据项列表的映射 */
+        /**
+         * 集合名称到集合数据项列表的映射
+         */
         Map<String, List<Map<String, Object>>> collectionItems = new HashMap<>();
-        /** 集合前缀到该集合下所有参数代码集合的映射 */
+        /**
+         * 集合前缀到该集合下所有参数代码集合的映射
+         */
         Map<String, Set<String>> collectionParamCodes = new HashMap<>();
-        /** 参数代码（含前缀）到短名称（去除前缀）的映射 */
+        /**
+         * 参数代码（含前缀）到短名称（去除前缀）的映射
+         */
         Map<String, String> paramCodeToShortName = new HashMap<>();
     }
 }

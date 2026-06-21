@@ -17,18 +17,19 @@ import java.util.Optional;
 /**
  * <p>
  * 映射规则骨架定义聚合入口。
- * 
+ *
  * <p>规则模板“骨架”由 {@link org.apollo.data.gateway.infrastructure.framework.mapping.skeleton.MappingRuleSkeletonPlugin}
  * 按规则类型声明，本类负责聚合骨架、参数规格和模板参数解析状态。
  * 字段名本身不使用枚举约束，因为字段名属于具体骨架配置，新增字段时应保持配置式扩展；
  * 需要枚举化的是跨前后端协议能力，例如规则类型、子类型、前端组件、模板参数类型、默认策略和固定下拉选项值。</p>
- * 
+ *
  * <p>字段 placeholder 使用 {@code ${paramName}} 时，{@code paramName} 会被 {@link MappingRuleTemplateParamResolver}
  * 识别为模板参数，并从 {@link #paramSpecs()} 中读取标签、类型、默认策略与选项。</p>
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class MappingRuleSkeletonProvider {
@@ -81,7 +82,7 @@ public class MappingRuleSkeletonProvider {
      * 按规则类型和子类型查找规则配置字段规格。
      *
      * @param ruleType 规则类型名称
-     * @param subtype 规则子类型
+     * @param subtype  规则子类型
      * @return 规则配置字段规格；不存在时为空
      */
     public Optional<RuleConfigSpec> findRuleConfigSpec(String ruleType, String subtype) {
@@ -92,7 +93,7 @@ public class MappingRuleSkeletonProvider {
      * 按规则类型和子类型查找规则配置字段规格。
      *
      * @param ruleType 规则类型
-     * @param subtype 规则子类型
+     * @param subtype  规则子类型
      * @return 规则配置字段规格；不存在时为空
      */
     public Optional<RuleConfigSpec> findRuleConfigSpec(MappingRuleType ruleType, String subtype) {
@@ -102,7 +103,7 @@ public class MappingRuleSkeletonProvider {
     /**
      * 判断模板参数是否已在绑定规则配置中完成解析。
      *
-     * @param name 模板参数名
+     * @param name       模板参数名
      * @param ruleConfig 绑定后的规则配置
      * @return 已解析返回 true；未知参数默认视为已解析
      */
@@ -134,10 +135,10 @@ public class MappingRuleSkeletonProvider {
     /**
      * 将模板规则配置合并到绑定规则配置中。
      *
-     * @param ruleType 规则类型
-     * @param bindingRuleConfig 绑定侧规则配置，会被合并结果更新
+     * @param ruleType           规则类型
+     * @param bindingRuleConfig  绑定侧规则配置，会被合并结果更新
      * @param templateRuleConfig 模板侧规则配置
-     * @param context 模板绑定上下文
+     * @param context            模板绑定上下文
      */
     public void mergeTemplateRule(MappingRuleType ruleType,
                                   MappingRuleConfig bindingRuleConfig,
@@ -149,10 +150,10 @@ public class MappingRuleSkeletonProvider {
     /**
      * 将规则 JSON 节点解析到统一规则配置对象的对应槽位。
      *
-     * @param ruleType 规则类型
-     * @param ruleNode 规则配置 JSON 节点
+     * @param ruleType     规则类型
+     * @param ruleNode     规则配置 JSON 节点
      * @param objectMapper JSON 解析器
-     * @param ruleConfig 待写入的规则配置对象
+     * @param ruleConfig   待写入的规则配置对象
      * @throws Exception 当规则配置无法解析为对应规则模型时抛出
      */
     public void parseRuleConfig(MappingRuleType ruleType,
@@ -165,7 +166,7 @@ public class MappingRuleSkeletonProvider {
     /**
      * 判断统一规则配置对象中是否包含指定规则类型的配置。
      *
-     * @param ruleType 规则类型
+     * @param ruleType   规则类型
      * @param ruleConfig 规则配置对象
      * @return 包含对应规则配置时返回 true
      */
@@ -176,7 +177,7 @@ public class MappingRuleSkeletonProvider {
     /**
      * 合并指定规则类型的配置槽位。
      *
-     * @param ruleType 规则类型
+     * @param ruleType         规则类型
      * @param targetRuleConfig 目标规则配置对象
      * @param sourceRuleConfig 来源规则配置对象
      */

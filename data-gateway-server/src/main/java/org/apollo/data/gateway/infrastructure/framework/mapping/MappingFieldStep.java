@@ -15,9 +15,10 @@ import java.util.Map;
  * 与旧 {@code DataFieldMapping} 不同，本类不再描述 resolver 入参，而是直接承载插件管线需要的取值模式、
  * 目标字段信息和已解析规则配置。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Getter
 @Builder

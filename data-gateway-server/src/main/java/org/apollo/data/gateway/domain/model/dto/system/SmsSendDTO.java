@@ -1,14 +1,10 @@
 package org.apollo.data.gateway.domain.model.dto.system;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-
-
-
+import jakarta.validation.constraints.NotEmpty;
 import lombok.*;
 import lombok.experimental.Accessors;
-import org.apollo.gateway.common.enums.SmsTemplateEnum;
 
-import jakarta.validation.constraints.NotEmpty;
 import java.io.Serializable;
 import java.util.Set;
 import java.util.TreeMap;

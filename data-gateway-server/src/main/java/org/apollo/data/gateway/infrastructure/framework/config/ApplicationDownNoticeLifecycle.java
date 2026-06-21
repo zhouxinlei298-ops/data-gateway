@@ -28,22 +28,32 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @RequiredArgsConstructor
 public class ApplicationDownNoticeLifecycle implements SmartLifecycle {
 
-    /** 服务运行状态标志，true 表示正在运行，false 表示已停止 */
+    /**
+     * 服务运行状态标志，true 表示正在运行，false 表示已停止
+     */
     private final AtomicBoolean running = new AtomicBoolean(false);
 
-    /** 告警客户端，用于发送上下线通知消息，可选依赖 */
+    /**
+     * 告警客户端，用于发送上下线通知消息，可选依赖
+     */
     @Autowired(required = false)
     private final AlarmClient alarmClient;
 
-    /** 当前应用名称，从配置 spring.application.name 读取 */
+    /**
+     * 当前应用名称，从配置 spring.application.name 读取
+     */
     @Value("${spring.application.name}")
     private String applicationName;
 
-    /** 当前运行环境（如 dev、test、prod），从配置 spring.profiles.active 读取 */
+    /**
+     * 当前运行环境（如 dev、test、prod），从配置 spring.profiles.active 读取
+     */
     @Value("${spring.profiles.active}")
     private String environment;
 
-    /** 当前服务端口，用于拼接健康检查地址 */
+    /**
+     * 当前服务端口，用于拼接健康检查地址
+     */
     @Value("${server.port}")
     private int port;
 

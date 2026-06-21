@@ -1,7 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.entity;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Getter;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 
 import java.time.LocalDateTime;
@@ -11,30 +10,16 @@ import java.util.Map;
 /**
  * description: 批量任务执行结果
  *
+ * @param batchId Getters
  * @author zhouxinlei
  * @since 2025-06-16 16:44:14
  */
-@Getter
-public class BatchTaskExecutionResult {
-
-    // Getters
-    @Schema(description = "批处理ID")
-    private final String batchId;
-
-    @Schema(description = "批处理执行时间")
-    private final LocalDateTime executionTime;
-
-    @Schema(description = "执行结果")
-    private final Map<String, TaskExecutionResult> results;
-
-    @Schema(description = "成功数量")
-    private final long successCount;
-
-    @Schema(description = "失败数量")
-    private final long failedCount;
-
-    @Schema(description = "任务执行日志")
-    private final List<TransformTaskLogDocument> taskLogs;
+public record BatchTaskExecutionResult(@Schema(description = "批处理ID") String batchId,
+                                       @Schema(description = "批处理执行时间") LocalDateTime executionTime,
+                                       @Schema(description = "执行结果") Map<String, TaskExecutionResult> results,
+                                       @Schema(description = "成功数量") long successCount,
+                                       @Schema(description = "失败数量") long failedCount,
+                                       @Schema(description = "任务执行日志") List<TransformTaskLogDocument> taskLogs) {
 
     public BatchTaskExecutionResult(
             String batchId,
@@ -54,7 +39,7 @@ public class BatchTaskExecutionResult {
     // 计算总体执行时间
     public long getTotalDuration() {
         return results.values().stream()
-                .mapToLong(TaskExecutionResult::getDuration)
+                .mapToLong(TaskExecutionResult::duration)
                 .sum();
     }
 

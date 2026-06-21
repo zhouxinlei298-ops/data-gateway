@@ -1,10 +1,10 @@
 package org.apollo.data.gateway.infrastructure.framework.config;
 
+import com.github.sparkzxl.log.event.HttpRequestLogListener;
 import org.apollo.data.gateway.infrastructure.framework.filter.ApiFilter;
 import org.apollo.data.gateway.infrastructure.framework.handler.FilteringApiDataHandler;
 import org.apollo.data.gateway.infrastructure.framework.log.aop.ServerRequestLogAnnotationAdvisor;
 import org.apollo.data.gateway.infrastructure.framework.log.aop.ServerRequestLogInterceptor;
-import com.github.sparkzxl.log.event.HttpRequestLogListener;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,7 +25,9 @@ import java.util.List;
 @Configuration
 public class StartConfig {
 
-    /** HTTP 请求日志处理器，用于记录接口请求信息和耗时告警 */
+    /**
+     * HTTP 请求日志处理器，用于记录接口请求信息和耗时告警
+     */
     @Autowired
     private HttpRequestLogHandler httpRequestLogHandler;
 

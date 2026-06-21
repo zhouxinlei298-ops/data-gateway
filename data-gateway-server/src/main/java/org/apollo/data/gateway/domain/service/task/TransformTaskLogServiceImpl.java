@@ -1,14 +1,15 @@
 package org.apollo.data.gateway.domain.service.task;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.task.TransformTaskLogService;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskLogDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskLogVO;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -20,7 +21,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -42,7 +42,7 @@ public class TransformTaskLogServiceImpl implements TransformTaskLogService {
         String tenantId = RequestLocalContextHolder.getTenantId();
         Criteria criteria = Criteria.where("tenantId").is(tenantId);
 
-        ArgumentAssert.notNull(transformTaskLogDto.getInstanceId(),"任务实例ID不能为空");
+        ArgumentAssert.notNull(transformTaskLogDto.getInstanceId(), "任务实例ID不能为空");
         criteria.and("instanceId").is(transformTaskLogDto.getInstanceId());
         if (transformTaskLogDto.getTaskId() != null) {
             criteria.and("taskId").is(transformTaskLogDto.getTaskId());

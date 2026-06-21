@@ -118,11 +118,11 @@ public class WorkflowReadyNodeExecutor {
     private void updateNodeExecutionResult(WorkflowNodeInstanceDocument nodeInstance,
                                            TaskExecutionResult result) {
         Update update = new Update()
-                .set("output", normalizeOutput(result.getData()))
+                .set("output", normalizeOutput(result.data()))
                 .set("updatedAt", LocalDateTime.now());
-        if (!result.isSuccess()) {
-            update.set("errorCode", result.getErrorCode())
-                    .set("errorMessage", result.getErrorMessage());
+        if (!result.success()) {
+            update.set("errorCode", result.errorCode())
+                    .set("errorMessage", result.errorMessage());
         }
         mongoTemplate.updateFirst(
                 new Query(Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId())

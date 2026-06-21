@@ -230,16 +230,16 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      * <p>
      * 当bodyType为null时返回空Map；否则委托给 {@link #transformJsonBody} 处理JSON类型数据。
      *
-     * @param body                         原始请求体数据
-     * @param bodyType                     请求体的数据类型枚举
-     * @param fieldMappingList             字段映射关系集合，定义源字段到目标字段的映射规则
-     * @param requestDataSchemaDefinition  请求数据的Schema定义，用于对转换后的数据进行Schema处理
+     * @param body                        原始请求体数据
+     * @param bodyType                    请求体的数据类型枚举
+     * @param fieldMappingList            字段映射关系集合，定义源字段到目标字段的映射规则
+     * @param requestDataSchemaDefinition 请求数据的Schema定义，用于对转换后的数据进行Schema处理
      * @return 转换后的请求体数据对象
      */
     protected Object transformRequestBody(Object body,
-                                        SchemaFieldTypeEnum bodyType,
-                                        List<FieldMapping> fieldMappingList,
-                                        String requestDataSchemaDefinition) {
+                                          SchemaFieldTypeEnum bodyType,
+                                          List<FieldMapping> fieldMappingList,
+                                          String requestDataSchemaDefinition) {
         if (bodyType == null) {
             return Collections.emptyMap();
         }
@@ -257,10 +257,10 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      *     <li>如果存在Schema定义，对转换后的数据进行Schema处理</li>
      * </ol>
      *
-     * @param body                         原始请求体数据
-     * @param bodyType                     请求体的数据类型枚举
-     * @param fieldMappingList             字段映射关系集合
-     * @param requestDataSchemaDefinition  请求数据的Schema定义
+     * @param body                        原始请求体数据
+     * @param bodyType                    请求体的数据类型枚举
+     * @param fieldMappingList            字段映射关系集合
+     * @param requestDataSchemaDefinition 请求数据的Schema定义
      * @return 转换后的请求体数据对象
      */
     private Object transformJsonBody(Object body, SchemaFieldTypeEnum bodyType, List<FieldMapping> fieldMappingList, String requestDataSchemaDefinition) {

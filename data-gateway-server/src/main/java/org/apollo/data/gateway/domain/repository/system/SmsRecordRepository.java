@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.domain.repository.system;
 
-import org.apollo.data.gateway.infrastructure.entity.system.SmsRecord;
 import com.baomidou.mybatisplus.extension.service.IService;
+import org.apollo.data.gateway.infrastructure.entity.system.SmsRecord;
 
 /**
  * <p>

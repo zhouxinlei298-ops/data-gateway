@@ -1,8 +1,8 @@
 package org.apollo.data.gateway.infrastructure.repository.cache;
 
+import com.github.sparkzxl.core.entity.cache.CacheKeyBuilder;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.jetbrains.annotations.NotNull;
-import com.github.sparkzxl.core.entity.cache.CacheKeyBuilder;
 
 /**
  * description: 字典项类型缓存key

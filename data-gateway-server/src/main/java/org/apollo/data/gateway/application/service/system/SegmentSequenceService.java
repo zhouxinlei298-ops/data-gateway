@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.application.service.system;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import jakarta.servlet.http.HttpServletResponse;
 import org.apollo.data.gateway.domain.model.dto.system.SegmentSequenceDTO;
 import org.apollo.data.gateway.domain.model.dto.system.SegmentSequenceSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.SegmentSequenceUpdateDTO;
@@ -8,7 +9,6 @@ import org.apollo.data.gateway.domain.model.vo.system.SegmentSequenceVO;
 import org.apollo.data.gateway.infrastructure.entity.system.SegmentSequence;
 import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**

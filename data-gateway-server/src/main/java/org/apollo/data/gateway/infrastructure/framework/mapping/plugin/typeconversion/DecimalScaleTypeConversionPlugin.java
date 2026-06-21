@@ -1,10 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion;
 
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecutionContext;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleRoundingMode;
-import org.apollo.data.gateway.infrastructure.framework.mapping.TypeConversionRule;
-import org.apollo.data.gateway.infrastructure.framework.mapping.TypeConversionType;
+import org.apollo.data.gateway.infrastructure.framework.mapping.*;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -13,9 +9,10 @@ import java.math.BigDecimal;
  * <p>
  * 小数精度转换插件。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class DecimalScaleTypeConversionPlugin extends AbstractTypeConversionPlugin {

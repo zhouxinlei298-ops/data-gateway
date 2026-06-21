@@ -12,9 +12,10 @@ import java.util.List;
  * <p>
  * 多源字段合成规则。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Getter
 @Builder
@@ -23,6 +24,10 @@ public class ComposeRule implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 9132572206503494997L;
+    private final ComposeRuleType type;
+    private final List<String> sourceFieldPaths;
+    private final String separator;
+    private final String template;
 
     public static final class Fields {
 
@@ -34,9 +39,4 @@ public class ComposeRule implements Serializable {
         private Fields() {
         }
     }
-
-    private final ComposeRuleType type;
-    private final List<String> sourceFieldPaths;
-    private final String separator;
-    private final String template;
 }

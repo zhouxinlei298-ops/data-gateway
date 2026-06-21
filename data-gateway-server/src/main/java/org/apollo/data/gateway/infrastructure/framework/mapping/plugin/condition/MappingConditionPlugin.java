@@ -9,9 +9,10 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuntimePl
  * <p>
  * 条件映射插件。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 public interface MappingConditionPlugin extends MappingRuntimePlugin {
 
@@ -27,7 +28,7 @@ public interface MappingConditionPlugin extends MappingRuntimePlugin {
      * 执行条件判断。
      *
      * @param context 映射执行上下文
-     * @param step 字段映射步骤
+     * @param step    字段映射步骤
      * @return 条件满足时返回 true；不满足时字段映射会被跳过
      */
     boolean shouldMap(MappingExecutionContext context, MappingFieldStep step);

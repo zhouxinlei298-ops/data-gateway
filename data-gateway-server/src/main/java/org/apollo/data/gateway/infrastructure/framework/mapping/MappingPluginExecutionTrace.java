@@ -8,9 +8,10 @@ import java.util.List;
  * 字段映射插件执行轨迹。
  * 用于记录单个字段步骤中实际启用的运行期插件，避免日志逻辑感知具体插件分类。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 public class MappingPluginExecutionTrace {
 
@@ -35,7 +36,7 @@ public class MappingPluginExecutionTrace {
      * 记录实际启用的插件并原样返回该插件，便于执行链路内联使用。
      *
      * @param plugin 实际启用的插件
-     * @param <T> 插件类型
+     * @param <T>    插件类型
      * @return 原插件实例
      */
     public <T extends MappingRuntimePlugin> T record(T plugin) {

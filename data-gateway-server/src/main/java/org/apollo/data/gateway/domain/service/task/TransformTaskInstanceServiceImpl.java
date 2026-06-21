@@ -1,19 +1,21 @@
 package org.apollo.data.gateway.domain.service.task;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.task.TransformTaskInstanceService;
-import org.apollo.data.gateway.domain.model.dto.task.*;
+import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceQueryDTO;
+import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskLogRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -136,8 +138,10 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         if (transformTaskInstanceUpdateDto.getSourceData() != null) doc.setSourceData(transformTaskInstanceUpdateDto.getSourceData());
         if (transformTaskInstanceUpdateDto.getTargetData() != null) doc.setTargetData(transformTaskInstanceUpdateDto.getTargetData());
         if (transformTaskInstanceUpdateDto.getRetryCount() != null) doc.setRetryCount(transformTaskInstanceUpdateDto.getRetryCount());
-        if (transformTaskInstanceUpdateDto.getOriginalHeaders() != null) doc.setOriginalHeaders(transformTaskInstanceUpdateDto.getOriginalHeaders());
-        if (transformTaskInstanceUpdateDto.getTargetHeaders() != null) doc.setTargetHeaders(transformTaskInstanceUpdateDto.getTargetHeaders());
+        if (transformTaskInstanceUpdateDto.getOriginalHeaders() != null)
+            doc.setOriginalHeaders(transformTaskInstanceUpdateDto.getOriginalHeaders());
+        if (transformTaskInstanceUpdateDto.getTargetHeaders() != null)
+            doc.setTargetHeaders(transformTaskInstanceUpdateDto.getTargetHeaders());
 
         transformTaskInstanceRepository.save(doc);
         return true;

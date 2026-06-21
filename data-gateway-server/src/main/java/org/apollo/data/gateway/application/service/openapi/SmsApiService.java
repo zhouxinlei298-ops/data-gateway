@@ -1,9 +1,9 @@
 package org.apollo.data.gateway.application.service.openapi;
 
 import org.apollo.data.gateway.domain.model.dto.system.SmsSendBatchDTO;
+import org.apollo.data.gateway.domain.model.dto.system.SmsSendDTO;
 import org.apollo.data.gateway.infrastructure.entity.system.SmsRecord;
 import org.apollo.gateway.common.enums.SmsTemplateEnum;
-import org.apollo.data.gateway.domain.model.dto.system.SmsSendDTO;
 
 import java.util.List;
 

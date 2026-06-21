@@ -8,9 +8,10 @@ import org.springframework.stereotype.Component;
  * 源字段取值模式插件。
  * 直接使用源字段读取值，并允许绑定当前模式支持的规则插件。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class SourceValueMappingModePlugin extends AbstractMappingModePlugin {

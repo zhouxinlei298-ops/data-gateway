@@ -42,15 +42,15 @@ public class TransformTaskDailyStatsAsyncService {
     /**
      * 异步记录每日统计
      *
-     * @param tenantId     租户ID（提前从调用线程提取，避免异步线程 ThreadLocal 丢失）
+     * @param tenantId              租户ID（提前从调用线程提取，避免异步线程 ThreadLocal 丢失）
      * @param taskRpcInvocationList TaskRpcInvocation 列表（含 TransformTask 引用，提供元数据）
-     * @param batchResult  批量执行结果（含成功/失败/耗时）
+     * @param batchResult           批量执行结果（含成功/失败/耗时）
      */
     public void recordStatsAsync(String tenantId,
                                  List<TaskRpcInvocation> taskRpcInvocationList,
                                  BatchTaskExecutionResult batchResult) {
-        if (batchResult == null || batchResult.getResults() == null
-                || batchResult.getResults().isEmpty()) {
+        if (batchResult == null || batchResult.results() == null
+                || batchResult.results().isEmpty()) {
             return;
         }
 
@@ -62,8 +62,8 @@ public class TransformTaskDailyStatsAsyncService {
                         Function.identity(),
                         (existing, replacement) -> existing));
 
-        List<TransformTaskDailyStats> statsList = batchResult.getResults().values().stream()
-                .map(result -> buildStats(tenantId, taskMap.get(result.getTaskId()), result))
+        List<TransformTaskDailyStats> statsList = batchResult.results().values().stream()
+                .map(result -> buildStats(tenantId, taskMap.get(result.taskId()), result))
                 .filter(Objects::nonNull)
                 .toList();
         if (statsList.isEmpty()) {
@@ -80,7 +80,7 @@ public class TransformTaskDailyStatsAsyncService {
 
     private TransformTaskDailyStats buildStats(String tenantId, TransformTask task, TaskExecutionResult result) {
         if (task == null) {
-            log.warn("统计写入跳过：未找到 taskId={} 对应的 TransformTask", result.getTaskId());
+            log.warn("统计写入跳过：未找到 taskId={} 对应的 TransformTask", result.taskId());
             return null;
         }
         TransformTaskDailyStats stats = new TransformTaskDailyStats();
@@ -94,9 +94,9 @@ public class TransformTaskDailyStatsAsyncService {
         stats.setTargetModelName(task.getTargetModelName());
         stats.setStatDate(LocalDate.now());
         stats.setTotalCount(1);
-        stats.setSuccessCount(result.isSuccess() ? 1 : 0);
-        stats.setFailedCount(result.isSuccess() ? 0 : 1);
-        stats.setTotalDuration(result.getDuration());
+        stats.setSuccessCount(result.success() ? 1 : 0);
+        stats.setFailedCount(result.success() ? 0 : 1);
+        stats.setTotalDuration(result.duration());
         return stats;
     }
 

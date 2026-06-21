@@ -14,9 +14,10 @@ import org.springframework.stereotype.Component;
  * 静态值取值模式插件。
  * 字段初始值来自字段映射上的 staticValue，不读取源字段值。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class StaticValueMappingModePlugin extends AbstractMappingModePlugin {

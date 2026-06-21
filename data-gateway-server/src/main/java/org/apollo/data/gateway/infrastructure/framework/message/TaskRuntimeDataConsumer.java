@@ -26,9 +26,15 @@ import java.util.function.Consumer;
 @RequiredArgsConstructor
 public class TaskRuntimeDataConsumer implements Consumer<TaskRuntimeDataMessage> {
 
-    /** 任务运行数据持久化服务 */
+    /**
+     * 任务运行数据持久化服务
+     */
     private final TaskRuntimeStoreService taskRuntimeStoreService;
     private final WorkflowRuntimeProgressService workflowRuntimeProgressService;
+
+    private static int size(List<?> list) {
+        return list == null ? 0 : list.size();
+    }
 
     /**
      * Spring Cloud Stream 函数式消费者入口
@@ -67,9 +73,5 @@ public class TaskRuntimeDataConsumer implements Consumer<TaskRuntimeDataMessage>
         } finally {
             RequestLocalContextHolder.remove();
         }
-    }
-
-    private static int size(List<?> list) {
-        return list == null ? 0 : list.size();
     }
 }

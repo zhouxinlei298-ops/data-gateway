@@ -3,25 +3,25 @@ package org.apollo.data.gateway.domain.service.openapi;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.thread.ThreadPoolExecutorFactory;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.application.service.openapi.AlarmPushLogService;
 import org.apollo.data.gateway.domain.model.dto.AlarmPushLogDTO;
 import org.apollo.data.gateway.domain.model.vo.AlarmPushLogDetailVO;
 import org.apollo.data.gateway.domain.model.vo.AlarmPushLogVO;
 import org.apollo.data.gateway.domain.model.vo.AlarmPushStatisticsVO;
-import org.apollo.data.gateway.application.service.openapi.AlarmPushLogService;
 import org.apollo.data.gateway.infrastructure.entity.AlarmPushLogEntity;
 import org.apollo.data.gateway.infrastructure.repository.AlarmPushLogRepository;
 import org.apollo.gateway.common.enums.AlarmPushStatus;
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
-import com.github.sparkzxl.core.thread.ThreadPoolExecutorFactory;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.TextQuery;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -85,7 +85,7 @@ public class AlarmPushLogServiceImpl implements AlarmPushLogService {
             // 使用普通条件查询
             query = new Query();
             Criteria criteria = Criteria.where("tenantId").is(tenantId)
-                .and("isDelete").is(false);
+                    .and("isDelete").is(false);
             query.addCriteria(criteria);
         }
 
@@ -111,8 +111,8 @@ public class AlarmPushLogServiceImpl implements AlarmPushLogService {
         if (useTextSearch) {
             // 文本搜索按相关性分数排序
             query.with(Sort.by(
-                Sort.Order.desc("$meta:textScore"),
-                Sort.Order.desc("createdAt")
+                    Sort.Order.desc("$meta:textScore"),
+                    Sort.Order.desc("createdAt")
             ));
         } else {
             // 普通查询按时间降序
@@ -121,17 +121,17 @@ public class AlarmPushLogServiceImpl implements AlarmPushLogService {
 
         // 字段投影：只返回需要的字段，排除大字段
         query.fields()
-            .include("id", "channel", "channelName", "title", "status",
-                     "consumingTime", "requestIp", "createdAt")
-            .exclude("content", "responseBody", "errorMessage", "errorCode", "plainText");
+                .include("id", "channel", "channelName", "title", "status",
+                        "consumingTime", "requestIp", "createdAt")
+                .exclude("content", "responseBody", "errorMessage", "errorCode", "plainText");
 
         // 查询
         List<AlarmPushLogEntity> entities = mongoTemplate.find(query, AlarmPushLogEntity.class);
         long total = mongoTemplate.count(query, AlarmPushLogEntity.class);
 
         List<AlarmPushLogVO> voList = entities.stream()
-            .map(this::convertToVO)
-            .collect(Collectors.toList());
+                .map(this::convertToVO)
+                .collect(Collectors.toList());
 
         Page<AlarmPushLogVO> page = new Page<>(current, size, total);
         page.setRecords(voList);
@@ -183,10 +183,10 @@ public class AlarmPushLogServiceImpl implements AlarmPushLogService {
         // 简化的平均耗时计算（从查询结果中计算）
         List<AlarmPushLogEntity> allLogs = repository.findByTenantIdAndIsDeleteOrderByCreatedAtDesc(tenantId, false);
         double avgConsumingTime = allLogs.stream()
-            .filter(log -> log.getConsumingTime() != null)
-            .mapToLong(AlarmPushLogEntity::getConsumingTime)
-            .average()
-            .orElse(0.0);
+                .filter(log -> log.getConsumingTime() != null)
+                .mapToLong(AlarmPushLogEntity::getConsumingTime)
+                .average()
+                .orElse(0.0);
 
         // 各渠道统计
         List<AlarmPushStatisticsVO.ChannelStatisticsVO> channelStats = new ArrayList<>();

@@ -11,9 +11,10 @@ import java.io.Serializable;
  * <p>
  * 字段默认值规则。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Getter
 @Builder
@@ -22,18 +23,6 @@ public class DefaultValueRule implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1397034592322372964L;
-
-    public static final class Fields {
-
-        public static final String TYPE = "type";
-        public static final String VALUE = "value";
-        public static final String KEY = "key";
-        public static final String EXPRESSION = "expression";
-
-        private Fields() {
-        }
-    }
-
     private final DefaultValueType type;
     private final String value;
     private final String key;
@@ -76,5 +65,16 @@ public class DefaultValueRule implements Serializable {
                 .type(DefaultValueType.EXPRESSION)
                 .expression(expression)
                 .build();
+    }
+
+    public static final class Fields {
+
+        public static final String TYPE = "type";
+        public static final String VALUE = "value";
+        public static final String KEY = "key";
+        public static final String EXPRESSION = "expression";
+
+        private Fields() {
+        }
     }
 }

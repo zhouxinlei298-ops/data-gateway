@@ -1,9 +1,9 @@
 package org.apollo.data.gateway.domain.convert.mapping;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRuleTemplate;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;

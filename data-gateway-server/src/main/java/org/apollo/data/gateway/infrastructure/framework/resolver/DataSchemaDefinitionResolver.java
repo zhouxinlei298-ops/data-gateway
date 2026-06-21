@@ -25,7 +25,7 @@ public interface DataSchemaDefinitionResolver {
      *
      * @param requestStructureSchemaDefinition 请求结构Schema定义
      * @param requestDataParam                 请求数据参数实体类
-     * @param invocation                    任务RPC调用上下文
+     * @param invocation                       任务RPC调用上下文
      * @return Map<String, Object>
      */
     Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition, RequestDataParam requestDataParam, TaskRpcInvocation invocation);
@@ -38,7 +38,7 @@ public interface DataSchemaDefinitionResolver {
      *
      * @param requestStructureSchemaDefinition 请求结构Schema定义JSON字符串
      * @param requestDataParam                 请求数据参数实体类
-     * @param invocation                    任务RPC调用上下文
+     * @param invocation                       任务RPC调用上下文
      * @param exchange                         服务端API数据交换上下文，用于请求级缓存；可为null
      * @return 解析后的请求结构Map
      */
@@ -57,11 +57,12 @@ public interface DataSchemaDefinitionResolver {
      * @return RequestBodyData
      */
     RequestBodyData resolver2RequestData(String requestDataSchemaDefinition, Map<String, Object> data);
+
     /**
      * 处理JSON Schema定义并将数据放入指定字段
      *
      * @param requestDataDefinition 请求数据定义
-     * @param data             要放入的数据
+     * @param data                  要放入的数据
      * @return Map<String, Object>
      */
     Map<String, Object> handleRequestDataDefinitionResult(String requestDataDefinition, Object data);

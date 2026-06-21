@@ -7,7 +7,6 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.entity.DataFieldMapping;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
  * 数据字段映射转换器。
@@ -46,11 +45,12 @@ public enum DataFieldMappingTransfer {
 
     /**
      * 字段映射关系转换API字段映射
+     *
      * @param fieldMappingList 字段映射关系
      * @return List<DataFieldMapping>
      */
     public List<DataFieldMapping> fieldMappingTransfer(List<FieldMapping> fieldMappingList) {
-        if (CollectionUtils.isEmpty(fieldMappingList)){
+        if (CollectionUtils.isEmpty(fieldMappingList)) {
             return Lists.newArrayList();
         }
         List<DataFieldMapping> dataFieldMappingList = Lists.newArrayList();

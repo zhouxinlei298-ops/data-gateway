@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.MapUtils;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
@@ -10,7 +11,6 @@ import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.data.gateway.infrastructure.support.RpcResponseException;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
@@ -58,21 +58,21 @@ public class TransformTaskInstanceRpcResponseDataFilter implements ApiFilter, Or
             ArgumentAssert.notNull(batchResult, "批量执行结果为空");
 
             // 检查所有任务是否成功并收集数据
-            Map<String, TaskExecutionResult> results = batchResult.getResults();
+            Map<String, TaskExecutionResult> results = batchResult.results();
             if (MapUtils.isEmpty(results)) {
                 throw new RpcResponseException("批量执行结果中没有任务数据");
             }
             // 收集成功任务的数据，同时检查是否有失败任务
             List<TaskResponseData> dataList = results.values().stream()
                     .map(taskResult -> {
-                        if (!taskResult.isSuccess()) {
+                        if (!taskResult.success()) {
                             // 遇到失败任务，立即抛出异常
-                            throw new RpcResponseException(taskResult.getErrorMessage());
+                            throw new RpcResponseException(taskResult.errorMessage());
                         }
                         // 成功任务且有数据，转换为响应数据
                         TaskResponseData responseData = new TaskResponseData();
-                        responseData.setTaskId(taskResult.getTaskId());
-                        responseData.setData(taskResult.getData());
+                        responseData.setTaskId(taskResult.taskId());
+                        responseData.setData(taskResult.data());
                         return responseData;
                     })
                     .collect(Collectors.toList());

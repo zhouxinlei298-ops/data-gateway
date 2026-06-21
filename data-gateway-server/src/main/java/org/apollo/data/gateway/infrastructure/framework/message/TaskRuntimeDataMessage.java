@@ -23,12 +23,18 @@ import java.util.Map;
 @Accessors(chain = true)
 public class TaskRuntimeDataMessage {
 
-    /** 转换任务实例文档列表 */
+    /**
+     * 转换任务实例文档列表
+     */
     private List<TransformTaskInstanceDocument> taskInstances;
 
-    /** 转换任务日志文档列表 */
+    /**
+     * 转换任务日志文档列表
+     */
     private List<TransformTaskLogDocument> taskLogs;
 
-    /** 请求上下文信息（包含租户ID等），用于在消费端恢复上下文 */
+    /**
+     * 请求上下文信息（包含租户ID等），用于在消费端恢复上下文
+     */
     private Map<String, Object> localContextMap = new HashMap<>();
 }

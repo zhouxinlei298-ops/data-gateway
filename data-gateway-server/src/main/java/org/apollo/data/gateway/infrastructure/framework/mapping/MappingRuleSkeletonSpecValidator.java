@@ -11,9 +11,10 @@ import java.util.Set;
  * <p>
  * 基于服务端规则骨架校验规则配置结构。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class MappingRuleSkeletonSpecValidator {

@@ -2,9 +2,9 @@ package org.apollo.data.gateway.infrastructure.framework.utils;
 
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.text.StrBuilder;
-import com.google.common.collect.Lists;
 import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.StrPool;
+import com.google.common.collect.Lists;
 import org.springframework.util.StringUtils;
 
 import java.util.Collections;
@@ -22,7 +22,9 @@ import java.util.Map;
  */
 public class SortUtils {
 
-    /** Java基础类型名称数组，用于类型判断 */
+    /**
+     * Java基础类型名称数组，用于类型判断
+     */
     private static final String[] BASE_TYPES = {
             StrPool.INTEGER_TYPE_NAME, StrPool.BYTE_TYPE_NAME, StrPool.LONG_TYPE_NAME, StrPool.DOUBLE_TYPE_NAME,
             StrPool.FLOAT_TYPE_NAME, StrPool.CHARACTER_TYPE_NAME, StrPool.SHORT_TYPE_NAME, StrPool.BOOLEAN_TYPE_NAME, StrPool.STRING_TYPE_NAME

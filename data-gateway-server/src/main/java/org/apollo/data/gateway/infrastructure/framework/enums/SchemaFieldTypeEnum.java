@@ -25,6 +25,21 @@ public enum SchemaFieldTypeEnum {
     private final String message;
 
     /**
+     * 根据 code 获取对应的枚举值
+     *
+     * @param code 类型编码
+     * @return 对应的枚举值，不存在则返回 null
+     */
+    public static SchemaFieldTypeEnum fromCode(String code) {
+        for (SchemaFieldTypeEnum value : values()) {
+            if (value.code.equals(code)) {
+                return value;
+            }
+        }
+        return null;
+    }
+
+    /**
      * 判断是否为JSON对象类型（JSON或OBJECT）
      * JSON和OBJECT在业务中等价，都表示键值对对象结构
      *
@@ -60,21 +75,6 @@ public enum SchemaFieldTypeEnum {
      */
     public boolean isObject() {
         return this == OBJECT;
-    }
-
-    /**
-     * 根据 code 获取对应的枚举值
-     *
-     * @param code 类型编码
-     * @return 对应的枚举值，不存在则返回 null
-     */
-    public static SchemaFieldTypeEnum fromCode(String code) {
-        for (SchemaFieldTypeEnum value : values()) {
-            if (value.code.equals(code)) {
-                return value;
-            }
-        }
-        return null;
     }
 
 }

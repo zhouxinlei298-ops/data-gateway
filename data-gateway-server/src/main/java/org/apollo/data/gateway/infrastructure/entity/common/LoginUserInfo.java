@@ -1,9 +1,7 @@
 package org.apollo.data.gateway.infrastructure.entity.common;
 
-import io.swagger.v3.oas.annotations.media.Schema;
-
 import com.baomidou.mybatisplus.annotation.TableField;
-
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serializable;

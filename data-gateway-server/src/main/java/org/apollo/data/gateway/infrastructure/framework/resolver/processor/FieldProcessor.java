@@ -2,12 +2,12 @@ package org.apollo.data.gateway.infrastructure.framework.resolver.processor;
 
 import cn.hutool.core.convert.Convert;
 import cn.hutool.http.HttpStatus;
-import org.apache.commons.lang3.ObjectUtils;
-import org.apache.commons.lang3.StringUtils;
-import org.apollo.data.gateway.infrastructure.framework.entity.ResponseSchemaDefinition;
 import com.github.sparkzxl.core.base.HttpCode;
 import com.github.sparkzxl.core.base.result.R;
 import com.github.sparkzxl.core.util.ArgumentAssert;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apollo.data.gateway.infrastructure.framework.entity.ResponseSchemaDefinition;
 
 import java.util.Map;
 
@@ -32,16 +32,6 @@ import java.util.Map;
 public interface FieldProcessor {
 
     /**
-     * 字段处理器
-     *
-     * @param result                   响应结果
-     * @param fieldName                字段名称
-     * @param responseSchemaDefinition 响应Schema定义
-     * @param data                     响应结果数据
-     */
-    void process(R<Object> result, String fieldName, ResponseSchemaDefinition responseSchemaDefinition, Map<String, Object> data);
-
-    /**
      * 状态码字段处理器
      */
     FieldProcessor STATUS_CODE_PROCESSOR = (result, fieldName, responseSchemaDefinition, data) -> {
@@ -58,7 +48,6 @@ public interface FieldProcessor {
             result.setSuccess(false);
         }
     };
-
     /**
      * 状态消息字段处理器
      */
@@ -71,7 +60,6 @@ public interface FieldProcessor {
             result.setMessage(statusMessage);
         }
     };
-
     /**
      * 错误码字段处理器
      */
@@ -90,7 +78,6 @@ public interface FieldProcessor {
             result.setErrorCode(errorCode);
         }
     };
-
     /**
      * 错误消息字段处理器
      */
@@ -103,7 +90,6 @@ public interface FieldProcessor {
             result.setErrorMessage(errorMessage);
         }
     };
-
     /**
      * 结果数据字段处理器
      */
@@ -113,4 +99,14 @@ public interface FieldProcessor {
             result.setResult(resultData);
         }
     };
+
+    /**
+     * 字段处理器
+     *
+     * @param result                   响应结果
+     * @param fieldName                字段名称
+     * @param responseSchemaDefinition 响应Schema定义
+     * @param data                     响应结果数据
+     */
+    void process(R<Object> result, String fieldName, ResponseSchemaDefinition responseSchemaDefinition, Map<String, Object> data);
 }

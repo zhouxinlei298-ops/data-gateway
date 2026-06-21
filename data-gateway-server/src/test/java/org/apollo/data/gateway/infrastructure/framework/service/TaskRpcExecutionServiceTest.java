@@ -105,7 +105,7 @@ class TaskRpcExecutionServiceTest {
 
         assertThat(outcome).isNotNull();
         assertThat(outcome.taskLog().getResponseBody()).isEqualTo(rawBody);
-        assertThat(outcome.result().isSuccess()).isTrue();
+        assertThat(outcome.result().success()).isTrue();
         assertThat(instance.getStatus()).isEqualTo(TaskStatusEnum.SUCCESS.getCode());
         verify(dataSchemaDefinitionResolver).responseToResult("response-schema", bodyMap);
         verify(executor).execForResponse(eq("target-app"), any(HttpStatement.class), any(), any(Object.class));

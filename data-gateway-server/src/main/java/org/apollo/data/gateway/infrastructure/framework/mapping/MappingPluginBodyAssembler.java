@@ -4,21 +4,17 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * <p>
  * 将字段插件管线结果组装为目标请求体。
  * 仅支持当前字段映射结构：平铺字段、JSON_ARRAY 平铺聚合、一层数组对象子字段（如 files.fileId）。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class MappingPluginBodyAssembler {
@@ -26,8 +22,8 @@ public class MappingPluginBodyAssembler {
     /**
      * 将字段步骤与插件结果组装为目标请求体。
      *
-     * @param context 映射执行上下文
-     * @param steps 字段映射步骤列表
+     * @param context       映射执行上下文
+     * @param steps         字段映射步骤列表
      * @param pluginResults 与步骤一一对应的插件执行结果
      * @return 目标请求体；源为数组时返回行列表，否则返回对象 Map
      */
@@ -83,16 +79,16 @@ public class MappingPluginBodyAssembler {
                                                         int rowCount) {
         return pluginResults.stream()
                 .map(result -> result == null ? null : MappingPluginResult.builder()
-                        .sourceValue(resolveRowValue(result.getSourceValue(), rowIndex, rowCount))
-                        .finalValue(resolveRowValue(result.getFinalValue(), rowIndex, rowCount))
-                        .skipped(result.isSkipped())
-                        .skipReason(result.getSkipReason())
-                        .defaultApplied(result.isDefaultApplied())
-                        .valueMappingApplied(result.isValueMappingApplied())
-                        .composeApplied(result.isComposeApplied())
-                        .typeConversionApplied(result.isTypeConversionApplied())
-                        .pluginNames(result.getPluginNames())
-                        .build())
+                                                       .sourceValue(resolveRowValue(result.getSourceValue(), rowIndex, rowCount))
+                                                       .finalValue(resolveRowValue(result.getFinalValue(), rowIndex, rowCount))
+                                                       .skipped(result.isSkipped())
+                                                       .skipReason(result.getSkipReason())
+                                                       .defaultApplied(result.isDefaultApplied())
+                                                       .valueMappingApplied(result.isValueMappingApplied())
+                                                       .composeApplied(result.isComposeApplied())
+                                                       .typeConversionApplied(result.isTypeConversionApplied())
+                                                       .pluginNames(result.getPluginNames())
+                                                       .build())
                 .toList();
     }
 
@@ -162,11 +158,11 @@ public class MappingPluginBodyAssembler {
 
     private String[] splitOneLevelTarget(String targetCode) {
         if (targetCode == null || targetCode.isBlank() || !targetCode.contains(".")) {
-            return new String[] {targetCode};
+            return new String[]{targetCode};
         }
         String[] parts = targetCode.split("\\.", 2);
         if (parts[0].isBlank() || parts[1].isBlank() || parts[1].contains(".")) {
-            return new String[] {targetCode};
+            return new String[]{targetCode};
         }
         return parts;
     }

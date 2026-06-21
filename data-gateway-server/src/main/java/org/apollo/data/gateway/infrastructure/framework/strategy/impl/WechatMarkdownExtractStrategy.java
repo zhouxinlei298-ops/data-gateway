@@ -2,11 +2,11 @@ package org.apollo.data.gateway.infrastructure.framework.strategy.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONObject;
+import com.github.sparkzxl.alarm.entity.MsgType;
 import com.github.sparkzxl.alarm.enums.AlarmChannel;
 import com.github.sparkzxl.alarm.wetalk.entity.WeMarkdown;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExtractStrategy;
-import com.github.sparkzxl.alarm.entity.MsgType;
 import org.springframework.stereotype.Component;
 
 /**

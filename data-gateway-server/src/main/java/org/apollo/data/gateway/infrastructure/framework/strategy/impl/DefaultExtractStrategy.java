@@ -1,9 +1,9 @@
 package org.apollo.data.gateway.infrastructure.framework.strategy.impl;
 
 import com.alibaba.fastjson.JSONObject;
+import com.github.sparkzxl.alarm.entity.MsgType;
 import com.github.sparkzxl.alarm.enums.AlarmChannel;
 import lombok.extern.slf4j.Slf4j;
-import com.github.sparkzxl.alarm.entity.MsgType;
 import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExtractStrategy;
 
 /**

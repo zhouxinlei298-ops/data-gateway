@@ -1,12 +1,12 @@
 package org.apollo.data.gateway.interfaces.controller.api;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.sparkzxl.web.annotation.ResponseResult;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
+import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,7 +47,7 @@ public class ApiModelDataController {
      * @param apiModelDataDto: API模型数据DTO分页查询对象
      * @return Page<ApiModelData>
      */
-    @Operation(summary = "API模型数据分页查询", method="POST")
+    @Operation(summary = "API模型数据分页查询", method = "POST")
     @Parameters({
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
@@ -66,7 +66,7 @@ public class ApiModelDataController {
      * @param apiModelDataDto: API模型数据DTO列表查询对象
      * @return List<ApiModelDataVO>
      */
-    @Operation(summary = "API模型数据列表查询", method="POST")
+    @Operation(summary = "API模型数据列表查询", method = "POST")
     @HttpRequestLog(value = "API模型数据列表查询")
     @PostMapping("/list")
     public List<ApiModelDataVO> apiModelDataList(@RequestBody ApiModelDataDTO apiModelDataDto) {
@@ -74,7 +74,7 @@ public class ApiModelDataController {
     }
 
 
-    @Operation(summary = "API模型数据列表过滤查询", method="POST")
+    @Operation(summary = "API模型数据列表过滤查询", method = "POST")
     @HttpRequestLog(value = "API模型数据列表过滤查询")
     @PostMapping("/filterList")
     public List<ApiModelDataVO> apiModelDataFilterList(@RequestBody ApiModelDataDTO apiModelDataDto) {
@@ -87,7 +87,7 @@ public class ApiModelDataController {
      * @param id id
      * @return ApiModelDataVO
      */
-    @Operation(summary = "API模型数据详情查询", method="GET")
+    @Operation(summary = "API模型数据详情查询", method = "GET")
     @HttpRequestLog(value = "API模型数据详情查询")
     @GetMapping("/getById")
     public ApiModelDataVO getApiModelDataById(@RequestParam(value = "id") Long id) {
@@ -100,7 +100,7 @@ public class ApiModelDataController {
      * @param apiModelDataSaveDTO: API模型数据新增DTO
      * @return boolean
      */
-    @Operation(summary = "API模型数据新增", method="POST")
+    @Operation(summary = "API模型数据新增", method = "POST")
     @HttpRequestLog(value = "API模型数据新增")
     @PostMapping("/save")
     public boolean saveApiModelData(@Validated @RequestBody ApiModelDataSaveDTO apiModelDataSaveDTO) {
@@ -114,7 +114,7 @@ public class ApiModelDataController {
      * @param apiModelDataUpdateDTO: API模型数据修改DTO
      * @return boolean
      */
-    @Operation(summary = "API模型数据修改", method="POST")
+    @Operation(summary = "API模型数据修改", method = "POST")
     @HttpRequestLog(value = "API模型数据修改")
     @PostMapping("/update")
     public boolean updateApiModelData(@Validated @RequestBody ApiModelDataUpdateDTO apiModelDataUpdateDTO) {
@@ -128,7 +128,7 @@ public class ApiModelDataController {
      * @param id id
      * @return Boolean
      */
-    @Operation(summary = "API模型数据删除", method="DELETE")
+    @Operation(summary = "API模型数据删除", method = "DELETE")
     @HttpRequestLog(value = "API模型数据删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
@@ -141,7 +141,7 @@ public class ApiModelDataController {
      * @param multipartFile: 文件
      * @return Integer
      */
-    @Operation(summary = "Excel导入", method="POST")
+    @Operation(summary = "Excel导入", method = "POST")
     @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
@@ -153,7 +153,7 @@ public class ApiModelDataController {
      *
      * @param apiModelDataDto API模型数据导出DTO
      */
-    @Operation(summary = "Excel导出", method="POST")
+    @Operation(summary = "Excel导出", method = "POST")
     @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody ApiModelDataDTO apiModelDataDto, HttpServletResponse response) {

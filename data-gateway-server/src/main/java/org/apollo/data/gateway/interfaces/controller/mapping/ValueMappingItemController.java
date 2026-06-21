@@ -1,10 +1,8 @@
 package org.apollo.data.gateway.interfaces.controller.mapping;
 
-import com.github.sparkzxl.web.annotation.ResponseResult;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
+import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

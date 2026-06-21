@@ -1,11 +1,10 @@
 package org.apollo.data.gateway.infrastructure.utils;
 
-import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.qrcode.QrCodeUtil;
 import cn.hutool.extra.qrcode.QrConfig;
-import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import com.github.sparkzxl.core.support.ArgumentException;
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;

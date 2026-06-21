@@ -1,10 +1,10 @@
 package org.apollo.data.gateway.infrastructure.framework.resolver;
 
 import cn.hutool.core.util.IdUtil;
-import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
-import org.apollo.data.gateway.infrastructure.framework.enums.ResponseSchemaRoleEnum;
-import org.apollo.data.gateway.infrastructure.framework.entity.ResponseSchemaDefinition;
 import com.github.sparkzxl.core.json.JsonUtils;
+import org.apollo.data.gateway.infrastructure.framework.entity.ResponseSchemaDefinition;
+import org.apollo.data.gateway.infrastructure.framework.enums.ResponseSchemaRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 
 /**
  * JSON数据解析工具类，用于根据ApiRequestField定义解析JSON数据

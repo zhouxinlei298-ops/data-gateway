@@ -138,17 +138,17 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
     private void applyTriggerNodeOutput(WorkflowNodeInstanceDocument nodeInstance,
                                         TransformTaskInstanceDocument instance,
                                         BatchTaskExecutionResult batchResult) {
-        if (batchResult == null || batchResult.getResults() == null) {
+        if (batchResult == null || batchResult.results() == null) {
             return;
         }
-        TaskExecutionResult result = batchResult.getResults().get(instance.getTaskId());
+        TaskExecutionResult result = batchResult.results().get(instance.getTaskId());
         if (result == null) {
             return;
         }
-        nodeInstance.setOutput(normalizeOutput(result.getData()));
-        if (!result.isSuccess()) {
-            nodeInstance.setErrorCode(result.getErrorCode());
-            nodeInstance.setErrorMessage(result.getErrorMessage());
+        nodeInstance.setOutput(normalizeOutput(result.data()));
+        if (!result.success()) {
+            nodeInstance.setErrorCode(result.errorCode());
+            nodeInstance.setErrorMessage(result.errorMessage());
         }
     }
 

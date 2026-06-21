@@ -3,7 +3,6 @@ package org.apollo.data.gateway.domain.model.dto.system;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 
-
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -33,7 +32,7 @@ public class DictSaveDTO implements Serializable {
     @Schema(description = "数据类别")
     private String dataType;
 
-             @Schema(description = "数据标签，多个标签，\"|\"分割")
+    @Schema(description = "数据标签，多个标签，\"|\"分割")
     private String dataTags;
 
     @Schema(description = "数据编码")

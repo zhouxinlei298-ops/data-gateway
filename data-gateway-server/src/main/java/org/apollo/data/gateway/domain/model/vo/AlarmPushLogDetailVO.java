@@ -3,7 +3,6 @@ package org.apollo.data.gateway.domain.model.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 
-
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 

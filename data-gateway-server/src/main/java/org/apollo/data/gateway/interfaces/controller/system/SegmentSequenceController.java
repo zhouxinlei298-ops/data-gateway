@@ -1,12 +1,12 @@
 package org.apollo.data.gateway.interfaces.controller.system;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.sparkzxl.web.annotation.ResponseResult;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
+import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,7 +47,7 @@ public class SegmentSequenceController {
      * @param segmentSequenceDto: 自增序列DTO分页查询对象
      * @return Page<SegmentSequence>
      */
-    @Operation(summary = "自增序列分页查询", method="POST")
+    @Operation(summary = "自增序列分页查询", method = "POST")
     @Parameters({
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
@@ -66,7 +66,7 @@ public class SegmentSequenceController {
      * @param segmentSequenceDto: 自增序列DTO列表查询对象
      * @return List<SegmentSequenceVO>
      */
-    @Operation(summary = "自增序列列表查询", method="POST")
+    @Operation(summary = "自增序列列表查询", method = "POST")
     @HttpRequestLog(value = "自增序列列表查询")
     @PostMapping("/list")
     public List<SegmentSequenceVO> segmentSequenceList(@RequestBody SegmentSequenceDTO segmentSequenceDto) {
@@ -79,7 +79,7 @@ public class SegmentSequenceController {
      * @param id id
      * @return SegmentSequenceVO
      */
-    @Operation(summary = "自增序列详情查询", method="GET")
+    @Operation(summary = "自增序列详情查询", method = "GET")
     @HttpRequestLog(value = "自增序列详情查询")
     @GetMapping("/getById")
     public SegmentSequenceVO getSegmentSequenceById(@RequestParam(value = "id") Long id) {
@@ -92,7 +92,7 @@ public class SegmentSequenceController {
      * @param segmentSequenceSaveDTO: 自增序列新增DTO
      * @return boolean
      */
-    @Operation(summary = "自增序列新增", method="POST")
+    @Operation(summary = "自增序列新增", method = "POST")
     @HttpRequestLog(value = "自增序列新增")
     @PostMapping("/save")
     public boolean saveSegmentSequence(@Validated @RequestBody SegmentSequenceSaveDTO segmentSequenceSaveDTO) {
@@ -106,7 +106,7 @@ public class SegmentSequenceController {
      * @param segmentSequenceUpdateDTO: 自增序列修改DTO
      * @return boolean
      */
-    @Operation(summary = "自增序列修改", method="POST")
+    @Operation(summary = "自增序列修改", method = "POST")
     @HttpRequestLog(value = "自增序列修改")
     @PostMapping("/update")
     public boolean updateSegmentSequence(@Validated @RequestBody SegmentSequenceUpdateDTO segmentSequenceUpdateDTO) {
@@ -120,7 +120,7 @@ public class SegmentSequenceController {
      * @param id id
      * @return Boolean
      */
-    @Operation(summary = "自增序列删除", method="DELETE")
+    @Operation(summary = "自增序列删除", method = "DELETE")
     @HttpRequestLog(value = "自增序列删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
@@ -133,7 +133,7 @@ public class SegmentSequenceController {
      * @param multipartFile: 文件
      * @return Integer
      */
-    @Operation(summary = "Excel导入", method="POST")
+    @Operation(summary = "Excel导入", method = "POST")
     @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
@@ -145,7 +145,7 @@ public class SegmentSequenceController {
      *
      * @param segmentSequenceDto 自增序列导出DTO
      */
-    @Operation(summary = "Excel导出", method="POST")
+    @Operation(summary = "Excel导出", method = "POST")
     @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody SegmentSequenceDTO segmentSequenceDto, HttpServletResponse response) {

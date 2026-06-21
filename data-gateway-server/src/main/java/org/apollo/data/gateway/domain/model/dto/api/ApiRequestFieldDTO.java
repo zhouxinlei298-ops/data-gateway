@@ -1,10 +1,6 @@
 package org.apollo.data.gateway.domain.model.dto.api;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-
-import com.baomidou.mybatisplus.annotation.TableField;
-
-
 import lombok.*;
 import lombok.experimental.Accessors;
 

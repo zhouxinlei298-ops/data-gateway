@@ -1,19 +1,11 @@
 package org.apollo.data.gateway.domain.model.dto.system;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-
-import java.io.Serializable;
-
-
-
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
-import lombok.ToString;
+import jakarta.validation.constraints.NotEmpty;
+import lombok.*;
 import lombok.experimental.Accessors;
 
-import jakarta.validation.constraints.NotEmpty;
+import java.io.Serializable;
 
 /**
  * <p>

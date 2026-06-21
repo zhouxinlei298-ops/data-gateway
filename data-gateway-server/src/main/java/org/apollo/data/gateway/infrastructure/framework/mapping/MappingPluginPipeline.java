@@ -32,9 +32,10 @@ import java.util.Objects;
  *   <li>类型转换：最后执行类型转换插件，保证转换看到的是最终候选值。</li>
  * </ol>
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Slf4j
 @Component
@@ -59,11 +60,11 @@ public class MappingPluginPipeline {
     /**
      * 使用插件列表创建字段映射管线。
      *
-     * @param conditionPlugins 条件规则插件列表
-     * @param defaultValuePlugins 默认值规则插件列表
-     * @param valueComposerPlugins 值合成规则插件列表
+     * @param conditionPlugins      条件规则插件列表
+     * @param defaultValuePlugins   默认值规则插件列表
+     * @param valueComposerPlugins  值合成规则插件列表
      * @param typeConversionPlugins 类型转换规则插件列表
-     * @param valueReader 源字段值读取器
+     * @param valueReader           源字段值读取器
      */
     public MappingPluginPipeline(List<MappingConditionPlugin> conditionPlugins,
                                  List<DefaultValuePlugin> defaultValuePlugins,
@@ -81,11 +82,11 @@ public class MappingPluginPipeline {
     /**
      * 使用插件列表和映射模式注册表创建字段映射管线。
      *
-     * @param conditionPlugins 条件规则插件列表
-     * @param defaultValuePlugins 默认值规则插件列表
-     * @param valueComposerPlugins 值合成规则插件列表
-     * @param typeConversionPlugins 类型转换规则插件列表
-     * @param valueReader 源字段值读取器
+     * @param conditionPlugins          条件规则插件列表
+     * @param defaultValuePlugins       默认值规则插件列表
+     * @param valueComposerPlugins      值合成规则插件列表
+     * @param typeConversionPlugins     类型转换规则插件列表
+     * @param valueReader               源字段值读取器
      * @param mappingModePluginRegistry 映射模式插件注册表
      */
     public MappingPluginPipeline(List<MappingConditionPlugin> conditionPlugins,
@@ -105,12 +106,12 @@ public class MappingPluginPipeline {
     /**
      * 使用分类插件注册表创建字段映射管线。
      *
-     * @param conditionPluginRegistry 条件规则插件注册表
-     * @param defaultValuePluginRegistry 默认值插件注册表
-     * @param valueComposerPluginRegistry 值合成插件注册表
+     * @param conditionPluginRegistry      条件规则插件注册表
+     * @param defaultValuePluginRegistry   默认值插件注册表
+     * @param valueComposerPluginRegistry  值合成插件注册表
      * @param typeConversionPluginRegistry 类型转换插件注册表
-     * @param valueReader 源字段值读取器
-     * @param mappingModePluginRegistry 映射模式插件注册表
+     * @param valueReader                  源字段值读取器
+     * @param mappingModePluginRegistry    映射模式插件注册表
      */
     @Autowired
     public MappingPluginPipeline(MappingConditionPluginRegistry conditionPluginRegistry,
@@ -131,7 +132,7 @@ public class MappingPluginPipeline {
      * 执行单个字段映射步骤。
      *
      * @param context 映射执行上下文
-     * @param step 字段映射步骤
+     * @param step    字段映射步骤
      * @return 字段插件执行结果，包含最终值、跳过原因和插件应用标记
      */
     public MappingPluginResult execute(MappingExecutionContext context, MappingFieldStep step) {
@@ -157,7 +158,7 @@ public class MappingPluginPipeline {
                 : null;
         Object currentValue = valueMappingResult == null
                 ? mappingModePlugin.initialValue(sourceValue, context, step, (currentContext, currentStep) ->
-                        composeValue(currentContext, currentStep, executionTrace))
+                composeValue(currentContext, currentStep, executionTrace))
                 : valueMappingResult.value();
         boolean defaultApplied = false;
         boolean composeApplied = mappingModePlugin.shouldMarkComposeApplied(step);
@@ -209,10 +210,10 @@ public class MappingPluginPipeline {
     /**
      * 按当前映射模式判断是否需要执行条件插件，并返回条件命中结果。
      *
-     * @param context 映射执行上下文
-     * @param step 字段映射步骤
+     * @param context           映射执行上下文
+     * @param step              字段映射步骤
      * @param mappingModePlugin 当前字段所属映射模式插件
-     * @param executionTrace 字段映射插件执行轨迹
+     * @param executionTrace    字段映射插件执行轨迹
      * @return 条件评估结果，包含是否命中以及实际执行的条件插件
      */
     private ConditionEvaluationResult evaluateCondition(MappingExecutionContext context,
@@ -233,8 +234,8 @@ public class MappingPluginPipeline {
     /**
      * 执行字段合成插件，并记录实际命中的合成插件实例用于执行日志。
      *
-     * @param context 映射执行上下文
-     * @param step 字段映射步骤
+     * @param context        映射执行上下文
+     * @param step           字段映射步骤
      * @param executionTrace 字段映射插件执行轨迹
      * @return 合成后的字段值
      */
@@ -269,7 +270,7 @@ public class MappingPluginPipeline {
      * 根据映射模式能力收敛默认值规则，模式不支持时返回空。
      *
      * @param mappingModePlugin 当前字段所属映射模式插件
-     * @param step 字段映射步骤
+     * @param step              字段映射步骤
      * @return 可执行的默认值规则；无可执行规则时返回 null
      */
     private DefaultValueRule resolveDefaultValueRule(MappingModePlugin mappingModePlugin, MappingFieldStep step) {
@@ -302,7 +303,7 @@ public class MappingPluginPipeline {
     /**
      * 执行值映射字典转换。
      *
-     * @param value 待映射的源值，支持单值和列表
+     * @param value        待映射的源值，支持单值和列表
      * @param valueMapping 源值到目标值的映射字典
      * @return 值映射结果，包含映射后的值和是否命中映射
      */
@@ -368,7 +369,7 @@ public class MappingPluginPipeline {
     /**
      * 格式化缺失必填字段提示，数组字段会标记缺失元素下标。
      *
-     * @param step 字段映射步骤
+     * @param step  字段映射步骤
      * @param value 缺失校验时的字段值
      * @return 缺失字段提示文本
      */
@@ -390,8 +391,8 @@ public class MappingPluginPipeline {
     /**
      * 打印字段映射执行日志，只输出本次实际启用的插件。
      *
-     * @param step 字段映射步骤
-     * @param mappingMode 字段映射模式
+     * @param step         字段映射步骤
+     * @param mappingMode  字段映射模式
      * @param pluginResult 字段插件执行结果
      */
     private void logExecution(MappingFieldStep step,
@@ -413,7 +414,7 @@ public class MappingPluginPipeline {
      * 条件规则评估结果。
      *
      * @param matched 条件是否命中
-     * @param plugin 实际执行的条件插件；未配置条件规则时为空
+     * @param plugin  实际执行的条件插件；未配置条件规则时为空
      */
     private record ConditionEvaluationResult(boolean matched, MappingConditionPlugin plugin) {
     }
@@ -421,7 +422,7 @@ public class MappingPluginPipeline {
     /**
      * 值映射执行结果。
      *
-     * @param value 映射后的值
+     * @param value   映射后的值
      * @param applied 是否命中值映射字典
      */
     private record ValueMappingResult(Object value, boolean applied) {

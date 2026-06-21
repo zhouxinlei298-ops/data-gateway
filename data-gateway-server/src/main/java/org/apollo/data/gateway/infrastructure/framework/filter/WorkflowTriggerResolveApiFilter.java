@@ -37,7 +37,7 @@ public class WorkflowTriggerResolveApiFilter implements ApiFilter, Ordered {
                 .flatMap(resultOptional -> {
                     if (resultOptional.isPresent()
                             && resultOptional.get() instanceof WorkflowTriggerResult triggerResult
-                            && triggerResult.isDuplicate()) {
+                            && triggerResult.duplicate()) {
                         return Mono.just(R.success(triggerResult));
                     }
                     return chain.filter(exchange);

@@ -17,10 +17,10 @@ import reactor.core.publisher.Mono;
  * 然后注册到过滤器链中。
  *
  * @author zhouxinlei
- * @since 2025-06-09 14:15:25
  * @see ApiFilter
  * @see org.springframework.core.Ordered
  * @see org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum
+ * @since 2025-06-09 14:15:25
  */
 public class OrderedApiFilter implements ApiFilter, Ordered {
 

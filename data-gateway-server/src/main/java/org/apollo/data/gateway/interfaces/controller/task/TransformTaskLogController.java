@@ -1,8 +1,8 @@
 package org.apollo.data.gateway.interfaces.controller.task;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.sparkzxl.web.annotation.ResponseResult;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
+import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
@@ -42,7 +42,7 @@ public class TransformTaskLogController {
      * @param transformTaskLogDto: 任务调用日志DTO分页查询对象
      * @return Page<TransformTaskLog>
      */
-    @Operation(summary = "任务调用日志分页查询", method="POST")
+    @Operation(summary = "任务调用日志分页查询", method = "POST")
     @Parameters({
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
@@ -60,7 +60,7 @@ public class TransformTaskLogController {
      * @param id id
      * @return TransformTaskLogVO
      */
-    @Operation(summary = "任务调用日志详情查询", method="GET")
+    @Operation(summary = "任务调用日志详情查询", method = "GET")
     @HttpRequestLog(value = "任务调用日志详情查询")
     @GetMapping("/getById")
     public TransformTaskLogVO getTransformTaskLogById(@RequestParam(value = "id") Long id) {
@@ -73,7 +73,7 @@ public class TransformTaskLogController {
      * @param id id
      * @return Boolean
      */
-    @Operation(summary = "任务调用日志删除", method="DELETE")
+    @Operation(summary = "任务调用日志删除", method = "DELETE")
     @HttpRequestLog(value = "任务调用日志删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
@@ -86,7 +86,7 @@ public class TransformTaskLogController {
      * @param multipartFile: 文件
      * @return Integer
      */
-    @Operation(summary = "Excel导入", method="POST")
+    @Operation(summary = "Excel导入", method = "POST")
     @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
@@ -98,7 +98,7 @@ public class TransformTaskLogController {
      *
      * @param transformTaskLogDto 任务调用日志导出DTO
      */
-    @Operation(summary = "Excel导出", method="POST")
+    @Operation(summary = "Excel导出", method = "POST")
     @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody TransformTaskLogDTO transformTaskLogDto, HttpServletResponse response) {

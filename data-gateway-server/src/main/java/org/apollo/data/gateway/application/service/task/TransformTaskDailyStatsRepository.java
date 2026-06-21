@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.application.service.task;
 
-import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 import com.baomidou.mybatisplus.extension.service.IService;
+import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 
 import java.time.LocalDate;
 import java.util.List;

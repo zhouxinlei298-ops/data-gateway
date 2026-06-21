@@ -13,9 +13,10 @@ import java.util.Locale;
  * <p>
  * 布尔值标准化插件。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class BooleanNormalizeTypeConversionPlugin extends AbstractTypeConversionPlugin {

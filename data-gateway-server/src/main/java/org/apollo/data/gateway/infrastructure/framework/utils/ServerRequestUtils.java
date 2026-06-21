@@ -21,7 +21,9 @@ import java.util.Map;
  */
 public final class ServerRequestUtils {
 
-    /** 代理相关的IP地址请求头列表，按优先级排序 */
+    /**
+     * 代理相关的IP地址请求头列表，按优先级排序
+     */
     private static final List<String> IP_HEADERS = List.of(
             "X-Forwarded-For",
             "Proxy-Client-IP",

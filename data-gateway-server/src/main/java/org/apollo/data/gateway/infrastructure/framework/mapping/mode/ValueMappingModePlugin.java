@@ -11,9 +11,10 @@ import org.springframework.stereotype.Component;
  * 值映射取值模式插件。
  * 保留值映射规则 ID，运行期由既有值映射逻辑处理枚举值转换。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class ValueMappingModePlugin extends AbstractMappingModePlugin {

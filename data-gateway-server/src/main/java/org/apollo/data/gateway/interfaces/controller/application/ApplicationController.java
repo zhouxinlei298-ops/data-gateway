@@ -48,7 +48,7 @@ public class ApplicationController {
      * @param applicationDto: 应用信息DTO分页查询对象
      * @return Page<Application>
      */
-    @Operation(summary = "应用信息分页查询", method="POST")
+    @Operation(summary = "应用信息分页查询", method = "POST")
     @Parameters({
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
@@ -67,7 +67,7 @@ public class ApplicationController {
      * @param applicationDto: 应用信息DTO列表查询对象
      * @return List<ApplicationVO>
      */
-    @Operation(summary = "应用信息列表查询", method="POST")
+    @Operation(summary = "应用信息列表查询", method = "POST")
     @HttpRequestLog(value = "应用信息列表查询")
     @PostMapping("/list")
     public List<ApplicationVO> applicationList(@RequestBody ApplicationDTO applicationDto) {
@@ -80,14 +80,14 @@ public class ApplicationController {
      * @param id id
      * @return ApplicationVO
      */
-    @Operation(summary = "应用信息详情查询", method="GET")
+    @Operation(summary = "应用信息详情查询", method = "GET")
     @HttpRequestLog(value = "应用信息详情查询")
     @GetMapping("/getById")
     public ApplicationVO getApplicationById(@RequestParam(value = "id") Long id) {
         return applicationService.getById(id);
     }
 
-    @Operation(summary = "应用ID查询应用详情", method="GET")
+    @Operation(summary = "应用ID查询应用详情", method = "GET")
     @HttpRequestLog(value = "应用ID查询应用详情")
     @GetMapping("/getByAppId")
     public ApplicationVO getApplicationByAppId(@RequestParam(value = "appId") String appId) {
@@ -100,7 +100,7 @@ public class ApplicationController {
      * @param applicationSaveDTO: 应用信息新增DTO
      * @return boolean
      */
-    @Operation(summary = "应用信息新增", method="POST")
+    @Operation(summary = "应用信息新增", method = "POST")
     @HttpRequestLog(value = "应用信息新增")
     @PostMapping("/save")
     public boolean saveApplication(@Validated @RequestBody ApplicationSaveDTO applicationSaveDTO) {
@@ -114,7 +114,7 @@ public class ApplicationController {
      * @param applicationUpdateDto: 应用信息修改DTO
      * @return boolean
      */
-    @Operation(summary = "应用信息修改", method="POST")
+    @Operation(summary = "应用信息修改", method = "POST")
     @HttpRequestLog(value = "应用信息修改")
     @PostMapping("/update")
     public boolean updateApplication(@Validated @RequestBody ApplicationUpdateDTO applicationUpdateDto) {
@@ -128,7 +128,7 @@ public class ApplicationController {
      * @param id id
      * @return Boolean
      */
-    @Operation(summary = "应用信息删除", method="DELETE")
+    @Operation(summary = "应用信息删除", method = "DELETE")
     @HttpRequestLog(value = "应用信息删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
@@ -141,7 +141,7 @@ public class ApplicationController {
      * @param multipartFile: 文件
      * @return Integer
      */
-    @Operation(summary = "Excel导入", method="POST")
+    @Operation(summary = "Excel导入", method = "POST")
     @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Integer importData(@RequestParam("file") MultipartFile multipartFile,
@@ -154,7 +154,7 @@ public class ApplicationController {
      *
      * @param applicationDto 应用信息导出DTO
      */
-    @Operation(summary = "Excel导出", method="POST")
+    @Operation(summary = "Excel导出", method = "POST")
     @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody ApplicationDTO applicationDto, HttpServletResponse response) {

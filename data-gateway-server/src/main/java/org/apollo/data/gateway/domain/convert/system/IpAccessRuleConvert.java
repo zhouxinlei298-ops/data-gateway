@@ -1,13 +1,14 @@
 package org.apollo.data.gateway.domain.convert.system;
 
-import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
-import org.apollo.data.gateway.domain.model.vo.system.IpAccessRuleVO;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleDTO;
 import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleUpdateDTO;
-import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleDTO;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.apollo.data.gateway.domain.model.vo.system.IpAccessRuleVO;
+import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
+
 import java.util.List;
 
 /**

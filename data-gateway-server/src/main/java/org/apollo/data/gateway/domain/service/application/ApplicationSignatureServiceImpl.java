@@ -3,6 +3,7 @@ package org.apollo.data.gateway.domain.service.application;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.application.ApplicationSignatureService;
@@ -14,7 +15,6 @@ import org.apollo.data.gateway.domain.model.vo.application.ApplicationSignatureV
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;

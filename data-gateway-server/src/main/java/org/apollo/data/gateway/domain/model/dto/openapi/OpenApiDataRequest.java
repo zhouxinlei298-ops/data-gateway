@@ -1,10 +1,10 @@
 package org.apollo.data.gateway.domain.model.dto.openapi;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-
-
-
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
 import java.io.Serial;

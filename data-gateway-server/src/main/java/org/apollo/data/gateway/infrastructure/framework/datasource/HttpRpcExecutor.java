@@ -53,13 +53,49 @@ public class HttpRpcExecutor implements RpcExecutor {
     /**
      * 构造函数，注入WebClient工厂和熔断器工厂。
      *
-     * @param webClientNamedContextFactory   按目标地址管理WebClient实例的工厂
-     * @param reactiveCircuitBreakerFactory  响应式熔断器工厂，用于为每个请求创建熔断器
+     * @param webClientNamedContextFactory  按目标地址管理WebClient实例的工厂
+     * @param reactiveCircuitBreakerFactory 响应式熔断器工厂，用于为每个请求创建熔断器
      */
     public HttpRpcExecutor(WebClientNamedContextFactory webClientNamedContextFactory,
                            ReactiveCircuitBreakerFactory reactiveCircuitBreakerFactory) {
         this.webClientNamedContextFactory = webClientNamedContextFactory;
         this.reactiveCircuitBreakerFactory = reactiveCircuitBreakerFactory;
+    }
+
+    /**
+     * 降级处理
+     *
+     * @param appName            应用名称
+     * @param method             HTTP 方法
+     * @param uri                请求 URI
+     * @param circuitBreakerName 熔断器名称
+     * @return Function<Throwable, Mono<String>>
+     */
+    private static Function<Throwable, Mono<String>> handleFallback(String appName,
+                                                                    HttpMethod method,
+                                                                    String uri,
+                                                                    String circuitBreakerName) {
+        return throwable -> {
+            // 熔断器的fallback逻辑，当请求失败或熔断时执行
+            log.error(buildFallbackLogMessage(appName, method, uri, circuitBreakerName, throwable));
+            log.debug("HTTP RPC熔断异常堆栈: appName={}, method={}, uri={}, circuitBreaker={}",
+                    appName, method, uri, circuitBreakerName, throwable);
+            // 根据实际需求返回默认响应或错误信息
+            String errorMsg = StrFormatter.format("抱歉，{}接口调用失败，请稍后重试，感谢您的理解与耐心。", appName);
+            return Mono.error(new RpcResponseException(errorMsg));
+        };
+    }
+
+    static String buildFallbackLogMessage(String appName,
+                                          HttpMethod method,
+                                          String uri,
+                                          String circuitBreakerName,
+                                          Throwable throwable) {
+        String exceptionName = throwable == null ? "unknown" : throwable.getClass().getSimpleName();
+        String exceptionMessage = throwable == null ? "" : StringUtils.defaultString(throwable.getMessage());
+        return StrFormatter.format(
+                "HTTP RPC调用异常，触发熔断保护: appName={}, method={}, uri={}, circuitBreaker={}, exception={}, message={}",
+                appName, method, uri, circuitBreakerName, exceptionName, exceptionMessage);
     }
 
     /**
@@ -133,42 +169,6 @@ public class HttpRpcExecutor implements RpcExecutor {
     private String resolveCircuitBreakerName(String appName, HttpMethod method, String baseUri) {
         String target = StringUtils.defaultIfBlank(appName, resolveWebClientName(baseUri));
         return target + ":" + method.name();
-    }
-
-    /**
-     * 降级处理
-     *
-     * @param appName            应用名称
-     * @param method             HTTP 方法
-     * @param uri                请求 URI
-     * @param circuitBreakerName 熔断器名称
-     * @return Function<Throwable, Mono<String>>
-     */
-    private static Function<Throwable, Mono<String>> handleFallback(String appName,
-                                                                    HttpMethod method,
-                                                                    String uri,
-                                                                    String circuitBreakerName) {
-        return throwable -> {
-            // 熔断器的fallback逻辑，当请求失败或熔断时执行
-            log.error(buildFallbackLogMessage(appName, method, uri, circuitBreakerName, throwable));
-            log.debug("HTTP RPC熔断异常堆栈: appName={}, method={}, uri={}, circuitBreaker={}",
-                    appName, method, uri, circuitBreakerName, throwable);
-            // 根据实际需求返回默认响应或错误信息
-            String errorMsg = StrFormatter.format("抱歉，{}接口调用失败，请稍后重试，感谢您的理解与耐心。", appName);
-            return Mono.error(new RpcResponseException(errorMsg));
-        };
-    }
-
-    static String buildFallbackLogMessage(String appName,
-                                          HttpMethod method,
-                                          String uri,
-                                          String circuitBreakerName,
-                                          Throwable throwable) {
-        String exceptionName = throwable == null ? "unknown" : throwable.getClass().getSimpleName();
-        String exceptionMessage = throwable == null ? "" : StringUtils.defaultString(throwable.getMessage());
-        return StrFormatter.format(
-                "HTTP RPC调用异常，触发熔断保护: appName={}, method={}, uri={}, circuitBreaker={}, exception={}, message={}",
-                appName, method, uri, circuitBreakerName, exceptionName, exceptionMessage);
     }
 
     private HttpMethod getHttpMethod(HttpStatement httpStatement) {

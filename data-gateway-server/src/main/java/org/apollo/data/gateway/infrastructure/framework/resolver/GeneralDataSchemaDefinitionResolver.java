@@ -128,7 +128,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      *
      * @param requestStructureSchemaDefinition 请求结构Schema定义JSON字符串
      * @param requestDataParam                 请求数据参数实体类
-     * @param invocation                    任务RPC调用上下文
+     * @param invocation                       任务RPC调用上下文
      * @return 解析后的请求结构Map
      */
     @Override
@@ -145,7 +145,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      *
      * @param requestStructureSchemaDefinition 请求结构Schema定义JSON字符串
      * @param requestDataParam                 请求数据参数实体类
-     * @param invocation                    任务RPC调用上下文
+     * @param invocation                       任务RPC调用上下文
      * @param exchange                         服务端API数据交换上下文，用于请求级缓存；可为null
      * @return 解析后的请求结构Map
      */
@@ -252,7 +252,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      * @param fieldDef               字段定义
      * @param requestDataParamMap    请求参数Map
      * @param environmentVariableMap 环境变量Map
-     * @param invocation          任务RPC调用上下文
+     * @param invocation             任务RPC调用上下文
      * @return 处理后的字段值
      */
     @SuppressWarnings("unchecked")
@@ -312,7 +312,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      * @param fieldDef               字段定义（OBJECT类型）
      * @param requestDataParamMap    请求参数Map
      * @param environmentVariableMap 环境变量Map
-     * @param invocation          任务RPC调用上下文
+     * @param invocation             任务RPC调用上下文
      * @return 嵌套对象的Map结构
      */
     private Map<String, Object> processNestedObject(RequestSchemaDefinition fieldDef, Map<String, Object> requestDataParamMap, Map<String, EnvironmentVariable> environmentVariableMap, TaskRpcInvocation invocation) {
@@ -341,7 +341,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      * 其余字段设置为null，用于构建完整的请求结构。
      *
      * @param requestDataDefinition 请求数据定义JSON字符串
-     * @param data                        要放入的原始数据对象
+     * @param data                  要放入的原始数据对象
      * @return 按Schema定义构建的Map，数据字段包含实际值，其余字段为null
      */
     @Override

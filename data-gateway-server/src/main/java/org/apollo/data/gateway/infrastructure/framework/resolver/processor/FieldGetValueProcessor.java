@@ -27,15 +27,6 @@ import java.util.Map;
 public interface FieldGetValueProcessor<T> {
 
     /**
-     * 字段值获取处理器
-     *
-     * @param fieldName 字段名称
-     * @param data      数据对象
-     */
-    Object process(String fieldName, T data);
-
-
-    /**
      * 环境变量字段获取处理器
      */
     FieldGetValueProcessor<Map<String, EnvironmentVariable>> ENVIRONMENT_VARIABLE_PROCESSOR = (fieldName, data) -> {
@@ -46,7 +37,6 @@ public interface FieldGetValueProcessor<T> {
         }
         return null;
     };
-
     /**
      * 转换任务字段获取处理器
      * <p>
@@ -61,7 +51,6 @@ public interface FieldGetValueProcessor<T> {
         RequestBodyData effectiveBody = data.getEffectiveBody();
         return RequestBodyDataResolver.convertBodyToString(effectiveBody);
     };
-
     /**
      * 请求参数获取处理器
      */
@@ -76,5 +65,13 @@ public interface FieldGetValueProcessor<T> {
         }
         return value.toString();
     };
+
+    /**
+     * 字段值获取处理器
+     *
+     * @param fieldName 字段名称
+     * @param data      数据对象
+     */
+    Object process(String fieldName, T data);
 
 }

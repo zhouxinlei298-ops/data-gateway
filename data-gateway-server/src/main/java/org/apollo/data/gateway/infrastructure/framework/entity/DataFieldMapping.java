@@ -1,14 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.entity;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-
-
-
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import lombok.experimental.Accessors;
 
 import java.io.Serial;

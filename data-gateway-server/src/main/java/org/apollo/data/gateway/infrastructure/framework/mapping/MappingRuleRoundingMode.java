@@ -6,9 +6,10 @@ import java.math.RoundingMode;
  * <p>
  * 映射规则小数舍入模式。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 public enum MappingRuleRoundingMode {
     HALF_UP("四舍五入", RoundingMode.HALF_UP),
@@ -21,6 +22,16 @@ public enum MappingRuleRoundingMode {
     MappingRuleRoundingMode(String label, RoundingMode roundingMode) {
         this.label = label;
         this.roundingMode = roundingMode;
+    }
+
+    /**
+     * 按名称解析舍入模式。
+     *
+     * @param name 舍入模式名称
+     * @return 解析后的舍入模式；空值默认返回 {@link #HALF_UP}
+     */
+    public static MappingRuleRoundingMode fromName(String name) {
+        return name == null || name.isBlank() ? HALF_UP : valueOf(name);
     }
 
     /**
@@ -39,15 +50,5 @@ public enum MappingRuleRoundingMode {
      */
     public RoundingMode roundingMode() {
         return roundingMode;
-    }
-
-    /**
-     * 按名称解析舍入模式。
-     *
-     * @param name 舍入模式名称
-     * @return 解析后的舍入模式；空值默认返回 {@link #HALF_UP}
-     */
-    public static MappingRuleRoundingMode fromName(String name) {
-        return name == null || name.isBlank() ? HALF_UP : valueOf(name);
     }
 }

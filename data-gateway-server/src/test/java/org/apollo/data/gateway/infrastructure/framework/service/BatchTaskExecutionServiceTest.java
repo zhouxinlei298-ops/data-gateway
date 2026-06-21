@@ -38,9 +38,9 @@ class BatchTaskExecutionServiceTest {
         BatchTaskExecutionResult result = service.executeBatch(List.of(slow, fast), "127.0.0.1").block();
 
         assertThat(result).isNotNull();
-        assertThat(result.getResults()).containsOnlyKeys("slow-task", "fast-task");
-        assertThat(result.getResults().get("slow-task").getTaskId()).isEqualTo("slow-task");
-        assertThat(result.getResults().get("fast-task").getTaskId()).isEqualTo("fast-task");
+        assertThat(result.results()).containsOnlyKeys("slow-task", "fast-task");
+        assertThat(result.results().get("slow-task").taskId()).isEqualTo("slow-task");
+        assertThat(result.results().get("fast-task").taskId()).isEqualTo("fast-task");
     }
 
     @Test
@@ -57,12 +57,12 @@ class BatchTaskExecutionServiceTest {
         StepVerifier.withVirtualTime(() -> service.executeBatch(List.of(first, second), "127.0.0.1"))
                 .thenAwait(Duration.ofSeconds(36))
                 .assertNext(result -> {
-                    assertThat(result.getResults()).containsOnlyKeys("first-task", "second-task");
-                    assertThat(result.getFailedCount()).isEqualTo(2);
-                    assertThat(result.getTaskLogs()).hasSize(2);
+                    assertThat(result.results()).containsOnlyKeys("first-task", "second-task");
+                    assertThat(result.failedCount()).isEqualTo(2);
+                    assertThat(result.taskLogs()).hasSize(2);
                     assertThat(first.getStatus()).isEqualTo(TaskStatusEnum.FAILED.getCode());
                     assertThat(second.getStatus()).isEqualTo(TaskStatusEnum.FAILED.getCode());
-                    assertThat(result.getTaskLogs())
+                    assertThat(result.taskLogs())
                             .extracting(TransformTaskLogDocument::getInstanceId)
                             .containsExactlyInAnyOrder(1L, 2L);
                 })

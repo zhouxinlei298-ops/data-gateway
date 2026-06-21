@@ -5,12 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * 运行数据写入前的脱敏和体积保护工具。
@@ -25,16 +20,26 @@ import java.util.Set;
  */
 public final class RuntimeDataMasker {
 
-    /** 运行数据body最大存储长度（64KB） */
+    /**
+     * 运行数据body最大存储长度（64KB）
+     */
     public static final int MAX_RUNTIME_BODY_LENGTH = 64 * 1024;
-    /** 截断后的后缀标记 */
+    /**
+     * 截断后的后缀标记
+     */
     public static final String TRUNCATED_SUFFIX = "...[truncated]";
 
-    /** 敏感字段脱敏后的掩码值 */
+    /**
+     * 敏感字段脱敏后的掩码值
+     */
     private static final String MASKED_VALUE = "******";
-    /** 全局共享的Jackson ObjectMapper实例 */
+    /**
+     * 全局共享的Jackson ObjectMapper实例
+     */
     private static final ObjectMapper OBJECT_MAPPER = new JacksonImpl().objectMapper;
-    /** 敏感字段名集合（统一小写、去除下划线和连字符后匹配） */
+    /**
+     * 敏感字段名集合（统一小写、去除下划线和连字符后匹配）
+     */
     private static final Set<String> SENSITIVE_KEYS = Set.of(
             "password",
             "token",

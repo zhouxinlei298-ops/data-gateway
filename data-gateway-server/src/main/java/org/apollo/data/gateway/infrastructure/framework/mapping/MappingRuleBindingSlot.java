@@ -13,9 +13,10 @@ import java.util.List;
  * <p>
  * 字段映射表与规则类型之间的绑定槽位。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 public enum MappingRuleBindingSlot {
 
@@ -171,6 +172,15 @@ public enum MappingRuleBindingSlot {
     }
 
     /**
+     * 返回所有规则绑定槽位。
+     *
+     * @return 槽位列表
+     */
+    public static List<MappingRuleBindingSlot> list() {
+        return Arrays.asList(values());
+    }
+
+    /**
      * 返回槽位绑定的规则类型。
      *
      * @return 规则类型
@@ -242,15 +252,6 @@ public enum MappingRuleBindingSlot {
      */
     public RuleBinding bind(FieldMapping mapping) {
         return new RuleBinding(ruleType, ruleId(mapping));
-    }
-
-    /**
-     * 返回所有规则绑定槽位。
-     *
-     * @return 槽位列表
-     */
-    public static List<MappingRuleBindingSlot> list() {
-        return Arrays.asList(values());
     }
 
     /**

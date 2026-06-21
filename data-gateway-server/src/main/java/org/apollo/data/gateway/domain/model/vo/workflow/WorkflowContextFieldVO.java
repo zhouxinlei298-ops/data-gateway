@@ -8,7 +8,6 @@ import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.Accessors;
-import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.io.Serializable;
@@ -112,6 +111,6 @@ public class WorkflowContextFieldVO implements Serializable {
     }
 
     public String getSensitiveFlagName() {
-        return Boolean.TRUE.equals(sensitiveFlag)  ? "是" : "否";
+        return Boolean.TRUE.equals(sensitiveFlag) ? "是" : "否";
     }
 }

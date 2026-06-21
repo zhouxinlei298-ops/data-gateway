@@ -75,6 +75,7 @@ public interface ApplicationConvert {
 
     /**
      * 应用信息对象转换为应用信息导出VO对象
+     *
      * @param application 应用信息
      * @return ApplicationExportVO
      */

@@ -29,10 +29,9 @@ import java.util.stream.Collectors;
 @Getter
 public class FilteringApiDataHandler implements ApiDataHandler {
 
+    private final List<ApiFilter> sortedApiFilters;
     @Autowired
     private RequestContextCleanupManager cleanupManager;
-
-    private final List<ApiFilter> sortedApiFilters;
 
     public FilteringApiDataHandler(List<ApiFilter> apiFilters) {
         this.sortedApiFilters = sortFilters(loadFilters(apiFilters));

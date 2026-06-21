@@ -11,9 +11,10 @@ import org.springframework.stereotype.Component;
  * <p>
  * 字段扩展映射规则解析器。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class MappingRuleConfigParser {
@@ -69,7 +70,7 @@ public class MappingRuleConfigParser {
     /**
      * 按期望规则类型解析可复用规则配置。
      *
-     * @param rule 可复用映射规则实体
+     * @param rule         可复用映射规则实体
      * @param expectedType 调用方期望的规则类型
      * @return 解析后的规则配置
      * @throws IllegalArgumentException 当规则类型不匹配或规则配置非法时抛出
@@ -82,8 +83,8 @@ public class MappingRuleConfigParser {
      * 当目标配置尚未包含指定类型规则时，合并可复用规则配置。
      *
      * @param targetRuleConfig 待补充的目标规则配置
-     * @param rule 可复用规则实体
-     * @param expectedType 需要合并的规则类型
+     * @param rule             可复用规则实体
+     * @param expectedType     需要合并的规则类型
      */
     public void mergeRuleIfAbsent(MappingRuleConfig targetRuleConfig, MappingRule rule, MappingRuleType expectedType) {
         if (targetRuleConfig == null || rule == null

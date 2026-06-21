@@ -1,9 +1,9 @@
 package org.apollo.data.gateway.infrastructure.repository.system;
 
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.apollo.data.gateway.domain.repository.system.SmsRecordRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.SmsRecord;
 import org.apollo.data.gateway.infrastructure.mapper.SmsRecordMapper;
-import org.apollo.data.gateway.domain.repository.system.SmsRecordRepository;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Repository;
 
 /**

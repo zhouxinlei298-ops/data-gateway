@@ -26,8 +26,14 @@ import java.util.function.Consumer;
 @RequiredArgsConstructor
 public class TransformTaskDailyStatsConsumer implements Consumer<TransformTaskDailyStatsMessage> {
 
-    /** 转换任务每日统计 MyBatis Mapper */
+    /**
+     * 转换任务每日统计 MyBatis Mapper
+     */
     private final TransformTaskDailyStatsMapper statsMapper;
+
+    private static int size(List<?> list) {
+        return list == null ? 0 : list.size();
+    }
 
     /**
      * Spring Cloud Stream 函数式消费者入口
@@ -65,9 +71,5 @@ public class TransformTaskDailyStatsConsumer implements Consumer<TransformTaskDa
         } finally {
             RequestLocalContextHolder.remove();
         }
-    }
-
-    private static int size(List<?> list) {
-        return list == null ? 0 : list.size();
     }
 }

@@ -2,12 +2,12 @@ package org.apollo.data.gateway.infrastructure.framework.notice.impl;
 
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.http.HttpStatus;
+import com.github.sparkzxl.alarm.entity.AlarmRequest;
+import com.github.sparkzxl.alarm.enums.MessageSubType;
 import com.github.sparkzxl.alarm.send.AlarmClient;
 import com.google.common.collect.Maps;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.framework.notice.AlarmSendNoticeService;
-import com.github.sparkzxl.alarm.entity.AlarmRequest;
-import com.github.sparkzxl.alarm.enums.MessageSubType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -28,15 +28,21 @@ import java.util.Map;
 @Service
 public class AlarmSendNoticeServiceImpl implements AlarmSendNoticeService {
 
-    /** 当前应用名称，用于告警消息中标识来源 */
+    /**
+     * 当前应用名称，用于告警消息中标识来源
+     */
     @Value("${spring.application.name}")
     private String applicationName;
 
-    /** 当前运行环境（dev/test/prod），用于告警消息中标识环境 */
+    /**
+     * 当前运行环境（dev/test/prod），用于告警消息中标识环境
+     */
     @Value("${spring.profiles.active}")
     private String environment;
 
-    /** 告警客户端，可选依赖（未配置告警时不会注入） */
+    /**
+     * 告警客户端，可选依赖（未配置告警时不会注入）
+     */
     @Autowired(required = false)
     private AlarmClient alarmClient;
 

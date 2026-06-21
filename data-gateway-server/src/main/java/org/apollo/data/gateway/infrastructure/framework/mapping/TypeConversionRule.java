@@ -12,9 +12,10 @@ import java.util.List;
  * <p>
  * 字段类型转换规则。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Getter
 @Builder
@@ -23,6 +24,14 @@ public class TypeConversionRule implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 2185680241919921044L;
+    private final TypeConversionType type;
+    private final String sourcePattern;
+    private final String targetPattern;
+    private final Integer scale;
+    private final String roundingMode;
+    private final List<String> trueValues;
+    private final List<String> falseValues;
+    private final String numberType;
 
     public static final class Fields {
 
@@ -38,13 +47,4 @@ public class TypeConversionRule implements Serializable {
         private Fields() {
         }
     }
-
-    private final TypeConversionType type;
-    private final String sourcePattern;
-    private final String targetPattern;
-    private final Integer scale;
-    private final String roundingMode;
-    private final List<String> trueValues;
-    private final List<String> falseValues;
-    private final String numberType;
 }

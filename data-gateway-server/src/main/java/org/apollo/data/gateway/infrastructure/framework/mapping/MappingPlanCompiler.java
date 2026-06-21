@@ -12,9 +12,10 @@ import java.util.stream.IntStream;
  * <p>
  * 将数据库字段映射关系编译为请求运行期计划。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class MappingPlanCompiler {
@@ -39,7 +40,7 @@ public class MappingPlanCompiler {
      * 将字段映射实体编译为运行期可直接执行的映射计划。
      *
      * @param mappingId 映射配置 ID
-     * @param mappings 字段映射实体列表，顺序会保留为执行步骤顺序
+     * @param mappings  字段映射实体列表，顺序会保留为执行步骤顺序
      * @return 编译后的字段映射计划
      */
     public CompiledMappingPlan compile(Long mappingId, List<FieldMapping> mappings) {

@@ -6,9 +6,7 @@ import org.apollo.data.gateway.domain.model.dto.system.TenantInfoSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.TenantInfoUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.system.TenantInfoVO;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantInfo;
-import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**

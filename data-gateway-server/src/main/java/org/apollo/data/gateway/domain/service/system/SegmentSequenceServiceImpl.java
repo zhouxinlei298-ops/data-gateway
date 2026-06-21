@@ -3,6 +3,8 @@ package org.apollo.data.gateway.domain.service.system;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.system.SegmentSequenceService;
@@ -13,14 +15,12 @@ import org.apollo.data.gateway.domain.model.dto.system.SegmentSequenceUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.system.SegmentSequenceVO;
 import org.apollo.data.gateway.domain.repository.system.SegmentSequenceRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.SegmentSequence;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**

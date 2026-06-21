@@ -1,13 +1,10 @@
 package org.apollo.data.gateway.domain.model.dto.application;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-
-
-
+import jakarta.validation.constraints.NotEmpty;
 import lombok.*;
 import lombok.experimental.Accessors;
 
-import jakarta.validation.constraints.NotEmpty;
 import java.io.Serializable;
 
 /**

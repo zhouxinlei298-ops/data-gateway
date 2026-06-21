@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.domain.repository.task;
 
-import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import com.github.sparkzxl.mongodb.repository.BaseRepository;
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 
 /**
  * 任务调用日志 仓储类

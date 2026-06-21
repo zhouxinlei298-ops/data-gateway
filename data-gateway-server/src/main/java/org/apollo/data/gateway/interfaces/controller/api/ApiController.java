@@ -1,8 +1,8 @@
 package org.apollo.data.gateway.interfaces.controller.api;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.sparkzxl.web.annotation.ResponseResult;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
+import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
@@ -48,7 +48,7 @@ public class ApiController {
      * @param apiDto:  API接口定义DTO分页查询对象
      * @return Page<Api>
      */
-    @Operation(summary = "API接口定义分页查询", method="POST")
+    @Operation(summary = "API接口定义分页查询", method = "POST")
     @Parameters({
             @Parameter(name = "current", description = "当前页", example = "1"),
             @Parameter(name = "size", description = "分页显示数量", example = "10"),
@@ -67,7 +67,7 @@ public class ApiController {
      * @param apiDto: API接口定义DTO列表查询对象
      * @return List<ApiVO>
      */
-    @Operation(summary = "API接口定义列表查询", method="POST")
+    @Operation(summary = "API接口定义列表查询", method = "POST")
     @HttpRequestLog(value = "API接口定义列表查询")
     @PostMapping("/list")
     public List<ApiVO> apiList(@RequestBody ApiDTO apiDto) {
@@ -80,14 +80,14 @@ public class ApiController {
      * @param id id
      * @return ApiVO
      */
-    @Operation(summary = "API接口定义详情查询", method="GET")
+    @Operation(summary = "API接口定义详情查询", method = "GET")
     @HttpRequestLog(value = "API接口定义详情查询")
     @GetMapping("/getById")
     public ApiVO getApiById(@RequestParam(value = "id") Long id) {
         return apiService.getById(id);
     }
 
-    @Operation(summary = "根据应用ID和API模型编码查询API接口定义", method="GET")
+    @Operation(summary = "根据应用ID和API模型编码查询API接口定义", method = "GET")
     @HttpRequestLog(value = "根据应用ID和API模型编码查询API接口定义")
     @GetMapping("/getByModelCode")
     public ApiVO getApiByModelCode(@RequestParam(value = "appId") String appId,
@@ -101,7 +101,7 @@ public class ApiController {
      * @param apiSaveDTO: API接口定义新增DTO
      * @return boolean
      */
-    @Operation(summary = "API接口定义新增", method="POST")
+    @Operation(summary = "API接口定义新增", method = "POST")
     @HttpRequestLog(value = "API接口定义新增")
     @PostMapping("/save")
     public boolean saveApi(@Validated @RequestBody ApiSaveDTO apiSaveDTO) {
@@ -115,7 +115,7 @@ public class ApiController {
      * @param apiUpdateDTO: API接口定义修改DTO
      * @return boolean
      */
-    @Operation(summary = "API接口定义修改", method="POST")
+    @Operation(summary = "API接口定义修改", method = "POST")
     @HttpRequestLog(value = "API接口定义修改")
     @PostMapping("/update")
     public boolean updateApi(@Validated @RequestBody ApiUpdateDTO apiUpdateDTO) {
@@ -129,7 +129,7 @@ public class ApiController {
      * @param id id
      * @return Boolean
      */
-    @Operation(summary = "API接口定义删除", method="DELETE")
+    @Operation(summary = "API接口定义删除", method = "DELETE")
     @HttpRequestLog(value = "API接口定义删除")
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
@@ -142,7 +142,7 @@ public class ApiController {
      * @param multipartFile: 文件
      * @return Integer
      */
-    @Operation(summary = "Excel导入", method="POST")
+    @Operation(summary = "Excel导入", method = "POST")
     @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
     public Boolean importData(@RequestParam("file") MultipartFile multipartFile) throws IOException {
@@ -154,7 +154,7 @@ public class ApiController {
      *
      * @param apiDto API接口定义导出DTO
      */
-    @Operation(summary = "Excel导出", method="POST")
+    @Operation(summary = "Excel导出", method = "POST")
     @HttpRequestLog(value = "Excel导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody ApiDTO apiDto, HttpServletResponse response) {

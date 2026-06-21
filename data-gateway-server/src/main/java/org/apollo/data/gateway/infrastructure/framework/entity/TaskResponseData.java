@@ -1,7 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.entity;
 
 import lombok.Data;
-import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 
 import java.io.Serial;
 import java.io.Serializable;

@@ -3,15 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.mapping.skeleton;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfig;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingConditionOperator;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingConditionRule;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonComponent;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateDefaultStrategy;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateParamType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.ParamSpec;
-import org.apollo.data.gateway.infrastructure.framework.mapping.RuleConfigSpec;
+import org.apollo.data.gateway.infrastructure.framework.mapping.*;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
@@ -23,9 +15,10 @@ import java.util.Map;
  * 条件规则骨架插件。
  * 维护 {@link MappingConditionRule} 的操作符骨架、字段配置约束和源字段模板绑定规则。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class ConditionRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlugin<MappingConditionRule> {
@@ -100,10 +93,9 @@ public class ConditionRuleSkeletonPlugin extends AbstractMappingRuleSkeletonPlug
     @Override
     public boolean isTemplateParamResolved(String name, MappingRuleConfig ruleConfig) {
         return switch (name) {
-            case RuleTemplateBindingParams.SOURCE_FIELD_PATH, MappingConditionRule.Fields.LEFT_PATH ->
-                    ruleConfig.getConditionRule() != null
-                            && hasText(ruleConfig.getConditionRule().getLeftPath())
-                            && !placeholder(RuleTemplateBindingParams.SOURCE_FIELD_PATH).equals(ruleConfig.getConditionRule().getLeftPath());
+            case RuleTemplateBindingParams.SOURCE_FIELD_PATH, MappingConditionRule.Fields.LEFT_PATH -> ruleConfig.getConditionRule() != null
+                    && hasText(ruleConfig.getConditionRule().getLeftPath())
+                    && !placeholder(RuleTemplateBindingParams.SOURCE_FIELD_PATH).equals(ruleConfig.getConditionRule().getLeftPath());
             case MappingConditionRule.Fields.RIGHT_VALUE -> ruleConfig.getConditionRule() != null
                     && hasText(ruleConfig.getConditionRule().getRightValue());
             default -> true;

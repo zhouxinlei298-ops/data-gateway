@@ -1,19 +1,18 @@
 package org.apollo.data.gateway.infrastructure.framework.config;
 
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.entity.AlarmPushLogEntity;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
+import org.bson.Document;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.Index;
-
-import jakarta.annotation.PostConstruct;
-import org.bson.Document;
 
 import java.util.concurrent.TimeUnit;
 
@@ -138,10 +137,10 @@ public class MongoIndexAutoConfig {
      * 创建索引（如果不存在或配置不匹配）
      *
      * @param entityClass 实体类，用于确定要操作的集合
-     * @param indexName 索引名称，必须是唯一的
-     * @param fieldName 索引字段名称，通常是"expireAt"
-     * @param expireTime 过期时间数值
-     * @param timeUnit 时间单位（SECONDS、DAYS等）
+     * @param indexName   索引名称，必须是唯一的
+     * @param fieldName   索引字段名称，通常是"expireAt"
+     * @param expireTime  过期时间数值
+     * @param timeUnit    时间单位（SECONDS、DAYS等）
      */
     private void createIndex(Class<?> entityClass, String indexName, String fieldName, long expireTime, TimeUnit timeUnit) {
         try {
@@ -231,9 +230,9 @@ public class MongoIndexAutoConfig {
      * 检查索引是否存在且配置正确
      *
      * @param collectionName 集合名称
-     * @param indexName 要检查的索引名称
-     * @param expireTime 期望的过期时间
-     * @param timeUnit 时间单位
+     * @param indexName      要检查的索引名称
+     * @param expireTime     期望的过期时间
+     * @param timeUnit       时间单位
      * @return true表示索引存在且配置正确，false表示需要创建或重建
      */
     private boolean indexExists(String collectionName, String indexName, long expireTime, TimeUnit timeUnit) {

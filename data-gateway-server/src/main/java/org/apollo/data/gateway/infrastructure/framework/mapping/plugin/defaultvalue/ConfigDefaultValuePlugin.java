@@ -15,9 +15,10 @@ import java.util.regex.Pattern;
  * 受控配置默认值插件。
  * 仅允许读取 gateway.mapping.defaults.* 命名空间下的简单 key。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class ConfigDefaultValuePlugin implements DefaultValuePlugin {

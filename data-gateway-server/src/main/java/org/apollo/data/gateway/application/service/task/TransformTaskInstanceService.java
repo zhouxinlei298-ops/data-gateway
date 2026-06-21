@@ -1,10 +1,10 @@
 package org.apollo.data.gateway.application.service.task;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import org.apollo.data.gateway.domain.model.dto.task.*;
+import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceQueryDTO;
+import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
-
-import java.util.List;
 
 /**
  * 数据转换任务实例 服务类

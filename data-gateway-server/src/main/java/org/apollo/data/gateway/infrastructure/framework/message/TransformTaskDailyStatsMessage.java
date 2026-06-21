@@ -22,9 +22,13 @@ import java.util.Map;
 @Accessors(chain = true)
 public class TransformTaskDailyStatsMessage {
 
-    /** 每日统计实体列表 */
+    /**
+     * 每日统计实体列表
+     */
     private List<TransformTaskDailyStats> statsList;
 
-    /** 请求上下文信息（包含租户ID等），用于在消费端恢复上下文 */
+    /**
+     * 请求上下文信息（包含租户ID等），用于在消费端恢复上下文
+     */
     private Map<String, Object> localContextMap = new HashMap<>();
 }

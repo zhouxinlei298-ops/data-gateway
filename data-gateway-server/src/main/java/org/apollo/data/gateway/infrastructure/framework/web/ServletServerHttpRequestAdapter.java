@@ -34,17 +34,29 @@ import java.util.Map;
  */
 public class ServletServerHttpRequestAdapter implements ServerHttpRequest {
 
-    /** 被适配的Servlet原始请求 */
+    /**
+     * 被适配的Servlet原始请求
+     */
     private final HttpServletRequest request;
-    /** 从Servlet请求中提取的HTTP头 */
+    /**
+     * 从Servlet请求中提取的HTTP头
+     */
     private final HttpHeaders headers;
-    /** 从Servlet请求中构建的URI */
+    /**
+     * 从Servlet请求中构建的URI
+     */
     private final URI uri;
-    /** 从Servlet请求中解析的查询参数 */
+    /**
+     * 从Servlet请求中解析的查询参数
+     */
     private final MultiValueMap<String, String> queryParams;
-    /** 从Servlet请求中解析的Cookie */
+    /**
+     * 从Servlet请求中解析的Cookie
+     */
     private final MultiValueMap<String, HttpCookie> cookies;
-    /** 请求属性Map，用于存储附加数据 */
+    /**
+     * 请求属性Map，用于存储附加数据
+     */
     private final Map<String, Object> attributes;
 
     /**
@@ -61,6 +73,48 @@ public class ServletServerHttpRequestAdapter implements ServerHttpRequest {
         this.queryParams = initQueryParams(request);
         this.cookies = initCookies(request);
         this.attributes = new HashMap<>();
+    }
+
+    private static HttpHeaders initHeaders(HttpServletRequest request) {
+        HttpHeaders headers = new HttpHeaders();
+        Enumeration<String> headerNames = request.getHeaderNames();
+        if (headerNames == null) {
+            return headers;
+        }
+        while (headerNames.hasMoreElements()) {
+            String name = headerNames.nextElement();
+            headers.put(name, Collections.list(request.getHeaders(name)));
+        }
+        return headers;
+    }
+
+    private static MultiValueMap<String, String> initQueryParams(HttpServletRequest request) {
+        MultiValueMap<String, String> queryParams = UriComponentsBuilder.fromUriString(request.getRequestURI())
+                .query(request.getQueryString())
+                .build()
+                .getQueryParams();
+        if (!queryParams.isEmpty()) {
+            return queryParams;
+        }
+        LinkedMultiValueMap<String, String> fallback = new LinkedMultiValueMap<>();
+        request.getParameterMap().forEach((name, values) -> {
+            for (String value : values) {
+                fallback.add(name, value);
+            }
+        });
+        return fallback;
+    }
+
+    private static MultiValueMap<String, HttpCookie> initCookies(HttpServletRequest request) {
+        LinkedMultiValueMap<String, HttpCookie> cookies = new LinkedMultiValueMap<>();
+        Cookie[] servletCookies = request.getCookies();
+        if (servletCookies == null) {
+            return cookies;
+        }
+        for (Cookie cookie : servletCookies) {
+            cookies.add(cookie.getName(), new HttpCookie(cookie.getName(), cookie.getValue()));
+        }
+        return cookies;
     }
 
     @Override
@@ -116,47 +170,5 @@ public class ServletServerHttpRequestAdapter implements ServerHttpRequest {
     @Override
     public HttpHeaders getHeaders() {
         return headers;
-    }
-
-    private static HttpHeaders initHeaders(HttpServletRequest request) {
-        HttpHeaders headers = new HttpHeaders();
-        Enumeration<String> headerNames = request.getHeaderNames();
-        if (headerNames == null) {
-            return headers;
-        }
-        while (headerNames.hasMoreElements()) {
-            String name = headerNames.nextElement();
-            headers.put(name, Collections.list(request.getHeaders(name)));
-        }
-        return headers;
-    }
-
-    private static MultiValueMap<String, String> initQueryParams(HttpServletRequest request) {
-        MultiValueMap<String, String> queryParams = UriComponentsBuilder.fromUriString(request.getRequestURI())
-                .query(request.getQueryString())
-                .build()
-                .getQueryParams();
-        if (!queryParams.isEmpty()) {
-            return queryParams;
-        }
-        LinkedMultiValueMap<String, String> fallback = new LinkedMultiValueMap<>();
-        request.getParameterMap().forEach((name, values) -> {
-            for (String value : values) {
-                fallback.add(name, value);
-            }
-        });
-        return fallback;
-    }
-
-    private static MultiValueMap<String, HttpCookie> initCookies(HttpServletRequest request) {
-        LinkedMultiValueMap<String, HttpCookie> cookies = new LinkedMultiValueMap<>();
-        Cookie[] servletCookies = request.getCookies();
-        if (servletCookies == null) {
-            return cookies;
-        }
-        for (Cookie cookie : servletCookies) {
-            cookies.add(cookie.getName(), new HttpCookie(cookie.getName(), cookie.getValue()));
-        }
-        return cookies;
     }
 }

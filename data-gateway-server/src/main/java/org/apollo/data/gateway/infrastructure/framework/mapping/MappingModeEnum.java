@@ -7,9 +7,10 @@ import lombok.Getter;
  * <p>
  * 字段映射取值模式。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Getter
 @AllArgsConstructor

@@ -15,9 +15,10 @@ import java.util.stream.Collectors;
  * <p>
  * 字段映射取值模式插件注册表。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class MappingModePluginRegistry {
@@ -63,7 +64,7 @@ public class MappingModePluginRegistry {
      *
      * @param source 保存请求 DTO
      * @param target 待保存字段映射实体
-     * @param mode 映射模式
+     * @param mode   映射模式
      * @return 清理后的字段映射实体
      */
     public FieldMapping sanitize(TaskFieldMappingDTO source, FieldMapping target, MappingModeEnum mode) {

@@ -9,9 +9,10 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuntimePl
  * <p>
  * 默认值提供插件。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 public interface DefaultValuePlugin extends MappingRuntimePlugin {
 
@@ -27,7 +28,7 @@ public interface DefaultValuePlugin extends MappingRuntimePlugin {
      * 生成默认值。
      *
      * @param context 映射执行上下文
-     * @param step 字段映射步骤
+     * @param step    字段映射步骤
      * @return 当前规则生成的默认值
      */
     Object provide(MappingExecutionContext context, MappingFieldStep step);

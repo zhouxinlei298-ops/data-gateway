@@ -9,9 +9,10 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuntimePl
  * <p>
  * 多源字段合成插件。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 public interface ValueComposerPlugin extends MappingRuntimePlugin {
 
@@ -27,7 +28,7 @@ public interface ValueComposerPlugin extends MappingRuntimePlugin {
      * 合成字段值。
      *
      * @param context 映射执行上下文
-     * @param step 字段映射步骤
+     * @param step    字段映射步骤
      * @return 合成后的字段值
      */
     Object compose(MappingExecutionContext context, MappingFieldStep step);

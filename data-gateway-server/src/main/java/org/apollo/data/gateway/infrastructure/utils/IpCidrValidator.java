@@ -1,15 +1,14 @@
 package org.apollo.data.gateway.infrastructure.utils;
 
 import cn.hutool.core.net.NetUtil;
+import com.github.sparkzxl.core.util.NetworkUtil;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
-import com.github.sparkzxl.core.util.ArgumentAssert;
-import com.github.sparkzxl.core.util.NetworkUtil;
 
-import jakarta.servlet.http.HttpServletRequest;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.List;
@@ -27,26 +26,6 @@ public class IpCidrValidator {
     // 匹配CIDR中的前缀部分（IPv4: 0-32，IPv6: 0-128）
     private static final Pattern IPV4_PREFIX_PATTERN = Pattern.compile("^(0|[1-9]|[1-2]\\d|3[0-2])$");
     private static final Pattern IPV6_PREFIX_PATTERN = Pattern.compile("^(0|[1-9]\\d?|1[0-1]\\d|12[0-8])$");
-
-    /**
-     * IP类型枚举（包含更详细的错误信息）
-     */
-    public enum IpType {
-        // IPv4精确地址
-        IPV4_EXACT,
-        // IPv6精确地址
-        IPV6_EXACT,
-        // IPv4 CIDR网段
-        IPV4_CIDR,
-        // IPv6 CIDR网段
-        IPV6_CIDR,
-        // IP格式无效
-        INVALID_IP_FORMAT,
-        // 前缀长度无效
-        INVALID_PREFIX,
-        // CIDR格式错误（如多个/）
-        INVALID_CIDR_FORMAT
-    }
 
     /**
      * 判断IP字符串的类型（支持空白字符处理）
@@ -183,5 +162,25 @@ public class IpCidrValidator {
             }
         }
         return false;
+    }
+
+    /**
+     * IP类型枚举（包含更详细的错误信息）
+     */
+    public enum IpType {
+        // IPv4精确地址
+        IPV4_EXACT,
+        // IPv6精确地址
+        IPV6_EXACT,
+        // IPv4 CIDR网段
+        IPV4_CIDR,
+        // IPv6 CIDR网段
+        IPV6_CIDR,
+        // IP格式无效
+        INVALID_IP_FORMAT,
+        // 前缀长度无效
+        INVALID_PREFIX,
+        // CIDR格式错误（如多个/）
+        INVALID_CIDR_FORMAT
     }
 }

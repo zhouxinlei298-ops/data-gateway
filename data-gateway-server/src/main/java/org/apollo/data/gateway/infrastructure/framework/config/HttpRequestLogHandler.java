@@ -1,12 +1,11 @@
 package org.apollo.data.gateway.infrastructure.framework.config;
 
-import com.github.sparkzxl.alarm.send.AlarmClient;
-import com.google.common.collect.Maps;
-import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.alarm.entity.AlarmRequest;
 import com.github.sparkzxl.alarm.enums.MessageSubType;
-
+import com.github.sparkzxl.alarm.send.AlarmClient;
 import com.github.sparkzxl.log.entity.RequestInfoLog;
+import com.google.common.collect.Maps;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -29,15 +28,21 @@ import java.util.function.Consumer;
 @Component
 public class HttpRequestLogHandler {
 
-    /** 告警客户端，用于发送接口耗时告警消息，可选依赖 */
+    /**
+     * 告警客户端，用于发送接口耗时告警消息，可选依赖
+     */
     @Autowired(required = false)
     private AlarmClient alarmClient;
 
-    /** 当前应用名称，从配置 spring.application.name 读取，用于告警通知 */
+    /**
+     * 当前应用名称，从配置 spring.application.name 读取，用于告警通知
+     */
     @Value("${spring.application.name}")
     private String applicationName;
 
-    /** 当前运行环境（如 dev、test、prod），从配置 spring.profiles.active 读取，用于告警通知 */
+    /**
+     * 当前运行环境（如 dev、test、prod），从配置 spring.profiles.active 读取，用于告警通知
+     */
     @Value("${spring.profiles.active}")
     private String environment;
 

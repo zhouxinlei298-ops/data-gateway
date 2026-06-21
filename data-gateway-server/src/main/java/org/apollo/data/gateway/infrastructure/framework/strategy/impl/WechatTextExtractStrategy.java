@@ -2,10 +2,10 @@ package org.apollo.data.gateway.infrastructure.framework.strategy.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONObject;
+import com.github.sparkzxl.alarm.entity.MsgType;
 import com.github.sparkzxl.alarm.enums.AlarmChannel;
 import com.github.sparkzxl.alarm.wetalk.entity.WeText;
 import lombok.extern.slf4j.Slf4j;
-import com.github.sparkzxl.alarm.entity.MsgType;
 import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExtractStrategy;
 import org.springframework.stereotype.Component;
 
@@ -46,8 +46,8 @@ public class WechatTextExtractStrategy implements AlarmContentExtractStrategy {
             List<String> mentionedList = text.getMentioned_list();
             if (mentionedList != null && !mentionedList.isEmpty()) {
                 String mentions = mentionedList.stream()
-                    .map(user -> "@" + user)
-                    .collect(Collectors.joining(" "));
+                        .map(user -> "@" + user)
+                        .collect(Collectors.joining(" "));
                 plainText.append(" ").append(mentions);
             }
 
@@ -55,8 +55,8 @@ public class WechatTextExtractStrategy implements AlarmContentExtractStrategy {
             List<String> mentionedMobileList = text.getMentioned_mobile_list();
             if (mentionedMobileList != null && !mentionedMobileList.isEmpty()) {
                 String mentions = mentionedMobileList.stream()
-                    .map(phone -> "@" + phone)
-                    .collect(Collectors.joining(" "));
+                        .map(phone -> "@" + phone)
+                        .collect(Collectors.joining(" "));
                 plainText.append(" ").append(mentions);
             }
 
@@ -77,8 +77,8 @@ public class WechatTextExtractStrategy implements AlarmContentExtractStrategy {
             String textContent = text != null ? text.getContent() : "";
             // 截取前50个字符作为标题
             return StrUtil.length(textContent) > 50
-                ? StrUtil.sub(textContent, 0, 50) + "..."
-                : textContent;
+                    ? StrUtil.sub(textContent, 0, 50) + "..."
+                    : textContent;
         }
         return "告警通知";
     }
@@ -101,21 +101,21 @@ public class WechatTextExtractStrategy implements AlarmContentExtractStrategy {
 
         // 处理 @ 提醒列表
         List<String> mentionedList = text.getJSONArray("mentioned_list") == null ? null
-            : text.getJSONArray("mentioned_list").toJavaList(String.class);
+                : text.getJSONArray("mentioned_list").toJavaList(String.class);
         if (mentionedList != null && !mentionedList.isEmpty()) {
             String mentions = mentionedList.stream()
-                .map(user -> "@" + user)
-                .collect(Collectors.joining(" "));
+                    .map(user -> "@" + user)
+                    .collect(Collectors.joining(" "));
             plainText.append(" ").append(mentions);
         }
 
         // 处理手机号 @ 提醒
         List<String> mentionedMobileList = text.getJSONArray("mentioned_mobile_list") == null ? null
-            : text.getJSONArray("mentioned_mobile_list").toJavaList(String.class);
+                : text.getJSONArray("mentioned_mobile_list").toJavaList(String.class);
         if (mentionedMobileList != null && !mentionedMobileList.isEmpty()) {
             String mentions = mentionedMobileList.stream()
-                .map(phone -> "@" + phone)
-                .collect(Collectors.joining(" "));
+                    .map(phone -> "@" + phone)
+                    .collect(Collectors.joining(" "));
             plainText.append(" ").append(mentions);
         }
 
@@ -130,7 +130,7 @@ public class WechatTextExtractStrategy implements AlarmContentExtractStrategy {
         String textContent = text != null ? text.getString("content") : "";
         // 截取前50个字符作为标题
         return StrUtil.length(textContent) > 50
-            ? StrUtil.sub(textContent, 0, 50) + "..."
-            : textContent;
+                ? StrUtil.sub(textContent, 0, 50) + "..."
+                : textContent;
     }
 }

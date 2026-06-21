@@ -36,11 +36,11 @@ public class AlarmController {
     /**
      * 接收钉钉告警消息
      *
-     * @param token     访问令牌
-     * @param sign     签名
-     * @param timestamp 时间戳
+     * @param token      访问令牌
+     * @param sign       签名
+     * @param timestamp  时间戳
      * @param jsonObject 推送内容
-     * @param request HTTP请求
+     * @param request    HTTP请求
      * @return Mono<Boolean>
      */
     @PostMapping("dingTalk")
@@ -65,9 +65,9 @@ public class AlarmController {
     /**
      * 接收企业微信告警消息
      *
-     * @param token     访问令牌
+     * @param token      访问令牌
      * @param jsonObject 推送内容
-     * @param request HTTP请求
+     * @param request    HTTP请求
      * @return Mono<Boolean>
      */
     @PostMapping("wechat")

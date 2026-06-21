@@ -3,9 +3,9 @@ package org.apollo.data.gateway.infrastructure.framework.strategy.impl;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONObject;
 import com.github.sparkzxl.alarm.dingtalk.entity.DingTalkMarkDown;
+import com.github.sparkzxl.alarm.entity.MsgType;
 import com.github.sparkzxl.alarm.enums.AlarmChannel;
 import lombok.extern.slf4j.Slf4j;
-import com.github.sparkzxl.alarm.entity.MsgType;
 import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExtractStrategy;
 import org.springframework.stereotype.Component;
 
@@ -40,8 +40,7 @@ public class DingTalkMarkdownExtractStrategy implements AlarmContentExtractStrat
             }
         }
         // 兼容从 MsgType 提取
-        if (msgType instanceof DingTalkMarkDown) {
-            DingTalkMarkDown mdMsg = (DingTalkMarkDown) msgType;
+        if (msgType instanceof DingTalkMarkDown mdMsg) {
             DingTalkMarkDown.MarkDown markdown = mdMsg.getMarkdown();
             if (markdown == null) {
                 return "";
@@ -65,8 +64,7 @@ public class DingTalkMarkdownExtractStrategy implements AlarmContentExtractStrat
             return markdown != null ? markdown.getString("title") : "";
         }
         // 兼容从 MsgType 提取
-        if (msgType instanceof DingTalkMarkDown) {
-            DingTalkMarkDown mdMsg = (DingTalkMarkDown) msgType;
+        if (msgType instanceof DingTalkMarkDown mdMsg) {
             DingTalkMarkDown.MarkDown markdown = mdMsg.getMarkdown();
             return markdown != null ? markdown.getTitle() : "";
         }

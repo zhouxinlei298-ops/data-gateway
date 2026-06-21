@@ -1,12 +1,9 @@
 package org.apollo.data.gateway.infrastructure.entity;
 
+import com.github.sparkzxl.mongodb.entity.Entity;
 import io.swagger.v3.oas.annotations.media.Schema;
-
-
-
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import com.github.sparkzxl.mongodb.entity.Entity;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;

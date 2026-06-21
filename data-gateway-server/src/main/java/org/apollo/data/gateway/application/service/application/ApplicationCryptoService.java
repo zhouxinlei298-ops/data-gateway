@@ -5,11 +5,8 @@ import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoDTO
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationCryptoUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationCryptoVO;
-import org.apollo.data.gateway.domain.model.vo.application.ApplicationVO;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationCrypto;
-import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**
@@ -78,6 +75,7 @@ public interface ApplicationCryptoService {
 
     /**
      * 应用ID查询应用加密配置
+     *
      * @param appId 应用ID
      * @return ApplicationCryptoVO
      */

@@ -1,8 +1,8 @@
 package org.apollo.data.gateway.infrastructure.framework.encrypt;
 
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.google.common.collect.Maps;
 import org.apache.commons.collections4.CollectionUtils;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

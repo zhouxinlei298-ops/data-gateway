@@ -14,11 +14,11 @@ public enum RpcTypeEnum {
     DUBBO("dubbo"),
     WEBSOCKET("websocket");
 
+    private final String code;
+
     RpcTypeEnum(String code) {
         this.code = code;
     }
-
-    private final String code;
 
     public static RpcTypeEnum get(String code) {
         for (RpcTypeEnum value : values()) {

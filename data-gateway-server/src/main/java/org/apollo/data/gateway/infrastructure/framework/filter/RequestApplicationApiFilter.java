@@ -1,5 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
@@ -11,8 +13,6 @@ import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApplicationData;
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
@@ -36,11 +36,11 @@ import java.util.Map;
  * 切换到 {@code boundedElastic} 线程池执行。
  *
  * @author zhouxinlei
- * @since 2025-06-10 16:46:18
  * @see ApplicationRepository
  * @see ApiRepository
  * @see ApplicationAPIData
  * @see org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum#REQUEST_APPLICATION_FILTER
+ * @since 2025-06-10 16:46:18
  */
 @Component
 public class RequestApplicationApiFilter implements ApiFilter, Ordered {
@@ -92,7 +92,7 @@ public class RequestApplicationApiFilter implements ApiFilter, Ordered {
 
             return RequestLocalContextHolder.getLocalMap();
         }).flatMap(localMap -> chain.filter(exchange)
-                .contextWrite(context -> ReactorRequestContextHolder.withContextMap(context, (Map<String, Object>) localMap)));
+                .contextWrite(context -> ReactorRequestContextHolder.withContextMap(context, localMap)));
     }
 
     /**

@@ -17,10 +17,14 @@ import java.util.Arrays;
  */
 public class WebClientSpecification implements NamedContextFactory.Specification {
 
-    /** WebClient 实例的名称标识，对应目标服务的名称 */
+    /**
+     * WebClient 实例的名称标识，对应目标服务的名称
+     */
     private final String name;
 
-    /** 用于该 WebClient 子上下文的 Spring 配置类数组 */
+    /**
+     * 用于该 WebClient 子上下文的 Spring 配置类数组
+     */
     private final Class<?>[] configuration;
 
     /**

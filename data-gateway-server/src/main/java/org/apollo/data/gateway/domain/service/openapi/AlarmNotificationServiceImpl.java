@@ -28,9 +28,8 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class AlarmNotificationServiceImpl implements AlarmNotificationService {
 
-    private final WebClient webClient;
-
     private static final String EMPTY_CONTENT_ERROR = "告警推送内容不能为空";
+    private final WebClient webClient;
 
     @Override
     public Mono<AlarmPushResultVO> sendDingTalk(DingTalkPushDTO dto, String requestIp) {

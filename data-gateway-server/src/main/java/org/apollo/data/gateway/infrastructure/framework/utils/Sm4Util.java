@@ -19,21 +19,26 @@ import java.util.Base64;
  * @since 2025-06-11 14:04:27
  */
 public class Sm4Util {
-    static {
-        Security.addProvider(new BouncyCastleProvider());
-    }
-
-    /** SM4算法名称 */
+    /**
+     * SM4算法名称
+     */
     public static final String ALGORITHM_NAME = "SM4";
-    /** 默认密钥种子 */
+    /**
+     * 默认密钥种子
+     */
     public static final String DEFAULT_KEY = "random_seed";
-    /** 默认算法（SM4/ECB/PKCS5PADDING） */
+    /**
+     * 默认算法（SM4/ECB/PKCS5PADDING）
+     */
     public static final String DEFAULT_ALGORITHM = "SM4/ECB/PKCS5PADDING";
-
     /**
      * 默认密钥长度：128位（32位16进制）；也支持256位（64位16进制）
      */
     public static final int DEFAULT_KEY_SIZE = 128;
+
+    static {
+        Security.addProvider(new BouncyCastleProvider());
+    }
 
     /**
      * 使用默认种子和默认密钥长度生成SM4密钥

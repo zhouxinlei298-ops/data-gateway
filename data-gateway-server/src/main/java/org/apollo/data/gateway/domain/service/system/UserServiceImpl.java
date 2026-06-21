@@ -3,6 +3,8 @@ package org.apollo.data.gateway.domain.service.system;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.system.UserService;
@@ -13,14 +15,12 @@ import org.apollo.data.gateway.domain.model.dto.system.UsersUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.system.UsersVO;
 import org.apollo.data.gateway.domain.repository.system.UserRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.User;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**
@@ -83,7 +83,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 构建分页查询条件
      *
-     * @param user:        系统用户
+     * @param user:         系统用户
      * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
@@ -163,7 +163,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 构建列表查询条件
      *
-     * @param user:        系统用户
+     * @param user:         系统用户
      * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
@@ -308,7 +308,7 @@ public class UserServiceImpl implements UserService {
     /**
      * 构建修改条件
      *
-     * @param user:         系统用户
+     * @param user:          系统用户
      * @param updateWrapper: 更新Wrapper
      * @author zhouxinlei
      * @since 2025-06-09

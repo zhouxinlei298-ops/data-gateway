@@ -34,17 +34,25 @@ import java.util.Map;
  */
 public class RequestBodyDataResolver {
 
-    /** 全局共享的Jackson ObjectMapper实例 */
+    /**
+     * 全局共享的Jackson ObjectMapper实例
+     */
     private static final ObjectMapper OBJECT_MAPPER = new JacksonImpl().objectMapper;
-    /** Map类型的JSON反序列化TypeReference */
+    /**
+     * Map类型的JSON反序列化TypeReference
+     */
     private static final TypeReference<Map<String, Object>> MAP_TYPE_REFERENCE =
             new TypeReference<>() {
             };
-    /** Map列表类型的JSON反序列化TypeReference */
+    /**
+     * Map列表类型的JSON反序列化TypeReference
+     */
     private static final TypeReference<List<Map<String, Object>>> LIST_MAP_TYPE_REFERENCE =
             new TypeReference<>() {
             };
-    /** SchemaFieldTypeEnum到BodyTypeHandler的映射注册表 */
+    /**
+     * SchemaFieldTypeEnum到BodyTypeHandler的映射注册表
+     */
     private static final Map<SchemaFieldTypeEnum, BodyTypeHandler> BODY_TYPE_HANDLERS = new EnumMap<>(SchemaFieldTypeEnum.class);
 
     static {
@@ -315,6 +323,42 @@ public class RequestBodyDataResolver {
         }
     }
 
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> convertToMap(Object body) {
+        if (body instanceof Map<?, ?> map) {
+            return (Map<String, Object>) map;
+        }
+        if (body instanceof String str) {
+            try {
+                return OBJECT_MAPPER.readValue(str, MAP_TYPE_REFERENCE);
+            } catch (JsonProcessingException e) {
+                throw new IllegalArgumentException("请求体JSON对象解析失败: " + e.getMessage(), e);
+            }
+        }
+        if (body instanceof JsonNode jsonNode) {
+            return OBJECT_MAPPER.convertValue(jsonNode, MAP_TYPE_REFERENCE);
+        }
+        return OBJECT_MAPPER.convertValue(body, MAP_TYPE_REFERENCE);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> convertToMapList(Object body) {
+        if (body instanceof List<?> list && list.stream().allMatch(Map.class::isInstance)) {
+            return (List<Map<String, Object>>) list;
+        }
+        if (body instanceof String str) {
+            try {
+                return OBJECT_MAPPER.readValue(str, LIST_MAP_TYPE_REFERENCE);
+            } catch (JsonProcessingException e) {
+                throw new IllegalArgumentException("请求体JSON数组解析失败: " + e.getMessage(), e);
+            }
+        }
+        if (body instanceof JsonNode jsonNode) {
+            return OBJECT_MAPPER.convertValue(jsonNode, LIST_MAP_TYPE_REFERENCE);
+        }
+        return OBJECT_MAPPER.convertValue(body, LIST_MAP_TYPE_REFERENCE);
+    }
+
     /**
      * Body形态枚举，表示解析后的body结构类型
      */
@@ -378,41 +422,5 @@ public class RequestBodyDataResolver {
         BodyTypeHandler allowStructuredInference() {
             return new BodyTypeHandler(type, shape, true);
         }
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Map<String, Object> convertToMap(Object body) {
-        if (body instanceof Map<?, ?> map) {
-            return (Map<String, Object>) map;
-        }
-        if (body instanceof String str) {
-            try {
-                return OBJECT_MAPPER.readValue(str, MAP_TYPE_REFERENCE);
-            } catch (JsonProcessingException e) {
-                throw new IllegalArgumentException("请求体JSON对象解析失败: " + e.getMessage(), e);
-            }
-        }
-        if (body instanceof JsonNode jsonNode) {
-            return OBJECT_MAPPER.convertValue(jsonNode, MAP_TYPE_REFERENCE);
-        }
-        return OBJECT_MAPPER.convertValue(body, MAP_TYPE_REFERENCE);
-    }
-
-    @SuppressWarnings("unchecked")
-    private static List<Map<String, Object>> convertToMapList(Object body) {
-        if (body instanceof List<?> list && list.stream().allMatch(Map.class::isInstance)) {
-            return (List<Map<String, Object>>) list;
-        }
-        if (body instanceof String str) {
-            try {
-                return OBJECT_MAPPER.readValue(str, LIST_MAP_TYPE_REFERENCE);
-            } catch (JsonProcessingException e) {
-                throw new IllegalArgumentException("请求体JSON数组解析失败: " + e.getMessage(), e);
-            }
-        }
-        if (body instanceof JsonNode jsonNode) {
-            return OBJECT_MAPPER.convertValue(jsonNode, LIST_MAP_TYPE_REFERENCE);
-        }
-        return OBJECT_MAPPER.convertValue(body, LIST_MAP_TYPE_REFERENCE);
     }
 }

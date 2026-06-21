@@ -2,10 +2,9 @@ package org.apollo.data.gateway.domain.service.system;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import lombok.RequiredArgsConstructor;
-import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsRepository;
 import org.apollo.data.gateway.application.service.system.WorkspaceService;
+import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsRepository;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceDailyStatsDimensionVO;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceDailyTrendVO;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceTransformTaskStatsVO;
@@ -22,11 +21,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -94,7 +89,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     }
 
     private List<WorkspaceDailyTrendVO> groupDailyTrend(List<TransformTaskDailyStats> statsList,
-                                                       LocalDate startDate, LocalDate endDate) {
+                                                        LocalDate startDate, LocalDate endDate) {
         TreeMap<LocalDate, StatsAccumulator> dailyMap = new TreeMap<>();
         for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
             dailyMap.put(date, new StatsAccumulator().setCode(date.toString()).setName(date.toString()));
@@ -158,8 +153,8 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     }
 
     private List<WorkspaceDailyStatsDimensionVO> groupStatsWithOther(List<TransformTaskDailyStats> statsList,
-                                                                      Function<TransformTaskDailyStats, String> codeGetter,
-                                                                      Function<TransformTaskDailyStats, String> nameGetter) {
+                                                                     Function<TransformTaskDailyStats, String> codeGetter,
+                                                                     Function<TransformTaskDailyStats, String> nameGetter) {
         List<StatsAccumulator> sortedStats = groupAccumulators(statsList, codeGetter, nameGetter);
         if (sortedStats.size() <= DIMENSION_LIMIT) {
             return sortedStats.stream().map(StatsAccumulator::toDimensionVO).toList();

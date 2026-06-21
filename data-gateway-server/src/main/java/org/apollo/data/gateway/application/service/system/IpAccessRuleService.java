@@ -1,14 +1,15 @@
 package org.apollo.data.gateway.application.service.system;
 
-import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
-import org.apollo.data.gateway.domain.model.vo.system.IpAccessRuleVO;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import jakarta.servlet.http.HttpServletResponse;
+import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleDTO;
 import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleUpdateDTO;
-import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleDTO;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import java.util.List;
+import org.apollo.data.gateway.domain.model.vo.system.IpAccessRuleVO;
+import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
 import org.springframework.web.multipart.MultipartFile;
-import jakarta.servlet.http.HttpServletResponse;
+
+import java.util.List;
 
 /**
  * <p>
@@ -22,16 +23,18 @@ public interface IpAccessRuleService {
 
 
     /**
-    * IP访问规则分页条件查询
-    * @param page 分页入参
-    * @param ipAccessRuleDto: IP访问规则DTO分页查询对象
-    * @return Page<IpAccessRuleVO>
-    */
+     * IP访问规则分页条件查询
+     *
+     * @param page             分页入参
+     * @param ipAccessRuleDto: IP访问规则DTO分页查询对象
+     * @return Page<IpAccessRuleVO>
+     */
     Page<IpAccessRuleVO> page(Page<IpAccessRule> page, IpAccessRuleDTO ipAccessRuleDto);
 
 
     /**
      * IP访问规则集合条件查询
+     *
      * @param ipAccessRuleDto: IP访问规则DTO查询对象
      * @return List<IpAccessRuleVO>
      */
@@ -40,6 +43,7 @@ public interface IpAccessRuleService {
 
     /**
      * 根据id查询IP访问规则
+     *
      * @param id id
      * @return IpAccessRuleVO
      */
@@ -47,40 +51,45 @@ public interface IpAccessRuleService {
 
     /**
      * 新增IP访问规则
+     *
      * @param ipAccessRuleSaveDto IP访问规则新增DTO
      * @return boolean
      */
-     boolean save(IpAccessRuleSaveDTO ipAccessRuleSaveDto);
+    boolean save(IpAccessRuleSaveDTO ipAccessRuleSaveDto);
 
 
     /**
      * 修改IP访问规则
+     *
      * @param ipAccessRuleUpdateDto IP访问规则修改DTO
      * @return boolean
      */
-     boolean updateById(IpAccessRuleUpdateDTO ipAccessRuleUpdateDto);
+    boolean updateById(IpAccessRuleUpdateDTO ipAccessRuleUpdateDto);
 
 
     /**
      * 根据id删除IP访问规则
+     *
      * @param id id
      * @return boolean
      */
-     boolean deleteById(Long id);
+    boolean deleteById(Long id);
 
 
     /**
      * Excel导入
+     *
      * @param multipartFile 文件
      * @return Integer
      */
-     Integer importExcel(MultipartFile multipartFile);
+    Integer importExcel(MultipartFile multipartFile);
 
 
-     /**
-      * Excel导出
-      * @param ipAccessRuleDto IP访问规则导出DTO
-      * @param response http response
-      */
-     void exportData(IpAccessRuleDTO ipAccessRuleDto, HttpServletResponse response);
+    /**
+     * Excel导出
+     *
+     * @param ipAccessRuleDto IP访问规则导出DTO
+     * @param response        http response
+     */
+    void exportData(IpAccessRuleDTO ipAccessRuleDto, HttpServletResponse response);
 }

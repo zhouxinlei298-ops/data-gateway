@@ -11,9 +11,10 @@ import org.springframework.stereotype.Component;
  * 高级取值模式插件。
  * 在源字段值基础上启用合成等高级规则，未配置合成规则时保留源值。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class AdvancedMappingModePlugin extends AbstractMappingModePlugin {

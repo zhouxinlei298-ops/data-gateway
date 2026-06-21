@@ -7,9 +7,10 @@ import java.util.Locale;
  * <p>
  * 映射规则数字标准化目标类型。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 public enum MappingRuleNumberType {
     INTEGER("整数"),
@@ -22,6 +23,23 @@ public enum MappingRuleNumberType {
 
     MappingRuleNumberType(String label) {
         this.label = label;
+    }
+
+    /**
+     * 按名称解析数字类型。
+     *
+     * @param name 数字类型名称，兼容 {@code INT}
+     * @return 解析后的数字类型；空值默认返回 {@link #INTEGER}
+     */
+    public static MappingRuleNumberType fromName(String name) {
+        if (name == null || name.isBlank()) {
+            return INTEGER;
+        }
+        String normalized = name.toUpperCase(Locale.ROOT);
+        if ("INT".equals(normalized)) {
+            return INTEGER;
+        }
+        return valueOf(normalized);
     }
 
     /**
@@ -47,22 +65,5 @@ public enum MappingRuleNumberType {
             case DOUBLE -> Double.valueOf(text);
             case BIG_DECIMAL, DECIMAL -> new BigDecimal(text);
         };
-    }
-
-    /**
-     * 按名称解析数字类型。
-     *
-     * @param name 数字类型名称，兼容 {@code INT}
-     * @return 解析后的数字类型；空值默认返回 {@link #INTEGER}
-     */
-    public static MappingRuleNumberType fromName(String name) {
-        if (name == null || name.isBlank()) {
-            return INTEGER;
-        }
-        String normalized = name.toUpperCase(Locale.ROOT);
-        if ("INT".equals(normalized)) {
-            return INTEGER;
-        }
-        return valueOf(normalized);
     }
 }

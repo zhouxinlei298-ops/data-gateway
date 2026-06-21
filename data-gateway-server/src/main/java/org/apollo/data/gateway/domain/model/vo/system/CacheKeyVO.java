@@ -1,12 +1,9 @@
 package org.apollo.data.gateway.domain.model.vo.system;
 
+import com.github.sparkzxl.core.entity.cache.CacheExpireKey;
 import io.swagger.v3.oas.annotations.media.Schema;
-
-
-
 import lombok.*;
 import lombok.experimental.Accessors;
-import com.github.sparkzxl.core.entity.cache.CacheExpireKey;
 
 import java.io.Serializable;
 

@@ -1,14 +1,9 @@
 package org.apollo.data.gateway.infrastructure.framework.mapping.skeleton;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
-import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRule;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonComponent;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateDefaultStrategy;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateParamType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.ParamSpec;
-import org.apollo.data.gateway.infrastructure.framework.mapping.RuleConfigSpec;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
+import org.apollo.data.gateway.infrastructure.framework.mapping.*;
 
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -20,9 +15,10 @@ import java.util.stream.Collectors;
  * <p>
  * 映射规则骨架插件公共声明工具。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 public abstract class AbstractMappingRuleSkeletonPlugin<T> implements MappingRuleSkeletonPlugin<T> {
 

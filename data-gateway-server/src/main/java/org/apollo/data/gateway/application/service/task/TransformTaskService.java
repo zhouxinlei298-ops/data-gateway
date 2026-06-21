@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.application.service.task;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import jakarta.servlet.http.HttpServletResponse;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskUpdateDTO;
@@ -8,7 +9,6 @@ import org.apollo.data.gateway.domain.model.vo.task.TransformTaskVO;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 
@@ -79,8 +79,8 @@ public interface TransformTaskService {
      * Excel导入
      *
      * @param multipartFile 文件
-     * @exception IOException IOException
      * @return Boolean
+     * @throws IOException IOException
      */
     Boolean importExcel(MultipartFile multipartFile) throws IOException;
 

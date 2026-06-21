@@ -3,9 +3,9 @@ package org.apollo.data.gateway.infrastructure.framework.strategy.impl;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONObject;
 import com.github.sparkzxl.alarm.dingtalk.entity.DingTalkText;
+import com.github.sparkzxl.alarm.entity.MsgType;
 import com.github.sparkzxl.alarm.enums.AlarmChannel;
 import lombok.extern.slf4j.Slf4j;
-import com.github.sparkzxl.alarm.entity.MsgType;
 import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExtractStrategy;
 import org.springframework.stereotype.Component;
 
@@ -46,17 +46,16 @@ public class DingTalkTextExtractStrategy implements AlarmContentExtractStrategy 
             JSONObject text = content.getJSONObject("text");
             String textContent = text != null ? text.getString("content") : "";
             return StrUtil.length(textContent) > 50
-                ? StrUtil.sub(textContent, 0, 50) + "..."
-                : textContent;
+                    ? StrUtil.sub(textContent, 0, 50) + "..."
+                    : textContent;
         }
         // 兼容从 MsgType 提取
-        if (msgType instanceof DingTalkText) {
-            DingTalkText textMsg = (DingTalkText) msgType;
+        if (msgType instanceof DingTalkText textMsg) {
             DingTalkText.Text text = textMsg.getText();
             String textContent = text != null ? text.getContent() : "";
             return StrUtil.length(textContent) > 50
-                ? StrUtil.sub(textContent, 0, 50) + "..."
-                : textContent;
+                    ? StrUtil.sub(textContent, 0, 50) + "..."
+                    : textContent;
         }
         return "告警通知";
     }

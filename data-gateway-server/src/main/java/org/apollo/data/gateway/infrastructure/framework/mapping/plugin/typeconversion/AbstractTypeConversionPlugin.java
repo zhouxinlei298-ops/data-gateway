@@ -9,9 +9,10 @@ import java.util.List;
  * <p>
  * 类型转换插件基类，统一处理数组聚合值。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 abstract class AbstractTypeConversionPlugin implements TypeConversionPlugin {
 

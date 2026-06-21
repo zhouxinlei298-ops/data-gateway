@@ -6,9 +6,7 @@ import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignature
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignatureUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationSignatureVO;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
-import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**
@@ -77,6 +75,7 @@ public interface ApplicationSignatureService {
 
     /**
      * 应用ID查询应用签名配置
+     *
      * @param appId 应用ID
      * @return ApplicationSignatureVO
      */

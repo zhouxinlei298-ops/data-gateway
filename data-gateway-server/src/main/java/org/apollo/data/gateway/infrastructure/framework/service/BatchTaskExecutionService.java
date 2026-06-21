@@ -2,8 +2,8 @@ package org.apollo.data.gateway.infrastructure.framework.service;
 
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.http.HttpStatus;
-import lombok.extern.slf4j.Slf4j;
 import com.github.sparkzxl.core.support.code.ExceptionErrorCode;
+import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
@@ -45,19 +45,12 @@ public class BatchTaskExecutionService {
      */
     private static final int BATCH_TIMEOUT_SECONDS = 35;
     private static final int MAX_CONCURRENT_REQUESTS = 8;
-
-    @Autowired
-    private TaskRpcExecutionService taskRpcExecutionService;
-
     private final AtomicLong totalRequests = new AtomicLong(0);
     private final AtomicLong totalSuccess = new AtomicLong(0);
     private final AtomicLong totalFailed = new AtomicLong(0);
     private final AtomicLong totalExecutionTime = new AtomicLong(0);
-
-    private record TaskInstanceExecutionOutcome(
-            TransformTaskInstanceDocument instance,
-            TaskExecutionOutcome outcome) {
-    }
+    @Autowired
+    private TaskRpcExecutionService taskRpcExecutionService;
 
     /**
      * 响应式并行执行批量任务实例
@@ -67,7 +60,7 @@ public class BatchTaskExecutionService {
      * @return Mono<BatchTaskExecutionResult> 批量执行结果
      */
     public Mono<BatchTaskExecutionResult> executeBatch(List<TransformTaskInstanceDocument> instances,
-                                                        String clientIp) {
+                                                       String clientIp) {
         validateUniqueTaskIds(instances);
 
         String traceId = MDC.get("traceId");
@@ -81,33 +74,33 @@ public class BatchTaskExecutionService {
 
         return Flux.fromIterable(instances)
                 .flatMap(instance ->
-                        taskRpcExecutionService.execute(instance, clientIp)
-                                .map(outcome -> new TaskInstanceExecutionOutcome(instance, outcome))
-                                .doOnSubscribe(s -> log.debug("开始执行任务实例: {}-{}-{}",
-                                        instance.getTargetModelCode(),
-                                        instance.getTaskId(),
-                                        instance.getId()))
-                                .onErrorResume(Exception.class, e -> {
-                                    log.error("执行任务实例 {} 时发生异常: {}",
-                                            instance.getTargetModelCode(), e.getMessage());
-                                    TaskExecutionResult failedResult =
-                                            taskRpcExecutionService.createFailedResult(
+                                taskRpcExecutionService.execute(instance, clientIp)
+                                        .map(outcome -> new TaskInstanceExecutionOutcome(instance, outcome))
+                                        .doOnSubscribe(s -> log.debug("开始执行任务实例: {}-{}-{}",
+                                                instance.getTargetModelCode(),
+                                                instance.getTaskId(),
+                                                instance.getId()))
+                                        .onErrorResume(Exception.class, e -> {
+                                            log.error("执行任务实例 {} 时发生异常: {}",
+                                                    instance.getTargetModelCode(), e.getMessage());
+                                            TaskExecutionResult failedResult =
+                                                    taskRpcExecutionService.createFailedResult(
+                                                            instance,
+                                                            ExceptionErrorCode.INTERNAL_SERVER_ERROR.getErrorCode(),
+                                                            e.getMessage()
+                                                    );
+                                            instance.setStatus(TaskStatusEnum.FAILED.getCode());
+                                            TransformTaskLogDocument failedLog = createFailedLog(
                                                     instance,
+                                                    clientIp,
+                                                    batchStartTime,
+                                                    LocalDateTime.now(),
                                                     ExceptionErrorCode.INTERNAL_SERVER_ERROR.getErrorCode(),
-                                                    e.getMessage()
-                                            );
-                                    instance.setStatus(TaskStatusEnum.FAILED.getCode());
-                                    TransformTaskLogDocument failedLog = createFailedLog(
-                                            instance,
-                                            clientIp,
-                                            batchStartTime,
-                                            LocalDateTime.now(),
-                                            ExceptionErrorCode.INTERNAL_SERVER_ERROR.getErrorCode(),
-                                            e.getMessage());
-                                    return Mono.just(new TaskInstanceExecutionOutcome(
-                                            instance,
-                                            new TaskExecutionOutcome(failedResult, failedLog)));
-                                }),
+                                                    e.getMessage());
+                                            return Mono.just(new TaskInstanceExecutionOutcome(
+                                                    instance,
+                                                    new TaskExecutionOutcome(failedResult, failedLog)));
+                                        }),
                         MAX_CONCURRENT_REQUESTS
                 )
                 .collectList()
@@ -119,7 +112,7 @@ public class BatchTaskExecutionService {
                     long batchDuration = ChronoUnit.MILLIS.between(batchStartTime, LocalDateTime.now());
                     totalExecutionTime.addAndGet(batchDuration);
                     log.info("批次任务执行完成: 成功={}, 失败={}, 总耗时={}ms",
-                            result.getSuccessCount(), result.getFailedCount(), batchDuration);
+                            result.successCount(), result.failedCount(), batchDuration);
                 });
     }
 
@@ -155,7 +148,7 @@ public class BatchTaskExecutionService {
         }
 
         long successCount = results.values().stream()
-                .filter(TaskExecutionResult::isSuccess).count();
+                .filter(TaskExecutionResult::success).count();
         long failedCount = results.size() - successCount;
 
         totalSuccess.addAndGet(successCount);
@@ -242,6 +235,11 @@ public class BatchTaskExecutionService {
             return String.valueOf(instance.getId());
         }
         return instance.getTargetModelCode();
+    }
+
+    private record TaskInstanceExecutionOutcome(
+            TransformTaskInstanceDocument instance,
+            TaskExecutionOutcome outcome) {
     }
 
 }

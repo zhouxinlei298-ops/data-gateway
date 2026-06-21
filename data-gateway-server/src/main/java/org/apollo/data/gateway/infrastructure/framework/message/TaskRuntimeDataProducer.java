@@ -29,8 +29,14 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class TaskRuntimeDataProducer {
 
-    /** Spring Cloud Stream 桥接器，用于向 binding 发送消息 */
+    /**
+     * Spring Cloud Stream 桥接器，用于向 binding 发送消息
+     */
     private final StreamBridge streamBridge;
+
+    private static int size(List<?> list) {
+        return list == null ? 0 : list.size();
+    }
 
     /**
      * 同步发送任务运行数据，自动从 {@link RequestLocalContextHolder} 获取当前线程上下文
@@ -94,9 +100,5 @@ public class TaskRuntimeDataProducer {
                     e);
             throw e;
         }
-    }
-
-    private static int size(List<?> list) {
-        return list == null ? 0 : list.size();
     }
 }

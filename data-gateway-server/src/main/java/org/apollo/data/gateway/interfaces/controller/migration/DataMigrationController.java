@@ -6,6 +6,8 @@ import com.github.sparkzxl.alarm.send.AlarmClient;
 import com.github.sparkzxl.core.base.result.R;
 import com.github.sparkzxl.web.annotation.ResponseResult;
 import com.google.common.collect.Maps;
+import com.mongodb.client.model.ReplaceOneModel;
+import com.mongodb.client.model.ReplaceOptions;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,8 +18,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.mongodb.client.model.ReplaceOneModel;
-import com.mongodb.client.model.ReplaceOptions;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.time.LocalDateTime;
@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * 数据迁移控制器
  * 通过 REST 接口触发，将 MySQL 数据全量迁移到 MongoDB
- *
+ * <p>
  * 启用方式：配置 migration.enabled=true
  *
  * @author zhouxinlei
@@ -43,14 +43,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 @RequiredArgsConstructor
 public class DataMigrationController {
 
-    private final JdbcTemplate jdbcTemplate;
-    private final MongoTemplate mongoTemplate;
-
     private static final int BATCH_SIZE = 500;
-
-    @Autowired(required = false)
-    private final AlarmClient alarmClient;
-
     /**
      * MySQL 中存在但 MongoDB Entity 中没有的字段，迁移时跳过
      */
@@ -61,6 +54,10 @@ public class DataMigrationController {
         add("requestMethodName");
         add("month");
     }};
+    private final JdbcTemplate jdbcTemplate;
+    private final MongoTemplate mongoTemplate;
+    @Autowired(required = false)
+    private final AlarmClient alarmClient;
 
     /**
      * 全量迁移
@@ -76,7 +73,7 @@ public class DataMigrationController {
         String messageTemplate =
                 "> · 任务实例数量：  #{[instanceCount]}\n" +
                         "> · 任务实例日志数量：  #{[logCount]}\n" +
-                        "> · 耗时：  <font color=\"#ff4837\">#{[cost]}ms</font>\n"+
+                        "> · 耗时：  <font color=\"#ff4837\">#{[cost]}ms</font>\n" +
                         "> · 迁移状态：  <font color=\"#ff4837\">#{[migrationStatus]}</font>";
 
         request.setContent(messageTemplate);
@@ -98,7 +95,7 @@ public class DataMigrationController {
             log.info("===== {} =====", result);
             variables.put("migrationStatus", "成功");
         } catch (Exception e) {
-            log.error("迁移失败：{}",e.getMessage());
+            log.error("迁移失败：{}", e.getMessage());
             variables.put("migrationStatus", "失败");
         }
         variables.put("instanceCount", instanceCount);
@@ -281,8 +278,7 @@ public class DataMigrationController {
         // 需要转换的Boolean字段列表
         boolean isBooleanField = "status".equals(fieldName);
 
-        if (isBooleanField && value instanceof Integer) {
-            Integer intValue = (Integer) value;
+        if (isBooleanField && value instanceof Integer intValue) {
             return intValue != null && intValue > 0;
         }
 

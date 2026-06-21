@@ -1,13 +1,13 @@
 package org.apollo.data.gateway.domain.service.system;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.sparkzxl.cache.redis.RedisOps;
+import com.github.sparkzxl.core.entity.cache.CacheExpireKey;
+import com.github.sparkzxl.core.thread.ThreadPoolExecutorFactory;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.system.ApplicationCacheService;
-import com.github.sparkzxl.cache.redis.RedisOps;
-import com.github.sparkzxl.core.entity.cache.CacheExpireKey;
-import com.github.sparkzxl.core.thread.ThreadPoolExecutorFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.connection.DataType;
 import org.springframework.data.redis.core.Cursor;
@@ -30,17 +30,16 @@ import java.util.concurrent.*;
 @Service
 public class ApplicationCacheServiceImpl implements ApplicationCacheService {
 
-    @Autowired
-    private RedisOps redisOps;
-    @Autowired
-    private RedisTemplate<String, Object> redisTemplate;
-
     // 优化线程池配置
     private final ExecutorService executorService = ThreadPoolExecutorFactory.getThreadPoolExecutor(
             4,
             8,
             60,
             100, "redis-cache-thread-pool", new ThreadPoolExecutor.CallerRunsPolicy());
+    @Autowired
+    private RedisOps redisOps;
+    @Autowired
+    private RedisTemplate<String, Object> redisTemplate;
 
     @Override
     public Page<CacheExpireKey> findKeyPage(Integer current, Integer size, String key) {

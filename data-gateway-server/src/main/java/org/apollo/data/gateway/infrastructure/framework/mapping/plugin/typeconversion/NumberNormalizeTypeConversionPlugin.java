@@ -1,20 +1,17 @@
 package org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion;
 
 import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecutionContext;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleNumberType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.TypeConversionRule;
-import org.apollo.data.gateway.infrastructure.framework.mapping.TypeConversionType;
+import org.apollo.data.gateway.infrastructure.framework.mapping.*;
 import org.springframework.stereotype.Component;
 
 /**
  * <p>
  * 数字标准化插件。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class NumberNormalizeTypeConversionPlugin extends AbstractTypeConversionPlugin {

@@ -1,11 +1,8 @@
 package org.apollo.data.gateway.infrastructure.entity.task;
 
+import com.baomidou.mybatisplus.annotation.*;
 import com.github.sparkzxl.mybatis.echo.EchoField;
 import io.swagger.v3.oas.annotations.media.Schema;
-
-import com.baomidou.mybatisplus.annotation.*;
-
-
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;

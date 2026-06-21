@@ -14,9 +14,10 @@ import java.util.List;
  * <p>
  * 字段映射取值模式VO。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Data
 @NoArgsConstructor
@@ -44,9 +45,10 @@ public class MappingModeVO implements Serializable {
      * <p>
      * 字段映射取值模式能力矩阵VO。
      * </p>
+     *
      * @author zhouxinlei
-     * @since 2026-06-14 11:08:15
      * @version 1.0
+     * @since 2026-06-14 11:08:15
      */
     @Data
     @NoArgsConstructor

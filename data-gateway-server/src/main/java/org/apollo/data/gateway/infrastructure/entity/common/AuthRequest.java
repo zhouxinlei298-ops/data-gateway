@@ -1,8 +1,8 @@
 package org.apollo.data.gateway.infrastructure.entity.common;
 
+import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 
-import jakarta.validation.constraints.NotEmpty;
 import java.io.Serializable;
 
 /**

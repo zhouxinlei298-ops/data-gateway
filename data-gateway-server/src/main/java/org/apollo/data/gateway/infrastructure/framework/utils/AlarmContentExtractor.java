@@ -1,10 +1,10 @@
 package org.apollo.data.gateway.infrastructure.framework.utils;
 
 import com.alibaba.fastjson.JSONObject;
+import com.github.sparkzxl.alarm.entity.MsgType;
 import com.github.sparkzxl.alarm.enums.AlarmChannel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.github.sparkzxl.alarm.entity.MsgType;
 import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExtractStrategy;
 import org.apollo.data.gateway.infrastructure.framework.strategy.AlarmContentExtractStrategyFactory;
 import org.springframework.stereotype.Component;
@@ -29,7 +29,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class AlarmContentExtractor {
 
-    /** 告警内容提取策略工厂，根据渠道和消息类型获取对应的提取策略 */
+    /**
+     * 告警内容提取策略工厂，根据渠道和消息类型获取对应的提取策略
+     */
     private final AlarmContentExtractStrategyFactory strategyFactory;
 
     /**

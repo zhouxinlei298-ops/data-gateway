@@ -1,10 +1,10 @@
 package org.apollo.data.gateway.infrastructure.framework.service;
 
+import cn.hutool.core.util.IdUtil;
+import cn.hutool.http.HttpStatus;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import cn.hutool.core.util.IdUtil;
-import cn.hutool.http.HttpStatus;
 import com.github.sparkzxl.core.base.result.R;
 import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
 import com.github.sparkzxl.core.support.code.ExceptionErrorCode;
@@ -51,19 +51,10 @@ public class TaskRpcExecutionService {
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
     /**
-     * 单次执行的结果载体，包含执行结果和日志
-     */
-    public record TaskExecutionOutcome(TaskExecutionResult result, TransformTaskLogDocument taskLog) {
-    }
-
-    private record PreparedRpcRequest(Map<String, String> headerMap, Object payload) {
-    }
-
-    /**
      * 响应式执行单个任务实例
      *
-     * @param instance  任务实例
-     * @param clientIp  客户端 IP
+     * @param instance 任务实例
+     * @param clientIp 客户端 IP
      * @return Mono<TaskExecutionOutcome> 包含执行结果和日志
      */
     public Mono<TaskExecutionOutcome> execute(TransformTaskInstanceDocument instance,
@@ -161,8 +152,8 @@ public class TaskRpcExecutionService {
      * 创建失败结果（用于 Flux flatMap fallback）
      */
     public TaskExecutionResult createFailedResult(TransformTaskInstanceDocument instance,
-                                                   String errorCode,
-                                                   String errorMessage) {
+                                                  String errorCode,
+                                                  String errorMessage) {
         LocalDateTime now = LocalDateTime.now();
         return new TaskExecutionResult(
                 instance.getTaskId(),
@@ -179,8 +170,8 @@ public class TaskRpcExecutionService {
     }
 
     private TransformTaskLogDocument buildTaskLog(TransformTaskInstanceDocument instance,
-                                                   String clientIp,
-                                                   LocalDateTime startTime) {
+                                                  String clientIp,
+                                                  LocalDateTime startTime) {
         TransformTaskLogDocument taskLog = new TransformTaskLogDocument();
         taskLog.setTenantId(instance.getTenantId());
         taskLog.setIpAddress(clientIp);
@@ -196,11 +187,11 @@ public class TaskRpcExecutionService {
     }
 
     private void handleResponseResult(TransformTaskInstanceDocument instance,
-                                       TransformTaskLogDocument taskLog,
-                                       R responseResult,
-                                       HttpCommandType commandType,
-                                       String requestUrl,
-                                       long duration) {
+                                      TransformTaskLogDocument taskLog,
+                                      R responseResult,
+                                      HttpCommandType commandType,
+                                      String requestUrl,
+                                      long duration) {
         if (responseResult.isSuccess()) {
             log.debug("HTTP请求成功: {} {}, 耗时 {}ms", commandType, requestUrl, duration);
             taskLog.setResponseStatus(HttpStatus.HTTP_OK);
@@ -216,10 +207,10 @@ public class TaskRpcExecutionService {
     }
 
     private TaskExecutionResult handleExecutionException(TransformTaskInstanceDocument instance,
-                                                          TransformTaskLogDocument taskLog,
-                                                          String requestUrl,
-                                                          LocalDateTime startTime,
-                                                          Exception e) {
+                                                         TransformTaskLogDocument taskLog,
+                                                         String requestUrl,
+                                                         LocalDateTime startTime,
+                                                         Exception e) {
         long duration = ChronoUnit.MILLIS.between(startTime, LocalDateTime.now());
         TaskExecutionResult result = new TaskExecutionResult(
                 instance.getTaskId(),
@@ -242,6 +233,15 @@ public class TaskRpcExecutionService {
         instance.setStatus(TaskStatusEnum.FAILED.getCode());
 
         return result;
+    }
+
+    /**
+     * 单次执行的结果载体，包含执行结果和日志
+     */
+    public record TaskExecutionOutcome(TaskExecutionResult result, TransformTaskLogDocument taskLog) {
+    }
+
+    private record PreparedRpcRequest(Map<String, String> headerMap, Object payload) {
     }
 
 }

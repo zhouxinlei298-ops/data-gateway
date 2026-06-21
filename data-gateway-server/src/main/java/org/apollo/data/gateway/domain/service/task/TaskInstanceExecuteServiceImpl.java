@@ -2,7 +2,11 @@ package org.apollo.data.gateway.domain.service.task;
 
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.http.HttpStatus;
+import com.github.sparkzxl.core.base.result.R;
 import com.github.sparkzxl.core.context.RequestContextHelper;
+import com.github.sparkzxl.core.json.JsonUtils;
+import com.github.sparkzxl.core.support.code.ExceptionErrorCode;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.core.util.NetworkUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -23,12 +27,7 @@ import org.apollo.data.gateway.infrastructure.framework.datasource.mapping.HttpS
 import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
-import org.apollo.data.gateway.infrastructure.framework.utils.ServerRequestUtils;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
-import com.github.sparkzxl.core.support.code.ExceptionErrorCode;
-import com.github.sparkzxl.core.base.result.R;
-import com.github.sparkzxl.core.json.JsonUtils;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -117,7 +116,7 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
     }
 
     private TransformTaskLogDocument buildTaskLog(String requestUrl, TransformTaskInstanceDocument instance,
-                                                   TransformTask transformTask, LocalDateTime requestTime) {
+                                                  TransformTask transformTask, LocalDateTime requestTime) {
         TransformTaskLogDocument log = new TransformTaskLogDocument();
         log.setTenantId(instance.getTenantId());
         log.setRequestId(IdUtil.getSnowflakeNextId());
@@ -135,7 +134,7 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
     }
 
     private String executeRpcCall(TaskInstanceExecuteDTO dto, TransformTaskInstanceDocument instance,
-                                   Map<String, String> headers, Map<String, Object> params, String targetAppName) {
+                                  Map<String, String> headers, Map<String, Object> params, String targetAppName) {
         HttpCommandType cmdType = HttpCommandType.get(instance.getRequestMethod());
         ArgumentAssert.notNull(cmdType, "无效的请求方法: " + instance.getRequestMethod());
         RpcTypeEnum rpcType = RpcTypeEnum.get(dto.getRpcType());
@@ -147,7 +146,7 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
     }
 
     private R processRpcResponse(String rpcResult, String responseStructureDefinition,
-                                  TransformTaskLogDocument transformTaskLog, TransformTaskInstanceDocument instance) {
+                                 TransformTaskLogDocument transformTaskLog, TransformTaskInstanceDocument instance) {
         transformTaskLog.setResponseBody(rpcResult);
         Map<String, Object> respMap = JsonUtils.getJson().toMap(rpcResult, Object.class);
         R responseResult = dataSchemaDefinitionResolver.responseToResult(responseStructureDefinition, respMap);
@@ -170,7 +169,7 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
     }
 
     private void handleExecutionFailure(TransformTaskLogDocument taskLog, TransformTaskInstanceDocument instance,
-                                         LocalDateTime startTime, String errorCode, String errorMsg) {
+                                        LocalDateTime startTime, String errorCode, String errorMsg) {
         LocalDateTime now = LocalDateTime.now();
         taskLog.setResponseTime(now);
         taskLog.setDuration(ChronoUnit.MILLIS.between(startTime, now));

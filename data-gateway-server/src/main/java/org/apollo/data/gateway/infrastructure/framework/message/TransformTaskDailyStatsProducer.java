@@ -27,8 +27,14 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class TransformTaskDailyStatsProducer {
 
-    /** Spring Cloud Stream 桥接器，用于向 binding 发送消息 */
+    /**
+     * Spring Cloud Stream 桥接器，用于向 binding 发送消息
+     */
     private final StreamBridge streamBridge;
+
+    private static int size(List<?> list) {
+        return list == null ? 0 : list.size();
+    }
 
     /**
      * 异步发送每日统计数据，在 boundedElastic 调度器上执行发送操作
@@ -73,9 +79,5 @@ public class TransformTaskDailyStatsProducer {
                     e);
             throw e;
         }
-    }
-
-    private static int size(List<?> list) {
-        return list == null ? 0 : list.size();
     }
 }

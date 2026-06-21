@@ -25,7 +25,9 @@ import java.lang.reflect.Method;
  */
 public class ReactiveResponseResultAnnotationAdvisor extends AbstractPointcutAdvisor implements BeanFactoryAware {
 
-    /** 拦截器通知，负责实际的返回值包装逻辑 */
+    /**
+     * 拦截器通知，负责实际的返回值包装逻辑
+     */
     private final Advice advice;
 
     private final Pointcut pointcut = new StaticMethodMatcherPointcut() {
@@ -44,6 +46,15 @@ public class ReactiveResponseResultAnnotationAdvisor extends AbstractPointcutAdv
     public ReactiveResponseResultAnnotationAdvisor(@NonNull ReactiveResponseResultInterceptor interceptor, int order) {
         this.advice = interceptor;
         setOrder(order);
+    }
+
+    private static boolean shouldWrap(Method method, Class<?> targetClass) {
+        if (targetClass.isAnnotationPresent(IgnoreResponseWrap.class)
+                || method.isAnnotationPresent(IgnoreResponseWrap.class)) {
+            return false;
+        }
+        return targetClass.isAnnotationPresent(ResponseResult.class)
+                || method.isAnnotationPresent(ResponseResult.class);
     }
 
     /**
@@ -77,14 +88,5 @@ public class ReactiveResponseResultAnnotationAdvisor extends AbstractPointcutAdv
         if (this.advice instanceof BeanFactoryAware beanFactoryAware) {
             beanFactoryAware.setBeanFactory(beanFactory);
         }
-    }
-
-    private static boolean shouldWrap(Method method, Class<?> targetClass) {
-        if (targetClass.isAnnotationPresent(IgnoreResponseWrap.class)
-                || method.isAnnotationPresent(IgnoreResponseWrap.class)) {
-            return false;
-        }
-        return targetClass.isAnnotationPresent(ResponseResult.class)
-                || method.isAnnotationPresent(ResponseResult.class);
     }
 }

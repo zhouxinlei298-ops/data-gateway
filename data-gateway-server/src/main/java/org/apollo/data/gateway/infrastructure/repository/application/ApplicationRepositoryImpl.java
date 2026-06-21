@@ -3,19 +3,17 @@ package org.apollo.data.gateway.infrastructure.repository.application;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.github.sparkzxl.cache.service.CacheService;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.mapper.ApplicationMapper;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.apollo.gateway.common.entity.ApplicationData;
-import com.github.sparkzxl.cache.service.CacheService;
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
-import java.time.Duration;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 

@@ -11,9 +11,10 @@ import java.util.List;
  * 字段合成插件注册表。
  * 根据 {@link ComposeRule} 的合成方式选择对应插件实现。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class ValueComposerPluginRegistry {

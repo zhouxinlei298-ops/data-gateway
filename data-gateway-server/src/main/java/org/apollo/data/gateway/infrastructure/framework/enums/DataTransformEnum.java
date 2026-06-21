@@ -15,12 +15,11 @@ public enum DataTransformEnum {
     FIELD_MAPPING("field_mapping", "字段映射转换"),
     ;
 
+    private final String code;
+    private final String message;
     DataTransformEnum(String code, String message) {
         this.code = code;
         this.message = message;
     }
-
-    private final String code;
-    private final String message;
 
 }

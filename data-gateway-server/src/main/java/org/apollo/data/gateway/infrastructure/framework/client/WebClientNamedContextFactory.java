@@ -16,10 +16,14 @@ import org.springframework.web.reactive.function.client.WebClient;
  */
 public class WebClientNamedContextFactory extends NamedContextFactory<WebClientSpecification> {
 
-    /** 命名空间标识，用于 Spring Cloud 子上下文的命名前缀 */
+    /**
+     * 命名空间标识，用于 Spring Cloud 子上下文的命名前缀
+     */
     public static final String NAMESPACE = "webclient";
 
-    /** 子上下文中用于传递服务名称的属性键 */
+    /**
+     * 子上下文中用于传递服务名称的属性键
+     */
     public static final String PROPERTY_NAME = NAMESPACE + ".name";
 
     /**

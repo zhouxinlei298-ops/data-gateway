@@ -1,11 +1,11 @@
 package org.apollo.data.gateway.infrastructure.framework.web;
 
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
+import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.http.server.reactive.ServerHttpResponse;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import org.springframework.http.server.reactive.ServerHttpRequest;
-import org.springframework.http.server.reactive.ServerHttpResponse;
 
 /**
  * ServerApiDataExchange的默认实现。
@@ -19,16 +19,24 @@ import org.springframework.http.server.reactive.ServerHttpResponse;
  */
 public class DefaultServerApiDataExchange implements ServerApiDataExchange {
 
-    /** 请求数据参数实体，包含原始请求参数和映射后的数据 */
+    /**
+     * 请求数据参数实体，包含原始请求参数和映射后的数据
+     */
     private final RequestDataParam requestDataParam;
 
-    /** 响应式ServerHttpRequest，提供请求头、查询参数、Cookie等信息 */
+    /**
+     * 响应式ServerHttpRequest，提供请求头、查询参数、Cookie等信息
+     */
     private final ServerHttpRequest request;
 
-    /** 响应式ServerHttpResponse，提供响应写入能力 */
+    /**
+     * 响应式ServerHttpResponse，提供响应写入能力
+     */
     private final ServerHttpResponse response;
 
-    /** 请求级别的属性缓存，用于在Filter链路中传递共享数据（如环境变量缓存） */
+    /**
+     * 请求级别的属性缓存，用于在Filter链路中传递共享数据（如环境变量缓存）
+     */
     private final Map<String, Object> attributes = new ConcurrentHashMap<>();
 
     /**

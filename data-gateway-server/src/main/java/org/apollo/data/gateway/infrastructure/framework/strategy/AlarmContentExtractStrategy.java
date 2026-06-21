@@ -40,7 +40,7 @@ public interface AlarmContentExtractStrategy {
      * 判断是否支持该告警类型和消息类型组合
      *
      * @param channel 告警类型（DINGTALK/WETALK）
-     * @param msgType  消息类型（text/markdown/link等）
+     * @param msgType 消息类型（text/markdown/link等）
      * @return 是否支持
      */
     boolean support(AlarmChannel channel, String msgType);

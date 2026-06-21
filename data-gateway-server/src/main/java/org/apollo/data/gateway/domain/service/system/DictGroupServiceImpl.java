@@ -3,10 +3,12 @@ package org.apollo.data.gateway.domain.service.system;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.sparkzxl.core.entity.cache.CacheKey;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.apollo.data.gateway.application.service.system.DictGroupService;
 import org.apollo.data.gateway.domain.convert.system.DictGroupConvert;
@@ -19,15 +21,12 @@ import org.apollo.data.gateway.domain.repository.system.DictRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.Dict;
 import org.apollo.data.gateway.infrastructure.entity.system.DictGroup;
 import org.apollo.data.gateway.infrastructure.repository.cache.DictDataTypeCacheKeyBuilder;
-import com.github.sparkzxl.core.entity.cache.CacheKey;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**
@@ -308,7 +307,7 @@ public class DictGroupServiceImpl implements DictGroupService {
                     for (Dict dict : dictList) {
                         dict.setDataType(dictCategory.getCode());
                     }
-                    dictRepository.updateBatchById(dictList,dictList.size());
+                    dictRepository.updateBatchById(dictList, dictList.size());
                     CacheKey cacheKey = new DictDataTypeCacheKeyBuilder().key(dictCategory.getCode());
                     dictRepository.delCache(cacheKey);
                 }

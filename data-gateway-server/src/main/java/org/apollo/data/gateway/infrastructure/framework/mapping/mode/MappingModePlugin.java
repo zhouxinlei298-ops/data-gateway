@@ -2,23 +2,17 @@ package org.apollo.data.gateway.infrastructure.framework.mapping.mode;
 
 import org.apollo.data.gateway.domain.model.dto.task.TaskFieldMappingDTO;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
-import org.apollo.data.gateway.infrastructure.framework.mapping.DefaultValueRule;
-import org.apollo.data.gateway.infrastructure.framework.mapping.DefaultValueType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecutionContext;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingModeCapability;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingModeEnum;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuntimePlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.*;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.ValueComposerResolver;
 
 /**
  * <p>
  * 字段映射取值模式插件。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 public interface MappingModePlugin extends MappingRuntimePlugin {
 
@@ -50,9 +44,9 @@ public interface MappingModePlugin extends MappingRuntimePlugin {
     /**
      * 计算当前模式下的初始候选值。
      *
-     * @param sourceValue 源字段值
-     * @param context 映射执行上下文
-     * @param step 字段映射步骤
+     * @param sourceValue           源字段值
+     * @param context               映射执行上下文
+     * @param step                  字段映射步骤
      * @param valueComposerResolver 组合规则值解析器
      * @return 当前模式下的候选值
      */

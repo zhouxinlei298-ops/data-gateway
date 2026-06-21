@@ -4,7 +4,6 @@ import com.github.sparkzxl.core.support.ArgumentException;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
-import org.springframework.stereotype.Component;
 
 /**
  * API字段定义结构校验器。
@@ -62,9 +61,9 @@ public class FieldDefinitionValidator {
     }
 
     private static void validateCollectionShape(String fieldPath,
-                                         String[] pathParts,
-                                         String fieldCode,
-                                         String[] codeParts) {
+                                                String[] pathParts,
+                                                String fieldCode,
+                                                String[] codeParts) {
         if (pathParts.length == 2 && codeParts.length != 2) {
             throw new ArgumentException("集合子字段路径 " + fieldPath
                     + " 的字段编码必须使用点号格式，例如 organizationList.id，当前为: " + fieldCode);

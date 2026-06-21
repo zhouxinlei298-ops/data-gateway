@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.infrastructure.support;
 
-import com.github.sparkzxl.core.support.code.ExceptionErrorCode;
 import com.github.sparkzxl.core.support.BaseUncheckedException;
+import com.github.sparkzxl.core.support.code.ExceptionErrorCode;
 
 import java.io.Serial;
 

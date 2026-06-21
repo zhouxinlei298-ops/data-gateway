@@ -123,7 +123,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      * 构建数据转换任务实例
      * 将TaskRequest转换为TransformTaskInstance，包含任务的完整信息
      *
-     * @param exchange          请求上下文
+     * @param exchange   请求上下文
      * @param invocation 任务RPC调用上下文
      * @return 数据转换任务实例
      */
@@ -190,10 +190,10 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      * 设置基本信息
      * 包括租户、任务、API、重试等基本信息
      *
-     * @param instance 任务实例
-     * @param task     转换任务
-     * @param apiData  目标API数据
-     * @param taskRpcRequest  任务RPC请求数据
+     * @param instance       任务实例
+     * @param task           转换任务
+     * @param apiData        目标API数据
+     * @param taskRpcRequest 任务RPC请求数据
      */
     private void setBasicInfo(TransformTaskInstanceDocument instance, TransformTask task, ApiData apiData, TaskRpcRequest taskRpcRequest) {
         // 租户和分区信息
@@ -225,9 +225,9 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      * 设置请求头
      * 将原始请求头和目标请求头分别存储
      *
-     * @param instance 任务实例
-     * @param taskRpcRequest  任务请求数据（目标请求）
-     * @param exchange 请求上下文
+     * @param instance       任务实例
+     * @param taskRpcRequest 任务请求数据（目标请求）
+     * @param exchange       请求上下文
      */
     private void setRequestHeaders(TransformTaskInstanceDocument instance, TaskRpcRequest taskRpcRequest, ServerApiDataExchange exchange) {
         // 设置目标请求头（发送到目标API的请求头）
@@ -271,10 +271,10 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      * 设置源数据和目标数据
      * 包括原始请求数据、解密数据、转换后的目标数据
      *
-     * @param instance 任务实例
-     * @param exchange 请求上下文
+     * @param instance   任务实例
+     * @param exchange   请求上下文
      * @param invocation 任务RPC调用上下文
-     * @param apiData  目标API数据
+     * @param apiData    目标API数据
      */
     private void setSourceAndTargetData(TransformTaskInstanceDocument instance,
                                         ServerApiDataExchange exchange,

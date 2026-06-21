@@ -20,10 +20,14 @@ import java.util.List;
  */
 public class DefaultApiFilterChain implements ApiFilterChain {
 
-    /** 当前过滤器在列表中的执行位置索引 */
+    /**
+     * 当前过滤器在列表中的执行位置索引
+     */
     private final int index;
 
-    /** 过滤器列表（不可变，所有链实例共享同一份引用） */
+    /**
+     * 过滤器列表（不可变，所有链实例共享同一份引用）
+     */
     @Getter
     private final List<ApiFilter> filters;
 

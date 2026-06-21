@@ -9,14 +9,14 @@ import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequ
  * <p>
  * 单次映射执行的上下文快照。
  * </p>
- * @author zhouxinlei
- * @since 2026-06-14 11:08:15
- * @version 1.0
  *
  * @param sourceNode     源请求体 JsonNode 视图
  * @param sourceBodyType 源请求体类型
  * @param mappedBody     映射后的目标请求体
  * @param plan           编译后的映射计划
+ * @author zhouxinlei
+ * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 public record MappingExecutionContext(JsonNode sourceNode,
                                       SchemaFieldTypeEnum sourceBodyType,

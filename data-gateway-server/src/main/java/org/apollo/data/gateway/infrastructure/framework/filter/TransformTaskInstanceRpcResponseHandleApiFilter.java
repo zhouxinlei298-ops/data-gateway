@@ -1,22 +1,21 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import cn.hutool.core.convert.Convert;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
-import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
-import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.decrypt.ApiDataDecryptExecutor;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
+import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.ResponseFieldData;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
@@ -128,8 +127,8 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
      * @return 转换后的响应数据，如果响应数据为空则返回null
      */
     private Object processTaskRpcInvocation(ServerApiDataExchange exchange,
-                               TaskRpcInvocation invocation,
-                               Map<String, TaskResponseData> responseMap) {
+                                            TaskRpcInvocation invocation,
+                                            Map<String, TaskResponseData> responseMap) {
         TransformTask task = invocation.getTransformTask();
         TaskResponseData response = responseMap.get(task.getTaskId());
 
@@ -154,10 +153,10 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
      * <p>
      * 流程：解密（如果需要） -> 字段映射转换 -> 加密（如果需要）
      *
-     * @param exchange 请求上下文
-     * @param invocation  任务RPC调用上下文
-     * @param response 任务响应数据
-     * @param executor 数据转换执行器
+     * @param exchange   请求上下文
+     * @param invocation 任务RPC调用上下文
+     * @param response   任务响应数据
+     * @param executor   数据转换执行器
      * @return 转换并加密后的响应数据
      */
     private Object processTransformedResponse(ServerApiDataExchange exchange,
@@ -195,8 +194,8 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
     /**
      * 解密响应数据，返回解密后的副本，不修改原始对象
      *
-     * @param invocation  任务RPC调用上下文
-     * @param response 任务响应数据
+     * @param invocation 任务RPC调用上下文
+     * @param response   任务响应数据
      * @return 解密后的 TaskResponseData 副本
      */
     private TaskResponseData decryptResponseData(TaskRpcInvocation invocation, TaskResponseData response) {

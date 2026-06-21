@@ -1,12 +1,12 @@
 package org.apollo.data.gateway.interfaces.controller.mapping;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.sparkzxl.web.annotation.ResponseResult;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
+import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.mapping.ValueMappingService;
@@ -14,7 +14,6 @@ import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.ValueMappingVO;
-import org.apollo.data.gateway.infrastructure.entity.mapping.ValueMapping;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 

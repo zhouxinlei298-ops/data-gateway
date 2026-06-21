@@ -11,9 +11,10 @@ import java.util.List;
  * 默认值插件注册表。
  * 根据 {@link DefaultValueRule} 的默认值来源选择对应插件实现。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class DefaultValuePluginRegistry {

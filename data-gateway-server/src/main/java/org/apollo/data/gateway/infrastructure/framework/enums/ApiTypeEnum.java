@@ -18,8 +18,7 @@ public enum ApiTypeEnum {
     VIEW("VIEW", "查看"),
     PAGE("PAGE", "分页"),
     LIST("LIST", "列表"),
-    DELETE("DELETE", "删除")
-    ;
+    DELETE("DELETE", "删除");
 
     private final String code;
     private final String description;

@@ -29,15 +29,25 @@ import java.util.function.Supplier;
  */
 public class ServletServerHttpResponseAdapter implements ServerHttpResponse {
 
-    /** 被适配的Servlet原始响应 */
+    /**
+     * 被适配的Servlet原始响应
+     */
     private final HttpServletResponse response;
-    /** 响应头 */
+    /**
+     * 响应头
+     */
     private final HttpHeaders headers = new HttpHeaders();
-    /** 响应Cookie */
+    /**
+     * 响应Cookie
+     */
     private final MultiValueMap<String, ResponseCookie> cookies = new LinkedMultiValueMap<>();
-    /** 数据缓冲区工厂 */
+    /**
+     * 数据缓冲区工厂
+     */
     private final DataBufferFactory bufferFactory = new DefaultDataBufferFactory();
-    /** HTTP状态码 */
+    /**
+     * HTTP状态码
+     */
     private HttpStatusCode statusCode;
 
     /**

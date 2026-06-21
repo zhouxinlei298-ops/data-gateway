@@ -1,9 +1,9 @@
 package org.apollo.data.gateway.infrastructure.framework.datasource;
 
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.google.common.collect.Maps;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

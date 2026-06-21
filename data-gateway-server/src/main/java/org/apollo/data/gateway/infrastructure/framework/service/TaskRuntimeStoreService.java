@@ -1,5 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.service;
 
+import com.github.sparkzxl.core.thread.ThreadPoolExecutorFactory;
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
@@ -7,14 +9,11 @@ import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocum
 import org.apollo.data.gateway.infrastructure.framework.notice.AlarmSendNoticeService;
 import org.apollo.data.gateway.infrastructure.repository.mongo.TransformTaskInstanceMongoRepository;
 import org.apollo.data.gateway.infrastructure.repository.mongo.TransformTaskLogMongoRepository;
-import com.github.sparkzxl.core.thread.ThreadPoolExecutorFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-
-import jakarta.annotation.PreDestroy;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -35,19 +34,17 @@ import java.util.concurrent.TimeUnit;
 @Component
 public class TaskRuntimeStoreService {
 
+    private final ExecutorService executorService = ThreadPoolExecutorFactory.getThreadPoolExecutor(
+            1,
+            2,
+            5,
+            50, "notice-thread-pool", new ThreadPoolExecutor.CallerRunsPolicy());
     @Autowired
     private TransformTaskInstanceMongoRepository transformTaskInstanceMongoRepository;
     @Autowired
     private TransformTaskLogMongoRepository transformTaskLogMongoRepository;
     @Autowired
     private AlarmSendNoticeService alarmSendNoticeService;
-
-    private final ExecutorService executorService = ThreadPoolExecutorFactory.getThreadPoolExecutor(
-            1,
-            2,
-            5,
-            50, "notice-thread-pool", new ThreadPoolExecutor.CallerRunsPolicy());
-
 
     /**
      * 保存任务产生数据

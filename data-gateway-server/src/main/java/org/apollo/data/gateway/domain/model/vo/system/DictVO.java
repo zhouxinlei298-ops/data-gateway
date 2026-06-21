@@ -1,14 +1,11 @@
 package org.apollo.data.gateway.domain.model.vo.system;
 
-import io.swagger.v3.oas.annotations.media.Schema;
-
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
-
-
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.Accessors;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -43,7 +40,7 @@ public class DictVO implements Serializable {
     @Schema(description = "数据类别")
     private String dataType;
 
-             @Schema(description = "数据标签，多个标签，\"|\"分割")
+    @Schema(description = "数据标签，多个标签，\"|\"分割")
     private String dataTags;
 
     @Schema(description = "数据编码")

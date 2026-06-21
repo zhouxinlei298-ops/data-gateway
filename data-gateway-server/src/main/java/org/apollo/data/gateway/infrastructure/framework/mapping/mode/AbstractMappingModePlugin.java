@@ -9,9 +9,10 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleBindi
  * <p>
  * 字段映射取值模式插件公共清洗逻辑。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 public abstract class AbstractMappingModePlugin implements MappingModePlugin {
 

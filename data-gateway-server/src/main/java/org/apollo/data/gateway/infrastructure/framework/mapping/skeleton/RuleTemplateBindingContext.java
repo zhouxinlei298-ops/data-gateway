@@ -9,12 +9,12 @@ import java.util.List;
  * <p>
  * 规则模板绑定上下文。
  * </p>
- * @author zhouxinlei
- * @since 2026-06-14 11:08:15
- * @version 1.0
  *
  * @param templateRuleNode 模板中的规则配置 JSON
  * @param sourceFieldPath  当前绑定字段的源字段路径
+ * @author zhouxinlei
+ * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 public record RuleTemplateBindingContext(JsonNode templateRuleNode, String sourceFieldPath) {
 

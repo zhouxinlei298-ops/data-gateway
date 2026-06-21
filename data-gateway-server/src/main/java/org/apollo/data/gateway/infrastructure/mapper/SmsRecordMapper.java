@@ -1,8 +1,8 @@
 package org.apollo.data.gateway.infrastructure.mapper;
 
-import org.apollo.data.gateway.infrastructure.entity.system.SmsRecord;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
+import org.apollo.data.gateway.infrastructure.entity.system.SmsRecord;
 
 /**
  * <p>

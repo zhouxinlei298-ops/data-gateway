@@ -1,10 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose;
 
-import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRule;
-import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRuleType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecutionContext;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingValueReader;
+import org.apollo.data.gateway.infrastructure.framework.mapping.*;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -16,9 +12,10 @@ import java.util.Map;
  * 模板字段合成插件。
  * 仅支持 ${fieldName} 占位符替换，不执行表达式。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class TemplateValueComposerPlugin implements ValueComposerPlugin {

@@ -1,10 +1,10 @@
 package org.apollo.data.gateway.infrastructure.mapper;
 
 import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
-import org.apache.ibatis.annotations.Delete;
-import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
+import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
 
 /**
  * <p>

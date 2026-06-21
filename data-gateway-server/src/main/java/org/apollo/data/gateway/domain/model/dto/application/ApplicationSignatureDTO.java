@@ -3,7 +3,6 @@ package org.apollo.data.gateway.domain.model.dto.application;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 
-
 import lombok.*;
 import lombok.experimental.Accessors;
 

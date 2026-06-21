@@ -14,9 +14,9 @@ import reactor.core.publisher.Mono;
  * 配合 {@link OrderedApiFilter} 使用时，可为不具备排序能力的过滤器添加执行顺序控制。
  *
  * @author zhouxinlei
- * @since 2025-06-09 13:54:54
  * @see ApiFilter
  * @see OrderedApiFilter
+ * @since 2025-06-09 13:54:54
  */
 public class ApiFilterAdapter implements ApiFilter {
 

@@ -15,9 +15,10 @@ import java.util.List;
  * 执行编译后的字段映射计划。
  * 运行期统一由 {@link MappingPluginPipeline} 执行字段步骤，再由 {@link MappingPluginBodyAssembler} 组装目标结构。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class MappingPlanExecutor {
@@ -33,8 +34,8 @@ public class MappingPlanExecutor {
     /**
      * 创建字段映射计划执行器。
      *
-     * @param valueReader 源请求体字段读取器
-     * @param pluginPipeline 字段映射插件执行管线
+     * @param valueReader         源请求体字段读取器
+     * @param pluginPipeline      字段映射插件执行管线
      * @param pluginBodyAssembler 插件执行结果组装器
      */
     @Autowired
@@ -49,9 +50,9 @@ public class MappingPlanExecutor {
     /**
      * 执行编译后的字段映射计划并返回目标请求体。
      *
-     * @param sourceBody 源请求体，支持 JSON 字符串、Map、List 或 JsonNode
+     * @param sourceBody     源请求体，支持 JSON 字符串、Map、List 或 JsonNode
      * @param sourceBodyType 源请求体结构类型
-     * @param plan 已编译的字段映射计划
+     * @param plan           已编译的字段映射计划
      * @return 映射后的目标请求体；对象请求返回 Map，数组请求返回 List
      */
     public Object execute(Object sourceBody, SchemaFieldTypeEnum sourceBodyType, CompiledMappingPlan plan) {
@@ -61,9 +62,9 @@ public class MappingPlanExecutor {
     /**
      * 执行字段映射并返回每个字段步骤的追踪信息。
      *
-     * @param sourceBody 源请求体
+     * @param sourceBody     源请求体
      * @param sourceBodyType 源请求体结构类型
-     * @param plan 已编译的字段映射计划
+     * @param plan           已编译的字段映射计划
      * @return 包含目标请求体和字段级追踪信息的执行结果
      */
     public MappingExecutionResult executeWithTrace(Object sourceBody,

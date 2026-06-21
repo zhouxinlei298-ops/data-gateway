@@ -1,18 +1,17 @@
 package org.apollo.data.gateway.infrastructure.framework.interceptor;
 
 import com.github.sparkzxl.core.constant.BaseContextConstants;
-import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
-import org.apollo.data.gateway.application.service.context.LoginUserContextManager;
-import org.apollo.data.gateway.infrastructure.entity.common.LoginUserInfo;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.spring.SpringContextUtils;
 import com.github.sparkzxl.spi.Join;
 import com.github.sparkzxl.web.interceptor.AbstractInnerInterceptor;
-import org.springframework.web.servlet.ModelAndView;
-
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.apollo.data.gateway.application.service.context.LoginUserContextManager;
+import org.apollo.data.gateway.infrastructure.entity.common.LoginUserInfo;
+import org.springframework.web.servlet.ModelAndView;
 
 /**
  * 权限校验拦截器，用于在请求处理前提取JWT令牌并解析当前登录用户信息。

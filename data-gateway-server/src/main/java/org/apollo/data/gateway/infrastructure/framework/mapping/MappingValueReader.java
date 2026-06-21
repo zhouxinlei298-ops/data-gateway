@@ -12,9 +12,10 @@ import java.util.Objects;
  * <p>
  * 从源请求体中按当前 slash path 规则读取映射源值。
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-14 11:08:15
  * @version 1.0
+ * @since 2026-06-14 11:08:15
  */
 @Component
 public class MappingValueReader {
@@ -22,7 +23,7 @@ public class MappingValueReader {
     /**
      * 从源请求体中读取字段值。
      *
-     * @param context 映射执行上下文
+     * @param context         映射执行上下文
      * @param sourceFieldPath 源字段路径，当前支持 {@code /field} 和 {@code /array/field}
      * @return 字段值；源为数组时返回每行值列表；不存在时返回 null
      */
@@ -44,7 +45,7 @@ public class MappingValueReader {
     /**
      * 判断源字段是否缺失或为空。
      *
-     * @param context 映射执行上下文
+     * @param context         映射执行上下文
      * @param sourceFieldPath 源字段路径
      * @return 源字段不存在、为空字符串、空数组或数组任一行为空时返回 true
      */
