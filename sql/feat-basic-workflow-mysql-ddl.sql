@@ -74,7 +74,6 @@ INSERT INTO `sys_dict` (`id`, `parent_id`, `data_type`, `data_code`, `data_name`
 SELECT 202606190017, '0', 'workflowFailStrategy', 'CONTINUE', '继续', 'CONTINUE', 2, 1, 0, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowFailStrategy' AND `data_value` = 'CONTINUE' AND `is_delete` = 0);
 INSERT INTO `sys_dict_group` (`id`, `type`, `code`, `name`, `describe_`, `status`, `is_delete`, `created_at`, `updated_at`)
-INSERT INTO `sys_dict_group` (`id`, `type`, `code`, `name`, `describe_`, `status`, `is_delete`, `created_at`, `updated_at`)
 SELECT 202606190024, 'business', 'workflowExtractSource', '工作流上下文提取来源', '工作流上下文字段提取来源', 1, 0, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM `sys_dict_group` WHERE `code` = 'workflowExtractSource' AND `is_delete` = 0);
 INSERT INTO `sys_dict` (`id`, `parent_id`, `data_type`, `data_code`, `data_name`, `data_value`, `sort`, `status`, `is_delete`, `created_at`, `updated_at`)
