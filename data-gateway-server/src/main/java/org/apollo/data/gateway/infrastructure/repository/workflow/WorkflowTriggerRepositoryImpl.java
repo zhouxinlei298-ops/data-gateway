@@ -39,13 +39,26 @@ public class WorkflowTriggerRepositoryImpl
         String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_TRIGGER_LIST, tenantId, modelCode);
         Function<String, List<WorkflowTrigger>> loader = key -> baseMapper.selectList(
                 new LambdaQueryWrapper<WorkflowTrigger>()
-                        .eq(WorkflowTrigger::getSourceModelCode, modelCode)
+                        .eq(WorkflowTrigger::getStartModelCode, modelCode)
                         .eq(WorkflowTrigger::getTriggerType, "API_MODEL")
                         .eq(WorkflowTrigger::getStatus, Boolean.TRUE)
                         .orderByDesc(WorkflowTrigger::getPriority)
                         .orderByDesc(WorkflowTrigger::getUpdatedAt)
         );
         return cacheService.get(cacheKey, loader);
+    }
+
+    @Override
+    public WorkflowTrigger getByWorkflowId(Long workflowId) {
+        if (workflowId == null) {
+            return null;
+        }
+        return baseMapper.selectOne(
+                new LambdaQueryWrapper<WorkflowTrigger>()
+                        .eq(WorkflowTrigger::getWorkflowId, workflowId)
+                        .eq(WorkflowTrigger::getStatus, Boolean.TRUE)
+                        .last("LIMIT 1")
+        );
     }
 
     @Override

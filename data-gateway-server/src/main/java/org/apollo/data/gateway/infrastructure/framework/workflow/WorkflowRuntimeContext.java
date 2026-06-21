@@ -2,6 +2,8 @@ package org.apollo.data.gateway.infrastructure.framework.workflow;
 
 import lombok.Data;
 import lombok.experimental.Accessors;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
@@ -27,6 +29,10 @@ public class WorkflowRuntimeContext implements Serializable {
     private WorkflowDefinition workflowDefinition;
     private WorkflowTrigger workflowTrigger;
     private WorkflowNode triggerNode;
+    private WorkflowNode currentNode;
+    private WorkflowInstanceDocument workflowInstance;
+    private WorkflowNodeInstanceDocument currentNodeInstance;
+    private boolean startNodeRequest;
     private String businessKeyCode;
     private String businessKeyName;
     private String businessKeyValue;

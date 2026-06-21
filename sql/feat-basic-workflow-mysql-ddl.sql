@@ -140,8 +140,8 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_trigger` (
   `tenant_id` varchar(64) DEFAULT NULL COMMENT '租户ID',
   `workflow_id` bigint NOT NULL COMMENT '工作流ID',
   `trigger_type` varchar(32) NOT NULL COMMENT '触发类型：API_MODEL/EVENT/MANUAL',
-  `source_model_code` varchar(128) DEFAULT NULL COMMENT '源模型编码',
-  `trigger_node_key` varchar(128) NOT NULL COMMENT '触发节点编码',
+  `start_model_code` varchar(128) DEFAULT NULL COMMENT '开始节点模型编码',
+  `trigger_node_key` varchar(128) NOT NULL COMMENT '开始节点编码',
   `business_key_code` varchar(64) NOT NULL COMMENT '业务标识编码',
   `business_key_name` varchar(128) NOT NULL COMMENT '业务标识名称',
   `business_key_expr` varchar(255) NOT NULL COMMENT '业务标识取值表达式',
@@ -152,7 +152,9 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_trigger` (
   `created_at` datetime DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`),
-  KEY `idx_workflow_trigger_api_model` (`tenant_id`, `source_model_code`, `trigger_type`, `status`)
+  UNIQUE KEY `uk_workflow_trigger_workflow` (`tenant_id`, `workflow_id`),
+  KEY `idx_workflow_trigger_start_model` (`tenant_id`, `start_model_code`, `status`),
+  KEY `idx_workflow_trigger_api_model` (`tenant_id`, `start_model_code`, `trigger_type`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流触发规则';
 
 CREATE TABLE IF NOT EXISTS `sys_workflow_context_field` (
@@ -195,7 +197,8 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_node` (
   `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_workflow_node_key` (`workflow_id`, `node_key`),
-  KEY `idx_workflow_node_workflow` (`tenant_id`, `workflow_id`, `status`)
+  KEY `idx_workflow_node_workflow` (`tenant_id`, `workflow_id`, `status`),
+  KEY `idx_workflow_node_model` (`tenant_id`, `source_model_code`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流节点定义';
 
 CREATE TABLE IF NOT EXISTS `sys_workflow_edge` (

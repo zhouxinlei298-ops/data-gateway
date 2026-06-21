@@ -51,9 +51,9 @@ public class WorkflowTrigger implements Serializable {
     @TableField(exist = false)
     private String triggerTypeName;
 
-    @Schema(description = "源模型编码")
-    @TableField("source_model_code")
-    private String sourceModelCode;
+    @Schema(description = "开始节点模型编码")
+    @TableField("start_model_code")
+    private String startModelCode;
 
     @Schema(description = "触发节点编码")
     @TableField("trigger_node_key")

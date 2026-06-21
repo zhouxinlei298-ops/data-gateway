@@ -11,6 +11,7 @@ import org.springframework.data.mongodb.core.mapping.Field;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -81,7 +82,7 @@ public class WorkflowInstanceDocument extends Entity<Long> implements Serializab
 
     @Schema(description = "当前节点编码")
     @Field("currentNodeKeys")
-    private java.util.List<String> currentNodeKeys;
+    private List<String> currentNodeKeys;
 
     @Schema(description = "开始时间")
     @Field("startedAt")

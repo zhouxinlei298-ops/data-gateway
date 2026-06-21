@@ -13,6 +13,7 @@ import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -33,6 +34,7 @@ class WorkflowDefinitionServiceImplTest {
     private WorkflowContextFieldRepository workflowContextFieldRepository;
     private WorkflowTriggerRepository workflowTriggerRepository;
     private WorkflowEdgeRepository workflowEdgeRepository;
+    private WorkflowRuntimeRouteService workflowRuntimeRouteService;
     private WorkflowDefinitionServiceImpl service;
 
     @BeforeEach
@@ -42,12 +44,14 @@ class WorkflowDefinitionServiceImplTest {
         workflowContextFieldRepository = mock(WorkflowContextFieldRepository.class);
         workflowTriggerRepository = mock(WorkflowTriggerRepository.class);
         workflowEdgeRepository = mock(WorkflowEdgeRepository.class);
+        workflowRuntimeRouteService = mock(WorkflowRuntimeRouteService.class);
         service = new WorkflowDefinitionServiceImpl(
                 workflowDefinitionRepository,
                 workflowNodeRepository,
                 workflowContextFieldRepository,
                 workflowTriggerRepository,
-                workflowEdgeRepository
+                workflowEdgeRepository,
+                workflowRuntimeRouteService
         );
     }
 
@@ -157,11 +161,11 @@ class WorkflowDefinitionServiceImplTest {
                 .setStatus(true);
     }
 
-    private WorkflowTrigger trigger(String triggerNodeKey, String sourceModelCode, String businessKeyCode, String businessKeyExpr) {
+    private WorkflowTrigger trigger(String triggerNodeKey, String startModelCode, String businessKeyCode, String businessKeyExpr) {
         return new WorkflowTrigger()
                 .setWorkflowId(1L)
                 .setTriggerType("API_MODEL")
-                .setSourceModelCode(sourceModelCode)
+                .setStartModelCode(startModelCode)
                 .setTriggerNodeKey(triggerNodeKey)
                 .setBusinessKeyCode(businessKeyCode)
                 .setBusinessKeyExpr(businessKeyExpr)

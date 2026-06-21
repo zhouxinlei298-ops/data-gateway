@@ -14,6 +14,7 @@ import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowContextFieldVO;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -36,6 +37,7 @@ public class WorkflowContextFieldServiceImpl extends AbstractWorkflowCrudService
 
     private final WorkflowContextFieldRepository workflowContextFieldRepository;
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
+    private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
 
     @Override
     protected IService<WorkflowContextField> repository() {
@@ -112,11 +114,13 @@ public class WorkflowContextFieldServiceImpl extends AbstractWorkflowCrudService
     @Override
     protected void afterSave(WorkflowContextField entity) {
         workflowContextFieldRepository.clearListCache(entity.getWorkflowId());
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     @Override
     protected void afterUpdate(WorkflowContextField entity) {
         workflowContextFieldRepository.clearListCache(entity.getWorkflowId());
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     @Override
@@ -125,11 +129,13 @@ public class WorkflowContextFieldServiceImpl extends AbstractWorkflowCrudService
             workflowContextFieldRepository.clearListCache(oldEntity.getWorkflowId());
         }
         workflowContextFieldRepository.clearListCache(entity.getWorkflowId());
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     @Override
     protected void afterDelete(WorkflowContextField entity) {
         workflowContextFieldRepository.clearListCache(entity.getWorkflowId());
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     private void checkConfig(Long workflowId, String fieldKey, String fieldName, String sourceExpr) {

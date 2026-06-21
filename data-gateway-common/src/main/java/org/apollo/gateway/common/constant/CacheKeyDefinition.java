@@ -132,6 +132,30 @@ public interface CacheKeyDefinition {
     String WORKFLOW_TRIGGER_LIST_TENANT = UNIFORM_PREFIX + "workflow_trigger_list:{}:*";
 
     /**
+     * 工作流运行期模型路由
+     * 完整key: data-gateway:workflow-route-model:{tenantId}:{modelCode}
+     */
+    String WORKFLOW_ROUTE_MODEL = UNIFORM_PREFIX + "workflow-route-model:{}:{}";
+
+    /**
+     * 工作流运行期模型路由匹配前缀
+     * 完整key: data-gateway:workflow-route-model:{tenantId}:*
+     */
+    String WORKFLOW_ROUTE_MODEL_TENANT = UNIFORM_PREFIX + "workflow-route-model:{}:*";
+
+    /**
+     * 工作流运行期定义路由
+     * 完整key: data-gateway:workflow-route-definition:{tenantId}:{workflowId}
+     */
+    String WORKFLOW_ROUTE_DEFINITION = UNIFORM_PREFIX + "workflow-route-definition:{}:{}";
+
+    /**
+     * 工作流运行期定义路由匹配前缀
+     * 完整key: data-gateway:workflow-route-definition:{tenantId}:*
+     */
+    String WORKFLOW_ROUTE_DEFINITION_TENANT = UNIFORM_PREFIX + "workflow-route-definition:{}:*";
+
+    /**
      * 工作流上下文字段列表
      * 完整key: data-gateway:workflow_context_field_list:{tenantId}:{workflowId}
      */

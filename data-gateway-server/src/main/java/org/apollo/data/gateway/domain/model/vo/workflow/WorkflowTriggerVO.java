@@ -49,8 +49,8 @@ public class WorkflowTriggerVO implements Serializable {
     @Schema(description = "触发类型名称")
     private String triggerTypeName;
 
-    @Schema(description = "源模型编码")
-    private String sourceModelCode;
+    @Schema(description = "开始节点模型编码")
+    private String startModelCode;
 
     @Schema(description = "触发节点编码")
     private String triggerNodeKey;

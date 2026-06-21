@@ -18,4 +18,6 @@ public interface WorkflowTriggerService extends WorkflowCrudService<
         WorkflowTriggerSaveDTO,
         WorkflowTriggerUpdateDTO,
         WorkflowTriggerVO> {
+
+    WorkflowTriggerVO getByWorkflowId(Long workflowId);
 }

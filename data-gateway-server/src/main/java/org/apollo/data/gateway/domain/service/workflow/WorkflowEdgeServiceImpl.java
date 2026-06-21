@@ -15,6 +15,7 @@ import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepo
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -38,6 +39,7 @@ public class WorkflowEdgeServiceImpl extends AbstractWorkflowCrudService<
     private final WorkflowEdgeRepository workflowEdgeRepository;
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
     private final WorkflowNodeRepository workflowNodeRepository;
+    private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
 
     @Override
     protected IService<WorkflowEdge> repository() {
@@ -96,11 +98,13 @@ public class WorkflowEdgeServiceImpl extends AbstractWorkflowCrudService<
     @Override
     protected void afterSave(WorkflowEdge entity) {
         workflowEdgeRepository.clearListCache(entity.getWorkflowId());
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     @Override
     protected void afterUpdate(WorkflowEdge entity) {
         workflowEdgeRepository.clearListCache(entity.getWorkflowId());
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     @Override
@@ -109,11 +113,13 @@ public class WorkflowEdgeServiceImpl extends AbstractWorkflowCrudService<
             workflowEdgeRepository.clearListCache(oldEntity.getWorkflowId());
         }
         workflowEdgeRepository.clearListCache(entity.getWorkflowId());
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     @Override
     protected void afterDelete(WorkflowEdge entity) {
         workflowEdgeRepository.clearListCache(entity.getWorkflowId());
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     private void checkConfig(Long workflowId, String fromNodeKey, String toNodeKey) {

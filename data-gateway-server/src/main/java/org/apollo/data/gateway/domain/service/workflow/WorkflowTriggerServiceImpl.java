@@ -20,6 +20,7 @@ import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerReposit
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -46,6 +47,7 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
     private final WorkflowNodeRepository workflowNodeRepository;
     private final WorkflowContextFieldRepository workflowContextFieldRepository;
+    private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
 
     @Override
     protected IService<WorkflowTrigger> repository() {
@@ -88,6 +90,15 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
     }
 
     @Override
+    public WorkflowTriggerVO getByWorkflowId(Long workflowId) {
+        ArgumentAssert.notNull(workflowId, "工作流ID不能为空");
+        WorkflowTrigger trigger = workflowTriggerRepository.getOne(new LambdaQueryWrapper<WorkflowTrigger>()
+                .eq(WorkflowTrigger::getWorkflowId, workflowId)
+                .last("LIMIT 1"));
+        return trigger == null ? null : convertVO(trigger);
+    }
+
+    @Override
     protected void saveCheck(WorkflowTriggerSaveDTO saveDTO) {
         if (saveDTO.getPriority() == null) {
             saveDTO.setPriority(0);
@@ -99,7 +110,7 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
         fillBusinessFieldConfig(saveDTO);
         checkConfig(saveDTO.getWorkflowId(), saveDTO.getTriggerNodeKey(), saveDTO.getTriggerType(),
                 saveDTO.getBusinessKeyCode(), saveDTO.getBusinessKeyExpr());
-        checkSingleEnabledTrigger(saveDTO.getWorkflowId(), null, saveDTO.getStatus());
+        checkSingleTrigger(saveDTO.getWorkflowId(), null);
     }
 
     @Override
@@ -109,22 +120,25 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
         fillBusinessFieldConfig(updateDTO);
         checkConfig(updateDTO.getWorkflowId(), updateDTO.getTriggerNodeKey(), updateDTO.getTriggerType(),
                 updateDTO.getBusinessKeyCode(), updateDTO.getBusinessKeyExpr());
-        checkSingleEnabledTrigger(updateDTO.getWorkflowId(), updateDTO.getId(), updateDTO.getStatus());
+        checkSingleTrigger(updateDTO.getWorkflowId(), updateDTO.getId());
     }
 
     @Override
     protected void afterSave(WorkflowTrigger entity) {
         workflowTriggerRepository.clearTriggerListCache();
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     @Override
     protected void afterUpdate(WorkflowTrigger entity) {
         workflowTriggerRepository.clearTriggerListCache();
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     @Override
     protected void afterDelete(WorkflowTrigger entity) {
         workflowTriggerRepository.clearTriggerListCache();
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     private void checkConfig(Long workflowId, String triggerNodeKey, String triggerType,
@@ -140,12 +154,12 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
 
     private void fillTriggerSourceModel(WorkflowTriggerSaveDTO saveDTO) {
         WorkflowNode triggerNode = getTriggerNode(saveDTO.getWorkflowId(), saveDTO.getTriggerNodeKey());
-        saveDTO.setSourceModelCode(triggerNode.getSourceModelCode());
+        saveDTO.setStartModelCode(triggerNode.getSourceModelCode());
     }
 
     private void fillTriggerSourceModel(WorkflowTriggerUpdateDTO updateDTO) {
         WorkflowNode triggerNode = getTriggerNode(updateDTO.getWorkflowId(), updateDTO.getTriggerNodeKey());
-        updateDTO.setSourceModelCode(triggerNode.getSourceModelCode());
+        updateDTO.setStartModelCode(triggerNode.getSourceModelCode());
     }
 
     private WorkflowNode getTriggerNode(Long workflowId, String triggerNodeKey) {
@@ -158,18 +172,14 @@ public class WorkflowTriggerServiceImpl extends AbstractWorkflowCrudService<
         return triggerNode;
     }
 
-    private void checkSingleEnabledTrigger(Long workflowId, Long currentId, Boolean status) {
-        if (!Boolean.TRUE.equals(status)) {
-            return;
-        }
+    private void checkSingleTrigger(Long workflowId, Long currentId) {
         LambdaQueryWrapper<WorkflowTrigger> wrapper = new LambdaQueryWrapper<WorkflowTrigger>()
-                .eq(WorkflowTrigger::getWorkflowId, workflowId)
-                .eq(WorkflowTrigger::getStatus, Boolean.TRUE);
+                .eq(WorkflowTrigger::getWorkflowId, workflowId);
         if (currentId != null) {
             wrapper.ne(WorkflowTrigger::getId, currentId);
         }
         long count = workflowTriggerRepository.count(wrapper);
-        ArgumentAssert.isTrue(count == 0, "每个工作流定义只能配置一条启用的触发规则");
+        ArgumentAssert.isTrue(count == 0, "每个工作流定义只能配置一条触发规则");
     }
 
     private void fillBusinessFieldConfig(WorkflowTriggerSaveDTO saveDTO) {

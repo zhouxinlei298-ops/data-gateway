@@ -24,6 +24,7 @@ import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -58,6 +59,7 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
     private final WorkflowContextFieldRepository workflowContextFieldRepository;
     private final WorkflowTriggerRepository workflowTriggerRepository;
     private final WorkflowEdgeRepository workflowEdgeRepository;
+    private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
 
     @Override
     protected IService<WorkflowDefinition> repository() {
@@ -144,7 +146,6 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
         List<WorkflowContextField> contextFields = workflowContextFieldRepository.listByWorkflowId(workflowId);
         List<WorkflowTrigger> triggers = workflowTriggerRepository.list(new LambdaQueryWrapper<WorkflowTrigger>()
                 .eq(WorkflowTrigger::getWorkflowId, workflowId)
-                .eq(WorkflowTrigger::getStatus, Boolean.TRUE)
         );
         List<WorkflowEdge> edges = workflowEdgeRepository.listByWorkflowId(workflowId);
 
@@ -156,18 +157,44 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
                 .collect(Collectors.toMap(WorkflowContextField::getFieldKey, Function.identity(), (left, right) -> left));
 
         validateNodes(nodes, result);
+        validateSourceModelRouteUnique(workflowId, nodes, result);
         validateContextFields(contextFields, result);
         validateTriggers(triggers, nodeMap, contextFieldMap, result);
         validateEdges(definition, edges, nodeMap, result);
 
         boolean passed = result.getErrors().isEmpty();
-        if (passed && !Boolean.TRUE.equals(definition.getStatus())) {
-            definition.setStatus(Boolean.TRUE);
-            workflowDefinitionRepository.updateById(definition);
+        if (passed) {
+            try {
+                if (!Boolean.TRUE.equals(definition.getStatus())) {
+                    definition.setStatus(Boolean.TRUE);
+                    workflowDefinitionRepository.updateById(definition);
+                }
+                workflowRuntimeRouteService.clearTenantRouteCache();
+                workflowRuntimeRouteService.warmUpWorkflowRoute(workflowId);
+            } catch (Exception e) {
+                log.error("工作流配置校验通过后预热运行期路由失败，workflowId={}", workflowId, e);
+                result.addError("工作流运行期路由预热失败：" + e.getMessage());
+                passed = false;
+            }
         }
         result.setPassed(passed);
         result.setSummary(passed ? "工作流配置校验通过" : "工作流配置校验未通过");
         return result;
+    }
+
+    @Override
+    protected void afterSave(WorkflowDefinition entity) {
+        workflowRuntimeRouteService.clearTenantRouteCache();
+    }
+
+    @Override
+    protected void afterUpdate(WorkflowDefinition entity) {
+        workflowRuntimeRouteService.clearTenantRouteCache();
+    }
+
+    @Override
+    protected void afterDelete(WorkflowDefinition entity) {
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     private void validateDefinition(WorkflowDefinition definition, WorkflowConfigValidateVO result) {
@@ -252,13 +279,18 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
                                   Map<String, WorkflowContextField> contextFieldMap,
                                   WorkflowConfigValidateVO result) {
         if (triggers.isEmpty()) {
-            result.addError("需要配置一条启用的触发规则");
+            result.addError("需要配置一条触发规则");
             return;
         }
         if (triggers.size() > 1) {
-            result.addError("每个工作流定义只能配置一条启用的触发规则");
+            result.addError("每个工作流定义只能配置一条触发规则");
+            return;
         }
-        triggers.forEach(trigger -> validateTrigger(trigger, nodeMap, contextFieldMap, result));
+        WorkflowTrigger trigger = triggers.getFirst();
+        if (!Boolean.TRUE.equals(trigger.getStatus())) {
+            result.addError("触发规则必须启用");
+        }
+        validateTrigger(trigger, nodeMap, contextFieldMap, result);
     }
 
     private void validateTrigger(WorkflowTrigger trigger,
@@ -277,8 +309,8 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
             result.addError("触发节点不存在或未启用：" + trigger.getTriggerNodeKey());
         } else if (!NODE_TYPE_START.equals(triggerNode.getNodeType())) {
             result.addError("触发节点必须是开始节点：" + trigger.getTriggerNodeKey());
-        } else if (!Objects.equals(trigger.getSourceModelCode(), triggerNode.getSourceModelCode())) {
-            result.addError("触发规则源模型与触发节点API模型不一致");
+        } else if (!Objects.equals(trigger.getStartModelCode(), triggerNode.getSourceModelCode())) {
+            result.addError("触发规则开始节点模型与开始节点API模型不一致");
         }
         WorkflowContextField businessKeyField = contextFieldMap.get(trigger.getBusinessKeyCode());
         if (businessKeyField == null) {
@@ -288,6 +320,37 @@ public class WorkflowDefinitionServiceImpl extends AbstractWorkflowCrudService<
         }
         if (StringUtils.isBlank(trigger.getBusinessKeyExpr())) {
             result.addError("触发规则业务标识取值表达式不能为空");
+        }
+    }
+
+    private void validateSourceModelRouteUnique(Long workflowId,
+                                                List<WorkflowNode> nodes,
+                                                WorkflowConfigValidateVO result) {
+        List<String> sourceModelCodes = nodes.stream()
+                .map(WorkflowNode::getSourceModelCode)
+                .filter(StringUtils::isNotBlank)
+                .toList();
+        Set<String> duplicateSourceModels = findDuplicateKeys(sourceModelCodes);
+        if (!duplicateSourceModels.isEmpty()) {
+            result.addError("同一工作流内节点API模型重复：" + String.join("、", duplicateSourceModels));
+        }
+        if (sourceModelCodes.isEmpty()) {
+            return;
+        }
+        List<WorkflowNode> conflictNodes = workflowNodeRepository.list(new LambdaQueryWrapper<WorkflowNode>()
+                .in(WorkflowNode::getSourceModelCode, sourceModelCodes)
+                .eq(WorkflowNode::getStatus, Boolean.TRUE)
+                .ne(WorkflowNode::getWorkflowId, workflowId));
+        List<String> conflictModelCodes = conflictNodes.stream()
+                .filter(node -> {
+                    WorkflowDefinition definition = workflowDefinitionRepository.getById(node.getWorkflowId());
+                    return definition != null && Boolean.TRUE.equals(definition.getStatus());
+                })
+                .map(WorkflowNode::getSourceModelCode)
+                .distinct()
+                .toList();
+        if (!conflictModelCodes.isEmpty()) {
+            result.addError("节点API模型已被其他启用工作流使用：" + String.join("、", conflictModelCodes));
         }
     }
 

@@ -3,7 +3,6 @@ package org.apollo.data.gateway.infrastructure.framework.message;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowReadyNodeExecutor;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeProgressService;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeStoreService;
 import org.springframework.stereotype.Component;
@@ -23,7 +22,6 @@ public class WorkflowRuntimeInitConsumer implements Consumer<WorkflowRuntimeInit
 
     private final WorkflowRuntimeStoreService workflowRuntimeStoreService;
     private final WorkflowRuntimeProgressService workflowRuntimeProgressService;
-    private final WorkflowReadyNodeExecutor workflowReadyNodeExecutor;
 
     @Override
     public void accept(WorkflowRuntimeInitMessage message) {
@@ -34,7 +32,6 @@ public class WorkflowRuntimeInitConsumer implements Consumer<WorkflowRuntimeInit
             workflowRuntimeStoreService.initializeRuntime(message);
             if (message.getRuntimeContext() != null) {
                 workflowRuntimeProgressService.progressWorkflowInstance(message.getRuntimeContext().getWorkflowInstanceId());
-                workflowReadyNodeExecutor.drainReadyNodes(message.getRuntimeContext().getWorkflowInstanceId());
             }
             log.info("处理【工作流运行态初始化】消息成功，workflowInstanceId={}",
                     message.getRuntimeContext() == null ? null : message.getRuntimeContext().getWorkflowInstanceId());

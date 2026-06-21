@@ -26,14 +26,20 @@ import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyData
 import org.apollo.data.gateway.infrastructure.framework.utils.ServerRequestUtils;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeProgressService;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -66,6 +72,8 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
     private DataTransformExecutorFactory dataTransformExecutorFactory;
     @Autowired
     private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
+    @Autowired
+    private MongoTemplate mongoTemplate;
 
     /**
      * 执行过滤器核心逻辑：查询转换任务配置、执行请求转换、创建任务实例并存入上下文。
@@ -101,6 +109,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
             List<TransformTaskInstanceDocument> transformTaskInstanceList = taskRpcInvocationList.stream()
                     .map(invocation -> buildTransformTaskInstance(exchange, invocation))
                     .collect(Collectors.toList());
+            bindWorkflowNodeInstance(exchange, transformTaskInstanceList);
             log.info("任务实例列表构建完成，任务实例数量: {}", transformTaskInstanceList.size());
 
             // 将任务实例列表存入上下文，供后续过滤器使用
@@ -141,16 +150,40 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
 
     private List<TransformTask> resolveTransformTasks(ServerApiDataExchange exchange, String appId, String modelCode) {
         WorkflowRuntimeContext workflowContext = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
-        if (workflowContext != null && workflowContext.getTriggerNode() != null) {
+        if (workflowContext != null && workflowContext.getCurrentNode() != null) {
             List<TransformTask> tasks = transformTaskRepository.listByAppIdAndModelCode(
-                    appId, workflowContext.getTriggerNode().getSourceModelCode());
+                    appId, workflowContext.getCurrentNode().getSourceModelCode());
             if (CollectionUtils.isEmpty(tasks)) {
-                tasks = transformTaskRepository.listByModelCode(workflowContext.getTriggerNode().getSourceModelCode());
+                tasks = transformTaskRepository.listByModelCode(workflowContext.getCurrentNode().getSourceModelCode());
             }
-            ArgumentAssert.notEmpty(tasks, "工作流触发节点未匹配到可执行转换任务");
+            ArgumentAssert.notEmpty(tasks, "工作流当前节点未匹配到可执行转换任务");
             return tasks;
         }
         return transformTaskRepository.listByAppIdAndModelCode(appId, modelCode);
+    }
+
+    private void bindWorkflowNodeInstance(ServerApiDataExchange exchange, List<TransformTaskInstanceDocument> taskInstances) {
+        WorkflowRuntimeContext workflowContext = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        if (workflowContext == null || workflowContext.isStartNodeRequest() || workflowContext.getCurrentNodeInstance() == null) {
+            return;
+        }
+        TransformTaskInstanceDocument taskInstance = taskInstances.stream()
+                .filter(instance -> workflowContext.getCurrentNode().getSourceModelCode().equals(instance.getSourceModelCode()))
+                .findFirst()
+                .orElse(null);
+        ArgumentAssert.notNull(taskInstance, "工作流当前节点未生成可绑定的任务实例");
+        long modified = mongoTemplate.updateFirst(
+                        new Query(Criteria.where("workflowInstanceId").is(workflowContext.getWorkflowInstanceId())
+                                .and("nodeKey").is(workflowContext.getCurrentNode().getNodeKey())
+                                .and("status").is(WorkflowRuntimeProgressService.NODE_STATUS_READY)),
+                        new Update()
+                                .set("status", WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
+                                .set("transformTaskInstanceId", taskInstance.getId())
+                                .set("startedAt", LocalDateTime.now())
+                                .set("updatedAt", LocalDateTime.now()),
+                        org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument.class)
+                .getModifiedCount();
+        ArgumentAssert.isTrue(modified > 0, "工作流当前节点已被处理，请勿重复提交");
     }
 
     /**

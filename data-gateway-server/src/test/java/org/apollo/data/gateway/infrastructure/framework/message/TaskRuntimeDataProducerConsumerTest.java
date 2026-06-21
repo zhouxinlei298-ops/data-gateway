@@ -5,14 +5,12 @@ import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstance
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 import org.apollo.data.gateway.infrastructure.framework.service.TaskRuntimeStoreService;
-import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowReadyNodeExecutor;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeProgressService;
 import org.apollo.data.gateway.infrastructure.mapper.TransformTaskDailyStatsMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.cloud.stream.function.StreamBridge;
-import org.springframework.data.mongodb.core.MongoTemplate;
 
 import java.util.Collections;
 import java.util.List;
@@ -74,10 +72,8 @@ class TaskRuntimeDataProducerConsumerTest {
     void consumerRestoresContextAndPersistsRuntimeData() {
         TaskRuntimeStoreService storeService = mock(TaskRuntimeStoreService.class);
         WorkflowRuntimeProgressService progressService = mock(WorkflowRuntimeProgressService.class);
-        WorkflowReadyNodeExecutor readyNodeExecutor = mock(WorkflowReadyNodeExecutor.class);
-        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
         TaskRuntimeDataConsumer consumer = new TaskRuntimeDataConsumer(
-                storeService, progressService, readyNodeExecutor, mongoTemplate);
+                storeService, progressService);
         List<TransformTaskInstanceDocument> taskInstances = Collections.singletonList(new TransformTaskInstanceDocument());
         List<TransformTaskLogDocument> taskLogs = Collections.singletonList(new TransformTaskLogDocument());
         TaskRuntimeDataMessage message = new TaskRuntimeDataMessage()
@@ -96,12 +92,10 @@ class TaskRuntimeDataProducerConsumerTest {
     void consumerWrapsStoreFailureForRabbitRetry() {
         TaskRuntimeStoreService storeService = mock(TaskRuntimeStoreService.class);
         WorkflowRuntimeProgressService progressService = mock(WorkflowRuntimeProgressService.class);
-        WorkflowReadyNodeExecutor readyNodeExecutor = mock(WorkflowReadyNodeExecutor.class);
-        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
         RuntimeException failure = new RuntimeException("mongo unavailable");
         doThrow(failure).when(storeService).saveRuntimeData(null, null);
         TaskRuntimeDataConsumer consumer = new TaskRuntimeDataConsumer(
-                storeService, progressService, readyNodeExecutor, mongoTemplate);
+                storeService, progressService);
         TaskRuntimeDataMessage message = new TaskRuntimeDataMessage();
 
         assertThatThrownBy(() -> consumer.consume(message))

@@ -15,5 +15,7 @@ public interface WorkflowTriggerRepository extends IService<WorkflowTrigger> {
 
     List<WorkflowTrigger> listByApiModel(String modelCode);
 
+    WorkflowTrigger getByWorkflowId(Long workflowId);
+
     void clearTriggerListCache();
 }

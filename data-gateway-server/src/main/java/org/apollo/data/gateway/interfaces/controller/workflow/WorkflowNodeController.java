@@ -52,7 +52,7 @@ public class WorkflowNodeController {
     public Page<WorkflowNodeVO> page(@RequestParam(value = "current") Integer current,
                                      @RequestParam(value = "size") Integer size,
                                      @RequestBody WorkflowNodeDTO dto) {
-        return workflowNodeService.page(new Page<WorkflowNode>(current, size), dto);
+        return workflowNodeService.page(new Page<>(current, size), dto);
     }
 
     @Operation(summary = "工作流节点列表查询", method = "POST")

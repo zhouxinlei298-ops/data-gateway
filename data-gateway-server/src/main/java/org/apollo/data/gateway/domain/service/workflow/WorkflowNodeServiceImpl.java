@@ -18,6 +18,7 @@ import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepo
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -41,6 +42,7 @@ public class WorkflowNodeServiceImpl extends AbstractWorkflowCrudService<
     private final WorkflowNodeRepository workflowNodeRepository;
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
     private final ApiModelRepository apiModelRepository;
+    private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
 
     @Override
     protected IService<WorkflowNode> repository() {
@@ -81,9 +83,7 @@ public class WorkflowNodeServiceImpl extends AbstractWorkflowCrudService<
     public Page<WorkflowNodeVO> page(Page<WorkflowNode> page, WorkflowNodeDTO dto) {
         WorkflowNode entity = convertQuery(dto);
         QueryWrapper<WorkflowNode> wrapper = new QueryWrapper<>(entity);
-        wrapper.lambda()
-                .orderByAsc(WorkflowNode::getSort)
-                .orderByDesc(WorkflowNode::getUpdatedAt);
+        wrapper.lambda().orderByAsc(WorkflowNode::getSort);
         return convertVOPage(workflowNodeRepository.page(page, wrapper));
     }
 
@@ -91,9 +91,7 @@ public class WorkflowNodeServiceImpl extends AbstractWorkflowCrudService<
     public List<WorkflowNodeVO> list(WorkflowNodeDTO dto) {
         WorkflowNode entity = convertQuery(dto);
         QueryWrapper<WorkflowNode> wrapper = new QueryWrapper<>(entity);
-        wrapper.lambda()
-                .orderByAsc(WorkflowNode::getSort)
-                .orderByDesc(WorkflowNode::getUpdatedAt);
+        wrapper.lambda().orderByAsc(WorkflowNode::getSort);
         return convertVOList(workflowNodeRepository.list(wrapper));
     }
 
@@ -130,11 +128,13 @@ public class WorkflowNodeServiceImpl extends AbstractWorkflowCrudService<
     @Override
     protected void afterSave(WorkflowNode entity) {
         workflowNodeRepository.clearListCache(entity.getWorkflowId());
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     @Override
     protected void afterUpdate(WorkflowNode entity) {
         workflowNodeRepository.clearListCache(entity.getWorkflowId());
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     @Override
@@ -143,11 +143,13 @@ public class WorkflowNodeServiceImpl extends AbstractWorkflowCrudService<
             workflowNodeRepository.clearListCache(oldEntity.getWorkflowId());
         }
         workflowNodeRepository.clearListCache(entity.getWorkflowId());
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     @Override
     protected void afterDelete(WorkflowNode entity) {
         workflowNodeRepository.clearListCache(entity.getWorkflowId());
+        workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     private void checkConfig(Long workflowId, String nodeKey, String nodeName, String nodeType, String sourceModelCode) {

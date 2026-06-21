@@ -6,12 +6,9 @@ import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
-import lombok.ToString;
+import lombok.*;
 import lombok.experimental.Accessors;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.io.Serializable;
@@ -70,8 +67,14 @@ public class WorkflowContextFieldVO implements Serializable {
     @Schema(description = "是否可搜索")
     private Boolean searchable;
 
+    @Schema(description = "是否可搜索名称")
+    private String searchableName;
+
     @Schema(description = "是否敏感字段")
     private Boolean sensitiveFlag;
+
+    @Schema(description = "是否敏感字段名称")
+    private String sensitiveFlagName;
 
     @Schema(description = "默认值")
     private String defaultValue;
@@ -101,5 +104,14 @@ public class WorkflowContextFieldVO implements Serializable {
 
     public String getStatusName() {
         return Boolean.TRUE.equals(status) ? "启用" : "禁用";
+    }
+
+
+    public String getSearchableName() {
+        return Boolean.TRUE.equals(searchable) ? "是" : "否";
+    }
+
+    public String getSensitiveFlagName() {
+        return Boolean.TRUE.equals(sensitiveFlag)  ? "是" : "否";
     }
 }

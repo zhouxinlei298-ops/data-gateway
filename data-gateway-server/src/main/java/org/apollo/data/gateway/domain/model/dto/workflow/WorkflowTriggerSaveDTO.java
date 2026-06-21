@@ -33,8 +33,8 @@ public class WorkflowTriggerSaveDTO implements Serializable {
     @Schema(description = "触发类型：API_MODEL/EVENT/MANUAL")
     private String triggerType;
 
-    @Schema(description = "源模型编码")
-    private String sourceModelCode;
+    @Schema(description = "开始节点模型编码")
+    private String startModelCode;
 
     @Schema(description = "触发节点编码")
     private String triggerNodeKey;

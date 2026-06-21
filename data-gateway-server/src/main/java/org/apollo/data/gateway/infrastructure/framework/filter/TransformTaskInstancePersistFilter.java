@@ -99,27 +99,27 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
     private WorkflowNodeInstanceDocument buildTriggerNodeInstance(WorkflowRuntimeContext workflowContext,
                                                                   List<TransformTaskInstanceDocument> taskInstances,
                                                                   BatchTaskExecutionResult batchResult) {
-        if (workflowContext == null || workflowContext.getTriggerNode() == null || taskInstances == null) {
+        if (workflowContext == null || workflowContext.getCurrentNode() == null || taskInstances == null) {
             return null;
         }
         return taskInstances.stream()
-                .filter(instance -> workflowContext.getTriggerNode().getSourceModelCode().equals(instance.getSourceModelCode()))
+                .filter(instance -> workflowContext.getCurrentNode().getSourceModelCode().equals(instance.getSourceModelCode()))
                 .min(Comparator.comparing(TransformTaskInstanceDocument::getId))
                 .map(instance -> {
                     WorkflowNodeInstanceDocument nodeInstance = new WorkflowNodeInstanceDocument();
                     nodeInstance.setId(IdUtil.getSnowflakeNextId());
                     nodeInstance.setTenantId(instance.getTenantId());
                     nodeInstance.setWorkflowInstanceId(workflowContext.getWorkflowInstanceId());
-                    nodeInstance.setNodeKey(workflowContext.getTriggerNode().getNodeKey());
-                    nodeInstance.setNodeName(workflowContext.getTriggerNode().getNodeName());
-                    nodeInstance.setNodeType(workflowContext.getTriggerNode().getNodeType());
-                    nodeInstance.setSourceModelCode(workflowContext.getTriggerNode().getSourceModelCode());
-                    nodeInstance.setSourceModelName(workflowContext.getTriggerNode().getSourceModelName());
+                    nodeInstance.setNodeKey(workflowContext.getCurrentNode().getNodeKey());
+                    nodeInstance.setNodeName(workflowContext.getCurrentNode().getNodeName());
+                    nodeInstance.setNodeType(workflowContext.getCurrentNode().getNodeType());
+                    nodeInstance.setSourceModelCode(workflowContext.getCurrentNode().getSourceModelCode());
+                    nodeInstance.setSourceModelName(workflowContext.getCurrentNode().getSourceModelName());
                     nodeInstance.setTaskId(instance.getTaskId());
                     nodeInstance.setTransformTaskInstanceId(instance.getId());
                     nodeInstance.setStatus("RUNNING");
-                    nodeInstance.setFailStrategy(workflowContext.getTriggerNode().getFailStrategy());
-                    nodeInstance.setRetryPolicy(workflowContext.getTriggerNode().getRetryPolicy());
+                    nodeInstance.setFailStrategy(workflowContext.getCurrentNode().getFailStrategy());
+                    nodeInstance.setRetryPolicy(workflowContext.getCurrentNode().getRetryPolicy());
                     if (Integer.valueOf(3).equals(instance.getStatus())) {
                         nodeInstance.setStatus("SUCCESS");
                     } else if (Integer.valueOf(4).equals(instance.getStatus())) {

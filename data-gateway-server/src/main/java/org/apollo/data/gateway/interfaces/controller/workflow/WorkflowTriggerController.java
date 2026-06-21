@@ -69,6 +69,13 @@ public class WorkflowTriggerController {
         return workflowTriggerService.getById(id);
     }
 
+    @Operation(summary = "按工作流查询触发规则", method = "GET")
+    @HttpRequestLog(value = "按工作流查询触发规则")
+    @GetMapping("/getByWorkflowId")
+    public WorkflowTriggerVO getByWorkflowId(@RequestParam(value = "workflowId") Long workflowId) {
+        return workflowTriggerService.getByWorkflowId(workflowId);
+    }
+
     @Operation(summary = "工作流触发规则新增", method = "POST")
     @HttpRequestLog(value = "工作流触发规则新增")
     @PostMapping("/save")
