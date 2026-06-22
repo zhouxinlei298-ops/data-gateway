@@ -23,6 +23,11 @@ public class GlobalExceptionHandler implements Ordered {
         return R.failDetail(e.getErrorCode(), e.getErrorMsg());
     }
 
+    @ExceptionHandler(WorkflowIdempotentException.class)
+    public R<?> handleDataGatewayException(WorkflowIdempotentException e) {
+        return R.failDetail(e.getErrorCode(), e.getErrorMsg());
+    }
+
     @Override
     public int getOrder() {
         return Integer.MIN_VALUE + 10;

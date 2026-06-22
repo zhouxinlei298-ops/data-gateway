@@ -84,7 +84,7 @@ class WorkflowRuntimeResolveServiceTest {
     }
 
     @Test
-    void resolveStartNodeDuplicateMarksContextAndReturnsNull() {
+    void resolveStartNodeDuplicateMarksContextAndReturnsResult() {
         Map<String, Object> body = Map.of("projectCode", "P001", "projectName", "Project A");
         ServerApiDataExchange exchange = exchangeWithBody("model-start", body);
         WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
@@ -99,8 +99,16 @@ class WorkflowRuntimeResolveServiceTest {
 
         WorkflowTriggerResult result = service.resolve(exchange);
 
-        // DUPLICATE 不再短路返回，而是通过上下文标记 duplicate
-        assertThat(result).isNull();
+        assertThat(result).isNotNull();
+        assertThat(result.workflowInstanceId()).isEqualTo("wf-exist-1");
+        assertThat(result.businessKeyCode()).isEqualTo("projectCode");
+        assertThat(result.businessKeyValue()).isEqualTo("P001");
+        assertThat(result.businessObjectName()).isEqualTo("Project A");
+        assertThat(result.status()).isEqualTo("RUNNING");
+        assertThat(result.duplicate()).isTrue();
+        assertThat(result.sourceModelCode()).isEqualTo("model-start");
+        assertThat(result.sourceModelName()).isEqualTo("model-start名称");
+        assertThat(result.duplicateReason()).contains("工作流实例已存在");
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         assertThat(context).isNotNull();
         assertThat(context.isDuplicate()).isTrue();
@@ -133,6 +141,40 @@ class WorkflowRuntimeResolveServiceTest {
         assertThat(context.isNewInstance()).isTrue();
         assertThat(context.isStartNodeRequest()).isTrue();
         assertThat(context.getBusinessKeyValue()).isEqualTo("P001");
+        assertThat(context.getIdempotentRedisKey()).isEqualTo("redis-key-1");
+    }
+
+    @Test
+    void resolveStartNodeLockContentionReturnsDuplicateResult() {
+        Map<String, Object> body = new HashMap<>();
+        body.put("projectCode", "P001");
+        body.put("projectName", "Project A");
+        ServerApiDataExchange exchange = exchangeWithBody("model-start", body);
+        WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
+        when(routeService.getModelRoute("model-start")).thenReturn(modelRoute("model-start", 10L, "start", "START"));
+        when(routeService.getWorkflowRoute(10L)).thenReturn(route);
+        when(expressionExtractor.extractAsString(body, "/projectCode")).thenReturn("P001");
+        when(expressionExtractor.extractAsString(body, "/projectName")).thenReturn("Project A");
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(null);
+        WorkflowIdempotentService.WorkflowIdempotentResult idem =
+                new WorkflowIdempotentService.WorkflowIdempotentResult(false, "wf-creating-1", "redis-key-1");
+        when(idempotentService.tryAcquire(eq("tenant-1"), eq("wf-10"), eq(1), eq("projectCode"), eq("P001"), anyString(), eq("Project A")))
+                .thenReturn(idem);
+
+        WorkflowTriggerResult result = service.resolve(exchange);
+
+        assertThat(result).isNotNull();
+        assertThat(result.workflowInstanceId()).isEqualTo("wf-creating-1");
+        assertThat(result.businessKeyCode()).isEqualTo("projectCode");
+        assertThat(result.businessKeyValue()).isEqualTo("P001");
+        assertThat(result.duplicate()).isTrue();
+        assertThat(result.sourceModelCode()).isEqualTo("model-start");
+        assertThat(result.sourceModelName()).isEqualTo("model-start名称");
+        assertThat(result.duplicateReason()).contains("短期幂等锁已被其他请求抢占");
+        WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        assertThat(context).isNotNull();
+        assertThat(context.isNewInstance()).isFalse();
+        assertThat(context.isDuplicate()).isTrue();
         assertThat(context.getIdempotentRedisKey()).isEqualTo("redis-key-1");
     }
 
@@ -183,8 +225,16 @@ class WorkflowRuntimeResolveServiceTest {
 
         WorkflowTriggerResult result = service.resolve(exchange);
 
-        // SUCCESS 节点不再短路返回，而是通过上下文标记 duplicate
-        assertThat(result).isNull();
+        assertThat(result).isNotNull();
+        assertThat(result.workflowInstanceId()).isEqualTo("wf-1");
+        assertThat(result.businessKeyCode()).isEqualTo("projectCode");
+        assertThat(result.businessKeyValue()).isEqualTo("P001");
+        assertThat(result.businessObjectName()).isEqualTo("Project A");
+        assertThat(result.status()).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
+        assertThat(result.duplicate()).isTrue();
+        assertThat(result.sourceModelCode()).isEqualTo("model-task");
+        assertThat(result.sourceModelName()).isEqualTo("model-task名称");
+        assertThat(result.duplicateReason()).contains("工作流任务节点已完成");
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         assertThat(context).isNotNull();
         assertThat(context.isDuplicate()).isTrue();
@@ -342,6 +392,7 @@ class WorkflowRuntimeResolveServiceTest {
         return new WorkflowTaskNode()
                 .setNodeKey(nodeKey)
                 .setNodeType(nodeType)
-                .setSourceModelCode(modelCode);
+                .setSourceModelCode(modelCode)
+                .setSourceModelName(modelCode + "名称");
     }
 }

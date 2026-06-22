@@ -130,8 +130,13 @@ class WorkflowPushDataSimulationTest {
 
         WorkflowTriggerResult result = resolveService.resolve(exchange);
 
-        // DUPLICATE 不再短路返回，而是通过上下文标记
-        assertThat(result).isNull();
+        assertThat(result).isNotNull();
+        assertThat(result.duplicate()).isTrue();
+        assertThat(result.workflowInstanceId()).isEqualTo("wf-existing-001");
+        assertThat(result.businessKeyCode()).isEqualTo("projectCode");
+        assertThat(result.businessKeyValue()).isEqualTo("PRJ-2026-001");
+        assertThat(result.sourceModelCode()).isEqualTo("project_push_start");
+        assertThat(result.duplicateReason()).contains("工作流实例已存在");
 
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         assertThat(context).isNotNull();
@@ -213,8 +218,13 @@ class WorkflowPushDataSimulationTest {
 
         WorkflowTriggerResult result = resolveService.resolve(exchange);
 
-        // SUCCESS 节点不再短路返回，而是通过上下文标记 duplicate
-        assertThat(result).isNull();
+        assertThat(result).isNotNull();
+        assertThat(result.duplicate()).isTrue();
+        assertThat(result.workflowInstanceId()).isEqualTo("wf-001");
+        assertThat(result.businessKeyCode()).isEqualTo("projectCode");
+        assertThat(result.businessKeyValue()).isEqualTo("PRJ-2026-001");
+        assertThat(result.sourceModelCode()).isEqualTo("project_confirm");
+        assertThat(result.duplicateReason()).contains("工作流任务节点已完成");
 
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         assertThat(context).isNotNull();
@@ -321,7 +331,8 @@ class WorkflowPushDataSimulationTest {
         WorkflowTaskNode startNode = new WorkflowTaskNode()
                 .setNodeKey(nodeKey)
                 .setNodeType(nodeType)
-                .setSourceModelCode(modelCode);
+                .setSourceModelCode(modelCode)
+                .setSourceModelName(modelCode + "名称");
 
         Map<String, WorkflowTaskNode> byModel = new HashMap<>();
         byModel.put(modelCode, startNode);
@@ -362,8 +373,16 @@ class WorkflowPushDataSimulationTest {
                 .setBusinessNameExpr("projectName")
                 .setStatus(Boolean.TRUE);
 
-        WorkflowTaskNode startNode = new WorkflowTaskNode().setNodeKey("start").setNodeType("START").setSourceModelCode("project_push_start");
-        WorkflowTaskNode taskNode = new WorkflowTaskNode().setNodeKey("project_confirm").setNodeType("TASK").setSourceModelCode("project_confirm");
+        WorkflowTaskNode startNode = new WorkflowTaskNode()
+                .setNodeKey("start")
+                .setNodeType("START")
+                .setSourceModelCode("project_push_start")
+                .setSourceModelName("project_push_start名称");
+        WorkflowTaskNode taskNode = new WorkflowTaskNode()
+                .setNodeKey("project_confirm")
+                .setNodeType("TASK")
+                .setSourceModelCode("project_confirm")
+                .setSourceModelName("project_confirm名称");
 
         Map<String, WorkflowTaskNode> byModel = new HashMap<>();
         byModel.put("project_confirm", taskNode);

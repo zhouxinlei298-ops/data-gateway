@@ -7,8 +7,11 @@ import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowIdempotentService;
+import org.apollo.data.gateway.infrastructure.support.WorkflowIdempotentException;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeResolveService;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowTriggerResult;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
@@ -16,12 +19,11 @@ import reactor.test.StepVerifier;
 import java.util.HashMap;
 import java.util.Map;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 /**
@@ -103,22 +105,110 @@ class WorkflowTriggerResolveApiFilterTest {
     }
 
     @Test
-    void shouldContinueChainOnDuplicate() {
+    void shouldThrowDetailedIdempotentExceptionWhenShortTermLockContention() {
         WorkflowRuntimeResolveService resolveService = mock(WorkflowRuntimeResolveService.class);
         WorkflowIdempotentService idempotentService = mock(WorkflowIdempotentService.class);
         WorkflowTriggerResolveApiFilter filter = new WorkflowTriggerResolveApiFilter(resolveService, idempotentService);
 
         ServerApiDataExchange exchange = mockExchange();
+        WorkflowTriggerResult triggerResult = new WorkflowTriggerResult(
+                "wf-creating",
+                "projectCode",
+                "P001",
+                "Project A",
+                "RUNNING",
+                true,
+                "model-start",
+                "项目创建模型",
+                "短期幂等锁已被其他请求抢占，请勿重复提交");
+        when(resolveService.resolve(exchange)).thenReturn(triggerResult);
+
+        ApiFilterChain chain = mock(ApiFilterChain.class);
+
+        StepVerifier.create(filter.filter(exchange, chain))
+                .expectErrorMatches(err -> err instanceof WorkflowIdempotentException
+                        && err.getMessage().contains("model-start")
+                        && err.getMessage().contains("projectCode")
+                        && err.getMessage().contains("P001")
+                        && err.getMessage().contains("短期幂等锁已被其他请求抢占")
+                        && !err.getMessage().contains("项目创建模型")
+                        && !err.getMessage().contains("工作流实例=")
+                        && !err.getMessage().contains("状态="))
+                .verify();
+
+        // 并发抢占失败直接抛异常，不应进入链路
+        verify(chain, never()).filter(any());
+    }
+
+    @Test
+    void shouldContinueChainWhenShortTermLockAcquired() {
+        WorkflowRuntimeResolveService resolveService = mock(WorkflowRuntimeResolveService.class);
+        WorkflowIdempotentService idempotentService = mock(WorkflowIdempotentService.class);
+        WorkflowTriggerResolveApiFilter filter = new WorkflowTriggerResolveApiFilter(resolveService, idempotentService);
+
+        ServerApiDataExchange exchange = mockExchange();
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setNewInstance(true)
+                .setIdempotentRedisKey("workflow:idempotent:lock-key")
+                .setCurrentNode(new WorkflowTaskNode()
+                        .setSourceModelCode("model-start")
+                        .setSourceModelName("项目创建模型"))
+                .setBusinessKeyCode("projectCode")
+                .setBusinessKeyValue("P001");
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);
         when(resolveService.resolve(exchange)).thenReturn(null);
+
+        ApiFilterChain chain = mock(ApiFilterChain.class);
+        when(chain.filter(exchange)).thenReturn(Mono.just("processed"));
+
+        StepVerifier.create(filter.filter(exchange, chain))
+                .expectNext("processed")
+                .verifyComplete();
+
+        verify(chain).filter(exchange);
+        verify(idempotentService, never()).release(any());
+    }
+
+    @Test
+    void shouldThrowIdempotentExceptionWhenExistingInstanceFound() {
+        WorkflowRuntimeResolveService resolveService = mock(WorkflowRuntimeResolveService.class);
+        WorkflowIdempotentService idempotentService = mock(WorkflowIdempotentService.class);
+        WorkflowTriggerResolveApiFilter filter = new WorkflowTriggerResolveApiFilter(resolveService, idempotentService);
+
+        ServerApiDataExchange exchange = mockExchange();
+        // Mongo 查到已有实例：isNewInstance=false，不持有 idempotentRedisKey（null）
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setNewInstance(false)
+                .setIdempotentRedisKey(null);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);
+        WorkflowTriggerResult triggerResult = new WorkflowTriggerResult(
+                "wf-existing",
+                "projectCode",
+                "P001",
+                "Project A",
+                "RUNNING",
+                true,
+                "model-start",
+                "项目创建模型",
+                "工作流实例已存在，不允许重复触发开始节点");
+        when(resolveService.resolve(exchange)).thenReturn(triggerResult);
 
         ApiFilterChain chain = mock(ApiFilterChain.class);
         when(chain.filter(exchange)).thenReturn(Mono.empty());
 
         StepVerifier.create(filter.filter(exchange, chain))
-                .verifyComplete();
+                .expectErrorMatches(err -> err instanceof WorkflowIdempotentException
+                        && err.getMessage().contains("model-start")
+                        && err.getMessage().contains("projectCode")
+                        && err.getMessage().contains("P001")
+                        && err.getMessage().contains("工作流实例已存在")
+                        && !err.getMessage().contains("项目创建模型")
+                        && !err.getMessage().contains("工作流实例=")
+                        && !err.getMessage().contains("状态="))
+                .verify();
 
-        // DUPLICATE 不再短路，继续走过滤器链由后续过滤器通过 context.duplicate 判断跳过
-        verify(chain).filter(any());
+        // 已有实例属于重复请求，直接抛幂等异常，避免重复 RPC 副作用
+        verify(chain, never()).filter(any());
     }
 
     private ServerApiDataExchange mockExchange() {
