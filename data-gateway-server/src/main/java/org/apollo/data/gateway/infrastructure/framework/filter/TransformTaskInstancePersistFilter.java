@@ -87,15 +87,23 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
                 try {
                     workflowRuntimeInitProducer.send(message);
                     // 消息发送成功 = 实例已通过 MQ 异步持久化，幂等锁使命完成，立即释放
-                    workflowIdempotentService.release(workflowContext.getIdempotentRedisKey());
+                    releaseWorkflowIdempotentLock(workflowContext);
                 } catch (Exception e) {
-                    workflowIdempotentService.release(workflowContext.getIdempotentRedisKey());
+                    releaseWorkflowIdempotentLock(workflowContext);
                     log.error("工作流运行态初始化消息发送失败，已释放幂等锁", e);
                     return Mono.error(e);
                 }
             }
             return chain.filter(exchange);
         });
+    }
+
+    private void releaseWorkflowIdempotentLock(WorkflowRuntimeContext workflowContext) {
+        if (workflowContext == null || workflowContext.getIdempotentRedisKey() == null) {
+            return;
+        }
+        workflowIdempotentService.release(workflowContext.getIdempotentRedisKey());
+        workflowContext.setIdempotentRedisKey(null);
     }
 
     private WorkflowNodeInstanceDocument buildTriggerNodeInstance(WorkflowRuntimeContext workflowContext,

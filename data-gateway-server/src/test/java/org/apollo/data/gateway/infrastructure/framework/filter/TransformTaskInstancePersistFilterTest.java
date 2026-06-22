@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -78,5 +79,6 @@ class TransformTaskInstancePersistFilterTest {
 
         verify(workflowRuntimeInitProducer).send(any());
         verify(idempotentService).release("workflow:idempotent:tenant-1:wf-1");
+        assertThat(workflowContext.getIdempotentRedisKey()).isNull();
     }
 }

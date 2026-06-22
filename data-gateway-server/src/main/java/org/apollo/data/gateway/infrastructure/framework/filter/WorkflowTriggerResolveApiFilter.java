@@ -16,6 +16,7 @@ import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowTrigger
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.SignalType;
 
 import java.util.Optional;
 
@@ -46,30 +47,38 @@ public class WorkflowTriggerResolveApiFilter implements ApiFilter, Ordered {
                         .<Mono<Object>>map(Mono::just)
                         .orElseGet(() -> chain.filter(exchange)))
                 .onErrorResume(error -> {
-                    // 后续链路异常时（如字段映射校验失败），释放新创建实例的幂等锁，避免锁残留
-                    releaseIdempotentLockOnError(exchange);
+                    // 后续链路异常时（如字段映射校验失败），优先释放新创建实例的幂等锁，避免锁残留
+                    releaseIdempotentLock(exchange, "ERROR");
                     return Mono.error(error);
+                })
+                .doFinally(signalType -> {
+                    if (signalType != SignalType.ON_ERROR) {
+                        releaseIdempotentLock(exchange, signalType.name());
+                    }
                 });
     }
 
     /**
-     * 异常路径释放幂等锁：仅当本次请求新建了工作流实例且持有幂等锁时才释放。
+     * 释放幂等锁：仅当本次请求新建了工作流实例且持有幂等锁时才释放。
      *
      * @param exchange: 服务端API数据交换上下文
      */
-    private void releaseIdempotentLockOnError(ServerApiDataExchange exchange) {
+    private void releaseIdempotentLock(ServerApiDataExchange exchange, String reason) {
         Object raw = exchange.getAttributes().get(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         if (!(raw instanceof WorkflowRuntimeContext context)) {
             return;
         }
         if (context.isNewInstance() && context.getIdempotentRedisKey() != null) {
-            workflowIdempotentService.release(context.getIdempotentRedisKey());
+            String redisKey = context.getIdempotentRedisKey();
+            workflowIdempotentService.release(redisKey);
+            context.setIdempotentRedisKey(null);
             String workflowKey = context.getWorkflowDefinition() != null
                     ? context.getWorkflowDefinition().getWorkflowKey() : "unknown";
-            log.warn("请求链路异常，已释放工作流幂等锁 workflowKey={}, businessKeyValue={}, redisKey={}",
+            log.warn("已释放工作流幂等锁 reason={}, workflowKey={}, businessKeyValue={}, redisKey={}",
+                    reason,
                     workflowKey,
                     context.getBusinessKeyValue(),
-                    context.getIdempotentRedisKey());
+                    redisKey);
         }
     }
 

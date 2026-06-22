@@ -58,6 +58,7 @@ class WorkflowTriggerResolveApiFilterTest {
 
         // 幂等锁必须被释放
         verify(idempotentService).release("workflow:idempotent:tenant-1:wf-1:1:projectCode:P001");
+        org.assertj.core.api.Assertions.assertThat(context.getIdempotentRedisKey()).isNull();
     }
 
     @Test
@@ -127,11 +128,10 @@ class WorkflowTriggerResolveApiFilterTest {
 
         StepVerifier.create(filter.filter(exchange, chain))
                 .expectErrorMatches(err -> err instanceof WorkflowIdempotentException
-                        && err.getMessage().contains("model-start")
-                        && err.getMessage().contains("projectCode")
+                        && err.getMessage().contains("项目创建模型")
                         && err.getMessage().contains("P001")
                         && err.getMessage().contains("短期幂等锁已被其他请求抢占")
-                        && !err.getMessage().contains("项目创建模型")
+                        && !err.getMessage().contains("projectCode")
                         && !err.getMessage().contains("工作流实例=")
                         && !err.getMessage().contains("状态="))
                 .verify();
@@ -166,7 +166,8 @@ class WorkflowTriggerResolveApiFilterTest {
                 .verifyComplete();
 
         verify(chain).filter(exchange);
-        verify(idempotentService, never()).release(any());
+        verify(idempotentService).release("workflow:idempotent:lock-key");
+        org.assertj.core.api.Assertions.assertThat(context.getIdempotentRedisKey()).isNull();
     }
 
     @Test
@@ -198,11 +199,10 @@ class WorkflowTriggerResolveApiFilterTest {
 
         StepVerifier.create(filter.filter(exchange, chain))
                 .expectErrorMatches(err -> err instanceof WorkflowIdempotentException
-                        && err.getMessage().contains("model-start")
-                        && err.getMessage().contains("projectCode")
+                        && err.getMessage().contains("项目创建模型")
                         && err.getMessage().contains("P001")
                         && err.getMessage().contains("工作流实例已存在")
-                        && !err.getMessage().contains("项目创建模型")
+                        && !err.getMessage().contains("projectCode")
                         && !err.getMessage().contains("工作流实例=")
                         && !err.getMessage().contains("状态="))
                 .verify();
