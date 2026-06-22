@@ -16,12 +16,9 @@ import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTriggerUpdateDT
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowTriggerVO;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
+import org.apollo.data.gateway.infrastructure.entity.workflow.*;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -45,7 +42,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
 
     private final WorkflowTriggerRepository workflowTriggerRepository;
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
-    private final WorkflowNodeRepository workflowNodeRepository;
+    private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
     private final WorkflowContextFieldRepository workflowContextFieldRepository;
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
 
@@ -476,7 +473,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
         ArgumentAssert.notNull(workflowDefinitionRepository.getById(workflowId), "工作流定义不存在");
         ArgumentAssert.notEmpty(triggerType, "触发类型不能为空");
         ArgumentAssert.notEmpty(triggerNodeKey, "触发节点编码不能为空");
-        ArgumentAssert.notNull(workflowNodeRepository.getByWorkflowIdAndNodeKey(workflowId, triggerNodeKey), "触发节点不存在");
+        ArgumentAssert.notNull(workflowTaskNodeRepository.getByWorkflowIdAndNodeKey(workflowId, triggerNodeKey), "触发节点不存在");
         ArgumentAssert.notEmpty(businessKeyCode, "业务标识编码不能为空");
         ArgumentAssert.notEmpty(businessKeyExpr, "业务标识取值表达式不能为空");
     }
@@ -507,7 +504,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
      * @since 2026-06-19
      */
     private void fillTriggerSourceModel(WorkflowTriggerSaveDTO saveDTO) {
-        WorkflowNode triggerNode = getTriggerNode(saveDTO.getWorkflowId(), saveDTO.getTriggerNodeKey());
+        WorkflowTaskNode triggerNode = getTriggerNode(saveDTO.getWorkflowId(), saveDTO.getTriggerNodeKey());
         saveDTO.setStartModelCode(triggerNode.getSourceModelCode());
     }
 
@@ -519,7 +516,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
      * @since 2026-06-19
      */
     private void fillTriggerSourceModel(WorkflowTriggerUpdateDTO updateDTO) {
-        WorkflowNode triggerNode = getTriggerNode(updateDTO.getWorkflowId(), updateDTO.getTriggerNodeKey());
+        WorkflowTaskNode triggerNode = getTriggerNode(updateDTO.getWorkflowId(), updateDTO.getTriggerNodeKey());
         updateDTO.setStartModelCode(triggerNode.getSourceModelCode());
     }
 
@@ -532,10 +529,10 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private WorkflowNode getTriggerNode(Long workflowId, String triggerNodeKey) {
+    private WorkflowTaskNode getTriggerNode(Long workflowId, String triggerNodeKey) {
         ArgumentAssert.notNull(workflowId, "工作流ID不能为空");
         ArgumentAssert.notEmpty(triggerNodeKey, "触发节点编码不能为空");
-        WorkflowNode triggerNode = workflowNodeRepository.getByWorkflowIdAndNodeKey(workflowId, triggerNodeKey);
+        WorkflowTaskNode triggerNode = workflowTaskNodeRepository.getByWorkflowIdAndNodeKey(workflowId, triggerNodeKey);
         ArgumentAssert.notNull(triggerNode, "触发节点不存在");
         ArgumentAssert.isTrue(NODE_TYPE_START.equals(triggerNode.getNodeType()), "触发节点必须是开始节点");
         ArgumentAssert.notEmpty(triggerNode.getSourceModelCode(), "触发节点API模型不能为空");

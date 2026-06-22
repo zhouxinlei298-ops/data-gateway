@@ -15,7 +15,7 @@ import java.io.Serializable;
 @Data
 @Accessors(chain = true)
 @Schema(description = "工作流节点实例查询DTO")
-public class WorkflowNodeInstanceQueryDTO implements Serializable {
+public class WorkflowInstanceNodeQueryDTO implements Serializable {
 
     private static final long serialVersionUID = 7918511812594752263L;
 

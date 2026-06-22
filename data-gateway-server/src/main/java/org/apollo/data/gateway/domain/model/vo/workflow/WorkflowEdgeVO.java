@@ -14,7 +14,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * 工作流节点连线VO。
+ * 工作流任务节点连线VO。
  *
  * @author zhouxinlei
  * @since 2026-06-19
@@ -25,7 +25,7 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@Schema(description = "工作流节点连线VO")
+@Schema(description = "工作流任务节点连线VO")
 public class WorkflowEdgeVO implements Serializable {
 
     private static final long serialVersionUID = 5713028274752764959L;

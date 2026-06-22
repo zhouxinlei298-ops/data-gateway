@@ -6,12 +6,12 @@ import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowConfigValidateVO
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,7 +30,7 @@ import static org.mockito.Mockito.when;
 class WorkflowDefinitionServiceImplTest {
 
     private WorkflowDefinitionRepository workflowDefinitionRepository;
-    private WorkflowNodeRepository workflowNodeRepository;
+    private WorkflowTaskNodeRepository workflowTaskNodeRepository;
     private WorkflowContextFieldRepository workflowContextFieldRepository;
     private WorkflowTriggerRepository workflowTriggerRepository;
     private WorkflowEdgeRepository workflowEdgeRepository;
@@ -40,14 +40,14 @@ class WorkflowDefinitionServiceImplTest {
     @BeforeEach
     void setUp() {
         workflowDefinitionRepository = mock(WorkflowDefinitionRepository.class);
-        workflowNodeRepository = mock(WorkflowNodeRepository.class);
+        workflowTaskNodeRepository = mock(WorkflowTaskNodeRepository.class);
         workflowContextFieldRepository = mock(WorkflowContextFieldRepository.class);
         workflowTriggerRepository = mock(WorkflowTriggerRepository.class);
         workflowEdgeRepository = mock(WorkflowEdgeRepository.class);
         workflowRuntimeRouteService = mock(WorkflowRuntimeRouteService.class);
         service = new WorkflowDefinitionServiceImpl(
                 workflowDefinitionRepository,
-                workflowNodeRepository,
+                workflowTaskNodeRepository,
                 workflowContextFieldRepository,
                 workflowTriggerRepository,
                 workflowEdgeRepository,
@@ -59,7 +59,7 @@ class WorkflowDefinitionServiceImplTest {
     void validateConfig_enablesDisabledDefinitionWhenConfigPassed() {
         WorkflowDefinition definition = workflowDefinition(false, false);
         when(workflowDefinitionRepository.getById(1L)).thenReturn(definition);
-        when(workflowNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
+        when(workflowTaskNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
                 node("start", "START", "project-create"),
                 node("task", "TASK", "project-task"),
                 node("end", "END", "project-end")
@@ -78,7 +78,7 @@ class WorkflowDefinitionServiceImplTest {
     @Test
     void validateConfig_requiresStartTaskAndEndNodes() {
         when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(false, false));
-        when(workflowNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(node("start", "START", "project-create")));
+        when(workflowTaskNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(node("start", "START", "project-create")));
         when(workflowContextFieldRepository.listByWorkflowId(1L)).thenReturn(List.of(contextField("projectCode", "/projectCode")));
         when(workflowTriggerRepository.list(anyWrapper())).thenReturn(List.of(trigger("start", "project-create", "projectCode", "/projectCode")));
         when(workflowEdgeRepository.listByWorkflowId(1L)).thenReturn(List.of());
@@ -93,7 +93,7 @@ class WorkflowDefinitionServiceImplTest {
     @Test
     void validateConfig_requiresTriggerNodeToBeStart() {
         when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(false, false));
-        when(workflowNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
+        when(workflowTaskNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
                 node("start", "START", "project-create"),
                 node("task", "TASK", "project-task"),
                 node("end", "END", "project-end")
@@ -112,7 +112,7 @@ class WorkflowDefinitionServiceImplTest {
     @Test
     void validateConfig_detectsCycleInEdges() {
         when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(false, true));
-        when(workflowNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
+        when(workflowTaskNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
                 node("start", "START", "project-create"),
                 node("task", "TASK", "project-task"),
                 node("end", "END", "project-end")
@@ -135,7 +135,7 @@ class WorkflowDefinitionServiceImplTest {
     @Test
     void validateConfig_detectsUnreachableNodeFromStart() {
         when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(false, true));
-        when(workflowNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
+        when(workflowTaskNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
                 node("start", "START", "project-create"),
                 node("task", "TASK", "project-task"),
                 node("end", "END", "project-end")
@@ -156,7 +156,7 @@ class WorkflowDefinitionServiceImplTest {
     @Test
     void validateConfig_detectsEndNotReachableFromStart() {
         when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(false, true));
-        when(workflowNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
+        when(workflowTaskNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
                 node("start", "START", "project-create"),
                 node("task", "TASK", "project-task"),
                 node("end", "END", "project-end")
@@ -207,8 +207,8 @@ class WorkflowDefinitionServiceImplTest {
                 .setStatus(status);
     }
 
-    private WorkflowNode node(String nodeKey, String nodeType, String sourceModelCode) {
-        return new WorkflowNode()
+    private WorkflowTaskNode node(String nodeKey, String nodeType, String sourceModelCode) {
+        return new WorkflowTaskNode()
                 .setWorkflowId(1L)
                 .setNodeKey(nodeKey)
                 .setNodeName(nodeKey)

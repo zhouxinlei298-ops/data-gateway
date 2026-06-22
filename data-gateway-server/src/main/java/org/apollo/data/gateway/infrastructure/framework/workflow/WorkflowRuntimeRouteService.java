@@ -8,11 +8,11 @@ import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.springframework.stereotype.Service;
@@ -39,7 +39,7 @@ public class WorkflowRuntimeRouteService {
 
     private final CacheService cacheService;
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
-    private final WorkflowNodeRepository workflowNodeRepository;
+    private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
     private final WorkflowTriggerRepository workflowTriggerRepository;
     private final org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository workflowContextFieldRepository;
     private final WorkflowMetricsService metricsService;
@@ -131,13 +131,13 @@ public class WorkflowRuntimeRouteService {
         if (modelCode == null || modelCode.isBlank()) {
             return WorkflowRuntimeModelRoute.empty();
         }
-        List<WorkflowNode> nodes = workflowNodeRepository.list(new LambdaQueryWrapper<WorkflowNode>()
-                .eq(WorkflowNode::getSourceModelCode, modelCode)
-                .eq(WorkflowNode::getStatus, Boolean.TRUE));
+        List<WorkflowTaskNode> nodes = workflowTaskNodeRepository.list(new LambdaQueryWrapper<WorkflowTaskNode>()
+                .eq(WorkflowTaskNode::getSourceModelCode, modelCode)
+                .eq(WorkflowTaskNode::getStatus, Boolean.TRUE));
         if (CollectionUtils.isEmpty(nodes)) {
             return WorkflowRuntimeModelRoute.empty();
         }
-        List<WorkflowNode> validNodes = nodes.stream()
+        List<WorkflowTaskNode> validNodes = nodes.stream()
                 .filter(node -> {
                     WorkflowRuntimeRoute route = getWorkflowRoute(node.getWorkflowId());
                     return route != null && route.isMatched();
@@ -146,8 +146,8 @@ public class WorkflowRuntimeRouteService {
         if (CollectionUtils.isEmpty(validNodes)) {
             return WorkflowRuntimeModelRoute.empty();
         }
-        ArgumentAssert.isTrue(validNodes.size() == 1, "当前API模型匹配到多个启用工作流节点，请检查工作流路由配置");
-        WorkflowNode node = validNodes.getFirst();
+        ArgumentAssert.isTrue(validNodes.size() == 1, "当前API模型匹配到多个启用工作流任务节点，请检查工作流路由配置");
+        WorkflowTaskNode node = validNodes.getFirst();
         return new WorkflowRuntimeModelRoute()
                 .setMatched(true)
                 .setWorkflowId(node.getWorkflowId())
@@ -175,14 +175,14 @@ public class WorkflowRuntimeRouteService {
         if (trigger == null || !Boolean.TRUE.equals(trigger.getStatus())) {
             return WorkflowRuntimeRoute.empty();
         }
-        List<WorkflowNode> nodes = workflowNodeRepository.listByWorkflowId(workflowId);
+        List<WorkflowTaskNode> nodes = workflowTaskNodeRepository.listByWorkflowId(workflowId);
         if (CollectionUtils.isEmpty(nodes)) {
             return WorkflowRuntimeRoute.empty();
         }
-        Map<String, WorkflowNode> nodesBySourceModelCode = nodes.stream()
-                .collect(Collectors.toMap(WorkflowNode::getSourceModelCode, Function.identity(), (left, right) -> left));
-        Map<String, WorkflowNode> nodesByNodeKey = nodes.stream()
-                .collect(Collectors.toMap(WorkflowNode::getNodeKey, Function.identity(), (left, right) -> left));
+        Map<String, WorkflowTaskNode> nodesBySourceModelCode = nodes.stream()
+                .collect(Collectors.toMap(WorkflowTaskNode::getSourceModelCode, Function.identity(), (left, right) -> left));
+        Map<String, WorkflowTaskNode> nodesByNodeKey = nodes.stream()
+                .collect(Collectors.toMap(WorkflowTaskNode::getNodeKey, Function.identity(), (left, right) -> left));
         List<WorkflowContextField> contextFields = workflowContextFieldRepository.listByWorkflowId(workflowId);
         return new WorkflowRuntimeRoute()
                 .setMatched(true)

@@ -4,7 +4,7 @@ import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
@@ -17,7 +17,6 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -319,10 +318,10 @@ class WorkflowRuntimeResolveServiceTest {
                 .setBusinessKeyExpr("/projectCode")
                 .setBusinessNameExpr("/projectName")
                 .setStatus(Boolean.TRUE);
-        WorkflowNode startNode = node(startNodeKey, startNodeType, startModelCode);
-        Map<String, WorkflowNode> byModel = new HashMap<>();
+        WorkflowTaskNode startNode = node(startNodeKey, startNodeType, startModelCode);
+        Map<String, WorkflowTaskNode> byModel = new HashMap<>();
         byModel.put(startModelCode, startNode);
-        Map<String, WorkflowNode> byKey = new HashMap<>();
+        Map<String, WorkflowTaskNode> byKey = new HashMap<>();
         byKey.put(startNodeKey, startNode);
         return new WorkflowRuntimeRoute()
                 .setMatched(true)
@@ -333,8 +332,8 @@ class WorkflowRuntimeResolveServiceTest {
                 .setContextFields(java.util.List.of());
     }
 
-    private WorkflowNode node(String nodeKey, String nodeType, String modelCode) {
-        return new WorkflowNode()
+    private WorkflowTaskNode node(String nodeKey, String nodeType, String modelCode) {
+        return new WorkflowTaskNode()
                 .setNodeKey(nodeKey)
                 .setNodeType(nodeType)
                 .setSourceModelCode(modelCode);

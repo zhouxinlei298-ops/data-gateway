@@ -2,12 +2,12 @@ package org.apollo.data.gateway.infrastructure.framework.workflow;
 
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitMessage;
 import org.bson.Document;
 import org.junit.jupiter.api.AfterEach;
@@ -18,13 +18,11 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
@@ -40,7 +38,7 @@ import static org.mockito.Mockito.when;
 class WorkflowRuntimeIntegrationTest {
 
     private MongoTemplate mongoTemplate;
-    private WorkflowNodeRepository nodeRepository;
+    private WorkflowTaskNodeRepository nodeRepository;
     private WorkflowEdgeRepository edgeRepository;
     private WorkflowRuntimeStoreService storeService;
     private WorkflowRuntimeProgressService progressService;
@@ -48,7 +46,7 @@ class WorkflowRuntimeIntegrationTest {
     @BeforeEach
     void setUp() {
         mongoTemplate = mock(MongoTemplate.class);
-        nodeRepository = mock(WorkflowNodeRepository.class);
+        nodeRepository = mock(WorkflowTaskNodeRepository.class);
         edgeRepository = mock(WorkflowEdgeRepository.class);
         storeService = new WorkflowRuntimeStoreService(nodeRepository, edgeRepository, mongoTemplate);
         progressService = new WorkflowRuntimeProgressService(mongoTemplate, mock(WorkflowMetricsService.class));
@@ -67,10 +65,10 @@ class WorkflowRuntimeIntegrationTest {
     @Test
     void disabledOrchestration_allNodesReadyAfterInit() {
         WorkflowDefinition definition = definition(false);
-        WorkflowNode startNode = node("start", "START", "model-start");
-        WorkflowNode taskB = node("task_b", "TASK", "model-b");
-        WorkflowNode taskC = node("task_c", "TASK", "model-c");
-        WorkflowNode endNode = node("end", "END", "model-end");
+        WorkflowTaskNode startNode = node("start", "START", "model-start");
+        WorkflowTaskNode taskB = node("task_b", "TASK", "model-b");
+        WorkflowTaskNode taskC = node("task_c", "TASK", "model-c");
+        WorkflowTaskNode endNode = node("end", "END", "model-end");
         when(nodeRepository.listByWorkflowId(10L)).thenReturn(List.of(startNode, taskB, taskC, endNode));
 
         WorkflowRuntimeContext context = runtimeContext(definition, startNode);
@@ -97,10 +95,10 @@ class WorkflowRuntimeIntegrationTest {
     @Test
     void enabledOrchestration_dependencyChainPropagatesReadyStatus() {
         WorkflowDefinition definition = definition(true);
-        WorkflowNode startNode = node("start", "START", "model-start");
-        WorkflowNode taskB = node("task_b", "TASK", "model-b");
-        WorkflowNode taskC = node("task_c", "TASK", "model-c");
-        WorkflowNode taskD = node("task_d", "TASK", "model-d");
+        WorkflowTaskNode startNode = node("start", "START", "model-start");
+        WorkflowTaskNode taskB = node("task_b", "TASK", "model-b");
+        WorkflowTaskNode taskC = node("task_c", "TASK", "model-c");
+        WorkflowTaskNode taskD = node("task_d", "TASK", "model-d");
         WorkflowEdge edgeBC = edge("task_b", "task_c");
         WorkflowEdge edgeCD = edge("task_c", "task_d");
         when(nodeRepository.listByWorkflowId(10L)).thenReturn(List.of(startNode, taskB, taskC, taskD));
@@ -156,8 +154,8 @@ class WorkflowRuntimeIntegrationTest {
     @Test
     void repeatedInitialize_isIdempotentViaUpsert() {
         WorkflowDefinition definition = definition(false);
-        WorkflowNode startNode = node("start", "START", "model-start");
-        WorkflowNode taskB = node("task_b", "TASK", "model-b");
+        WorkflowTaskNode startNode = node("start", "START", "model-start");
+        WorkflowTaskNode taskB = node("task_b", "TASK", "model-b");
         when(nodeRepository.listByWorkflowId(10L)).thenReturn(List.of(startNode, taskB));
 
         WorkflowRuntimeContext context = runtimeContext(definition, startNode);
@@ -215,8 +213,8 @@ class WorkflowRuntimeIntegrationTest {
                 .setOrchestrationEnabled(orchestrationEnabled);
     }
 
-    private WorkflowNode node(String key, String type, String modelCode) {
-        return new WorkflowNode()
+    private WorkflowTaskNode node(String key, String type, String modelCode) {
+        return new WorkflowTaskNode()
                 .setWorkflowId(10L)
                 .setNodeKey(key)
                 .setNodeName(key)
@@ -232,7 +230,7 @@ class WorkflowRuntimeIntegrationTest {
                 .setToNodeKey(to);
     }
 
-    private WorkflowRuntimeContext runtimeContext(WorkflowDefinition definition, WorkflowNode triggerNode) {
+    private WorkflowRuntimeContext runtimeContext(WorkflowDefinition definition, WorkflowTaskNode triggerNode) {
         return new WorkflowRuntimeContext()
                 .setWorkflowDefinition(definition)
                 .setWorkflowInstanceId("wf-1")

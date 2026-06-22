@@ -5,10 +5,10 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.junit.jupiter.api.AfterEach;
@@ -23,10 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -40,7 +38,7 @@ class WorkflowRuntimeRouteServiceTest {
 
     private CacheService cacheService;
     private WorkflowDefinitionRepository definitionRepository;
-    private WorkflowNodeRepository nodeRepository;
+    private WorkflowTaskNodeRepository nodeRepository;
     private WorkflowTriggerRepository triggerRepository;
     private org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository contextFieldRepository;
     private WorkflowMetricsService metricsService;
@@ -50,7 +48,7 @@ class WorkflowRuntimeRouteServiceTest {
     void setUp() {
         cacheService = mock(CacheService.class);
         definitionRepository = mock(WorkflowDefinitionRepository.class);
-        nodeRepository = mock(WorkflowNodeRepository.class);
+        nodeRepository = mock(WorkflowTaskNodeRepository.class);
         triggerRepository = mock(WorkflowTriggerRepository.class);
         contextFieldRepository = mock(org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository.class);
         metricsService = mock(WorkflowMetricsService.class);
@@ -97,7 +95,7 @@ class WorkflowRuntimeRouteServiceTest {
         when(cacheService.get(modelRouteKey("model-start"))).thenReturn(null);
         WorkflowDefinition definition = enabledDefinition(10L);
         WorkflowTrigger trigger = enabledTrigger(10L, "start", "model-start");
-        WorkflowNode startNode = node(10L, "start", "START", "model-start");
+        WorkflowTaskNode startNode = node(10L, "start", "START", "model-start");
         when(nodeRepository.list(any(Wrapper.class))).thenReturn(List.of(startNode));
         when(definitionRepository.getById(10L)).thenReturn(definition);
         when(triggerRepository.getByWorkflowId(10L)).thenReturn(trigger);
@@ -117,7 +115,7 @@ class WorkflowRuntimeRouteServiceTest {
     @Test
     void getModelRouteWritesShortTtlEmptyWhenNodeBelongsToDisabledWorkflow() {
         when(cacheService.get(modelRouteKey("model-start"))).thenReturn(null);
-        WorkflowNode startNode = node(10L, "start", "START", "model-start");
+        WorkflowTaskNode startNode = node(10L, "start", "START", "model-start");
         when(nodeRepository.list(any(Wrapper.class))).thenReturn(List.of(startNode));
         // definition disabled -> workflow route unmatched
         WorkflowDefinition disabled = enabledDefinition(10L);
@@ -134,8 +132,8 @@ class WorkflowRuntimeRouteServiceTest {
     @Test
     void getModelRouteThrowsWhenMultipleValidNodesForSameModel() {
         when(cacheService.get(modelRouteKey("model-shared"))).thenReturn(null);
-        WorkflowNode node1 = node(10L, "a", "TASK", "model-shared");
-        WorkflowNode node2 = node(20L, "b", "TASK", "model-shared");
+        WorkflowTaskNode node1 = node(10L, "a", "TASK", "model-shared");
+        WorkflowTaskNode node2 = node(20L, "b", "TASK", "model-shared");
         when(nodeRepository.list(any(Wrapper.class))).thenReturn(List.of(node1, node2));
         when(cacheService.get(workflowRouteKey(10L))).thenReturn(null);
         when(cacheService.get(workflowRouteKey(20L))).thenReturn(null);
@@ -147,7 +145,7 @@ class WorkflowRuntimeRouteServiceTest {
         when(nodeRepository.listByWorkflowId(20L)).thenReturn(List.of(node2));
 
         assertThatThrownBy(() -> service.getModelRoute("model-shared"))
-                .hasMessageContaining("匹配到多个启用工作流节点");
+                .hasMessageContaining("匹配到多个启用工作流任务节点");
     }
 
     @Test
@@ -202,8 +200,8 @@ class WorkflowRuntimeRouteServiceTest {
         when(cacheService.get(workflowRouteKey(10L))).thenReturn(null);
         WorkflowDefinition definition = enabledDefinition(10L);
         WorkflowTrigger trigger = enabledTrigger(10L, "start", "model-start");
-        WorkflowNode startNode = node(10L, "start", "START", "model-start");
-        WorkflowNode taskNode = node(10L, "task", "TASK", "model-task");
+        WorkflowTaskNode startNode = node(10L, "start", "START", "model-start");
+        WorkflowTaskNode taskNode = node(10L, "task", "TASK", "model-task");
         when(definitionRepository.getById(10L)).thenReturn(definition);
         when(triggerRepository.getByWorkflowId(10L)).thenReturn(trigger);
         when(nodeRepository.listByWorkflowId(10L)).thenReturn(List.of(startNode, taskNode));
@@ -248,8 +246,8 @@ class WorkflowRuntimeRouteServiceTest {
     void warmUpWorkflowRouteWritesDefinitionAndAllModelRoutes() {
         WorkflowDefinition definition = enabledDefinition(10L);
         WorkflowTrigger trigger = enabledTrigger(10L, "start", "model-start");
-        WorkflowNode startNode = node(10L, "start", "START", "model-start");
-        WorkflowNode taskNode = node(10L, "task", "TASK", "model-task");
+        WorkflowTaskNode startNode = node(10L, "start", "START", "model-start");
+        WorkflowTaskNode taskNode = node(10L, "task", "TASK", "model-task");
         when(definitionRepository.getById(10L)).thenReturn(definition);
         when(triggerRepository.getByWorkflowId(10L)).thenReturn(trigger);
         when(nodeRepository.listByWorkflowId(10L)).thenReturn(List.of(startNode, taskNode));
@@ -300,8 +298,8 @@ class WorkflowRuntimeRouteServiceTest {
                 .setStatus(Boolean.TRUE);
     }
 
-    private WorkflowNode node(Long workflowId, String nodeKey, String nodeType, String modelCode) {
-        return new WorkflowNode()
+    private WorkflowTaskNode node(Long workflowId, String nodeKey, String nodeType, String modelCode) {
+        return new WorkflowTaskNode()
                 .setWorkflowId(workflowId)
                 .setNodeKey(nodeKey)
                 .setNodeType(nodeType)

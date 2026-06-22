@@ -15,10 +15,12 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * 工作流上下文字段仓储实现。
- *
+ * <p>
+ * 工作流上下文字段仓储实现
+ * </p>
  * @author zhouxinlei
- * @since 2026-06-19
+ * @since 2026-06-22 08:46:40
+ * @version 1.0
  */
 @Repository
 public class WorkflowContextFieldRepositoryImpl extends ServiceImpl<WorkflowContextFieldMapper, WorkflowContextField> implements WorkflowContextFieldRepository {

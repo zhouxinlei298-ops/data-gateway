@@ -53,7 +53,7 @@ public class WorkflowRuntimeProgressService {
     private final WorkflowMetricsService metricsService;
 
     /**
-     * 根据已持久化的转换任务实例推进绑定的工作流节点实例。
+     * 根据已持久化的转换任务实例推进绑定的工作流任务节点实例。
      *
      * @param taskInstances 转换任务实例列表
      */
@@ -273,7 +273,7 @@ public class WorkflowRuntimeProgressService {
                         .and("nodeKey").is(nodeInstance.getNodeKey())),
                 update,
                 WorkflowNodeInstanceDocument.class);
-        log.info("工作流节点实例状态推进，workflowInstanceId={}, nodeKey={}, status={}, reason={}",
+        log.info("工作流任务节点实例状态推进，workflowInstanceId={}, nodeKey={}, status={}, reason={}",
                 nodeInstance.getWorkflowInstanceId(), nodeInstance.getNodeKey(), status, reason);
     }
 
@@ -305,7 +305,7 @@ public class WorkflowRuntimeProgressService {
     }
 
     /**
-     * 将转换任务状态映射为工作流节点状态：成功→SUCCESS、失败→FAILED、处理中→RUNNING，其余返回 {@code null}。
+     * 将转换任务状态映射为工作流任务节点状态：成功→SUCCESS、失败→FAILED、处理中→RUNNING，其余返回 {@code null}。
      *
      * @param taskStatus: 转换任务状态码
      * @return 映射后的节点状态；不可识别时返回 {@code null}

@@ -12,7 +12,7 @@ import org.mapstruct.factory.Mappers;
 import java.util.List;
 
 /**
- * 工作流节点连线转换类。
+ * 工作流任务节点连线转换类。
  *
  * @author zhouxinlei
  * @since 2026-06-19
@@ -23,25 +23,25 @@ public interface WorkflowEdgeConvert {
     WorkflowEdgeConvert INSTANCE = Mappers.getMapper(WorkflowEdgeConvert.class);
 
     /**
-     * 工作流节点连线查询DTO转换为WorkflowEdge
+     * 工作流任务节点连线查询DTO转换为WorkflowEdge
      *
-     * @param dto 工作流节点连线查询DTO对象
+     * @param dto 工作流任务节点连线查询DTO对象
      * @return WorkflowEdge
      */
     WorkflowEdge convertWorkflowEdge(WorkflowEdgeDTO dto);
 
     /**
-     * 工作流节点连线保存对象转换为WorkflowEdge
+     * 工作流任务节点连线保存对象转换为WorkflowEdge
      *
-     * @param dto 工作流节点连线保存对象
+     * @param dto 工作流任务节点连线保存对象
      * @return WorkflowEdge
      */
     WorkflowEdge convertWorkflowEdge(WorkflowEdgeSaveDTO dto);
 
     /**
-     * 工作流节点连线更新对象转换为WorkflowEdge
+     * 工作流任务节点连线更新对象转换为WorkflowEdge
      *
-     * @param dto 工作流节点连线更新对象
+     * @param dto 工作流任务节点连线更新对象
      * @return WorkflowEdge
      */
     WorkflowEdge convertWorkflowEdge(WorkflowEdgeUpdateDTO dto);
@@ -49,7 +49,7 @@ public interface WorkflowEdgeConvert {
     /**
      * WorkflowEdge转换为WorkflowEdgeVO
      *
-     * @param entity 工作流节点连线实体对象
+     * @param entity 工作流任务节点连线实体对象
      * @return WorkflowEdgeVO
      */
     WorkflowEdgeVO convertWorkflowEdgeVo(WorkflowEdge entity);
@@ -57,7 +57,7 @@ public interface WorkflowEdgeConvert {
     /**
      * WorkflowEdge列表转换为WorkflowEdgeVO列表
      *
-     * @param list 工作流节点连线列表
+     * @param list 工作流任务节点连线列表
      * @return List<WorkflowEdgeVO>
      */
     List<WorkflowEdgeVO> convertWorkflowEdgeVoList(List<WorkflowEdge> list);
@@ -65,7 +65,7 @@ public interface WorkflowEdgeConvert {
     /**
      * WorkflowEdge分页对象转换为WorkflowEdgeVO分页对象
      *
-     * @param page 工作流节点连线分页对象
+     * @param page 工作流任务节点连线分页对象
      * @return Page<WorkflowEdgeVO>
      */
     Page<WorkflowEdgeVO> convertWorkflowEdgeVoPage(Page<WorkflowEdge> page);

@@ -6,7 +6,7 @@ import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
 import java.util.List;
 
 /**
- * 工作流节点连线仓储。
+ * 工作流任务节点连线仓储。
  *
  * @author zhouxinlei
  * @since 2026-06-19

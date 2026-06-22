@@ -7,7 +7,7 @@ import lombok.experimental.Accessors;
 import java.io.Serializable;
 
 /**
- * 工作流节点连线保存DTO。
+ * 工作流任务节点连线保存DTO。
  *
  * @author zhouxinlei
  * @since 2026-06-19
@@ -18,7 +18,7 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@Schema(description = "工作流节点连线保存DTO")
+@Schema(description = "工作流任务节点连线保存DTO")
 public class WorkflowEdgeSaveDTO implements Serializable {
 
     private static final long serialVersionUID = 5855184035448796935L;

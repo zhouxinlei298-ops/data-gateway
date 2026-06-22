@@ -1,107 +1,104 @@
-package org.apollo.data.gateway.infrastructure.entity.workflow;
+package org.apollo.data.gateway.domain.model.vo.workflow;
 
-import com.baomidou.mybatisplus.annotation.*;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
+import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 import lombok.experimental.Accessors;
-import org.apollo.gateway.common.constant.EchoConstant;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * 工作流节点定义。
+ * 工作流任务节点VO。
  *
  * @author zhouxinlei
  * @since 2026-06-19
  */
-@Getter
-@Setter
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 @Accessors(chain = true)
-@TableName("sys_workflow_node")
-@Schema(description = "工作流节点定义")
-public class WorkflowNode implements Serializable {
+@ToString(callSuper = true)
+@EqualsAndHashCode(callSuper = false)
+@Schema(description = "工作流任务节点VO")
+public class WorkflowTaskNodeVO implements Serializable {
 
-    private static final long serialVersionUID = 4919229071417397719L;
+    private static final long serialVersionUID = 4585606954325820262L;
 
-    @Schema(description = "主键ID")
-    @TableId(value = "id", type = IdType.ASSIGN_ID)
+    @Schema(description = "主键ID", example = "1")
     private Long id;
 
     @Schema(description = "租户ID")
-    @TableField(value = "tenant_id", fill = FieldFill.INSERT)
     private String tenantId;
 
     @Schema(description = "工作流ID")
-    @TableField("workflow_id")
     private Long workflowId;
 
     @Schema(description = "节点编码")
-    @TableField("node_key")
     private String nodeKey;
 
     @Schema(description = "节点名称")
-    @TableField("node_name")
     private String nodeName;
 
     @Schema(description = "节点类型：START/TASK/GATEWAY/END")
-    @TableField("node_type")
-    @EchoField(ref = "nodeTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowNodeType")
     private String nodeType;
 
     @Schema(description = "节点类型名称")
-    @TableField(exist = false)
     private String nodeTypeName;
 
     @Schema(description = "源API模型编码")
-    @TableField("source_model_code")
     private String sourceModelCode;
 
     @Schema(description = "源API模型名称")
-    @TableField("source_model_name")
     private String sourceModelName;
 
     @Schema(description = "运行模式：SYNC/ASYNC")
-    @TableField("run_mode")
-    @EchoField(ref = "runModeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowRunMode")
     private String runMode;
 
     @Schema(description = "运行模式名称")
-    @TableField(exist = false)
     private String runModeName;
 
     @Schema(description = "重试策略JSON")
-    @TableField("retry_policy")
     private String retryPolicy;
 
     @Schema(description = "超时时间，单位秒")
-    @TableField("timeout_seconds")
     private Integer timeoutSeconds;
 
     @Schema(description = "失败策略：STOP/CONTINUE（默认 CONTINUE）")
-    @TableField("fail_strategy")
-    @EchoField(ref = "failStrategyName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowFailStrategy")
     private String failStrategy;
 
     @Schema(description = "失败策略名称")
-    @TableField(exist = false)
     private String failStrategyName;
 
     @Schema(description = "排序")
-    @TableField("sort")
     private Integer sort;
 
     @Schema(description = "状态：0-禁用，1-启用")
-    @TableField("status")
     private Boolean status;
 
+    @Schema(description = "状态名称")
+    private String statusName;
+
     @Schema(description = "创建时间")
-    @TableField(value = "created_at", fill = FieldFill.INSERT)
+    @JsonDeserialize(using = LocalDateTimeDeserializer.class)
+    @JsonSerialize(using = LocalDateTimeSerializer.class)
+    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime createdAt;
 
     @Schema(description = "更新时间")
-    @TableField(value = "updated_at", fill = FieldFill.INSERT_UPDATE)
+    @JsonDeserialize(using = LocalDateTimeDeserializer.class)
+    @JsonSerialize(using = LocalDateTimeSerializer.class)
+    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime updatedAt;
+
+    public String getStatusName() {
+        return Boolean.TRUE.equals(status) ? "启用" : "禁用";
+    }
 }

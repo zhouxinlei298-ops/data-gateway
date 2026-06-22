@@ -7,7 +7,7 @@ import lombok.experimental.Accessors;
 import java.io.Serializable;
 
 /**
- * 工作流节点连线更新DTO。
+ * 工作流任务节点连线更新DTO。
  *
  * @author zhouxinlei
  * @since 2026-06-19
@@ -18,7 +18,7 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@Schema(description = "工作流节点连线更新DTO")
+@Schema(description = "工作流任务节点连线更新DTO")
 public class WorkflowEdgeUpdateDTO implements Serializable {
 
     private static final long serialVersionUID = 3855717808309104493L;

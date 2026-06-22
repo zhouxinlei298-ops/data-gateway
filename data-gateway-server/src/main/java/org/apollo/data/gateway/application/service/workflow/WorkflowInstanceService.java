@@ -2,7 +2,7 @@ package org.apollo.data.gateway.application.service.workflow;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowInstanceQueryDTO;
-import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowNodeInstanceQueryDTO;
+import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowInstanceNodeQueryDTO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowInstanceDetailVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowInstanceVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowNodeInstanceVO;
@@ -21,5 +21,5 @@ public interface WorkflowInstanceService {
 
     WorkflowInstanceDetailVO detail(String workflowInstanceId);
 
-    List<WorkflowNodeInstanceVO> nodeList(WorkflowNodeInstanceQueryDTO queryDTO);
+    List<WorkflowNodeInstanceVO> nodeList(WorkflowInstanceNodeQueryDTO queryDTO);
 }

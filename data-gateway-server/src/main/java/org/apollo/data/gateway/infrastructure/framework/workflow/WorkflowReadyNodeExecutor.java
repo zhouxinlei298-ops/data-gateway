@@ -135,7 +135,7 @@ public class WorkflowReadyNodeExecutor {
                         WorkflowNodeInstanceDocument.class)
                 .getModifiedCount();
         if (modified <= 0) {
-            log.info("工作流节点已被其他消费者处理，跳过执行，workflowInstanceId={}, nodeKey={}",
+            log.info("工作流任务节点已被其他消费者处理，跳过执行，workflowInstanceId={}, nodeKey={}",
                     nodeInstance.getWorkflowInstanceId(), nodeInstance.getNodeKey());
             return false;
         }

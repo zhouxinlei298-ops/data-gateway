@@ -12,7 +12,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * 工作流上下文字段定义。
+ * 工作流上下文字段。
  *
  * @author zhouxinlei
  * @since 2026-06-19
@@ -21,7 +21,7 @@ import java.time.LocalDateTime;
 @Setter
 @Accessors(chain = true)
 @TableName("sys_workflow_context_field")
-@Schema(description = "工作流上下文字段定义")
+@Schema(description = "工作流上下文字段")
 public class WorkflowContextField implements Serializable {
 
     private static final long serialVersionUID = -3326301874648467524L;

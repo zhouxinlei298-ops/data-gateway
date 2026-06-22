@@ -6,10 +6,12 @@ import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextFie
 import java.util.List;
 
 /**
- * 工作流上下文字段仓储。
- *
+ * <p>
+ * 工作流上下文字段仓储
+ * </p>
  * @author zhouxinlei
- * @since 2026-06-19
+ * @since 2026-06-22 08:46:18
+ * @version 1.0
  */
 public interface WorkflowContextFieldRepository extends IService<WorkflowContextField> {
 

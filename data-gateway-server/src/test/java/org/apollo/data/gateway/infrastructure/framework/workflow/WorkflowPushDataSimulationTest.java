@@ -3,10 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.workflow;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
+import org.apollo.data.gateway.infrastructure.entity.workflow.*;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
@@ -20,7 +17,6 @@ import org.springframework.data.mongodb.core.query.Query;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -316,14 +312,14 @@ class WorkflowPushDataSimulationTest {
                 .setBusinessNameExpr("projectName")
                 .setStatus(Boolean.TRUE);
 
-        WorkflowNode startNode = new WorkflowNode()
+        WorkflowTaskNode startNode = new WorkflowTaskNode()
                 .setNodeKey(nodeKey)
                 .setNodeType(nodeType)
                 .setSourceModelCode(modelCode);
 
-        Map<String, WorkflowNode> byModel = new HashMap<>();
+        Map<String, WorkflowTaskNode> byModel = new HashMap<>();
         byModel.put(modelCode, startNode);
-        Map<String, WorkflowNode> byKey = new HashMap<>();
+        Map<String, WorkflowTaskNode> byKey = new HashMap<>();
         byKey.put(nodeKey, startNode);
 
         WorkflowRuntimeRoute route = new WorkflowRuntimeRoute()
@@ -360,12 +356,12 @@ class WorkflowPushDataSimulationTest {
                 .setBusinessNameExpr("projectName")
                 .setStatus(Boolean.TRUE);
 
-        WorkflowNode startNode = new WorkflowNode().setNodeKey("start").setNodeType("START").setSourceModelCode("project_push_start");
-        WorkflowNode taskNode = new WorkflowNode().setNodeKey("project_confirm").setNodeType("TASK").setSourceModelCode("project_confirm");
+        WorkflowTaskNode startNode = new WorkflowTaskNode().setNodeKey("start").setNodeType("START").setSourceModelCode("project_push_start");
+        WorkflowTaskNode taskNode = new WorkflowTaskNode().setNodeKey("project_confirm").setNodeType("TASK").setSourceModelCode("project_confirm");
 
-        Map<String, WorkflowNode> byModel = new HashMap<>();
+        Map<String, WorkflowTaskNode> byModel = new HashMap<>();
         byModel.put("project_confirm", taskNode);
-        Map<String, WorkflowNode> byKey = new HashMap<>();
+        Map<String, WorkflowTaskNode> byKey = new HashMap<>();
         byKey.put("start", startNode);
         byKey.put("project_confirm", taskNode);
 

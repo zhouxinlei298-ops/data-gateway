@@ -7,7 +7,7 @@ import lombok.experimental.Accessors;
 import java.io.Serializable;
 
 /**
- * 工作流节点查询DTO。
+ * 工作流任务节点查询DTO。
  *
  * @author zhouxinlei
  * @since 2026-06-19
@@ -18,8 +18,8 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@Schema(description = "工作流节点查询DTO")
-public class WorkflowNodeDTO implements Serializable {
+@Schema(description = "工作流任务节点查询DTO")
+public class WorkflowTaskNodeDTO implements Serializable {
 
     private static final long serialVersionUID = -4221917386509927152L;
 

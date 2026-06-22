@@ -14,7 +14,7 @@ import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowEdgeUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowEdgeVO;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * 工作流节点连线服务实现。
+ * 工作流任务节点连线服务实现。
  *
  * @author zhouxinlei
  * @since 2026-06-19
@@ -38,14 +38,14 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
 
     private final WorkflowEdgeRepository workflowEdgeRepository;
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
-    private final WorkflowNodeRepository workflowNodeRepository;
+    private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
 
     /**
-     * 工作流节点连线分页查询
+     * 工作流任务节点连线分页查询
      *
      * @param page: 分页入参
-     * @param dto:  工作流节点连线DTO分页查询对象
+     * @param dto:  工作流任务节点连线DTO分页查询对象
      * @return Page<WorkflowEdgeVO>
      * @author zhouxinlei
      * @since 2026-06-19
@@ -63,7 +63,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 分页条件检查
      *
-     * @param dto: 工作流节点连线DTO对象
+     * @param dto: 工作流任务节点连线DTO对象
      * @author zhouxinlei
      * @since 2026-06-19
      */
@@ -73,7 +73,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 分页查询模型转换
      *
-     * @param dto: 工作流节点连线DTO对象
+     * @param dto: 工作流任务节点连线DTO对象
      * @return WorkflowEdge
      * @author zhouxinlei
      * @since 2026-06-19
@@ -85,7 +85,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 构建分页查询条件
      *
-     * @param entity:       工作流节点连线
+     * @param entity:       工作流任务节点连线
      * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2026-06-19
@@ -118,9 +118,9 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     }
 
     /**
-     * 工作流节点连线列表查询
+     * 工作流任务节点连线列表查询
      *
-     * @param dto: 工作流节点连线DTO查询对象
+     * @param dto: 工作流任务节点连线DTO查询对象
      * @return List<WorkflowEdgeVO>
      * @author zhouxinlei
      * @since 2026-06-19
@@ -138,7 +138,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 集合条件检查
      *
-     * @param dto: 工作流节点连线DTO对象
+     * @param dto: 工作流任务节点连线DTO对象
      * @author zhouxinlei
      * @since 2026-06-19
      */
@@ -148,7 +148,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 列表查询模型转换
      *
-     * @param dto: 工作流节点连线DTO对象
+     * @param dto: 工作流任务节点连线DTO对象
      * @return WorkflowEdge
      * @author zhouxinlei
      * @since 2026-06-19
@@ -160,7 +160,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 构建列表查询条件
      *
-     * @param entity:       工作流节点连线
+     * @param entity:       工作流任务节点连线
      * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2026-06-19
@@ -171,7 +171,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 列表显示模型转换
      *
-     * @param list: 工作流节点连线列表
+     * @param list: 工作流任务节点连线列表
      * @return List<WorkflowEdgeVO>
      * @author zhouxinlei
      * @since 2026-06-19
@@ -183,7 +183,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param voList: 工作流节点连线VO列表
+     * @param voList: 工作流任务节点连线VO列表
      * @return List<WorkflowEdgeVO>
      * @author zhouxinlei
      * @since 2026-06-19
@@ -193,7 +193,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     }
 
     /**
-     * 工作流节点连线详情查询
+     * 工作流任务节点连线详情查询
      *
      * @param id: id
      * @return WorkflowEdgeVO
@@ -209,7 +209,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 详情显示模型转换
      *
-     * @param entity: 工作流节点连线
+     * @param entity: 工作流任务节点连线
      * @return WorkflowEdgeVO
      * @author zhouxinlei
      * @since 2026-06-19
@@ -221,7 +221,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 单条,增强返回参数追加
      *
-     * @param vo: 工作流节点连线VO
+     * @param vo: 工作流任务节点连线VO
      * @return WorkflowEdgeVO
      * @author zhouxinlei
      * @since 2026-06-19
@@ -231,9 +231,9 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     }
 
     /**
-     * 新增工作流节点连线
+     * 新增工作流任务节点连线
      *
-     * @param saveDTO 工作流节点连线新增对象
+     * @param saveDTO 工作流任务节点连线新增对象
      * @return boolean
      * @author zhouxinlei
      * @since 2026-06-19
@@ -253,7 +253,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 保存检查
      *
-     * @param saveDTO: 工作流节点连线保存Dto
+     * @param saveDTO: 工作流任务节点连线保存Dto
      * @author zhouxinlei
      * @since 2026-06-19
      */
@@ -268,7 +268,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 新增模型转换
      *
-     * @param saveDTO: 工作流节点连线保存Dto
+     * @param saveDTO: 工作流任务节点连线保存Dto
      * @return WorkflowEdge
      * @author zhouxinlei
      * @since 2026-06-19
@@ -280,7 +280,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 新增后处理：失效连线列表缓存及工作流路由缓存
      *
-     * @param entity: 工作流节点连线
+     * @param entity: 工作流任务节点连线
      * @author zhouxinlei
      * @since 2026-06-19
      */
@@ -290,9 +290,9 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     }
 
     /**
-     * 修改工作流节点连线
+     * 修改工作流任务节点连线
      *
-     * @param updateDTO 工作流节点连线修改对象
+     * @param updateDTO 工作流任务节点连线修改对象
      * @return boolean
      * @author zhouxinlei
      * @since 2026-06-19
@@ -315,7 +315,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 更新检查
      *
-     * @param updateDTO: 工作流节点连线更新对象
+     * @param updateDTO: 工作流任务节点连线更新对象
      * @author zhouxinlei
      * @since 2026-06-19
      */
@@ -328,7 +328,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 修改模型转换
      *
-     * @param updateDTO: 工作流节点连线更新对象
+     * @param updateDTO: 工作流任务节点连线更新对象
      * @return WorkflowEdge
      * @author zhouxinlei
      * @since 2026-06-19
@@ -340,7 +340,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 构建修改条件
      *
-     * @param entity:        工作流节点连线
+     * @param entity:        工作流任务节点连线
      * @param updateWrapper: 更新Wrapper
      * @author zhouxinlei
      * @since 2026-06-19
@@ -352,8 +352,8 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 修改后处理：失效连线列表缓存及工作流路由缓存（覆盖新旧所属工作流）
      *
-     * @param entity:    工作流节点连线
-     * @param oldEntity: 修改前的工作流节点连线
+     * @param entity:    工作流任务节点连线
+     * @param oldEntity: 修改前的工作流任务节点连线
      * @author zhouxinlei
      * @since 2026-06-19
      */
@@ -388,7 +388,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 删除检查
      *
-     * @param entity: 工作流节点连线
+     * @param entity: 工作流任务节点连线
      * @author zhouxinlei
      * @since 2026-06-19
      */
@@ -400,7 +400,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     /**
      * 删除后处理：失效连线列表缓存及工作流路由缓存
      *
-     * @param entity: 工作流节点连线
+     * @param entity: 工作流任务节点连线
      * @author zhouxinlei
      * @since 2026-06-19
      */
@@ -442,7 +442,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
         ArgumentAssert.notEmpty(fromNodeKey, "起始节点编码不能为空");
         ArgumentAssert.notEmpty(toNodeKey, "目标节点编码不能为空");
         ArgumentAssert.isFalse(fromNodeKey.equals(toNodeKey), "起始节点和目标节点不能相同");
-        ArgumentAssert.notNull(workflowNodeRepository.getByWorkflowIdAndNodeKey(workflowId, fromNodeKey), "起始节点不存在");
-        ArgumentAssert.notNull(workflowNodeRepository.getByWorkflowIdAndNodeKey(workflowId, toNodeKey), "目标节点不存在");
+        ArgumentAssert.notNull(workflowTaskNodeRepository.getByWorkflowIdAndNodeKey(workflowId, fromNodeKey), "起始节点不存在");
+        ArgumentAssert.notNull(workflowTaskNodeRepository.getByWorkflowIdAndNodeKey(workflowId, toNodeKey), "目标节点不存在");
     }
 }

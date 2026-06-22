@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 工作流节点实例 MongoDB 文档。
+ * 工作流任务节点实例 MongoDB 文档。
  *
  * @author zhouxinlei
  * @since 2026-06-19
@@ -24,7 +24,7 @@ import java.util.Map;
 @EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @Document(collection = "workflow_node_instance")
-@Schema(description = "工作流节点实例")
+@Schema(description = "工作流任务节点实例")
 public class WorkflowNodeInstanceDocument extends Entity<Long> implements Serializable {
 
     private static final long serialVersionUID = 5994236992536161738L;

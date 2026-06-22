@@ -6,7 +6,7 @@
 
 ### 后端
 
-- 表结构：`sys_workflow_definition / sys_workflow_trigger / sys_workflow_node / sys_workflow_context_field / sys_workflow_edge` DDL 完成，`sys_workflow_trigger.start_model_code` 已定名，唯一约束 `uk_workflow_trigger_workflow (tenant_id, workflow_id)` 到位。
+- 表结构：`sys_workflow_definition / sys_workflow_trigger / sys_workflow_task_node / sys_workflow_context_field / sys_workflow_edge` DDL 完成，`sys_workflow_trigger.start_model_code` 已定名，唯一约束 `uk_workflow_trigger_workflow (tenant_id, workflow_id)` 到位。
 - 实体 / DTO / VO / Convert / Repository / Service / Controller 六层骨架齐全；触发规则、节点、上下文字段、连线均支持标准 CRUD。
 - 运行期核心服务：`WorkflowRuntimeRouteService`（modelCode / workflowId 双缓存 + 读穿）、`WorkflowRuntimeResolveService`（统一解析入口）、`WorkflowRuntimeStoreService`（实例初始化）、`WorkflowRuntimeProgressService`（连线推进）已落地。
 - ApiFilter 链：`WorkflowTriggerResolveApiFilter`（START 识别 + Redis 幂等）、`TransformTaskInstanceCreateApiFilter`（非 START READY 节点抢占）、`TransformTaskInstancePersistFilter`（START 用 `currentNode` 构建实例）已接入。
@@ -48,7 +48,7 @@
 1. 触发规则必须存在且唯一（已有，补充边界用例）。
 2. 触发节点必须是 START（已有，补充节点缺失场景）。
 3. `startModelCode` 必须等于 START 节点 `source_model_code`（已有，补充多 START 场景）。
-4. 启用工作流节点的 `source_model_code` 第一版全局唯一（已有，补跨工作流重复用例）。
+4. 启用工作流任务节点的 `source_model_code` 第一版全局唯一（已有，补跨工作流重复用例）。
 5. 开启编排时连线不能成环（拓扑排序校验）。
 6. 开启编排时 TASK/END 节点必须从 START 可达。
 7. END 节点必须可达。

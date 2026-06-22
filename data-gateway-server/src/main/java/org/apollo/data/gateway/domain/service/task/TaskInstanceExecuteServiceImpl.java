@@ -111,7 +111,7 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
         }
 
         handleExecutionResult(instance, transformTaskLog);
-        // 执行完成后推进工作流节点状态（未绑定工作流的普通任务会被安全跳过）
+        // 执行完成后推进工作流任务节点状态（未绑定工作流的普通任务会被安全跳过）
         workflowRuntimeProgressService.progressByTaskInstances(List.of(instance));
         return executeSuccess
                 ? R.success(Boolean.TRUE)

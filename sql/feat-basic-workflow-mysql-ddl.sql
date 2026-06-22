@@ -39,7 +39,7 @@ SELECT 202606190006, '0', 'workflowTriggerType', 'MANUAL', '手动', 'MANUAL', 3
 WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowTriggerType' AND `data_value` = 'MANUAL' AND `is_delete` = 0);
 
 INSERT INTO `sys_dict_group` (`id`, `type`, `code`, `name`, `describe_`, `status`, `is_delete`, `created_at`, `updated_at`)
-SELECT 202606190007, 'business', 'workflowNodeType', '工作流节点类型', '工作流节点定义支持的节点类型', 1, 0, NOW(), NOW()
+SELECT 202606190007, 'business', 'workflowNodeType', '工作流任务节点类型', '工作流任务节点定义支持的节点类型', 1, 0, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM `sys_dict_group` WHERE `code` = 'workflowNodeType' AND `is_delete` = 0);
 INSERT INTO `sys_dict` (`id`, `parent_id`, `data_type`, `data_code`, `data_name`, `data_value`, `sort`, `status`, `is_delete`, `created_at`, `updated_at`)
 SELECT 202606190008, '0', 'workflowNodeType', 'START', '开始', 'START', 1, 1, 0, NOW(), NOW()
@@ -55,7 +55,7 @@ SELECT 202606190011, '0', 'workflowNodeType', 'END', '结束', 'END', 4, 1, 0, N
 WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowNodeType' AND `data_value` = 'END' AND `is_delete` = 0);
 
 INSERT INTO `sys_dict_group` (`id`, `type`, `code`, `name`, `describe_`, `status`, `is_delete`, `created_at`, `updated_at`)
-SELECT 202606190012, 'business', 'workflowRunMode', '工作流运行模式', '工作流节点运行模式', 1, 0, NOW(), NOW()
+SELECT 202606190012, 'business', 'workflowRunMode', '工作流运行模式', '工作流任务节点运行模式', 1, 0, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM `sys_dict_group` WHERE `code` = 'workflowRunMode' AND `is_delete` = 0);
 INSERT INTO `sys_dict` (`id`, `parent_id`, `data_type`, `data_code`, `data_name`, `data_value`, `sort`, `status`, `is_delete`, `created_at`, `updated_at`)
 SELECT 202606190013, '0', 'workflowRunMode', 'SYNC', '同步', 'SYNC', 1, 1, 0, NOW(), NOW()
@@ -65,7 +65,7 @@ SELECT 202606190014, '0', 'workflowRunMode', 'ASYNC', '异步', 'ASYNC', 2, 1, 0
 WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowRunMode' AND `data_value` = 'ASYNC' AND `is_delete` = 0);
 
 INSERT INTO `sys_dict_group` (`id`, `type`, `code`, `name`, `describe_`, `status`, `is_delete`, `created_at`, `updated_at`)
-SELECT 202606190015, 'business', 'workflowFailStrategy', '工作流失败策略', '工作流节点失败后的推进策略', 1, 0, NOW(), NOW()
+SELECT 202606190015, 'business', 'workflowFailStrategy', '工作流失败策略', '工作流任务节点失败后的推进策略', 1, 0, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM `sys_dict_group` WHERE `code` = 'workflowFailStrategy' AND `is_delete` = 0);
 INSERT INTO `sys_dict` (`id`, `parent_id`, `data_type`, `data_code`, `data_name`, `data_value`, `sort`, `status`, `is_delete`, `created_at`, `updated_at`)
 SELECT 202606190016, '0', 'workflowFailStrategy', 'STOP', '停止', 'STOP', 1, 1, 0, NOW(), NOW()
@@ -94,7 +94,7 @@ SELECT 202606190029, '0', 'workflowInstanceStatus', 'FAILED', '失败', 'FAILED'
 WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowInstanceStatus' AND `data_value` = 'FAILED' AND `is_delete` = 0);
 
 INSERT INTO `sys_dict_group` (`id`, `type`, `code`, `name`, `describe_`, `status`, `is_delete`, `created_at`, `updated_at`)
-SELECT 202606190030, 'business', 'workflowNodeInstanceStatus', '工作流节点实例状态', '工作流节点实例运行状态', 1, 0, NOW(), NOW()
+SELECT 202606190030, 'business', 'workflowNodeInstanceStatus', '工作流任务节点实例状态', '工作流任务节点实例运行状态', 1, 0, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM `sys_dict_group` WHERE `code` = 'workflowNodeInstanceStatus' AND `is_delete` = 0);
 INSERT INTO `sys_dict` (`id`, `parent_id`, `data_type`, `data_code`, `data_name`, `data_value`, `sort`, `status`, `is_delete`, `created_at`, `updated_at`)
 SELECT 202606190031, '0', 'workflowNodeInstanceStatus', 'WAITING', '等待依赖', 'WAITING', 1, 1, 0, NOW(), NOW()
@@ -155,9 +155,9 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_context_field` (
   `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`),
   KEY `idx_workflow_context_field_workflow` (`tenant_id`, `workflow_id`, `status`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流上下文字段定义';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流上下文字段';
 
-CREATE TABLE IF NOT EXISTS `sys_workflow_node` (
+CREATE TABLE IF NOT EXISTS `sys_workflow_task_node` (
   `id` bigint NOT NULL COMMENT '主键ID',
   `tenant_id` varchar(64) DEFAULT NULL COMMENT '租户ID',
   `workflow_id` bigint NOT NULL COMMENT '工作流ID',
@@ -178,7 +178,7 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_node` (
   UNIQUE KEY `uk_workflow_node_key` (`workflow_id`, `node_key`),
   KEY `idx_workflow_node_workflow` (`tenant_id`, `workflow_id`, `status`),
   KEY `idx_workflow_node_model` (`tenant_id`, `source_model_code`, `status`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流节点定义';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流任务节点定义';
 
 CREATE TABLE IF NOT EXISTS `sys_workflow_edge` (
   `id` bigint NOT NULL COMMENT '主键ID',
@@ -194,4 +194,4 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_edge` (
   KEY `idx_workflow_edge_workflow` (`tenant_id`, `workflow_id`, `status`),
   KEY `idx_workflow_edge_from` (`workflow_id`, `from_node_key`),
   KEY `idx_workflow_edge_to` (`workflow_id`, `to_node_key`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流节点连线定义';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流任务节点连线';

@@ -5,11 +5,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitMessage;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class WorkflowRuntimeStoreService {
 
-    private final WorkflowNodeRepository workflowNodeRepository;
+    private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
     private final WorkflowEdgeRepository workflowEdgeRepository;
     private final MongoTemplate mongoTemplate;
 
@@ -97,7 +97,7 @@ public class WorkflowRuntimeStoreService {
      * @param triggerNodeInstance: 触发节点实例，用于判断触发是否成功
      */
     private void upsertRemainingNodeInstances(WorkflowRuntimeContext context, WorkflowNodeInstanceDocument triggerNodeInstance) {
-        List<WorkflowNode> nodes = workflowNodeRepository.listByWorkflowId(context.getWorkflowDefinition().getId());
+        List<WorkflowTaskNode> nodes = workflowTaskNodeRepository.listByWorkflowId(context.getWorkflowDefinition().getId());
         if (CollectionUtils.isEmpty(nodes)) {
             return;
         }
@@ -111,7 +111,7 @@ public class WorkflowRuntimeStoreService {
         String triggerNodeKey = context.getTriggerNode().getNodeKey();
         boolean triggerSuccess = "SUCCESS".equals(getNodeStatus(triggerNodeInstance));
         List<WorkflowNodeInstanceDocument> nodeInstances = new ArrayList<>();
-        for (WorkflowNode node : nodes) {
+        for (WorkflowTaskNode node : nodes) {
             if (triggerNodeKey.equals(node.getNodeKey())) {
                 continue;
             }

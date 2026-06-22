@@ -11,14 +11,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 工作流节点实例VO。
+ * 工作流任务节点实例VO。
  *
  * @author zhouxinlei
  * @since 2026-06-19
  */
 @Data
 @Accessors(chain = true)
-@Schema(description = "工作流节点实例VO")
+@Schema(description = "工作流任务节点实例VO")
 public class WorkflowNodeInstanceVO implements Serializable {
 
     private static final long serialVersionUID = -8696129929600477554L;

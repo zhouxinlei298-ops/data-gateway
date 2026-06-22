@@ -1,11 +1,11 @@
 package org.apollo.data.gateway.infrastructure.framework.workflow;
 
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitMessage;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -28,7 +28,7 @@ class WorkflowRuntimeStoreServiceTest {
 
     @Test
     void initializeRuntimeBuildsReadyNodeInputFromContextData() {
-        WorkflowNodeRepository nodeRepository = mock(WorkflowNodeRepository.class);
+        WorkflowTaskNodeRepository nodeRepository = mock(WorkflowTaskNodeRepository.class);
         WorkflowEdgeRepository edgeRepository = mock(WorkflowEdgeRepository.class);
         MongoTemplate mongoTemplate = mock(MongoTemplate.class);
         WorkflowRuntimeStoreService service = new WorkflowRuntimeStoreService(
@@ -43,7 +43,7 @@ class WorkflowRuntimeStoreServiceTest {
                 .setVersion(1)
                 .setBizType("PROJECT")
                 .setOrchestrationEnabled(Boolean.TRUE);
-        WorkflowNode triggerNode = new WorkflowNode()
+        WorkflowTaskNode triggerNode = new WorkflowTaskNode()
                 .setNodeKey("start")
                 .setSourceModelCode("model-start")
                 .setSourceModelName("Start Model");
@@ -60,7 +60,7 @@ class WorkflowRuntimeStoreServiceTest {
                 .setNodeKey("start")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
                 .setOutput(Map.of("projectName", "Project A"));
-        WorkflowNode nextNode = new WorkflowNode()
+        WorkflowTaskNode nextNode = new WorkflowTaskNode()
                 .setNodeKey("next")
                 .setNodeName("Next")
                 .setNodeType("TASK")
@@ -87,7 +87,7 @@ class WorkflowRuntimeStoreServiceTest {
 
     @Test
     void initializeRuntimeIgnoresEdgesWhenOrchestrationDisabled() {
-        WorkflowNodeRepository nodeRepository = mock(WorkflowNodeRepository.class);
+        WorkflowTaskNodeRepository nodeRepository = mock(WorkflowTaskNodeRepository.class);
         WorkflowEdgeRepository edgeRepository = mock(WorkflowEdgeRepository.class);
         MongoTemplate mongoTemplate = mock(MongoTemplate.class);
         WorkflowRuntimeStoreService service = new WorkflowRuntimeStoreService(
@@ -102,7 +102,7 @@ class WorkflowRuntimeStoreServiceTest {
                 .setVersion(1)
                 .setBizType("PROJECT")
                 .setOrchestrationEnabled(Boolean.FALSE);
-        WorkflowNode triggerNode = new WorkflowNode()
+        WorkflowTaskNode triggerNode = new WorkflowTaskNode()
                 .setNodeKey("start")
                 .setSourceModelCode("model-start");
         WorkflowRuntimeContext context = new WorkflowRuntimeContext()
@@ -118,7 +118,7 @@ class WorkflowRuntimeStoreServiceTest {
                 .setNodeKey("start")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
                 .setOutput(Map.of("projectName", "Project A"));
-        WorkflowNode nextNode = new WorkflowNode()
+        WorkflowTaskNode nextNode = new WorkflowTaskNode()
                 .setNodeKey("next")
                 .setNodeName("Next")
                 .setNodeType("TASK")

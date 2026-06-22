@@ -8,10 +8,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
+import org.apollo.data.gateway.infrastructure.entity.workflow.*;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
@@ -45,7 +42,7 @@ public class WorkflowRuntimeResolveService {
 
     /**
      * 解析当前请求触发的工作流路由，并将运行上下文写入交换属性。
-     * <p>按 API 模型编码定位所属工作流节点，区分开始节点与任务节点分别处理；
+     * <p>按 API 模型编码定位所属工作流任务节点，区分开始节点与任务节点分别处理；
      * 当返回非空 {@link WorkflowTriggerResult} 表示命中重复或已完成实例，调用方应直接短路返回。</p>
      *
      * @param exchange: 网关服务端数据交换上下文，包含请求参数与扩展属性
@@ -62,8 +59,8 @@ public class WorkflowRuntimeResolveService {
         if (route == null || !route.isMatched()) {
             return null;
         }
-        WorkflowNode currentNode = route.getNodesBySourceModelCode().get(modelCode);
-        ArgumentAssert.notNull(currentNode, "工作流节点路由不存在");
+        WorkflowTaskNode currentNode = route.getNodesBySourceModelCode().get(modelCode);
+        ArgumentAssert.notNull(currentNode, "工作流任务节点路由不存在");
         Map<String, Object> schemaBody = getSchemaBody(exchange);
         return NODE_TYPE_START.equals(currentNode.getNodeType())
                 ? resolveStartNode(exchange, route, currentNode, schemaBody)
@@ -83,7 +80,7 @@ public class WorkflowRuntimeResolveService {
      */
     private WorkflowTriggerResult resolveStartNode(ServerApiDataExchange exchange,
                                                    WorkflowRuntimeRoute route,
-                                                   WorkflowNode currentNode,
+                                                   WorkflowTaskNode currentNode,
                                                    Map<String, Object> schemaBody) {
         WorkflowDefinition definition = route.getWorkflowDefinition();
         WorkflowTrigger trigger = route.getWorkflowTrigger();
@@ -152,14 +149,14 @@ public class WorkflowRuntimeResolveService {
      */
     private WorkflowTriggerResult resolveTaskNode(ServerApiDataExchange exchange,
                                                   WorkflowRuntimeRoute route,
-                                                  WorkflowNode currentNode,
+                                                  WorkflowTaskNode currentNode,
                                                   Map<String, Object> schemaBody) {
         WorkflowTrigger trigger = route.getWorkflowTrigger();
         String businessKeyValue = extractBusinessKey(trigger, schemaBody);
         WorkflowInstanceDocument workflowInstance = findWorkflowInstance(route.getWorkflowDefinition(), trigger, businessKeyValue);
         ArgumentAssert.notNull(workflowInstance, "工作流实例不存在，请先触发开始节点");
         WorkflowNodeInstanceDocument nodeInstance = findNodeInstance(workflowInstance.getWorkflowInstanceId(), currentNode.getNodeKey());
-        ArgumentAssert.notNull(nodeInstance, "工作流节点实例不存在");
+        ArgumentAssert.notNull(nodeInstance, "工作流任务节点实例不存在");
         if (WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS.equals(nodeInstance.getStatus())) {
             WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, workflowInstance.getContextData())
                     .setWorkflowInstanceId(workflowInstance.getWorkflowInstanceId())
@@ -177,13 +174,13 @@ public class WorkflowRuntimeResolveService {
                     true);
         }
         ArgumentAssert.isTrue(!WorkflowRuntimeProgressService.NODE_STATUS_WAITING.equals(nodeInstance.getStatus()),
-                "当前工作流节点未就绪，前置节点未完成");
+                "当前工作流任务节点未就绪，前置节点未完成");
         ArgumentAssert.isTrue(!WorkflowRuntimeProgressService.NODE_STATUS_RUNNING.equals(nodeInstance.getStatus()),
-                "当前工作流节点正在执行，请勿重复提交");
+                "当前工作流任务节点正在执行，请勿重复提交");
         ArgumentAssert.isTrue(!WorkflowRuntimeProgressService.NODE_STATUS_FAILED.equals(nodeInstance.getStatus()),
-                "当前工作流节点已失败，请按重试策略处理");
+                "当前工作流任务节点已失败，请按重试策略处理");
         ArgumentAssert.isTrue(WorkflowRuntimeProgressService.NODE_STATUS_READY.equals(nodeInstance.getStatus()),
-                "当前工作流节点状态不允许执行：" + nodeInstance.getStatus());
+                "当前工作流任务节点状态不允许执行：" + nodeInstance.getStatus());
 
         WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, workflowInstance.getContextData())
                 .setWorkflowInstanceId(workflowInstance.getWorkflowInstanceId())
@@ -206,12 +203,12 @@ public class WorkflowRuntimeResolveService {
      * @return 装配完成的运行期上下文
      */
     private WorkflowRuntimeContext buildBaseContext(WorkflowRuntimeRoute route,
-                                                    WorkflowNode currentNode,
+                                                    WorkflowTaskNode currentNode,
                                                     Map<String, Object> schemaBody,
                                                     String businessKeyValue,
                                                     Map<String, Object> contextData) {
         WorkflowTrigger trigger = route.getWorkflowTrigger();
-        WorkflowNode triggerNode = route.getNodesByNodeKey().get(trigger.getTriggerNodeKey());
+        WorkflowTaskNode triggerNode = route.getNodesByNodeKey().get(trigger.getTriggerNodeKey());
         String businessObjectName = expressionExtractor.extractAsString(schemaBody, trigger.getBusinessNameExpr());
         return new WorkflowRuntimeContext()
                 .setWorkflowDefinition(route.getWorkflowDefinition())

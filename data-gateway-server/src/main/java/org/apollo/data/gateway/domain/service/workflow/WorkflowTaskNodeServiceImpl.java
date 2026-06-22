@@ -7,18 +7,18 @@ import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.apollo.data.gateway.application.service.workflow.WorkflowNodeService;
+import org.apollo.data.gateway.application.service.workflow.WorkflowTaskNodeService;
 import org.apollo.data.gateway.domain.convert.workflow.WorkflowNodeConvert;
-import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowNodeDTO;
-import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowNodeSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowNodeUpdateDTO;
-import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowNodeVO;
+import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTaskNodeDTO;
+import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTaskNodeSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTaskNodeUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowTaskNodeVO;
 import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * 工作流节点服务实现。
+ * 工作流任务节点服务实现。
  *
  * @author zhouxinlei
  * @since 2026-06-19
@@ -36,64 +36,64 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class WorkflowNodeServiceImpl implements WorkflowNodeService {
+public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
 
-    private final WorkflowNodeRepository workflowNodeRepository;
+    private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
     private final ApiModelRepository apiModelRepository;
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
 
     /**
-     * 工作流节点分页查询
+     * 工作流任务节点分页查询
      *
      * @param page: 分页入参
-     * @param dto:  工作流节点DTO分页查询对象
+     * @param dto:  工作流任务节点DTO分页查询对象
      * @return Page<WorkflowNodeVO>
      * @author zhouxinlei
      * @since 2026-06-19
      */
     @Override
-    public Page<WorkflowNodeVO> page(Page<WorkflowNode> page, WorkflowNodeDTO dto) {
+    public Page<WorkflowTaskNodeVO> page(Page<WorkflowTaskNode> page, WorkflowTaskNodeDTO dto) {
         queryPageCheck(dto);
-        WorkflowNode entity = convertPageQueryModel(dto);
-        QueryWrapper<WorkflowNode> queryWrapper = new QueryWrapper<>(entity);
+        WorkflowTaskNode entity = convertPageQueryModel(dto);
+        QueryWrapper<WorkflowTaskNode> queryWrapper = new QueryWrapper<>(entity);
         buildPageQueryWrapper(entity, queryWrapper);
-        Page<WorkflowNode> nodePage = workflowNodeRepository.page(page, queryWrapper);
+        Page<WorkflowTaskNode> nodePage = workflowTaskNodeRepository.page(page, queryWrapper);
         return assignment(convertNodeVoPage(nodePage));
     }
 
     /**
      * 分页条件检查
      *
-     * @param dto: 工作流节点DTO对象
+     * @param dto: 工作流任务节点DTO对象
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private void queryPageCheck(WorkflowNodeDTO dto) {
+    private void queryPageCheck(WorkflowTaskNodeDTO dto) {
     }
 
     /**
      * 分页查询模型转换
      *
-     * @param dto: 工作流节点DTO对象
+     * @param dto: 工作流任务节点DTO对象
      * @return WorkflowNode
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private WorkflowNode convertPageQueryModel(WorkflowNodeDTO dto) {
+    private WorkflowTaskNode convertPageQueryModel(WorkflowTaskNodeDTO dto) {
         return WorkflowNodeConvert.INSTANCE.convertWorkflowNode(dto);
     }
 
     /**
      * 构建分页查询条件，默认按 sort 升序
      *
-     * @param entity:       工作流节点
+     * @param entity:       工作流任务节点
      * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private void buildPageQueryWrapper(WorkflowNode entity, QueryWrapper<WorkflowNode> queryWrapper) {
-        queryWrapper.lambda().orderByAsc(WorkflowNode::getSort);
+    private void buildPageQueryWrapper(WorkflowTaskNode entity, QueryWrapper<WorkflowTaskNode> queryWrapper) {
+        queryWrapper.lambda().orderByAsc(WorkflowTaskNode::getSort);
     }
 
     /**
@@ -104,7 +104,7 @@ public class WorkflowNodeServiceImpl implements WorkflowNodeService {
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private Page<WorkflowNodeVO> convertNodeVoPage(Page<WorkflowNode> page) {
+    private Page<WorkflowTaskNodeVO> convertNodeVoPage(Page<WorkflowTaskNode> page) {
         return WorkflowNodeConvert.INSTANCE.convertWorkflowNodeVoPage(page);
     }
 
@@ -116,88 +116,88 @@ public class WorkflowNodeServiceImpl implements WorkflowNodeService {
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private Page<WorkflowNodeVO> assignment(Page<WorkflowNodeVO> voPage) {
+    private Page<WorkflowTaskNodeVO> assignment(Page<WorkflowTaskNodeVO> voPage) {
         return voPage;
     }
 
     /**
-     * 工作流节点列表查询
+     * 工作流任务节点列表查询
      *
-     * @param dto: 工作流节点DTO查询对象
+     * @param dto: 工作流任务节点DTO查询对象
      * @return List<WorkflowNodeVO>
      * @author zhouxinlei
      * @since 2026-06-19
      */
     @Override
-    public List<WorkflowNodeVO> list(WorkflowNodeDTO dto) {
+    public List<WorkflowTaskNodeVO> list(WorkflowTaskNodeDTO dto) {
         queryListCheck(dto);
-        WorkflowNode entity = convertListQueryModel(dto);
-        QueryWrapper<WorkflowNode> queryWrapper = new QueryWrapper<>(entity);
+        WorkflowTaskNode entity = convertListQueryModel(dto);
+        QueryWrapper<WorkflowTaskNode> queryWrapper = new QueryWrapper<>(entity);
         buildListQueryWrapper(entity, queryWrapper);
-        List<WorkflowNode> nodeList = workflowNodeRepository.list(queryWrapper);
+        List<WorkflowTaskNode> nodeList = workflowTaskNodeRepository.list(queryWrapper);
         return assignment(convertNodeVoList(nodeList));
     }
 
     /**
      * 集合条件检查
      *
-     * @param dto: 工作流节点DTO对象
+     * @param dto: 工作流任务节点DTO对象
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private void queryListCheck(WorkflowNodeDTO dto) {
+    private void queryListCheck(WorkflowTaskNodeDTO dto) {
     }
 
     /**
      * 列表查询模型转换
      *
-     * @param dto: 工作流节点DTO对象
+     * @param dto: 工作流任务节点DTO对象
      * @return WorkflowNode
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private WorkflowNode convertListQueryModel(WorkflowNodeDTO dto) {
+    private WorkflowTaskNode convertListQueryModel(WorkflowTaskNodeDTO dto) {
         return WorkflowNodeConvert.INSTANCE.convertWorkflowNode(dto);
     }
 
     /**
      * 构建列表查询条件，默认按 sort 升序
      *
-     * @param entity:       工作流节点
+     * @param entity:       工作流任务节点
      * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private void buildListQueryWrapper(WorkflowNode entity, QueryWrapper<WorkflowNode> queryWrapper) {
-        queryWrapper.lambda().orderByAsc(WorkflowNode::getSort);
+    private void buildListQueryWrapper(WorkflowTaskNode entity, QueryWrapper<WorkflowTaskNode> queryWrapper) {
+        queryWrapper.lambda().orderByAsc(WorkflowTaskNode::getSort);
     }
 
     /**
      * 列表显示模型转换
      *
-     * @param list: 工作流节点列表
+     * @param list: 工作流任务节点列表
      * @return List<WorkflowNodeVO>
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private List<WorkflowNodeVO> convertNodeVoList(List<WorkflowNode> list) {
+    private List<WorkflowTaskNodeVO> convertNodeVoList(List<WorkflowTaskNode> list) {
         return WorkflowNodeConvert.INSTANCE.convertWorkflowNodeVoList(list);
     }
 
     /**
      * 集合,增强返回参数追加
      *
-     * @param voList: 工作流节点VO列表
+     * @param voList: 工作流任务节点VO列表
      * @return List<WorkflowNodeVO>
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private List<WorkflowNodeVO> assignment(List<WorkflowNodeVO> voList) {
+    private List<WorkflowTaskNodeVO> assignment(List<WorkflowTaskNodeVO> voList) {
         return voList;
     }
 
     /**
-     * 工作流节点详情查询
+     * 工作流任务节点详情查询
      *
      * @param id: id
      * @return WorkflowNodeVO
@@ -205,49 +205,49 @@ public class WorkflowNodeServiceImpl implements WorkflowNodeService {
      * @since 2026-06-19
      */
     @Override
-    public WorkflowNodeVO getById(Long id) {
-        WorkflowNode entity = workflowNodeRepository.getById(id);
+    public WorkflowTaskNodeVO getById(Long id) {
+        WorkflowTaskNode entity = workflowTaskNodeRepository.getById(id);
         return assignment(convertNodeVo(entity));
     }
 
     /**
      * 详情显示模型转换
      *
-     * @param entity: 工作流节点
+     * @param entity: 工作流任务节点
      * @return WorkflowNodeVO
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private WorkflowNodeVO convertNodeVo(WorkflowNode entity) {
+    private WorkflowTaskNodeVO convertNodeVo(WorkflowTaskNode entity) {
         return WorkflowNodeConvert.INSTANCE.convertWorkflowNodeVo(entity);
     }
 
     /**
      * 单条,增强返回参数追加
      *
-     * @param vo: 工作流节点VO
+     * @param vo: 工作流任务节点VO
      * @return WorkflowNodeVO
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private WorkflowNodeVO assignment(WorkflowNodeVO vo) {
+    private WorkflowTaskNodeVO assignment(WorkflowTaskNodeVO vo) {
         return vo;
     }
 
     /**
-     * 新增工作流节点
+     * 新增工作流任务节点
      *
-     * @param saveDTO 工作流节点新增对象
+     * @param saveDTO 工作流任务节点新增对象
      * @return boolean
      * @author zhouxinlei
      * @since 2026-06-19
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public boolean save(WorkflowNodeSaveDTO saveDTO) {
+    public boolean save(WorkflowTaskNodeSaveDTO saveDTO) {
         saveCheck(saveDTO);
-        WorkflowNode entity = convertSaveModel(saveDTO);
-        boolean result = workflowNodeRepository.save(entity);
+        WorkflowTaskNode entity = convertSaveModel(saveDTO);
+        boolean result = workflowTaskNodeRepository.save(entity);
         if (result) {
             afterSave(entity);
         }
@@ -257,11 +257,11 @@ public class WorkflowNodeServiceImpl implements WorkflowNodeService {
     /**
      * 保存检查：编辑锁校验、按API模型回填节点信息、默认值兜底
      *
-     * @param saveDTO: 工作流节点保存Dto
+     * @param saveDTO: 工作流任务节点保存Dto
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private void saveCheck(WorkflowNodeSaveDTO saveDTO) {
+    private void saveCheck(WorkflowTaskNodeSaveDTO saveDTO) {
         assertWorkflowNotEnabled(saveDTO.getWorkflowId());
         fillModelNodeInfo(saveDTO);
         checkConfig(saveDTO.getWorkflowId(), saveDTO.getNodeKey(), saveDTO.getNodeName(), saveDTO.getNodeType(), saveDTO.getSourceModelCode());
@@ -282,44 +282,44 @@ public class WorkflowNodeServiceImpl implements WorkflowNodeService {
     /**
      * 新增模型转换
      *
-     * @param saveDTO: 工作流节点保存Dto
+     * @param saveDTO: 工作流任务节点保存Dto
      * @return WorkflowNode
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private WorkflowNode convertSaveModel(WorkflowNodeSaveDTO saveDTO) {
+    private WorkflowTaskNode convertSaveModel(WorkflowTaskNodeSaveDTO saveDTO) {
         return WorkflowNodeConvert.INSTANCE.convertWorkflowNode(saveDTO);
     }
 
     /**
      * 新增后处理：失效节点列表缓存及工作流路由缓存
      *
-     * @param entity: 工作流节点
+     * @param entity: 工作流任务节点
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private void afterSave(WorkflowNode entity) {
-        workflowNodeRepository.clearListCache(entity.getWorkflowId());
+    private void afterSave(WorkflowTaskNode entity) {
+        workflowTaskNodeRepository.clearListCache(entity.getWorkflowId());
         workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
     /**
-     * 修改工作流节点
+     * 修改工作流任务节点
      *
-     * @param updateDTO 工作流节点修改对象
+     * @param updateDTO 工作流任务节点修改对象
      * @return boolean
      * @author zhouxinlei
      * @since 2026-06-19
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public boolean updateById(WorkflowNodeUpdateDTO updateDTO) {
+    public boolean updateById(WorkflowTaskNodeUpdateDTO updateDTO) {
         updateCheck(updateDTO);
-        WorkflowNode oldEntity = workflowNodeRepository.getById(updateDTO.getId());
-        WorkflowNode entity = convertUpdateModel(updateDTO);
-        LambdaUpdateWrapper<WorkflowNode> updateWrapper = new LambdaUpdateWrapper<>();
+        WorkflowTaskNode oldEntity = workflowTaskNodeRepository.getById(updateDTO.getId());
+        WorkflowTaskNode entity = convertUpdateModel(updateDTO);
+        LambdaUpdateWrapper<WorkflowTaskNode> updateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(entity, updateWrapper);
-        boolean result = workflowNodeRepository.update(entity, updateWrapper);
+        boolean result = workflowTaskNodeRepository.update(entity, updateWrapper);
         if (result) {
             afterUpdate(entity, oldEntity);
         }
@@ -329,11 +329,11 @@ public class WorkflowNodeServiceImpl implements WorkflowNodeService {
     /**
      * 更新检查：编辑锁校验、按API模型回填节点信息
      *
-     * @param updateDTO: 工作流节点更新对象
+     * @param updateDTO: 工作流任务节点更新对象
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private void updateCheck(WorkflowNodeUpdateDTO updateDTO) {
+    private void updateCheck(WorkflowTaskNodeUpdateDTO updateDTO) {
         ArgumentAssert.notNull(updateDTO.getId(), "id不能为空");
         assertWorkflowNotEnabled(updateDTO.getWorkflowId());
         fillModelNodeInfo(updateDTO);
@@ -343,40 +343,40 @@ public class WorkflowNodeServiceImpl implements WorkflowNodeService {
     /**
      * 修改模型转换
      *
-     * @param updateDTO: 工作流节点更新对象
+     * @param updateDTO: 工作流任务节点更新对象
      * @return WorkflowNode
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private WorkflowNode convertUpdateModel(WorkflowNodeUpdateDTO updateDTO) {
+    private WorkflowTaskNode convertUpdateModel(WorkflowTaskNodeUpdateDTO updateDTO) {
         return WorkflowNodeConvert.INSTANCE.convertWorkflowNode(updateDTO);
     }
 
     /**
      * 构建修改条件
      *
-     * @param entity:        工作流节点
+     * @param entity:        工作流任务节点
      * @param updateWrapper: 更新Wrapper
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private void buildUpdateWrapper(WorkflowNode entity, LambdaUpdateWrapper<WorkflowNode> updateWrapper) {
-        updateWrapper.eq(WorkflowNode::getId, entity.getId());
+    private void buildUpdateWrapper(WorkflowTaskNode entity, LambdaUpdateWrapper<WorkflowTaskNode> updateWrapper) {
+        updateWrapper.eq(WorkflowTaskNode::getId, entity.getId());
     }
 
     /**
      * 修改后处理：失效节点列表缓存及工作流路由缓存（覆盖新旧所属工作流）
      *
-     * @param entity:    工作流节点
-     * @param oldEntity: 修改前的工作流节点
+     * @param entity:    工作流任务节点
+     * @param oldEntity: 修改前的工作流任务节点
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private void afterUpdate(WorkflowNode entity, WorkflowNode oldEntity) {
+    private void afterUpdate(WorkflowTaskNode entity, WorkflowTaskNode oldEntity) {
         if (oldEntity != null) {
-            workflowNodeRepository.clearListCache(oldEntity.getWorkflowId());
+            workflowTaskNodeRepository.clearListCache(oldEntity.getWorkflowId());
         }
-        workflowNodeRepository.clearListCache(entity.getWorkflowId());
+        workflowTaskNodeRepository.clearListCache(entity.getWorkflowId());
         workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
@@ -391,9 +391,9 @@ public class WorkflowNodeServiceImpl implements WorkflowNodeService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
-        WorkflowNode entity = workflowNodeRepository.getById(id);
+        WorkflowTaskNode entity = workflowTaskNodeRepository.getById(id);
         deleteCheck(entity);
-        boolean result = workflowNodeRepository.removeById(id);
+        boolean result = workflowTaskNodeRepository.removeById(id);
         if (result) {
             afterDelete(entity);
         }
@@ -403,11 +403,11 @@ public class WorkflowNodeServiceImpl implements WorkflowNodeService {
     /**
      * 删除检查
      *
-     * @param entity: 工作流节点
+     * @param entity: 工作流任务节点
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private void deleteCheck(WorkflowNode entity) {
+    private void deleteCheck(WorkflowTaskNode entity) {
         ArgumentAssert.notNull(entity, "配置不存在，无法删除");
         assertWorkflowNotEnabled(entity.getWorkflowId());
     }
@@ -415,12 +415,12 @@ public class WorkflowNodeServiceImpl implements WorkflowNodeService {
     /**
      * 删除后处理：失效节点列表缓存及工作流路由缓存
      *
-     * @param entity: 工作流节点
+     * @param entity: 工作流任务节点
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private void afterDelete(WorkflowNode entity) {
-        workflowNodeRepository.clearListCache(entity.getWorkflowId());
+    private void afterDelete(WorkflowTaskNode entity) {
+        workflowTaskNodeRepository.clearListCache(entity.getWorkflowId());
         workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
@@ -465,11 +465,11 @@ public class WorkflowNodeServiceImpl implements WorkflowNodeService {
     /**
      * 按API模型回填保存对象的节点编码、名称、源模型名称
      *
-     * @param saveDTO: 工作流节点保存Dto
+     * @param saveDTO: 工作流任务节点保存Dto
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private void fillModelNodeInfo(WorkflowNodeSaveDTO saveDTO) {
+    private void fillModelNodeInfo(WorkflowTaskNodeSaveDTO saveDTO) {
         ArgumentAssert.notEmpty(saveDTO.getSourceModelCode(), "节点API模型不能为空");
         ApiModelInfo apiModel = apiModelRepository.getByCode(null, saveDTO.getSourceModelCode());
         ArgumentAssert.notNull(apiModel, "节点API模型不存在");
@@ -481,11 +481,11 @@ public class WorkflowNodeServiceImpl implements WorkflowNodeService {
     /**
      * 按API模型回填更新对象的节点编码、名称、源模型名称
      *
-     * @param updateDTO: 工作流节点更新对象
+     * @param updateDTO: 工作流任务节点更新对象
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private void fillModelNodeInfo(WorkflowNodeUpdateDTO updateDTO) {
+    private void fillModelNodeInfo(WorkflowTaskNodeUpdateDTO updateDTO) {
         ArgumentAssert.notEmpty(updateDTO.getSourceModelCode(), "节点API模型不能为空");
         ApiModelInfo apiModel = apiModelRepository.getByCode(null, updateDTO.getSourceModelCode());
         ArgumentAssert.notNull(apiModel, "节点API模型不存在");

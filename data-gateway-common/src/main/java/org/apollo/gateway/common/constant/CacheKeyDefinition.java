@@ -162,7 +162,7 @@ public interface CacheKeyDefinition {
     String WORKFLOW_CONTEXT_FIELD_LIST = UNIFORM_PREFIX + "workflow_context_field_list:{}:{}";
 
     /**
-     * 工作流节点列表
+     * 工作流任务节点列表
      * 完整key: data-gateway:workflow_node_list:{tenantId}:{workflowId}
      */
     String WORKFLOW_NODE_LIST = UNIFORM_PREFIX + "workflow_node_list:{}:{}";

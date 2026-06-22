@@ -8,7 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.workflow.WorkflowInstanceService;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowInstanceQueryDTO;
-import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowNodeInstanceQueryDTO;
+import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowInstanceNodeQueryDTO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowInstanceDetailVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowInstanceVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowNodeInstanceVO;
@@ -60,7 +60,7 @@ public class WorkflowInstanceServiceImpl implements WorkflowInstanceService {
                 new Query(Criteria.where("tenantId").is(tenantId).and("workflowInstanceId").is(workflowInstanceId)),
                 WorkflowInstanceDocument.class);
         ArgumentAssert.notNull(instance, "工作流实例不存在");
-        List<WorkflowNodeInstanceVO> nodeInstances = nodeList(new WorkflowNodeInstanceQueryDTO()
+        List<WorkflowNodeInstanceVO> nodeInstances = nodeList(new WorkflowInstanceNodeQueryDTO()
                 .setWorkflowInstanceId(workflowInstanceId));
         return new WorkflowInstanceDetailVO()
                 .setInstance(convertInstanceVO(instance))
@@ -68,7 +68,7 @@ public class WorkflowInstanceServiceImpl implements WorkflowInstanceService {
     }
 
     @Override
-    public List<WorkflowNodeInstanceVO> nodeList(WorkflowNodeInstanceQueryDTO queryDTO) {
+    public List<WorkflowNodeInstanceVO> nodeList(WorkflowInstanceNodeQueryDTO queryDTO) {
         Criteria criteria = Criteria.where("tenantId").is(RequestLocalContextHolder.getTenantId());
         if (StringUtils.isNotBlank(queryDTO.getWorkflowInstanceId())) {
             criteria.and("workflowInstanceId").is(queryDTO.getWorkflowInstanceId());

@@ -18,13 +18,9 @@ import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowDefinitionVO;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowNodeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowNode;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
+import org.apollo.data.gateway.infrastructure.entity.workflow.*;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -58,7 +54,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
     private static final String NODE_TYPE_END = "END";
 
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
-    private final WorkflowNodeRepository workflowNodeRepository;
+    private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
     private final WorkflowContextFieldRepository workflowContextFieldRepository;
     private final WorkflowTriggerRepository workflowTriggerRepository;
     private final WorkflowEdgeRepository workflowEdgeRepository;
@@ -500,9 +496,9 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
         }
 
         // 复制节点（连线和节点引用的是 nodeKey，不需要 id 映射）
-        List<WorkflowNode> sourceNodes = workflowNodeRepository.listByWorkflowId(workflowId);
-        for (WorkflowNode node : sourceNodes) {
-            WorkflowNode newNode = new WorkflowNode();
+        List<WorkflowTaskNode> sourceNodes = workflowTaskNodeRepository.listByWorkflowId(workflowId);
+        for (WorkflowTaskNode node : sourceNodes) {
+            WorkflowTaskNode newNode = new WorkflowTaskNode();
             newNode.setWorkflowId(newWorkflowId);
             newNode.setNodeKey(node.getNodeKey());
             newNode.setNodeName(node.getNodeName());
@@ -515,7 +511,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
             newNode.setFailStrategy(node.getFailStrategy());
             newNode.setSort(node.getSort());
             newNode.setStatus(node.getStatus());
-            workflowNodeRepository.save(newNode);
+            workflowTaskNodeRepository.save(newNode);
         }
 
         // 复制上下文字段
@@ -573,15 +569,15 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
         }
 
         validateDefinition(definition, result);
-        List<WorkflowNode> nodes = workflowNodeRepository.listByWorkflowId(workflowId);
+        List<WorkflowTaskNode> nodes = workflowTaskNodeRepository.listByWorkflowId(workflowId);
         List<WorkflowContextField> contextFields = workflowContextFieldRepository.listByWorkflowId(workflowId);
         List<WorkflowTrigger> triggers = workflowTriggerRepository.list(new LambdaQueryWrapper<WorkflowTrigger>()
                 .eq(WorkflowTrigger::getWorkflowId, workflowId));
         List<WorkflowEdge> edges = workflowEdgeRepository.listByWorkflowId(workflowId);
 
-        Map<String, WorkflowNode> nodeMap = nodes.stream()
+        Map<String, WorkflowTaskNode> nodeMap = nodes.stream()
                 .filter(node -> StringUtils.isNotBlank(node.getNodeKey()))
-                .collect(Collectors.toMap(WorkflowNode::getNodeKey, Function.identity(), (left, right) -> left));
+                .collect(Collectors.toMap(WorkflowTaskNode::getNodeKey, Function.identity(), (left, right) -> left));
         Map<String, WorkflowContextField> contextFieldMap = contextFields.stream()
                 .filter(field -> StringUtils.isNotBlank(field.getFieldKey()))
                 .collect(Collectors.toMap(WorkflowContextField::getFieldKey, Function.identity(), (left, right) -> left));
@@ -663,20 +659,20 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private void validateNodes(List<WorkflowNode> nodes, WorkflowConfigValidateVO result) {
+    private void validateNodes(List<WorkflowTaskNode> nodes, WorkflowConfigValidateVO result) {
         if (nodes.isEmpty()) {
             result.addError("至少需要配置一个启用的节点定义");
             return;
         }
         Set<String> duplicateNodeKeys = findDuplicateKeys(nodes.stream()
-                .map(WorkflowNode::getNodeKey)
+                .map(WorkflowTaskNode::getNodeKey)
                 .filter(StringUtils::isNotBlank)
                 .toList());
         if (!duplicateNodeKeys.isEmpty()) {
             result.addError("节点编码重复：" + String.join("、", duplicateNodeKeys));
         }
         Set<String> nodeTypes = nodes.stream()
-                .map(WorkflowNode::getNodeType)
+                .map(WorkflowTaskNode::getNodeType)
                 .filter(StringUtils::isNotBlank)
                 .collect(Collectors.toSet());
         if (!nodeTypes.contains(NODE_TYPE_START)) {
@@ -747,7 +743,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
      * @since 2026-06-19
      */
     private void validateTriggers(List<WorkflowTrigger> triggers,
-                                  Map<String, WorkflowNode> nodeMap,
+                                  Map<String, WorkflowTaskNode> nodeMap,
                                   Map<String, WorkflowContextField> contextFieldMap,
                                   WorkflowConfigValidateVO result) {
         if (triggers.isEmpty()) {
@@ -776,7 +772,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
      * @since 2026-06-19
      */
     private void validateTrigger(WorkflowTrigger trigger,
-                                 Map<String, WorkflowNode> nodeMap,
+                                 Map<String, WorkflowTaskNode> nodeMap,
                                  Map<String, WorkflowContextField> contextFieldMap,
                                  WorkflowConfigValidateVO result) {
         if (StringUtils.isBlank(trigger.getTriggerType())) {
@@ -786,7 +782,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
             result.addError("触发节点不能为空");
             return;
         }
-        WorkflowNode triggerNode = nodeMap.get(trigger.getTriggerNodeKey());
+        WorkflowTaskNode triggerNode = nodeMap.get(trigger.getTriggerNodeKey());
         if (triggerNode == null) {
             result.addError("触发节点不存在或未启用：" + trigger.getTriggerNodeKey());
         } else if (!NODE_TYPE_START.equals(triggerNode.getNodeType())) {
@@ -818,10 +814,10 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
      * @since 2026-06-19
      */
     private void validateSourceModelRouteUnique(Long workflowId,
-                                                List<WorkflowNode> nodes,
+                                                List<WorkflowTaskNode> nodes,
                                                 WorkflowConfigValidateVO result) {
         List<String> sourceModelCodes = nodes.stream()
-                .map(WorkflowNode::getSourceModelCode)
+                .map(WorkflowTaskNode::getSourceModelCode)
                 .filter(StringUtils::isNotBlank)
                 .toList();
         Set<String> duplicateSourceModels = findDuplicateKeys(sourceModelCodes);
@@ -831,16 +827,16 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
         if (sourceModelCodes.isEmpty()) {
             return;
         }
-        List<WorkflowNode> conflictNodes = workflowNodeRepository.list(new LambdaQueryWrapper<WorkflowNode>()
-                .in(WorkflowNode::getSourceModelCode, sourceModelCodes)
-                .eq(WorkflowNode::getStatus, Boolean.TRUE)
-                .ne(WorkflowNode::getWorkflowId, workflowId));
+        List<WorkflowTaskNode> conflictNodes = workflowTaskNodeRepository.list(new LambdaQueryWrapper<WorkflowTaskNode>()
+                .in(WorkflowTaskNode::getSourceModelCode, sourceModelCodes)
+                .eq(WorkflowTaskNode::getStatus, Boolean.TRUE)
+                .ne(WorkflowTaskNode::getWorkflowId, workflowId));
         List<String> conflictModelCodes = conflictNodes.stream()
                 .filter(node -> {
                     WorkflowDefinition definition = workflowDefinitionRepository.getById(node.getWorkflowId());
                     return definition != null && Boolean.TRUE.equals(definition.getStatus());
                 })
-                .map(WorkflowNode::getSourceModelCode)
+                .map(WorkflowTaskNode::getSourceModelCode)
                 .distinct()
                 .toList();
         if (!conflictModelCodes.isEmpty()) {
@@ -860,7 +856,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
      */
     private void validateEdges(WorkflowDefinition definition,
                                List<WorkflowEdge> edges,
-                               Map<String, WorkflowNode> nodeMap,
+                               Map<String, WorkflowTaskNode> nodeMap,
                                WorkflowConfigValidateVO result) {
         if (!Boolean.TRUE.equals(definition.getOrchestrationEnabled())) {
             return;
@@ -893,7 +889,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
         // START 可达性校验
         String startNodeKey = nodeMap.values().stream()
                 .filter(node -> NODE_TYPE_START.equals(node.getNodeType()))
-                .map(WorkflowNode::getNodeKey)
+                .map(WorkflowTaskNode::getNodeKey)
                 .findFirst()
                 .orElse(null);
         if (startNodeKey != null) {

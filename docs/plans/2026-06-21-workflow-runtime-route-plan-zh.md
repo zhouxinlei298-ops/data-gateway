@@ -56,13 +56,13 @@
 READY -> 等待外部请求命中该节点 -> ApiFilter 校验准入 -> 执行
 ```
 
-项目已有 `taskInstanceExecuteService.executeData(executeDataDto)`，它是按已有任务实例 ID 单独执行任务的入口，不经过 `ApiFilter`，因此不作为工作流常规推进机制。若未来允许它推进工作流节点，必须显式补充工作流节点绑定和状态准入：
+项目已有 `taskInstanceExecuteService.executeData(executeDataDto)`，它是按已有任务实例 ID 单独执行任务的入口，不经过 `ApiFilter`，因此不作为工作流常规推进机制。若未来允许它推进工作流任务节点，必须显式补充工作流任务节点绑定和状态准入：
 
 ```text
 executeData -> 查询 TransformTaskInstance -> 查询绑定的 workflow_node_instance -> 校验状态 -> 执行 -> 推进工作流
 ```
 
-### ADR-003：第一版限制 sourceModelCode 在启用工作流节点中唯一
+### ADR-003：第一版限制 sourceModelCode 在启用工作流任务节点中唯一
 
 为了避免运行期歧义，第一版限制：
 
@@ -70,7 +70,7 @@ executeData -> 查询 TransformTaskInstance -> 查询绑定的 workflow_node_ins
 同一租户下，所有启用工作流的启用节点中，source_model_code 只能出现一次
 ```
 
-含义是一个 API 模型在运行期只能归属一个工作流节点。
+含义是一个 API 模型在运行期只能归属一个工作流任务节点。
 
 如果未来允许多个工作流复用同一个 `sourceModelCode`，必须增加工作流级 `matchCondition` 做消歧；否则同一个请求可能匹配多个工作流实例，不能稳定判断应该推进哪个节点。
 
@@ -150,7 +150,7 @@ trigger_node_key = start_node_key
 
 但代码和页面语义应按入口模型、开始节点理解。
 
-### sys_workflow_node
+### sys_workflow_task_node
 
 保留节点 API 模型字段：
 
@@ -198,7 +198,7 @@ data-gateway:workflow-route-model:{tenantId}:{modelCode}
 }
 ```
 
-如果未匹配工作流节点，可以缓存空对象或特殊值，短 TTL，避免普通请求反复查 MySQL。
+如果未匹配工作流任务节点，可以缓存空对象或特殊值，短 TTL，避免普通请求反复查 MySQL。
 
 ### workflow 定义路由缓存
 
@@ -267,7 +267,7 @@ data-gateway:workflow-route-definition:{tenantId}:*
 1. 先查 data-gateway:workflow-route-model:{tenantId}:{modelCode}。
 2. Redis 命中有效路由：直接使用。
 3. Redis 命中空路由：直接放行普通任务。
-4. Redis 未命中：回源 MySQL 查询启用工作流节点和工作流定义。
+4. Redis 未命中：回源 MySQL 查询启用工作流任务节点和工作流定义。
 5. MySQL 查到路由：写入 model route 缓存，再加载并写入 workflow route 缓存。
 6. MySQL 未查到路由：写入短 TTL 空路由缓存，再放行普通任务。
 ```
@@ -356,7 +356,7 @@ Mongo upsert 作为最终幂等。
 
 ```text
 没有 workflow_instance -> 返回工作流未触发
-没有 node_instance -> 返回工作流节点实例不存在
+没有 node_instance -> 返回工作流任务节点实例不存在
 WAITING -> 返回前置节点未完成
 READY -> 允许执行
 RUNNING -> 返回节点正在执行
@@ -496,7 +496,7 @@ WorkflowRuntimeContext.workflowInstance
 - 触发规则必须存在且唯一。
 - 触发节点必须是 START。
 - 开始节点模型必须等于 START 节点 `source_model_code`。
-- 启用工作流节点的 `source_model_code` 第一版必须全局唯一。
+- 启用工作流任务节点的 `source_model_code` 第一版必须全局唯一。
 - 开启编排时，连线不能成环。
 - 开启编排时，TASK/END 节点必须从 START 可达。
 - END 节点必须可达。

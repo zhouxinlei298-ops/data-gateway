@@ -10,7 +10,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * 工作流节点连线定义。
+ * 工作流任务节点连线。
  *
  * @author zhouxinlei
  * @since 2026-06-19
@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
 @Setter
 @Accessors(chain = true)
 @TableName("sys_workflow_edge")
-@Schema(description = "工作流节点连线定义")
+@Schema(description = "工作流任务节点连线")
 public class WorkflowEdge implements Serializable {
 
     private static final long serialVersionUID = 3510601745536664427L;

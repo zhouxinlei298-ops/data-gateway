@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * 工作流节点连线仓储实现。
+ * 工作流任务节点连线仓储实现。
  *
  * @author zhouxinlei
  * @since 2026-06-19
