@@ -66,10 +66,14 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
      */
     @Override
     public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
+        // 工作流重复触发：跳过所有持久化，直接放行后续过滤器
+        WorkflowRuntimeContext workflowContext = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        if (workflowContext != null && workflowContext.isDuplicate()) {
+            return chain.filter(exchange);
+        }
         return Mono.deferContextual(contextView -> {
             List<TransformTaskInstanceDocument> taskInstances = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST);
             List<TransformTaskLogDocument> taskLogs = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TASK_LOG_LIST);
-            WorkflowRuntimeContext workflowContext = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
             BatchTaskExecutionResult batchResult = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR);
             Map<String, Object> localContextMap = ReactorRequestContextHolder.getContextMap(contextView);
 

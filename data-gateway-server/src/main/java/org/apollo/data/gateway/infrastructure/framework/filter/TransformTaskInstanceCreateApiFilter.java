@@ -27,6 +27,7 @@ import org.apollo.data.gateway.infrastructure.framework.utils.ServerRequestUtils
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowMetricsService;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeProgressService;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.ApplicationData;
@@ -90,6 +91,11 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      */
     @Override
     public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
+        // 工作流重复触发：跳过任务创建，直接放行后续过滤器
+        WorkflowRuntimeContext workflowContext = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        if (workflowContext != null && workflowContext.isDuplicate()) {
+            return chain.filter(exchange);
+        }
         return ApiFilterExecutionSupport.runBlocking(() -> {
             // ===== 1. 查询转换任务配置并执行请求转换 =====
             ApplicationAPIData applicationApiData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA);

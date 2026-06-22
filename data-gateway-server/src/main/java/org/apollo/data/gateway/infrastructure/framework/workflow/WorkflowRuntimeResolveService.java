@@ -183,15 +183,10 @@ public class WorkflowRuntimeResolveService {
                     .setWorkflowInstanceId(existedInstance.getWorkflowInstanceId())
                     .setNewInstance(false)
                     .setWorkflowInstance(existedInstance)
-                    .setStartNodeRequest(true);
+                    .setStartNodeRequest(true)
+                    .setDuplicate(true);
             exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);
-            return new WorkflowTriggerResult(
-                    existedInstance.getWorkflowInstanceId(),
-                    trigger.getBusinessKeyCode(),
-                    businessKeyValue,
-                    existedInstance.getBusinessObjectName(),
-                    "DUPLICATE",
-                    true);
+            return null;
         }
 
         String workflowInstanceId = String.valueOf(IdUtil.getSnowflakeNextId());
@@ -213,13 +208,7 @@ public class WorkflowRuntimeResolveService {
                 .setStartNodeRequest(true);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);
         if (!context.isNewInstance()) {
-            return new WorkflowTriggerResult(
-                    context.getWorkflowInstanceId(),
-                    context.getBusinessKeyCode(),
-                    context.getBusinessKeyValue(),
-                    context.getBusinessObjectName(),
-                    "DUPLICATE",
-                    true);
+            context.setDuplicate(true);
         }
         return null;
     }
@@ -258,15 +247,10 @@ public class WorkflowRuntimeResolveService {
                     .setWorkflowInstance(workflowInstance)
                     .setCurrentNodeInstance(nodeInstance)
                     .setNewInstance(false)
-                    .setStartNodeRequest(false);
+                    .setStartNodeRequest(false)
+                    .setDuplicate(true);
             exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);
-            return new WorkflowTriggerResult(
-                    workflowInstance.getWorkflowInstanceId(),
-                    trigger.getBusinessKeyCode(),
-                    businessKeyValue,
-                    workflowInstance.getBusinessObjectName(),
-                    "SUCCESS",
-                    true);
+            return null;
         }
         ArgumentAssert.isTrue(!WorkflowRuntimeProgressService.NODE_STATUS_WAITING.equals(nodeInstance.getStatus()),
                 "当前工作流任务节点未就绪，前置节点未完成");

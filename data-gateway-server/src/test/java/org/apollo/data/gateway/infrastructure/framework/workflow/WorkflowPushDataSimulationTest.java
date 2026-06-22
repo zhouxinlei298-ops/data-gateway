@@ -130,14 +130,15 @@ class WorkflowPushDataSimulationTest {
 
         WorkflowTriggerResult result = resolveService.resolve(exchange);
 
-        assertThat(result).isNotNull();
-        assertThat(result.duplicate()).isTrue();
-        assertThat(result.status()).isEqualTo("DUPLICATE");
-        assertThat(result.workflowInstanceId()).isEqualTo("wf-existing-001");
-        assertThat(result.businessKeyValue()).isEqualTo("PRJ-2026-001");
+        // DUPLICATE 不再短路返回，而是通过上下文标记
+        assertThat(result).isNull();
 
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        assertThat(context).isNotNull();
+        assertThat(context.isDuplicate()).isTrue();
         assertThat(context.isNewInstance()).isFalse();
+        assertThat(context.getWorkflowInstanceId()).isEqualTo("wf-existing-001");
+        assertThat(context.getBusinessKeyValue()).isEqualTo("PRJ-2026-001");
     }
 
     @Test
@@ -212,9 +213,12 @@ class WorkflowPushDataSimulationTest {
 
         WorkflowTriggerResult result = resolveService.resolve(exchange);
 
-        assertThat(result).isNotNull();
-        assertThat(result.duplicate()).isTrue();
-        assertThat(result.status()).isEqualTo("SUCCESS");
+        // SUCCESS 节点不再短路返回，而是通过上下文标记 duplicate
+        assertThat(result).isNull();
+
+        WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        assertThat(context).isNotNull();
+        assertThat(context.isDuplicate()).isTrue();
     }
 
     @Test

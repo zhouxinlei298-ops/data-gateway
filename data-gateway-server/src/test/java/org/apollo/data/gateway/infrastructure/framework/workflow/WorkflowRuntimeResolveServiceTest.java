@@ -84,7 +84,7 @@ class WorkflowRuntimeResolveServiceTest {
     }
 
     @Test
-    void resolveStartNodeDuplicateReturnsDuplicateResult() {
+    void resolveStartNodeDuplicateMarksContextAndReturnsNull() {
         Map<String, Object> body = Map.of("projectCode", "P001", "projectName", "Project A");
         ServerApiDataExchange exchange = exchangeWithBody("model-start", body);
         WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
@@ -99,10 +99,12 @@ class WorkflowRuntimeResolveServiceTest {
 
         WorkflowTriggerResult result = service.resolve(exchange);
 
-        assertThat(result).isNotNull();
-        assertThat(result.duplicate()).isTrue();
-        assertThat(result.status()).isEqualTo("DUPLICATE");
-        assertThat(result.workflowInstanceId()).isEqualTo("wf-exist-1");
+        // DUPLICATE 不再短路返回，而是通过上下文标记 duplicate
+        assertThat(result).isNull();
+        WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        assertThat(context).isNotNull();
+        assertThat(context.isDuplicate()).isTrue();
+        assertThat(context.getWorkflowInstanceId()).isEqualTo("wf-exist-1");
         verify(idempotentService, never()).tryAcquire(any(), any(), any(), any(), any(), any(), any());
     }
 
@@ -181,9 +183,11 @@ class WorkflowRuntimeResolveServiceTest {
 
         WorkflowTriggerResult result = service.resolve(exchange);
 
-        assertThat(result).isNotNull();
-        assertThat(result.duplicate()).isTrue();
-        assertThat(result.status()).isEqualTo("SUCCESS");
+        // SUCCESS 节点不再短路返回，而是通过上下文标记 duplicate
+        assertThat(result).isNull();
+        WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        assertThat(context).isNotNull();
+        assertThat(context.isDuplicate()).isTrue();
     }
 
     @Test

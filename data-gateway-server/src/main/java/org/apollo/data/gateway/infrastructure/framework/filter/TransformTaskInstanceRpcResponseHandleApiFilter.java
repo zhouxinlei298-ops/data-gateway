@@ -11,6 +11,7 @@ import org.apollo.data.gateway.infrastructure.framework.decrypt.ApiDataDecryptEx
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
@@ -65,6 +66,11 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
      */
     @Override
     public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
+        // 工作流重复触发：直接返回工作流结果，不走响应转换
+        WorkflowRuntimeContext workflowContext = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        if (workflowContext != null && workflowContext.isDuplicate()) {
+            return Mono.just(buildDuplicateResult(workflowContext));
+        }
         return ApiFilterExecutionSupport.callBlocking(() -> {
             // 从上下文获取响应数据和请求数据
             List<TaskResponseData> responses = getResponseDataList(exchange);
@@ -246,6 +252,22 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
         }
         // 不需要加密，直接返回明文
         return transformedResponse;
+    }
+
+    /**
+     * 构建工作流重复触发响应结果。
+     *
+     * @param context: 工作流运行时上下文
+     * @return 包含工作流实例信息的响应数据
+     */
+    private Object buildDuplicateResult(WorkflowRuntimeContext context) {
+        java.util.Map<String, Object> result = new java.util.LinkedHashMap<>();
+        result.put("workflowInstanceId", context.getWorkflowInstanceId());
+        result.put("businessKeyCode", context.getBusinessKeyCode());
+        result.put("businessKeyValue", context.getBusinessKeyValue());
+        result.put("businessObjectName", context.getBusinessObjectName());
+        result.put("status", "DUPLICATE");
+        return java.util.List.of(result);
     }
 
     /**
