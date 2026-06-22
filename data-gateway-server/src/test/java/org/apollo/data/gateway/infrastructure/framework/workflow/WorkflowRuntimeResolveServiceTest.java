@@ -17,6 +17,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -296,10 +297,7 @@ class WorkflowRuntimeResolveServiceTest {
     private WorkflowRuntimeModelRoute modelRoute(String modelCode, Long workflowId, String nodeKey, String nodeType) {
         return new WorkflowRuntimeModelRoute()
                 .setMatched(true)
-                .setWorkflowId(workflowId)
-                .setNodeKey(nodeKey)
-                .setNodeType(nodeType)
-                .setSourceModelCode(modelCode);
+                .setCandidates(List.of(new ModelRouteCandidate(workflowId, nodeKey, nodeType, modelCode)));
     }
 
     private WorkflowRuntimeRoute buildRoute(Long workflowId, String startNodeKey, String startModelCode, String startNodeType) {

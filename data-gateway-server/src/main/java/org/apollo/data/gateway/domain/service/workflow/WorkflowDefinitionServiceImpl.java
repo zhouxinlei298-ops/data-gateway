@@ -827,21 +827,8 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
         if (sourceModelCodes.isEmpty()) {
             return;
         }
-        List<WorkflowTaskNode> conflictNodes = workflowTaskNodeRepository.list(new LambdaQueryWrapper<WorkflowTaskNode>()
-                .in(WorkflowTaskNode::getSourceModelCode, sourceModelCodes)
-                .eq(WorkflowTaskNode::getStatus, Boolean.TRUE)
-                .ne(WorkflowTaskNode::getWorkflowId, workflowId));
-        List<String> conflictModelCodes = conflictNodes.stream()
-                .filter(node -> {
-                    WorkflowDefinition definition = workflowDefinitionRepository.getById(node.getWorkflowId());
-                    return definition != null && Boolean.TRUE.equals(definition.getStatus());
-                })
-                .map(WorkflowTaskNode::getSourceModelCode)
-                .distinct()
-                .toList();
-        if (!conflictModelCodes.isEmpty()) {
-            result.addError("节点API模型已被其他启用工作流使用：" + String.join("、", conflictModelCodes));
-        }
+        // 允许同一 modelCode 被多个启用工作流使用（多路由匹配），
+        // 运行期 WorkflowRuntimeResolveService 会按业务标识匹配到正确的工作流。
     }
 
     /**

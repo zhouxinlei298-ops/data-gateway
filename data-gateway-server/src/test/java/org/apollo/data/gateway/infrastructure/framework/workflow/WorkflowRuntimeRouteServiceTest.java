@@ -67,10 +67,7 @@ class WorkflowRuntimeRouteServiceTest {
     void getModelRouteReturnsCachedWhenHit() {
         WorkflowRuntimeModelRoute cached = new WorkflowRuntimeModelRoute()
                 .setMatched(true)
-                .setWorkflowId(10L)
-                .setNodeKey("start")
-                .setNodeType("START")
-                .setSourceModelCode("model-start");
+                .setCandidates(List.of(new ModelRouteCandidate(10L, "start", "START", "model-start")));
         when(cacheService.get(modelRouteKey("model-start"))).thenReturn(cached);
 
         WorkflowRuntimeModelRoute result = service.getModelRoute("model-start");
@@ -106,9 +103,11 @@ class WorkflowRuntimeRouteServiceTest {
         WorkflowRuntimeModelRoute result = service.getModelRoute("model-start");
 
         assertThat(result.isMatched()).isTrue();
-        assertThat(result.getWorkflowId()).isEqualTo(10L);
-        assertThat(result.getNodeKey()).isEqualTo("start");
-        assertThat(result.getNodeType()).isEqualTo("START");
+        ModelRouteCandidate candidate = result.singleCandidate();
+        assertThat(candidate).isNotNull();
+        assertThat(candidate.workflowId()).isEqualTo(10L);
+        assertThat(candidate.nodeKey()).isEqualTo("start");
+        assertThat(candidate.nodeType()).isEqualTo("START");
         verify(cacheService).set(eq(modelRouteKey("model-start")), any(WorkflowRuntimeModelRoute.class), eq(Duration.ofHours(12)));
     }
 
@@ -130,7 +129,7 @@ class WorkflowRuntimeRouteServiceTest {
     }
 
     @Test
-    void getModelRouteThrowsWhenMultipleValidNodesForSameModel() {
+    void getModelRouteReturnsMultipleCandidatesWhenMultipleValidNodes() {
         when(cacheService.get(modelRouteKey("model-shared"))).thenReturn(null);
         WorkflowTaskNode node1 = node(10L, "a", "TASK", "model-shared");
         WorkflowTaskNode node2 = node(20L, "b", "TASK", "model-shared");
@@ -144,8 +143,12 @@ class WorkflowRuntimeRouteServiceTest {
         when(nodeRepository.listByWorkflowId(10L)).thenReturn(List.of(node1));
         when(nodeRepository.listByWorkflowId(20L)).thenReturn(List.of(node2));
 
-        assertThatThrownBy(() -> service.getModelRoute("model-shared"))
-                .hasMessageContaining("匹配到多个启用工作流任务节点");
+        WorkflowRuntimeModelRoute result = service.getModelRoute("model-shared");
+
+        assertThat(result.isMatched()).isTrue();
+        assertThat(result.getCandidates()).hasSize(2);
+        assertThat(result.singleCandidate()).isNull();
+        verify(cacheService).set(eq(modelRouteKey("model-shared")), any(WorkflowRuntimeModelRoute.class), eq(Duration.ofHours(12)));
     }
 
     @Test

@@ -331,8 +331,8 @@ class WorkflowPushDataSimulationTest {
                 .setContextFields(contextFields());
 
         when(routeService.getModelRoute(modelCode)).thenReturn(
-                new WorkflowRuntimeModelRoute().setMatched(true).setWorkflowId(WORKFLOW_ID)
-                        .setNodeKey(nodeKey).setNodeType(nodeType).setSourceModelCode(modelCode));
+                new WorkflowRuntimeModelRoute().setMatched(true)
+                .setCandidates(java.util.List.of(new ModelRouteCandidate(WORKFLOW_ID, nodeKey, nodeType, modelCode))));
         when(routeService.getWorkflowRoute(WORKFLOW_ID)).thenReturn(route);
     }
 
@@ -374,8 +374,8 @@ class WorkflowPushDataSimulationTest {
                 .setContextFields(contextFields());
 
         when(routeService.getModelRoute("project_confirm")).thenReturn(
-                new WorkflowRuntimeModelRoute().setMatched(true).setWorkflowId(WORKFLOW_ID)
-                        .setNodeKey("project_confirm").setNodeType("TASK").setSourceModelCode("project_confirm"));
+                new WorkflowRuntimeModelRoute().setMatched(true)
+                .setCandidates(java.util.List.of(new ModelRouteCandidate(WORKFLOW_ID, "project_confirm", "TASK", "project_confirm"))));
         when(routeService.getWorkflowRoute(WORKFLOW_ID)).thenReturn(route);
     }
 

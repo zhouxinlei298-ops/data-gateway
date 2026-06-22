@@ -52,16 +52,82 @@ public class WorkflowRuntimeResolveService {
         RequestDataParam requestDataParam = exchange.getRequestDataParam();
         String modelCode = requestDataParam == null ? null : requestDataParam.getCode();
         WorkflowRuntimeModelRoute modelRoute = workflowRuntimeRouteService.getModelRoute(modelCode);
-        if (modelRoute == null || !modelRoute.isMatched()) {
+        if (modelRoute == null || !modelRoute.isMatched() || modelRoute.getCandidates() == null || modelRoute.getCandidates().isEmpty()) {
             return null;
         }
-        WorkflowRuntimeRoute route = workflowRuntimeRouteService.getWorkflowRoute(modelRoute.getWorkflowId());
+        Map<String, Object> schemaBody = getSchemaBody(exchange);
+
+        // 单候选：直接走（最常见路径，性能不受影响）
+        ModelRouteCandidate single = modelRoute.singleCandidate();
+        if (single != null) {
+            return resolveCandidate(exchange, single, schemaBody);
+        }
+
+        // 多候选：先做只读匹配找到正确的工作流，避免遍历副作用
+        ModelRouteCandidate matchedCandidate = matchMultiCandidate(modelRoute.getCandidates(), schemaBody);
+        if (matchedCandidate == null) {
+            return null;
+        }
+        return resolveCandidate(exchange, matchedCandidate, schemaBody);
+    }
+
+    /**
+     * 多候选项匹配：遍历候选，按已有工作流实例优先匹配。
+     * <p>START 节点：提取业务标识查实例，命中已有实例的候选优先；
+     * 全部未命中时走第一个候选（首次触发）。
+     * 非 START 节点：按节点实例存在性匹配。</p>
+     *
+     * @return 匹配到的候选；无有效候选时返回 null
+     */
+    private ModelRouteCandidate matchMultiCandidate(List<ModelRouteCandidate> candidates, Map<String, Object> schemaBody) {
+        ModelRouteCandidate firstValid = null;
+        for (ModelRouteCandidate candidate : candidates) {
+            WorkflowRuntimeRoute route = workflowRuntimeRouteService.getWorkflowRoute(candidate.workflowId());
+            if (route == null || !route.isMatched()) {
+                continue;
+            }
+            WorkflowTaskNode node = route.getNodesBySourceModelCode().get(candidate.sourceModelCode());
+            if (node == null) {
+                continue;
+            }
+            if (firstValid == null) {
+                firstValid = candidate;
+            }
+            WorkflowTrigger trigger = route.getWorkflowTrigger();
+            if (trigger == null) {
+                continue;
+            }
+            String businessKeyValue = expressionExtractor.extractAsString(schemaBody, trigger.getBusinessKeyExpr());
+            if (StringUtils.isBlank(businessKeyValue)) {
+                continue;
+            }
+            WorkflowInstanceDocument existing = findWorkflowInstance(route.getWorkflowDefinition(), trigger, businessKeyValue);
+            if (existing != null) {
+                // 命中已有工作流实例，这个候选就是正确的工作流
+                return candidate;
+            }
+        }
+        // START 节点全部未命中已有实例 → 走第一个有效候选（首次触发）
+        // 非 START 节点全部未命中实例 → 返回第一个有效候选（resolveTaskNode 会报"实例不存在"）
+        return firstValid;
+    }
+
+    /**
+     * 解析单个候选项：加载工作流路由、定位节点、区分 START/TASK 处理。
+     *
+     * @return 命中重复/已完成时返回短路结果；需要初始化或执行时返回 null
+     */
+    private WorkflowTriggerResult resolveCandidate(ServerApiDataExchange exchange,
+                                                    ModelRouteCandidate candidate,
+                                                    Map<String, Object> schemaBody) {
+        WorkflowRuntimeRoute route = workflowRuntimeRouteService.getWorkflowRoute(candidate.workflowId());
         if (route == null || !route.isMatched()) {
             return null;
         }
-        WorkflowTaskNode currentNode = route.getNodesBySourceModelCode().get(modelCode);
-        ArgumentAssert.notNull(currentNode, "工作流任务节点路由不存在");
-        Map<String, Object> schemaBody = getSchemaBody(exchange);
+        WorkflowTaskNode currentNode = route.getNodesBySourceModelCode().get(candidate.sourceModelCode());
+        if (currentNode == null) {
+            return null;
+        }
         return NODE_TYPE_START.equals(currentNode.getNodeType())
                 ? resolveStartNode(exchange, route, currentNode, schemaBody)
                 : resolveTaskNode(exchange, route, currentNode, schemaBody);

@@ -100,13 +100,24 @@ public class WorkflowRuntimeRouteService {
         String workflowRouteKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION, tenantId, workflowId);
         cacheService.set(workflowRouteKey, route, ROUTE_TTL);
         route.getNodesByNodeKey().values().forEach(node -> {
+            // 合并同 modelCode 的已有候选缓存（其他工作流可能已写入），追加当前候选后写回
+            String modelRouteKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL, tenantId, node.getSourceModelCode());
+            WorkflowRuntimeModelRoute existing = cacheService.get(modelRouteKey);
+            ModelRouteCandidate newCandidate = new ModelRouteCandidate(
+                    workflowId, node.getNodeKey(), node.getNodeType(), node.getSourceModelCode());
+            List<ModelRouteCandidate> merged = new java.util.ArrayList<>();
+            if (existing != null && existing.isMatched() && existing.getCandidates() != null) {
+                // 去重：避免同一 workflowId + nodeKey 重复
+                boolean duplicate = existing.getCandidates().stream()
+                        .anyMatch(c -> c.workflowId().equals(workflowId) && c.nodeKey().equals(node.getNodeKey()));
+                if (!duplicate) {
+                    merged.addAll(existing.getCandidates());
+                }
+            }
+            merged.add(newCandidate);
             WorkflowRuntimeModelRoute modelRoute = new WorkflowRuntimeModelRoute()
                     .setMatched(true)
-                    .setWorkflowId(workflowId)
-                    .setNodeKey(node.getNodeKey())
-                    .setNodeType(node.getNodeType())
-                    .setSourceModelCode(node.getSourceModelCode());
-            String modelRouteKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL, tenantId, node.getSourceModelCode());
+                    .setCandidates(merged);
             cacheService.set(modelRouteKey, modelRoute, ROUTE_TTL);
         });
         return route;
@@ -137,23 +148,18 @@ public class WorkflowRuntimeRouteService {
         if (CollectionUtils.isEmpty(nodes)) {
             return WorkflowRuntimeModelRoute.empty();
         }
-        List<WorkflowTaskNode> validNodes = nodes.stream()
+        List<ModelRouteCandidate> candidates = nodes.stream()
                 .filter(node -> {
                     WorkflowRuntimeRoute route = getWorkflowRoute(node.getWorkflowId());
                     return route != null && route.isMatched();
                 })
+                .map(node -> new ModelRouteCandidate(
+                        node.getWorkflowId(), node.getNodeKey(), node.getNodeType(), node.getSourceModelCode()))
                 .toList();
-        if (CollectionUtils.isEmpty(validNodes)) {
+        if (candidates.isEmpty()) {
             return WorkflowRuntimeModelRoute.empty();
         }
-        ArgumentAssert.isTrue(validNodes.size() == 1, "当前API模型匹配到多个启用工作流任务节点，请检查工作流路由配置");
-        WorkflowTaskNode node = validNodes.getFirst();
-        return new WorkflowRuntimeModelRoute()
-                .setMatched(true)
-                .setWorkflowId(node.getWorkflowId())
-                .setNodeKey(node.getNodeKey())
-                .setNodeType(node.getNodeType())
-                .setSourceModelCode(node.getSourceModelCode());
+        return new WorkflowRuntimeModelRoute().setMatched(true).setCandidates(candidates);
     }
 
     /**
