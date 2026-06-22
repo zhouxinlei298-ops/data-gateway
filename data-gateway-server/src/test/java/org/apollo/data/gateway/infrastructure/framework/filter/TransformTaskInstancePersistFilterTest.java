@@ -69,6 +69,10 @@ class TransformTaskInstancePersistFilterTest {
         when(exchange.getAttribute(eq(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR)))
                 .thenReturn(attributes.get(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR));
         when(taskRuntimeDataProducer.sendAsync(any(), any(), any())).thenReturn(Mono.empty());
+        when(idempotentService.releaseHeldLock(workflowContext)).thenAnswer(inv -> {
+            workflowContext.setIdempotentRedisKey(null);
+            return "workflow:idempotent:tenant-1:wf-1";
+        });
 
         ApiFilterChain chain = mock(ApiFilterChain.class);
         when(chain.filter(exchange)).thenReturn(Mono.just("ok"));
@@ -78,7 +82,7 @@ class TransformTaskInstancePersistFilterTest {
                 .verifyComplete();
 
         verify(workflowRuntimeInitProducer).send(any());
-        verify(idempotentService).release("workflow:idempotent:tenant-1:wf-1");
+        verify(idempotentService).releaseHeldLock(workflowContext);
         assertThat(workflowContext.getIdempotentRedisKey()).isNull();
     }
 }

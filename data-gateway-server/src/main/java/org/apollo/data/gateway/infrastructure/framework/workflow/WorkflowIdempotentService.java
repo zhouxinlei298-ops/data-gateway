@@ -86,6 +86,24 @@ public class WorkflowIdempotentService {
     }
 
     /**
+     * 释放当前请求持有的工作流幂等锁。
+     * <p>仅新建工作流实例的请求才被视为锁持有者；释放后清空上下文中的 Redis key，
+     * 避免多个过滤器兜底释放时重复删除和重复记录。</p>
+     *
+     * @param context 工作流运行期上下文
+     * @return 实际释放的 Redis key；无需释放时返回 {@code null}
+     */
+    public String releaseHeldLock(WorkflowRuntimeContext context) {
+        if (context == null || !context.isNewInstance() || context.getIdempotentRedisKey() == null) {
+            return null;
+        }
+        String redisKey = context.getIdempotentRedisKey();
+        release(redisKey);
+        context.setIdempotentRedisKey(null);
+        return redisKey;
+    }
+
+    /**
      * 按租户、工作流与业务标识拼接幂等锁 Redis 键。
      *
      * @param tenantId:         租户ID

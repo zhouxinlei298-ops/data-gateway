@@ -47,6 +47,10 @@ class WorkflowTriggerResolveApiFilterTest {
                 .setNewInstance(true)
                 .setIdempotentRedisKey("workflow:idempotent:tenant-1:wf-1:1:projectCode:P001");
         exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);
+        when(idempotentService.releaseHeldLock(context)).thenAnswer(inv -> {
+            context.setIdempotentRedisKey(null);
+            return "workflow:idempotent:tenant-1:wf-1:1:projectCode:P001";
+        });
 
         ApiFilterChain chain = mock(ApiFilterChain.class);
         RuntimeException mappingError = new RuntimeException("缺少必填字段: sectionsList.bondType");
@@ -57,7 +61,7 @@ class WorkflowTriggerResolveApiFilterTest {
                 .verify();
 
         // 幂等锁必须被释放
-        verify(idempotentService).release("workflow:idempotent:tenant-1:wf-1:1:projectCode:P001");
+        verify(idempotentService).releaseHeldLock(context);
         org.assertj.core.api.Assertions.assertThat(context.getIdempotentRedisKey()).isNull();
     }
 
@@ -78,7 +82,7 @@ class WorkflowTriggerResolveApiFilterTest {
                 .verify();
 
         // 无工作流上下文时不应调用 release
-        verify(idempotentService, never()).release(any());
+        verify(idempotentService, never()).releaseHeldLock(any());
     }
 
     @Test
@@ -102,7 +106,7 @@ class WorkflowTriggerResolveApiFilterTest {
                 .expectError()
                 .verify();
 
-        verify(idempotentService, never()).release(any());
+        verify(idempotentService).releaseHeldLock(context);
     }
 
     @Test
@@ -157,6 +161,10 @@ class WorkflowTriggerResolveApiFilterTest {
                 .setBusinessKeyValue("P001");
         exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);
         when(resolveService.resolve(exchange)).thenReturn(null);
+        when(idempotentService.releaseHeldLock(context)).thenAnswer(inv -> {
+            context.setIdempotentRedisKey(null);
+            return "workflow:idempotent:lock-key";
+        });
 
         ApiFilterChain chain = mock(ApiFilterChain.class);
         when(chain.filter(exchange)).thenReturn(Mono.just("processed"));
@@ -166,7 +174,7 @@ class WorkflowTriggerResolveApiFilterTest {
                 .verifyComplete();
 
         verify(chain).filter(exchange);
-        verify(idempotentService).release("workflow:idempotent:lock-key");
+        verify(idempotentService).releaseHeldLock(context);
         org.assertj.core.api.Assertions.assertThat(context.getIdempotentRedisKey()).isNull();
     }
 

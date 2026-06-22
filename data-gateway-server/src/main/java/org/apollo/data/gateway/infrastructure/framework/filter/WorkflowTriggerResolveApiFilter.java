@@ -68,18 +68,17 @@ public class WorkflowTriggerResolveApiFilter implements ApiFilter, Ordered {
         if (!(raw instanceof WorkflowRuntimeContext context)) {
             return;
         }
-        if (context.isNewInstance() && context.getIdempotentRedisKey() != null) {
-            String redisKey = context.getIdempotentRedisKey();
-            workflowIdempotentService.release(redisKey);
-            context.setIdempotentRedisKey(null);
-            String workflowKey = context.getWorkflowDefinition() != null
-                    ? context.getWorkflowDefinition().getWorkflowKey() : "unknown";
-            log.warn("已释放工作流幂等锁 reason={}, workflowKey={}, businessKeyValue={}, redisKey={}",
-                    reason,
-                    workflowKey,
-                    context.getBusinessKeyValue(),
-                    redisKey);
+        String redisKey = workflowIdempotentService.releaseHeldLock(context);
+        if (redisKey == null) {
+            return;
         }
+        String workflowKey = context.getWorkflowDefinition() != null
+                ? context.getWorkflowDefinition().getWorkflowKey() : "unknown";
+        log.warn("已释放工作流幂等锁 reason={}, workflowKey={}, businessKeyValue={}, redisKey={}",
+                reason,
+                workflowKey,
+                context.getBusinessKeyValue(),
+                redisKey);
     }
 
     private WorkflowTriggerResult resolveWorkflow(ServerApiDataExchange exchange) {

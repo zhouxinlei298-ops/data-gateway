@@ -99,11 +99,7 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
     }
 
     private void releaseWorkflowIdempotentLock(WorkflowRuntimeContext workflowContext) {
-        if (workflowContext == null || workflowContext.getIdempotentRedisKey() == null) {
-            return;
-        }
-        workflowIdempotentService.release(workflowContext.getIdempotentRedisKey());
-        workflowContext.setIdempotentRedisKey(null);
+        workflowIdempotentService.releaseHeldLock(workflowContext);
     }
 
     private WorkflowNodeInstanceDocument buildTriggerNodeInstance(WorkflowRuntimeContext workflowContext,
