@@ -20,10 +20,12 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * 工作流实例查询接口。
- *
+ * <p>
+ * 工作流实例管理
+ * </p>
  * @author zhouxinlei
- * @since 2026-06-19
+ * @since 2026-06-22 09:21:16
+ * @version 1.0
  */
 @Slf4j
 @ResponseResult
