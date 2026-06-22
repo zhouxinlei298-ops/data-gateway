@@ -55,8 +55,8 @@ public class WorkflowInstanceController {
         return workflowInstanceService.detail(workflowInstanceId);
     }
 
-    @Operation(summary = "工作流任务节点实例列表查询", method = "POST")
-    @HttpRequestLog(value = "工作流任务节点实例列表查询")
+    @Operation(summary = "工作流实例任务节点列表查询", method = "POST")
+    @HttpRequestLog(value = "工作流实例任务节点列表查询")
     @PostMapping("/nodeList")
     public List<WorkflowNodeInstanceVO> nodeList(@RequestBody WorkflowInstanceNodeQueryDTO queryDTO) {
         return workflowInstanceService.nodeList(queryDTO);
