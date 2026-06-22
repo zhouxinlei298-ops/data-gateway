@@ -218,8 +218,8 @@ class WorkflowPushDataSimulationTest {
     }
 
     @Test
-    @DisplayName("场景七：TASK 节点请求但工作流实例不存在，拒绝执行")
-    void taskNode_noInstance_rejectsExecution() {
+    @DisplayName("场景七：TASK 节点请求但工作流实例不存在，跳过工作流按普通任务执行")
+    void taskNode_noInstance_skipsWorkflow() {
         Map<String, Object> requestBody = Map.of("projectCode", "PRJ-2026-001");
 
         ServerApiDataExchange exchange = buildPushDataExchange("project_confirm", requestBody);
@@ -228,8 +228,10 @@ class WorkflowPushDataSimulationTest {
 
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(null);
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> resolveService.resolve(exchange))
-                .hasMessageContaining("工作流实例不存在");
+        // 历史数据/未先触发开始节点：实例不存在时跳过工作流，按普通任务执行
+        WorkflowTriggerResult result = resolveService.resolve(exchange);
+
+        org.assertj.core.api.Assertions.assertThat(result).isNull();
     }
 
     @Test

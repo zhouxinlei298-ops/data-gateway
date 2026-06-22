@@ -4,6 +4,7 @@ import cn.hutool.core.util.IdUtil;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
@@ -30,6 +31,7 @@ import java.util.Map;
  * @since 2026-06-21
  */
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class WorkflowRuntimeResolveService {
 
@@ -242,7 +244,12 @@ public class WorkflowRuntimeResolveService {
         WorkflowTrigger trigger = route.getWorkflowTrigger();
         String businessKeyValue = extractBusinessKey(trigger, schemaBody);
         WorkflowInstanceDocument workflowInstance = findWorkflowInstance(route.getWorkflowDefinition(), trigger, businessKeyValue);
-        ArgumentAssert.notNull(workflowInstance, "工作流实例不存在，请先触发开始节点");
+        if (workflowInstance == null) {
+            // 历史数据或未先触发开始节点的场景：工作流实例不存在，跳过工作流处理，按普通任务执行
+            log.info("工作流实例不存在，跳过工作流处理，按普通任务执行 workflowKey={}, businessKeyCode={}, businessKeyValue={}",
+                    route.getWorkflowDefinition().getWorkflowKey(), trigger.getBusinessKeyCode(), businessKeyValue);
+            return null;
+        }
         WorkflowNodeInstanceDocument nodeInstance = findNodeInstance(workflowInstance.getWorkflowInstanceId(), currentNode.getNodeKey());
         ArgumentAssert.notNull(nodeInstance, "工作流任务节点实例不存在");
         if (WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS.equals(nodeInstance.getStatus())) {

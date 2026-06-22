@@ -137,10 +137,10 @@ public class WorkflowRuntimeRouteService {
     }
 
     /**
-     * 按模型编码从库加载模型路由：查询启用节点并校验所属工作流路由，要求唯一匹配。
+     * 按模型编码从库加载模型路由：查询启用节点并校验所属工作流路由，收集所有有效候选。
      *
      * @param modelCode: API 模型编码
-     * @return 命中且唯一时返回模型路由；为空或匹配多个时返回未命中路由对象
+     * @return 返回所有有效候选的模型路由；无匹配时返回未命中路由对象
      */
     private WorkflowRuntimeModelRoute loadModelRoute(String modelCode) {
         if (modelCode == null || modelCode.isBlank()) {

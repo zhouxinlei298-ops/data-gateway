@@ -550,7 +550,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
     }
 
     /**
-     * 工作流配置校验：校验定义、节点、上下文字段、触发规则、连线及源模型路由唯一性，校验通过后自动启用并预热路由
+     * 工作流配置校验：校验定义、节点、上下文字段、触发规则、连线及源模型路由配置，校验通过后自动启用并预热路由
      *
      * @param workflowId: 工作流ID
      * @return WorkflowConfigValidateVO 校验结果
@@ -805,7 +805,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
     }
 
     /**
-     * 校验源API模型路由唯一：工作流内节点模型不重复，且未被其他已启用工作流使用
+     * 校验源API模型路由配置：工作流内节点模型不重复（同一工作流内不允许两个节点绑定相同模型），允许多个工作流复用同一模型
      *
      * @param workflowId: 工作流ID
      * @param nodes:      节点列表

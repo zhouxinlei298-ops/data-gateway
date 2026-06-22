@@ -247,7 +247,7 @@ class WorkflowRuntimeResolveServiceTest {
     }
 
     @Test
-    void resolveTaskNodeThrowsWhenInstanceMissing() {
+    void resolveTaskNodeSkipsWhenInstanceMissing() {
         Map<String, Object> body = Map.of("projectCode", "P001");
         ServerApiDataExchange exchange = exchangeWithBody("model-task", body);
         WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
@@ -258,8 +258,12 @@ class WorkflowRuntimeResolveServiceTest {
         when(expressionExtractor.extractAsString(body, "/projectCode")).thenReturn("P001");
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(null);
 
-        assertThatThrownBy(() -> service.resolve(exchange))
-                .hasMessageContaining("工作流实例不存在");
+        // 历史数据/未先触发开始节点：实例不存在时跳过工作流，按普通任务执行
+        WorkflowTriggerResult result = service.resolve(exchange);
+
+        assertThat(result).isNull();
+        // 不应设置工作流上下文，确保后续过滤器走普通任务链路
+        assertThat(exchange.<Object>getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT)).isNull();
     }
 
     @Test
