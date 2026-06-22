@@ -5,9 +5,8 @@ import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.message.TaskRuntimeDataProducer;
-import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitProducer;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
-import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowIdempotentService;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeBootstrapService;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.junit.jupiter.api.Test;
@@ -24,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -32,12 +32,10 @@ class TransformTaskInstancePersistFilterTest {
     @Test
     void shouldReleaseIdempotentLockAfterWorkflowRuntimeInitMessageSent() {
         TaskRuntimeDataProducer taskRuntimeDataProducer = mock(TaskRuntimeDataProducer.class);
-        WorkflowRuntimeInitProducer workflowRuntimeInitProducer = mock(WorkflowRuntimeInitProducer.class);
-        WorkflowIdempotentService idempotentService = mock(WorkflowIdempotentService.class);
+        WorkflowRuntimeBootstrapService bootstrapService = mock(WorkflowRuntimeBootstrapService.class);
         TransformTaskInstancePersistFilter filter = new TransformTaskInstancePersistFilter();
         ReflectionTestUtils.setField(filter, "taskRuntimeDataProducer", taskRuntimeDataProducer);
-        ReflectionTestUtils.setField(filter, "workflowRuntimeInitProducer", workflowRuntimeInitProducer);
-        ReflectionTestUtils.setField(filter, "workflowIdempotentService", idempotentService);
+        ReflectionTestUtils.setField(filter, "workflowRuntimeBootstrapService", bootstrapService);
 
         ServerApiDataExchange exchange = mock(ServerApiDataExchange.class);
         Map<String, Object> attributes = new HashMap<>();
@@ -69,10 +67,6 @@ class TransformTaskInstancePersistFilterTest {
         when(exchange.getAttribute(eq(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR)))
                 .thenReturn(attributes.get(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR));
         when(taskRuntimeDataProducer.sendAsync(any(), any(), any())).thenReturn(Mono.empty());
-        when(idempotentService.releaseHeldLock(workflowContext)).thenAnswer(inv -> {
-            workflowContext.setIdempotentRedisKey(null);
-            return "workflow:idempotent:tenant-1:wf-1";
-        });
 
         ApiFilterChain chain = mock(ApiFilterChain.class);
         when(chain.filter(exchange)).thenReturn(Mono.just("ok"));
@@ -81,8 +75,6 @@ class TransformTaskInstancePersistFilterTest {
                 .expectNext("ok")
                 .verifyComplete();
 
-        verify(workflowRuntimeInitProducer).send(any());
-        verify(idempotentService).releaseHeldLock(workflowContext);
-        assertThat(workflowContext.getIdempotentRedisKey()).isNull();
+        verify(bootstrapService).bootstrapIfStartNode(eq(workflowContext), any(), any(), any());
     }
 }

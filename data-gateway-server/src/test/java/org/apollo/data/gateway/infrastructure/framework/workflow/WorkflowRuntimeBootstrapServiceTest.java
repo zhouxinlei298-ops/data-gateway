@@ -1,0 +1,111 @@
+package org.apollo.data.gateway.infrastructure.framework.workflow;
+
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
+import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
+import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitMessage;
+import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitProducer;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import reactor.core.publisher.Mono;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class WorkflowRuntimeBootstrapServiceTest {
+
+    @Test
+    void bootstrapStartNodeSendsInitMessageAsynchronouslyWithTriggerNode() {
+        WorkflowRuntimeInitProducer producer = mock(WorkflowRuntimeInitProducer.class);
+        when(producer.sendAsync(any())).thenReturn(Mono.empty());
+        WorkflowRuntimeBootstrapService service = new WorkflowRuntimeBootstrapService(producer);
+
+        WorkflowTaskNode startNode = new WorkflowTaskNode()
+                .setNodeKey("start")
+                .setNodeName("开始节点")
+                .setNodeType("START")
+                .setSourceModelCode("model-start")
+                .setSourceModelName("项目创建模型");
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowInstanceId("wf-1")
+                .setNewInstance(true)
+                .setCurrentNode(startNode)
+                .setContextData(Map.of("projectCode", "P001"));
+        TransformTaskInstanceDocument taskInstance = new TransformTaskInstanceDocument()
+                .setTenantId("tenant-1")
+                .setTaskId("task-start")
+                .setSourceModelCode("model-start")
+                .setStatus(3);
+        taskInstance.setId(1001L);
+        TaskExecutionResult result = new TaskExecutionResult(
+                "task-start", "model-start", "项目创建模型", true, null, null, Map.of("ok", 1), 0L, null, null);
+        BatchTaskExecutionResult batchResult = new BatchTaskExecutionResult(
+                "batch-1", null, Map.of("task-start", result), 1, 0, List.of());
+
+        service.bootstrapIfStartNode(context, List.of(taskInstance), batchResult, Map.of("trace", "t-1"));
+
+        ArgumentCaptor<WorkflowRuntimeInitMessage> captor = ArgumentCaptor.forClass(WorkflowRuntimeInitMessage.class);
+        verify(producer).sendAsync(captor.capture());
+        WorkflowRuntimeInitMessage message = captor.getValue();
+        assertThat(message.getRuntimeContext()).isSameAs(context);
+        assertThat(message.getLocalContextMap()).containsEntry("trace", "t-1");
+        WorkflowNodeInstanceDocument nodeInstance = message.getTriggerNodeInstance();
+        assertThat(nodeInstance).isNotNull();
+        assertThat(nodeInstance.getWorkflowInstanceId()).isEqualTo("wf-1");
+        assertThat(nodeInstance.getNodeKey()).isEqualTo("start");
+        assertThat(nodeInstance.getStatus()).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
+        assertThat(nodeInstance.getTransformTaskInstanceId()).isEqualTo(1001L);
+        assertThat(nodeInstance.getOutput()).containsEntry("ok", 1);
+    }
+
+    @Test
+    void bootstrapSkipsWhenContextIsNotNewInstance() {
+        WorkflowRuntimeInitProducer producer = mock(WorkflowRuntimeInitProducer.class);
+        WorkflowRuntimeBootstrapService service = new WorkflowRuntimeBootstrapService(producer);
+
+        service.bootstrapIfStartNode(new WorkflowRuntimeContext().setNewInstance(false), List.of(), null, Map.of());
+
+        verify(producer, never()).sendAsync(any());
+    }
+
+    @Test
+    void bootstrapDoesNotThrowWhenMessageFailsBecauseLockIsReleasedByFilterFinally() {
+        WorkflowRuntimeInitProducer producer = mock(WorkflowRuntimeInitProducer.class);
+        when(producer.sendAsync(any())).thenReturn(Mono.error(new IllegalStateException("消息发送失败")));
+        WorkflowRuntimeBootstrapService service = new WorkflowRuntimeBootstrapService(producer);
+
+        WorkflowTaskNode startNode = new WorkflowTaskNode()
+                .setNodeKey("start")
+                .setNodeType("START")
+                .setSourceModelCode("model-start");
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowInstanceId("wf-1")
+                .setNewInstance(true)
+                .setLockHolder(true)
+                .setIdempotentRedisKey("workflow:idempotent:tenant-1:wf-1")
+                .setCurrentNode(startNode);
+        TransformTaskInstanceDocument taskInstance = new TransformTaskInstanceDocument()
+                .setTenantId("tenant-1")
+                .setTaskId("task-start")
+                .setSourceModelCode("model-start")
+                .setStatus(3);
+        taskInstance.setId(1001L);
+
+        // fire-and-forget：发送失败不阻断主链路，锁由 WorkflowTriggerResolveApiFilter.doFinally 兜底释放
+        assertThatCode(() -> service.bootstrapIfStartNode(context, List.of(taskInstance), null, Map.of()))
+                .doesNotThrowAnyException();
+        // bootstrap 不主动释放锁
+        assertThat(context.getIdempotentRedisKey()).isEqualTo("workflow:idempotent:tenant-1:wf-1");
+    }
+}
