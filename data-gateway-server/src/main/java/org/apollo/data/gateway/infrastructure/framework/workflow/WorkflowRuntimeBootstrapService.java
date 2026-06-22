@@ -84,6 +84,7 @@ public class WorkflowRuntimeBootstrapService {
                     nodeInstance.setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);
                     nodeInstance.setFailStrategy(workflowContext.getCurrentNode().getFailStrategy());
                     nodeInstance.setRetryPolicy(workflowContext.getCurrentNode().getRetryPolicy());
+                    nodeInstance.setSort(workflowContext.getCurrentNode().getSort());
                     if (TaskStatusEnum.SUCCESS.getCode().equals(instance.getStatus())) {
                         nodeInstance.setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
                     } else if (TaskStatusEnum.FAILED.getCode().equals(instance.getStatus())) {

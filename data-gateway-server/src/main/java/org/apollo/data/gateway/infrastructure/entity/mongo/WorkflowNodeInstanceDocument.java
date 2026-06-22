@@ -82,6 +82,10 @@ public class WorkflowNodeInstanceDocument extends Entity<Long> implements Serial
     @Field("retryPolicy")
     private String retryPolicy;
 
+    @Schema(description = "排序，复制自sys_workflow_task_node")
+    @Field("sort")
+    private Integer sort;
+
     @Schema(description = "依赖节点编码")
     @Field("dependsOnNodeKeys")
     private List<String> dependsOnNodeKeys;

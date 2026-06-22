@@ -127,6 +127,7 @@ public class WorkflowRuntimeStoreService {
             document.setSourceModelName(node.getSourceModelName());
             document.setFailStrategy(node.getFailStrategy());
             document.setRetryPolicy(node.getRetryPolicy());
+            document.setSort(node.getSort());
             document.setStatus(resolveInitialNodeStatus(triggerNodeKey, triggerSuccess, dependsOnNodeKeys));
             document.setDependsOnNodeKeys(dependsOnNodeKeys);
             document.setInput(buildInitialNodeInput(context));
@@ -159,6 +160,7 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("taskId", document.getTaskId())
                 .setOnInsert("failStrategy", document.getFailStrategy())
                 .setOnInsert("retryPolicy", document.getRetryPolicy())
+                .setOnInsert("sort", document.getSort())
                 .setOnInsert("transformTaskInstanceId", document.getTransformTaskInstanceId())
                 .setOnInsert("status", document.getStatus())
                 .setOnInsert("dependsOnNodeKeys", document.getDependsOnNodeKeys())
