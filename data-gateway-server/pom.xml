@@ -147,15 +147,6 @@
                     <target>${java.version}</target>
                 </configuration>
             </plugin>
-            <!-- Mockito inline mock maker 通过 byte-buddy agent 动态自附加，部分环境（限制进程 attach）下会初始化失败。
-                 这里显式以 javaagent 方式注入，保证单测在任何机器上都能稳定初始化 MockMaker。 -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <configuration>
-                    <argLine>-javaagent:${settings.localRepository}/net/bytebuddy/byte-buddy-agent/1.17.8/byte-buddy-agent-1.17.8.jar -XX:+EnableDynamicAgentLoading</argLine>
-                </configuration>
-            </plugin>
         </plugins>
     </build>
 </project>
