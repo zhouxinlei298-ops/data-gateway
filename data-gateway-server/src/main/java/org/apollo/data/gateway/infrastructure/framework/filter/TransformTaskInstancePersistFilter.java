@@ -66,12 +66,8 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
      */
     @Override
     public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
-        // 工作流重复触发：跳过所有持久化，直接放行后续过滤器
-        WorkflowRuntimeContext workflowContext = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
-        if (workflowContext != null && workflowContext.isDuplicate()) {
-            return chain.filter(exchange);
-        }
         return Mono.deferContextual(contextView -> {
+            WorkflowRuntimeContext workflowContext = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
             List<TransformTaskInstanceDocument> taskInstances = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST);
             List<TransformTaskLogDocument> taskLogs = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TASK_LOG_LIST);
             BatchTaskExecutionResult batchResult = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR);
@@ -90,6 +86,8 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
                         .setLocalContextMap(localContextMap);
                 try {
                     workflowRuntimeInitProducer.send(message);
+                    // 消息发送成功 = 实例已通过 MQ 异步持久化，幂等锁使命完成，立即释放
+                    workflowIdempotentService.release(workflowContext.getIdempotentRedisKey());
                 } catch (Exception e) {
                     workflowIdempotentService.release(workflowContext.getIdempotentRedisKey());
                     log.error("工作流运行态初始化消息发送失败，已释放幂等锁", e);

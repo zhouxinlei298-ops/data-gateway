@@ -9,7 +9,6 @@ import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutio
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
-import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.data.gateway.infrastructure.support.RpcResponseException;
 import org.springframework.core.Ordered;
@@ -53,11 +52,6 @@ public class TransformTaskInstanceRpcResponseDataFilter implements ApiFilter, Or
      */
     @Override
     public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
-        // 工作流重复触发：跳过响应数据校验，直接放行后续过滤器
-        WorkflowRuntimeContext workflowContext = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
-        if (workflowContext != null && workflowContext.isDuplicate()) {
-            return chain.filter(exchange);
-        }
         return ApiFilterExecutionSupport.runBlocking(() -> {
             // 获取批量执行结果
             BatchTaskExecutionResult batchResult = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR);

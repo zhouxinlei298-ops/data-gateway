@@ -21,7 +21,7 @@ import java.util.Map;
 @Service
 public class WorkflowIdempotentService {
 
-    private static final Duration IDEMPOTENT_TTL = Duration.ofMinutes(5);
+    private static final Duration IDEMPOTENT_TTL = Duration.ofSeconds(30);
 
     private final RedisTemplate<String, Object> redisTemplate;
     private final WorkflowMetricsService metricsService;

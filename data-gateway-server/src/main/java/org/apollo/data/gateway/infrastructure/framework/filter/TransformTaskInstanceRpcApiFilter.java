@@ -8,7 +8,6 @@ import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant
 import org.apollo.data.gateway.infrastructure.framework.context.ReactorRequestContextHolder;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
-import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
 import org.apollo.data.gateway.infrastructure.framework.service.BatchTaskExecutionService;
 import org.apollo.data.gateway.infrastructure.framework.service.TransformTaskDailyStatsAsyncService;
 import org.apollo.data.gateway.infrastructure.framework.utils.ServerRequestUtils;
@@ -58,11 +57,6 @@ public class TransformTaskInstanceRpcApiFilter implements ApiFilter, Ordered {
      */
     @Override
     public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
-        // 工作流重复触发：跳过RPC执行，直接放行后续过滤器
-        WorkflowRuntimeContext workflowContext = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
-        if (workflowContext != null && workflowContext.isDuplicate()) {
-            return chain.filter(exchange);
-        }
         String clientIp = ServerRequestUtils.getClientIp(exchange.getRequest());
         List<TransformTaskInstanceDocument> taskInstances = exchange.getAttribute(
                 GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST);
