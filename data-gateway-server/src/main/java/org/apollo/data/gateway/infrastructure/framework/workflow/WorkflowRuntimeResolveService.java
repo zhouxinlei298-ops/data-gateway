@@ -80,36 +80,58 @@ public class WorkflowRuntimeResolveService {
      * @return 匹配到的候选；无有效候选时返回 null
      */
     private ModelRouteCandidate matchMultiCandidate(List<ModelRouteCandidate> candidates, Map<String, Object> schemaBody) {
-        ModelRouteCandidate firstValid = null;
-        for (ModelRouteCandidate candidate : candidates) {
-            WorkflowRuntimeRoute route = workflowRuntimeRouteService.getWorkflowRoute(candidate.workflowId());
-            if (route == null || !route.isMatched()) {
-                continue;
-            }
-            WorkflowTaskNode node = route.getNodesBySourceModelCode().get(candidate.sourceModelCode());
-            if (node == null) {
-                continue;
-            }
-            if (firstValid == null) {
-                firstValid = candidate;
-            }
-            WorkflowTrigger trigger = route.getWorkflowTrigger();
-            if (trigger == null) {
-                continue;
-            }
-            String businessKeyValue = expressionExtractor.extractAsString(schemaBody, trigger.getBusinessKeyExpr());
-            if (StringUtils.isBlank(businessKeyValue)) {
-                continue;
-            }
-            WorkflowInstanceDocument existing = findWorkflowInstance(route.getWorkflowDefinition(), trigger, businessKeyValue);
-            if (existing != null) {
-                // 命中已有工作流实例，这个候选就是正确的工作流
-                return candidate;
-            }
+        if (candidates.isEmpty()) {
+            return null;
         }
-        // START 节点全部未命中已有实例 → 走第一个有效候选（首次触发）
-        // 非 START 节点全部未命中实例 → 返回第一个有效候选（resolveTaskNode 会报"实例不存在"）
+        ModelRouteCandidate firstValid = candidates.getFirst();
+
+        // 用第一个候选的 businessKeyExpr 提取业务标识（多数场景下各候选表达式一致）
+        ModelRouteCandidate refCandidate = candidates.stream()
+                .filter(c -> StringUtils.isNotBlank(c.businessKeyExpr()))
+                .findFirst()
+                .orElse(null);
+        if (refCandidate == null) {
+            return firstValid;
+        }
+        String businessKeyValue = expressionExtractor.extractAsString(schemaBody, refCandidate.businessKeyExpr());
+        if (StringUtils.isBlank(businessKeyValue)) {
+            return firstValid;
+        }
+
+        // 收集所有候选的 workflowKey 列表，一次 Mongo 查询定位实例
+        List<String> workflowKeys = candidates.stream()
+                .map(ModelRouteCandidate::workflowKey)
+                .filter(StringUtils::isNotBlank)
+                .distinct()
+                .toList();
+        if (workflowKeys.isEmpty()) {
+            return firstValid;
+        }
+        WorkflowInstanceDocument existing = findWorkflowInstanceByKeys(
+                workflowKeys, refCandidate.businessKeyCode(), businessKeyValue);
+        if (existing != null) {
+            // 命中实例，按 workflowKey 反查候选
+            return candidates.stream()
+                    .filter(c -> existing.getWorkflowKey().equals(c.workflowKey()))
+                    .findFirst()
+                    .orElse(firstValid);
+        }
+        // 全部未命中已有实例 → 走第一个有效候选
         return firstValid;
+    }
+
+    /**
+     * 按 workflowKey 列表批量查工作流实例，一次 Mongo 查询替代多次逐个查询。
+     */
+    private WorkflowInstanceDocument findWorkflowInstanceByKeys(List<String> workflowKeys,
+                                                                 String businessKeyCode,
+                                                                 String businessKeyValue) {
+        return mongoTemplate.findOne(
+                new Query(Criteria.where("tenantId").is(RequestLocalContextHolder.getTenantId())
+                        .and("workflowKey").in(workflowKeys)
+                        .and("businessKeyCode").is(businessKeyCode)
+                        .and("businessKeyValue").is(businessKeyValue)),
+                WorkflowInstanceDocument.class);
     }
 
     /**

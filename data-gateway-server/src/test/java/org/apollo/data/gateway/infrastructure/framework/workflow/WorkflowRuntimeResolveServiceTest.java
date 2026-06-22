@@ -297,7 +297,7 @@ class WorkflowRuntimeResolveServiceTest {
     private WorkflowRuntimeModelRoute modelRoute(String modelCode, Long workflowId, String nodeKey, String nodeType) {
         return new WorkflowRuntimeModelRoute()
                 .setMatched(true)
-                .setCandidates(List.of(new ModelRouteCandidate(workflowId, nodeKey, nodeType, modelCode)));
+                .setCandidates(List.of(new ModelRouteCandidate(workflowId, "wf-key", 1, nodeKey, nodeType, modelCode, "projectCode", "projectCode")));
     }
 
     private WorkflowRuntimeRoute buildRoute(Long workflowId, String startNodeKey, String startModelCode, String startNodeType) {

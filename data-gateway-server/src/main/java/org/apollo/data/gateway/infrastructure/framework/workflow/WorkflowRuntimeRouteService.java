@@ -103,8 +103,12 @@ public class WorkflowRuntimeRouteService {
             // 合并同 modelCode 的已有候选缓存（其他工作流可能已写入），追加当前候选后写回
             String modelRouteKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL, tenantId, node.getSourceModelCode());
             WorkflowRuntimeModelRoute existing = cacheService.get(modelRouteKey);
+            WorkflowTrigger trigger = route.getWorkflowTrigger();
             ModelRouteCandidate newCandidate = new ModelRouteCandidate(
-                    workflowId, node.getNodeKey(), node.getNodeType(), node.getSourceModelCode());
+                    workflowId, route.getWorkflowDefinition().getWorkflowKey(), route.getWorkflowDefinition().getVersion(),
+                    node.getNodeKey(), node.getNodeType(), node.getSourceModelCode(),
+                    trigger != null ? trigger.getBusinessKeyCode() : null,
+                    trigger != null ? trigger.getBusinessKeyExpr() : null);
             List<ModelRouteCandidate> merged = new java.util.ArrayList<>();
             if (existing != null && existing.isMatched() && existing.getCandidates() != null) {
                 // 去重：避免同一 workflowId + nodeKey 重复
@@ -149,12 +153,21 @@ public class WorkflowRuntimeRouteService {
             return WorkflowRuntimeModelRoute.empty();
         }
         List<ModelRouteCandidate> candidates = nodes.stream()
-                .filter(node -> {
+                .map(node -> {
                     WorkflowRuntimeRoute route = getWorkflowRoute(node.getWorkflowId());
-                    return route != null && route.isMatched();
+                    if (route == null || !route.isMatched()) {
+                        return null;
+                    }
+                    WorkflowDefinition def = route.getWorkflowDefinition();
+                    WorkflowTrigger trigger = route.getWorkflowTrigger();
+                    return new ModelRouteCandidate(
+                            node.getWorkflowId(),
+                            def.getWorkflowKey(), def.getVersion(),
+                            node.getNodeKey(), node.getNodeType(), node.getSourceModelCode(),
+                            trigger != null ? trigger.getBusinessKeyCode() : null,
+                            trigger != null ? trigger.getBusinessKeyExpr() : null);
                 })
-                .map(node -> new ModelRouteCandidate(
-                        node.getWorkflowId(), node.getNodeKey(), node.getNodeType(), node.getSourceModelCode()))
+                .filter(java.util.Objects::nonNull)
                 .toList();
         if (candidates.isEmpty()) {
             return WorkflowRuntimeModelRoute.empty();

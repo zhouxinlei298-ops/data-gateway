@@ -67,7 +67,7 @@ class WorkflowRuntimeRouteServiceTest {
     void getModelRouteReturnsCachedWhenHit() {
         WorkflowRuntimeModelRoute cached = new WorkflowRuntimeModelRoute()
                 .setMatched(true)
-                .setCandidates(List.of(new ModelRouteCandidate(10L, "start", "START", "model-start")));
+                .setCandidates(List.of(new ModelRouteCandidate(10L, "wf-key", 1, "start", "START", "model-start", "projectCode", "projectCode")));
         when(cacheService.get(modelRouteKey("model-start"))).thenReturn(cached);
 
         WorkflowRuntimeModelRoute result = service.getModelRoute("model-start");
