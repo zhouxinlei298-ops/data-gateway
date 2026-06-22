@@ -112,6 +112,7 @@ class WorkflowRuntimeResolveServiceTest {
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         assertThat(context).isNotNull();
         assertThat(context.isDuplicate()).isTrue();
+        assertThat(context.isLockHolder()).isFalse();
         assertThat(context.getWorkflowInstanceId()).isEqualTo("wf-exist-1");
         verify(idempotentService, never()).tryAcquire(any(), any(), any(), any(), any(), any(), any());
     }
@@ -139,6 +140,7 @@ class WorkflowRuntimeResolveServiceTest {
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         assertThat(context).isNotNull();
         assertThat(context.isNewInstance()).isTrue();
+        assertThat(context.isLockHolder()).isTrue();
         assertThat(context.isStartNodeRequest()).isTrue();
         assertThat(context.getBusinessKeyValue()).isEqualTo("P001");
         assertThat(context.getIdempotentRedisKey()).isEqualTo("redis-key-1");
@@ -174,6 +176,7 @@ class WorkflowRuntimeResolveServiceTest {
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         assertThat(context).isNotNull();
         assertThat(context.isNewInstance()).isFalse();
+        assertThat(context.isLockHolder()).isFalse();
         assertThat(context.isDuplicate()).isTrue();
         assertThat(context.getIdempotentRedisKey()).isEqualTo("redis-key-1");
     }

@@ -26,6 +26,7 @@ public class WorkflowRuntimeContext implements Serializable {
     private String workflowInstanceId;
     private boolean newInstance;
     private String idempotentRedisKey;
+    private boolean lockHolder;
     private WorkflowDefinition workflowDefinition;
     private WorkflowTrigger workflowTrigger;
     private WorkflowTaskNode triggerNode;

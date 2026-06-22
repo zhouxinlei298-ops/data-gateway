@@ -208,6 +208,7 @@ public class WorkflowRuntimeResolveService {
                 .setWorkflowInstanceId(effectiveWorkflowInstanceId)
                 .setNewInstance(idem.acquired())
                 .setIdempotentRedisKey(idem.redisKey())
+                .setLockHolder(idem.acquired())
                 .setBusinessObjectName(businessObjectName)
                 .setStartNodeRequest(true);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);

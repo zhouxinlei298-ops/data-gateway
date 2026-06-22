@@ -16,12 +16,14 @@ class WorkflowIdempotentServiceTest {
         WorkflowIdempotentService service = new WorkflowIdempotentService(redisTemplate, null);
         WorkflowRuntimeContext context = new WorkflowRuntimeContext()
                 .setNewInstance(true)
+                .setLockHolder(true)
                 .setIdempotentRedisKey("workflow:idempotent:tenant-1:wf-1");
 
         String releasedKey = service.releaseHeldLock(context);
 
         assertThat(releasedKey).isEqualTo("workflow:idempotent:tenant-1:wf-1");
         assertThat(context.getIdempotentRedisKey()).isNull();
+        assertThat(context.isLockHolder()).isFalse();
         verify(redisTemplate).delete("workflow:idempotent:tenant-1:wf-1");
     }
 
@@ -30,7 +32,8 @@ class WorkflowIdempotentServiceTest {
         RedisTemplate<String, Object> redisTemplate = mock(RedisTemplate.class);
         WorkflowIdempotentService service = new WorkflowIdempotentService(redisTemplate, null);
         WorkflowRuntimeContext context = new WorkflowRuntimeContext()
-                .setNewInstance(false)
+                .setNewInstance(true)
+                .setLockHolder(false)
                 .setIdempotentRedisKey("workflow:idempotent:tenant-1:wf-1");
 
         String releasedKey = service.releaseHeldLock(context);

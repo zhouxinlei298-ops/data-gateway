@@ -101,6 +101,7 @@ class WorkflowPushDataSimulationTest {
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         assertThat(context).isNotNull();
         assertThat(context.isNewInstance()).isTrue();
+        assertThat(context.isLockHolder()).isTrue();
         assertThat(context.isStartNodeRequest()).isTrue();
         assertThat(context.getWorkflowInstanceId()).isEqualTo("wf-001");
         assertThat(context.getBusinessKeyCode()).isEqualTo("projectCode");
@@ -142,6 +143,7 @@ class WorkflowPushDataSimulationTest {
         assertThat(context).isNotNull();
         assertThat(context.isDuplicate()).isTrue();
         assertThat(context.isNewInstance()).isFalse();
+        assertThat(context.isLockHolder()).isFalse();
         assertThat(context.getWorkflowInstanceId()).isEqualTo("wf-existing-001");
         assertThat(context.getBusinessKeyValue()).isEqualTo("PRJ-2026-001");
     }
