@@ -17,7 +17,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 工作流运行态引导服务：负责 START 节点首触发时构建触发节点实例、投递运行态初始化消息，并在完成后释放短期幂等锁。
+ * 工作流运行态引导服务：START 节点首触发时构建触发节点实例，并异步投递运行态初始化消息。
+ * <p>消息发送采用 fire-and-forget 模式：生产端不关心是否发送成功，消费端按业务标识保证幂等去重；
+ * 短期幂等锁的释放统一由 {@code WorkflowTriggerResolveApiFilter.doFinally} 兜底完成。</p>
  *
  * @author zhouxinlei
  * @since 2026-06-22
@@ -28,11 +30,10 @@ import java.util.Map;
 public class WorkflowRuntimeBootstrapService {
 
     private final WorkflowRuntimeInitProducer workflowRuntimeInitProducer;
-    private final WorkflowIdempotentService workflowIdempotentService;
 
     /**
-     * 仅当当前请求新建了工作流实例时，构建触发节点实例并发送运行态初始化消息，随后释放幂等锁。
-     * <p>消息发送失败时仍会释放幂等锁并抛出异常，由上层响应式链路转为错误响应。</p>
+     * 仅当当前请求新建了工作流实例时，构建触发节点实例并异步发送运行态初始化消息。
+     * <p>发送失败仅记录日志，不阻断主请求链路；消费端按工作流实例ID + 节点键保证幂等。</p>
      *
      * @param context         工作流运行期上下文
      * @param taskInstances   本次请求生成的转换任务实例
@@ -51,17 +52,12 @@ public class WorkflowRuntimeBootstrapService {
                 .setRuntimeContext(context)
                 .setTriggerNodeInstance(triggerNodeInstance)
                 .setLocalContextMap(localContextMap);
-        try {
-            workflowRuntimeInitProducer.send(message);
-            // 消息发送成功 = 实例已通过 MQ 异步持久化，幂等锁使命完成，立即释放
-            workflowIdempotentService.releaseHeldLock(context);
-        } catch (Exception e) {
-            // 消息发送失败也要释放锁，避免 TTL 内同业务键无法重试
-            workflowIdempotentService.releaseHeldLock(context);
-            log.error("工作流运行态初始化消息发送失败，已释放幂等锁 workflowInstanceId={}",
-                    context.getWorkflowInstanceId(), e);
-            throw e;
-        }
+        workflowRuntimeInitProducer.sendAsync(message)
+                .subscribe(
+                        unused -> {
+                        },
+                        e -> log.error("工作流运行态初始化消息发送失败，消费端按幂等去重即可 workflowInstanceId={}",
+                                context.getWorkflowInstanceId(), e));
     }
 
     private WorkflowNodeInstanceDocument buildTriggerNodeInstance(WorkflowRuntimeContext workflowContext,
