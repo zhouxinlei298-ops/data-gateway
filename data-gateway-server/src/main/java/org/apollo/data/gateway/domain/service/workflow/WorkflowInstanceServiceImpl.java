@@ -40,7 +40,7 @@ public class WorkflowInstanceServiceImpl implements WorkflowInstanceService {
     private final MongoTemplate mongoTemplate;
 
     @Override
-    public Page<WorkflowInstanceVO> page(Page<?> page, WorkflowInstanceQueryDTO queryDTO) {
+    public Page<WorkflowInstanceVO> page(Page<WorkflowInstanceDocument> page, WorkflowInstanceQueryDTO queryDTO) {
         Criteria criteria = buildInstanceCriteria(queryDTO);
         Query query = new Query(criteria)
                 .with(Sort.by(Sort.Direction.DESC, "createdAt"))
