@@ -49,6 +49,9 @@ public class WorkflowRuntimeBootstrapService {
             return;
         }
         WorkflowNodeInstanceDocument triggerNodeInstance = buildTriggerNodeInstance(context, taskInstances, batchResult);
+        if (!context.isNewInstance() && triggerNodeInstance == null) {
+            return;
+        }
         WorkflowRuntimeInitMessage message = new WorkflowRuntimeInitMessage()
                 .setRuntimeContext(context)
                 .setTriggerNodeInstance(triggerNodeInstance)
@@ -65,8 +68,7 @@ public class WorkflowRuntimeBootstrapService {
         if (context.isNewInstance()) {
             return true;
         }
-        return !context.isDuplicate()
-                && context.getCurrentNodeInstance() != null
+        return context.getCurrentNodeInstance() != null
                 && context.getCurrentNode() != null;
     }
 

@@ -37,7 +37,7 @@ public class WorkflowTaskNodeExecutionService {
      */
     public void bindCurrentNodeIfNecessary(WorkflowRuntimeContext context,
                                            List<TransformTaskInstanceDocument> taskInstances) {
-        if (context == null || context.isStartNodeRequest() || context.getCurrentNodeInstance() == null) {
+        if (context == null || isNewStartNodeRequest(context) || context.getCurrentNodeInstance() == null) {
             return;
         }
         ArgumentAssert.isTrue(CollectionUtils.isNotEmpty(taskInstances), "工作流当前节点未生成可绑定的任务实例");
@@ -66,6 +66,10 @@ public class WorkflowTaskNodeExecutionService {
         }
         ArgumentAssert.isTrue(modified > 0, "工作流当前节点已被处理，请勿重复提交");
         refreshWorkflowInstanceRunning(context);
+    }
+
+    private boolean isNewStartNodeRequest(WorkflowRuntimeContext context) {
+        return context.isStartNodeRequest() && context.isNewInstance();
     }
 
     private TransformTaskInstanceDocument findCurrentNodeTaskInstance(WorkflowRuntimeContext context,
