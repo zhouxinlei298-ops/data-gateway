@@ -190,7 +190,7 @@ public class WorkflowRuntimeResolveService {
             return buildTriggerResult(
                     context,
                     defaultStatus(existedInstance.getStatus(), WorkflowRuntimeProgressService.INSTANCE_STATUS_RUNNING),
-                    WorkflowTriggerResult.REASON_WORKFLOW_INSTANCE_EXISTS);
+                    WorkflowRouteDecision.WORKFLOW_INSTANCE_EXISTS);
         }
 
         String workflowInstanceId = String.valueOf(IdUtil.getSnowflakeNextId());
@@ -217,7 +217,7 @@ public class WorkflowRuntimeResolveService {
             return buildTriggerResult(
                     context,
                     WorkflowRuntimeProgressService.INSTANCE_STATUS_RUNNING,
-                    WorkflowTriggerResult.REASON_SHORT_TERM_LOCK_CONFLICT);
+                    WorkflowRouteDecision.SHORT_TERM_LOCK_CONFLICT);
         }
         return null;
     }
@@ -263,7 +263,7 @@ public class WorkflowRuntimeResolveService {
             return buildTriggerResult(
                     context,
                     WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS,
-                    WorkflowTriggerResult.REASON_WORKFLOW_NODE_SUCCESS);
+                    WorkflowRouteDecision.WORKFLOW_NODE_SUCCESS);
         }
         ArgumentAssert.isTrue(!WorkflowRuntimeProgressService.NODE_STATUS_WAITING.equals(nodeInstance.getStatus()),
                 "当前工作流任务节点未就绪，前置节点未完成");
@@ -284,8 +284,11 @@ public class WorkflowRuntimeResolveService {
         return null;
     }
 
-    private WorkflowTriggerResult buildTriggerResult(WorkflowRuntimeContext context, String status, String reason) {
-        return WorkflowTriggerResult.duplicate(context, status, reason);
+    private WorkflowTriggerResult buildTriggerResult(WorkflowRuntimeContext context,
+                                                     String status,
+                                                     WorkflowRouteDecision decision) {
+        context.setRouteDecision(decision);
+        return WorkflowTriggerResult.duplicate(context, status, decision);
     }
 
     private String defaultStatus(String status, String defaultStatus) {

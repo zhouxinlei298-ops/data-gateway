@@ -108,10 +108,12 @@ class WorkflowRuntimeResolveServiceTest {
         assertThat(result.duplicate()).isTrue();
         assertThat(result.sourceModelCode()).isEqualTo("model-start");
         assertThat(result.sourceModelName()).isEqualTo("model-start名称");
+        assertThat(result.decision()).isEqualTo(WorkflowRouteDecision.WORKFLOW_INSTANCE_EXISTS);
         assertThat(result.duplicateReason()).contains("工作流实例已存在");
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         assertThat(context).isNotNull();
         assertThat(context.isDuplicate()).isTrue();
+        assertThat(context.getRouteDecision()).isEqualTo(WorkflowRouteDecision.WORKFLOW_INSTANCE_EXISTS);
         assertThat(context.isLockHolder()).isFalse();
         assertThat(context.getWorkflowInstanceId()).isEqualTo("wf-exist-1");
         verify(idempotentService, never()).tryAcquire(any(), any(), any(), any(), any(), any(), any());
@@ -172,12 +174,14 @@ class WorkflowRuntimeResolveServiceTest {
         assertThat(result.duplicate()).isTrue();
         assertThat(result.sourceModelCode()).isEqualTo("model-start");
         assertThat(result.sourceModelName()).isEqualTo("model-start名称");
+        assertThat(result.decision()).isEqualTo(WorkflowRouteDecision.SHORT_TERM_LOCK_CONFLICT);
         assertThat(result.duplicateReason()).contains("短期幂等锁已被其他请求抢占");
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         assertThat(context).isNotNull();
         assertThat(context.isNewInstance()).isFalse();
         assertThat(context.isLockHolder()).isFalse();
         assertThat(context.isDuplicate()).isTrue();
+        assertThat(context.getRouteDecision()).isEqualTo(WorkflowRouteDecision.SHORT_TERM_LOCK_CONFLICT);
         assertThat(context.getIdempotentRedisKey()).isEqualTo("redis-key-1");
     }
 
@@ -237,10 +241,12 @@ class WorkflowRuntimeResolveServiceTest {
         assertThat(result.duplicate()).isTrue();
         assertThat(result.sourceModelCode()).isEqualTo("model-task");
         assertThat(result.sourceModelName()).isEqualTo("model-task名称");
+        assertThat(result.decision()).isEqualTo(WorkflowRouteDecision.WORKFLOW_NODE_SUCCESS);
         assertThat(result.duplicateReason()).contains("工作流任务节点已完成");
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         assertThat(context).isNotNull();
         assertThat(context.isDuplicate()).isTrue();
+        assertThat(context.getRouteDecision()).isEqualTo(WorkflowRouteDecision.WORKFLOW_NODE_SUCCESS);
     }
 
     @Test

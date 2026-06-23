@@ -8,6 +8,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowIdempotentService;
 import org.apollo.data.gateway.infrastructure.support.WorkflowIdempotentException;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRouteDecision;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeResolveService;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowTriggerResult;
@@ -125,7 +126,8 @@ class WorkflowTriggerResolveApiFilterTest {
                 true,
                 "model-start",
                 "项目创建模型",
-                "短期幂等锁已被其他请求抢占，请勿重复提交");
+                "短期幂等锁已被其他请求抢占，请勿重复提交",
+                WorkflowRouteDecision.SHORT_TERM_LOCK_CONFLICT);
         when(resolveService.resolve(exchange)).thenReturn(triggerResult);
 
         ApiFilterChain chain = mock(ApiFilterChain.class);
@@ -198,7 +200,8 @@ class WorkflowTriggerResolveApiFilterTest {
                 true,
                 "model-start",
                 "项目创建模型",
-                "工作流实例已存在，不允许重复触发开始节点");
+                "工作流实例已存在，不允许重复触发开始节点",
+                WorkflowRouteDecision.WORKFLOW_INSTANCE_EXISTS);
         when(resolveService.resolve(exchange)).thenReturn(triggerResult);
 
         ApiFilterChain chain = mock(ApiFilterChain.class);

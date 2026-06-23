@@ -35,6 +35,7 @@ public class WorkflowRuntimeContext implements Serializable {
     private WorkflowNodeInstanceDocument currentNodeInstance;
     private boolean startNodeRequest;
     private boolean duplicate;
+    private WorkflowRouteDecision routeDecision;
     private String businessKeyCode;
     private String businessKeyName;
     private String businessKeyValue;

@@ -16,11 +16,12 @@ public record WorkflowTriggerResult(String workflowInstanceId,
                                     boolean duplicate,
                                     String sourceModelCode,
                                     String sourceModelName,
-                                    String duplicateReason) {
+                                    String duplicateReason,
+                                    WorkflowRouteDecision decision) {
 
-    public static final String REASON_SHORT_TERM_LOCK_CONFLICT = "短期幂等锁已被其他请求抢占，请勿重复提交";
-    public static final String REASON_WORKFLOW_INSTANCE_EXISTS = "工作流实例已存在，不允许重复触发开始节点";
-    public static final String REASON_WORKFLOW_NODE_SUCCESS = "工作流任务节点已完成，请勿重复提交";
+    public static final String REASON_SHORT_TERM_LOCK_CONFLICT = WorkflowRouteDecision.SHORT_TERM_LOCK_CONFLICT.getReason();
+    public static final String REASON_WORKFLOW_INSTANCE_EXISTS = WorkflowRouteDecision.WORKFLOW_INSTANCE_EXISTS.getReason();
+    public static final String REASON_WORKFLOW_NODE_SUCCESS = WorkflowRouteDecision.WORKFLOW_NODE_SUCCESS.getReason();
 
     public WorkflowTriggerResult(String workflowInstanceId,
                                  String businessKeyCode,
@@ -29,10 +30,12 @@ public record WorkflowTriggerResult(String workflowInstanceId,
                                  String status,
                                  boolean duplicate) {
         this(workflowInstanceId, businessKeyCode, businessKeyValue, businessObjectName,
-                status, duplicate, null, null, null);
+                status, duplicate, null, null, null, null);
     }
 
-    public static WorkflowTriggerResult duplicate(WorkflowRuntimeContext context, String status, String reason) {
+    public static WorkflowTriggerResult duplicate(WorkflowRuntimeContext context,
+                                                  String status,
+                                                  WorkflowRouteDecision decision) {
         WorkflowTaskNode currentNode = context.getCurrentNode();
         return new WorkflowTriggerResult(
                 context.getWorkflowInstanceId(),
@@ -43,7 +46,8 @@ public record WorkflowTriggerResult(String workflowInstanceId,
                 true,
                 currentNode == null ? null : currentNode.getSourceModelCode(),
                 currentNode == null ? null : currentNode.getSourceModelName(),
-                reason);
+                decision.getReason(),
+                decision);
     }
 
 }

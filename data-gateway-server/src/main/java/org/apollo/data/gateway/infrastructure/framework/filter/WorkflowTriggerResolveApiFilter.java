@@ -63,7 +63,8 @@ public class WorkflowTriggerResolveApiFilter implements ApiFilter, Ordered {
      */
     private boolean isShortTermLockConflict(WorkflowTriggerResult triggerResult) {
         return triggerResult != null
-                && WorkflowTriggerResult.REASON_SHORT_TERM_LOCK_CONFLICT.equals(triggerResult.duplicateReason());
+                && triggerResult.decision() != null
+                && triggerResult.decision().isBlocking();
     }
 
     /**
@@ -97,12 +98,13 @@ public class WorkflowTriggerResolveApiFilter implements ApiFilter, Ordered {
         if (context != null) {
             String workflowKey = context.getWorkflowDefinition() != null
                     ? context.getWorkflowDefinition().getWorkflowKey() : "unknown";
-            log.info("命中工作流路由，workflowKey={}, nodeKey={}, businessKeyCode={}, businessKeyValue={}, workflowInstanceId={}, duplicate={}",
+            log.info("命中工作流路由，workflowKey={}, nodeKey={}, businessKeyCode={}, businessKeyValue={}, workflowInstanceId={}, routeDecision={}, duplicate={}",
                     workflowKey,
                     context.getCurrentNode() == null ? null : context.getCurrentNode().getNodeKey(),
                     context.getBusinessKeyCode(),
                     context.getBusinessKeyValue(),
                     context.getWorkflowInstanceId(),
+                    context.getRouteDecision(),
                     context.isDuplicate());
         }
         return triggerResult;

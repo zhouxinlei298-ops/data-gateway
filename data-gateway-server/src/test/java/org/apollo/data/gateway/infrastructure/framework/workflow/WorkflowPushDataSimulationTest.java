@@ -137,11 +137,13 @@ class WorkflowPushDataSimulationTest {
         assertThat(result.businessKeyCode()).isEqualTo("projectCode");
         assertThat(result.businessKeyValue()).isEqualTo("PRJ-2026-001");
         assertThat(result.sourceModelCode()).isEqualTo("project_push_start");
+        assertThat(result.decision()).isEqualTo(WorkflowRouteDecision.WORKFLOW_INSTANCE_EXISTS);
         assertThat(result.duplicateReason()).contains("工作流实例已存在");
 
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         assertThat(context).isNotNull();
         assertThat(context.isDuplicate()).isTrue();
+        assertThat(context.getRouteDecision()).isEqualTo(WorkflowRouteDecision.WORKFLOW_INSTANCE_EXISTS);
         assertThat(context.isNewInstance()).isFalse();
         assertThat(context.isLockHolder()).isFalse();
         assertThat(context.getWorkflowInstanceId()).isEqualTo("wf-existing-001");
@@ -226,11 +228,13 @@ class WorkflowPushDataSimulationTest {
         assertThat(result.businessKeyCode()).isEqualTo("projectCode");
         assertThat(result.businessKeyValue()).isEqualTo("PRJ-2026-001");
         assertThat(result.sourceModelCode()).isEqualTo("project_confirm");
+        assertThat(result.decision()).isEqualTo(WorkflowRouteDecision.WORKFLOW_NODE_SUCCESS);
         assertThat(result.duplicateReason()).contains("工作流任务节点已完成");
 
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         assertThat(context).isNotNull();
         assertThat(context.isDuplicate()).isTrue();
+        assertThat(context.getRouteDecision()).isEqualTo(WorkflowRouteDecision.WORKFLOW_NODE_SUCCESS);
     }
 
     @Test
