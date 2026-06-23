@@ -13,7 +13,6 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.LinkedHashSet;
 import java.util.List;
 
 /**
@@ -55,7 +54,7 @@ public class WorkflowTaskNodeExecutionService {
                                         WorkflowRuntimeProgressService.NODE_STATUS_FAILED)),
                         new Update()
                                 .set("status", WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                                .set("transformTaskInstanceIds", mergeTaskInstanceIds(context.getCurrentNodeInstance(), taskInstance.getId()))
+                                .addToSet("transformTaskInstanceIds", taskInstance.getId())
                                 .set("startedAt", LocalDateTime.now())
                                 .set("updatedAt", LocalDateTime.now())
                                 .unset("finishedAt")
@@ -81,14 +80,4 @@ public class WorkflowTaskNodeExecutionService {
                 WorkflowInstanceDocument.class);
     }
 
-    private List<Long> mergeTaskInstanceIds(WorkflowNodeInstanceDocument nodeInstance, Long currentTaskInstanceId) {
-        LinkedHashSet<Long> ids = new LinkedHashSet<>();
-        if (nodeInstance != null && CollectionUtils.isNotEmpty(nodeInstance.getTransformTaskInstanceIds())) {
-            ids.addAll(nodeInstance.getTransformTaskInstanceIds());
-        }
-        if (currentTaskInstanceId != null) {
-            ids.add(currentTaskInstanceId);
-        }
-        return List.copyOf(ids);
-    }
 }

@@ -21,6 +21,7 @@ import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
 import org.apollo.data.gateway.infrastructure.entity.workflow.*;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -48,10 +49,6 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService {
-
-    private static final String NODE_TYPE_START = "START";
-    private static final String NODE_TYPE_TASK = "TASK";
-    private static final String NODE_TYPE_END = "END";
 
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
     private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
@@ -675,13 +672,13 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
                 .map(WorkflowTaskNode::getNodeType)
                 .filter(StringUtils::isNotBlank)
                 .collect(Collectors.toSet());
-        if (!nodeTypes.contains(NODE_TYPE_START)) {
+        if (!nodeTypes.contains(WorkflowNodeTypeEnum.START.getCode())) {
             result.addError("节点定义必须包含开始节点");
         }
-        if (!nodeTypes.contains(NODE_TYPE_TASK)) {
+        if (!nodeTypes.contains(WorkflowNodeTypeEnum.TASK.getCode())) {
             result.addError("节点定义必须包含任务节点");
         }
-        if (!nodeTypes.contains(NODE_TYPE_END)) {
+        if (!nodeTypes.contains(WorkflowNodeTypeEnum.END.getCode())) {
             result.addError("节点定义必须包含结束节点");
         }
         nodes.forEach(node -> {
@@ -691,6 +688,8 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
             }
             if (StringUtils.isBlank(node.getNodeType())) {
                 result.addError(nodeName + " 的节点类型不能为空");
+            } else if (!WorkflowNodeTypeEnum.contains(node.getNodeType())) {
+                result.addError(nodeName + " 的节点类型不合法：" + node.getNodeType());
             }
             if (StringUtils.isBlank(node.getSourceModelCode())) {
                 result.addError(nodeName + " 未选择API模型");
@@ -785,7 +784,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
         WorkflowTaskNode triggerNode = nodeMap.get(trigger.getTriggerNodeKey());
         if (triggerNode == null) {
             result.addError("触发节点不存在或未启用：" + trigger.getTriggerNodeKey());
-        } else if (!NODE_TYPE_START.equals(triggerNode.getNodeType())) {
+        } else if (!WorkflowNodeTypeEnum.START.getCode().equals(triggerNode.getNodeType())) {
             result.addError("触发节点必须是开始节点：" + trigger.getTriggerNodeKey());
         } else if (!Objects.equals(trigger.getStartModelCode(), triggerNode.getSourceModelCode())) {
             result.addError("触发规则开始节点模型与开始节点API模型不一致");
@@ -875,19 +874,19 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
         }
         // START 可达性校验
         String startNodeKey = nodeMap.values().stream()
-                .filter(node -> NODE_TYPE_START.equals(node.getNodeType()))
+                .filter(node -> WorkflowNodeTypeEnum.START.getCode().equals(node.getNodeType()))
                 .map(WorkflowTaskNode::getNodeKey)
                 .findFirst()
                 .orElse(null);
         if (startNodeKey != null) {
             Set<String> reachable = reachableNodes(startNodeKey, adjacency);
             nodeMap.values().stream()
-                    .filter(node -> !NODE_TYPE_START.equals(node.getNodeType()))
+                    .filter(node -> !WorkflowNodeTypeEnum.START.getCode().equals(node.getNodeType()))
                     .filter(node -> !reachable.contains(node.getNodeKey()))
                     .forEach(node -> result.addError("节点 " + node.getNodeKey() + " 无法从开始节点到达"));
             // END 可达性校验
             boolean endReachable = nodeMap.values().stream()
-                    .filter(node -> NODE_TYPE_END.equals(node.getNodeType()))
+                    .filter(node -> WorkflowNodeTypeEnum.END.getCode().equals(node.getNodeType()))
                     .anyMatch(node -> reachable.contains(node.getNodeKey()));
             if (!endReachable) {
                 result.addError("结束节点无法从开始节点到达");

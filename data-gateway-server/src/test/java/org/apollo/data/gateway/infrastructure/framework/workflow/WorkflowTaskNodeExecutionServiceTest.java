@@ -97,8 +97,9 @@ class WorkflowTaskNodeExecutionServiceTest {
         Document update = updateCaptor.getValue().getUpdateObject();
         assertThat(((Document) update.get("$set")).getString("status"))
                 .isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);
-        assertThat(((Document) update.get("$set")).getList("transformTaskInstanceIds", Long.class))
-                .containsExactly(1001L, 1002L);
+        assertThat((Document) update.get("$set")).doesNotContainKey("transformTaskInstanceIds");
+        assertThat(((Document) update.get("$addToSet")).getLong("transformTaskInstanceIds"))
+                .isEqualTo(1002L);
         assertThat((Document) update.get("$set")).doesNotContainKey("transformTaskInstanceId");
         ArgumentCaptor<Update> workflowUpdateCaptor = ArgumentCaptor.forClass(Update.class);
         verify(mongoTemplate).updateFirst(any(Query.class), workflowUpdateCaptor.capture(), eq(WorkflowInstanceDocument.class));

@@ -19,6 +19,7 @@ import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeReposi
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -459,6 +460,7 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
         ArgumentAssert.notEmpty(nodeKey, "节点编码不能为空");
         ArgumentAssert.notEmpty(nodeName, "节点名称不能为空");
         ArgumentAssert.notEmpty(nodeType, "节点类型不能为空");
+        ArgumentAssert.isTrue(WorkflowNodeTypeEnum.contains(nodeType), "节点类型不合法");
         ArgumentAssert.notEmpty(sourceModelCode, "节点API模型不能为空");
     }
 

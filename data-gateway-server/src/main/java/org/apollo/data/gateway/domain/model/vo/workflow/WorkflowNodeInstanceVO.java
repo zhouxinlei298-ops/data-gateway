@@ -3,6 +3,7 @@ package org.apollo.data.gateway.domain.model.vo.workflow;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.experimental.Accessors;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowStatusEnum;
 
 import java.io.Serializable;
@@ -50,5 +51,10 @@ public class WorkflowNodeInstanceVO implements Serializable {
     @Schema(description = "状态名称")
     public String getStatusName() {
         return WorkflowStatusEnum.getDesc(status);
+    }
+
+    @Schema(description = "节点类型名称")
+    public String getNodeTypeName() {
+        return WorkflowNodeTypeEnum.getDesc(nodeType);
     }
 }

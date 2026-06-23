@@ -3,26 +3,35 @@ package org.apollo.data.gateway.infrastructure.framework.workflow;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.*;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.apollo.gateway.common.enums.TaskStatusEnum;
+import org.bson.Document;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import com.mongodb.client.result.UpdateResult;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -114,6 +123,33 @@ class WorkflowPushDataSimulationTest {
     }
 
     @Test
+    @DisplayName("场景二点一：请求体为集合时只使用第一个元素提取工作流业务标识")
+    void startNode_arrayBody_usesFirstItemToResolveBusinessKey() {
+        ServerApiDataExchange exchange = buildPushDataExchange("project_push_start", List.of(
+                Map.of("projectCode", "PRJ-FIRST", "projectName", "第一个项目"),
+                Map.of("projectCode", "PRJ-SECOND", "projectName", "第二个项目")
+        ));
+
+        setupRouteMock("project_push_start", "start", "START");
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(null);
+        when(idempotentService.tryAcquire(
+                eq(TENANT_ID), eq(WORKFLOW_KEY), eq(1), eq("projectCode"),
+                eq("PRJ-FIRST"), any(), eq("第一个项目")))
+                .thenReturn(new WorkflowIdempotentService.WorkflowIdempotentResult(true, "wf-first", "redis-key-first"));
+
+        WorkflowTriggerResult result = resolveService.resolve(exchange);
+
+        assertThat(result).isNull();
+        WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        assertThat(context).isNotNull();
+        assertThat(context.getWorkflowInstanceId()).isEqualTo("wf-first");
+        assertThat(context.getBusinessKeyValue()).isEqualTo("PRJ-FIRST");
+        assertThat(context.getBusinessObjectName()).isEqualTo("第一个项目");
+        assertThat(context.getContextData()).containsEntry("projectCode", "PRJ-FIRST");
+        assertThat(context.getContextData()).doesNotContainValue("PRJ-SECOND");
+    }
+
+    @Test
     @DisplayName("场景三：START 节点重复触发，返回幂等结果")
     void startNode_duplicateTrigger_returnsIdempotentResult() {
         Map<String, Object> requestBody = new LinkedHashMap<>();
@@ -180,6 +216,77 @@ class WorkflowPushDataSimulationTest {
         assertThat(context.isStartNodeRequest()).isFalse();
         assertThat(context.getCurrentNodeInstance()).isNotNull();
         assertThat(context.getCurrentNodeInstance().getStatus()).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_READY);
+    }
+
+    @Test
+    @DisplayName("场景四点一：TASK 节点 FAILED 状态通过 pushData 重推后绑定新任务实例并推进成功")
+    void taskNode_failedStatus_pushDataRetry_bindsNewTaskInstanceAndProgressesSuccess() {
+        Map<String, Object> requestBody = new LinkedHashMap<>();
+        requestBody.put("projectCode", "PRJ-2026-001");
+        requestBody.put("taskData", "retry-data");
+
+        ServerApiDataExchange exchange = buildPushDataExchange("project_confirm", requestBody);
+        setupRouteWithTaskNode();
+
+        WorkflowInstanceDocument instance = new WorkflowInstanceDocument()
+                .setWorkflowInstanceId("wf-001")
+                .setBusinessObjectName("智慧城市项目")
+                .setContextData(Map.of("projectCode", "PRJ-2026-001"));
+        WorkflowNodeInstanceDocument failedNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-001")
+                .setNodeKey("project_confirm")
+                .setNodeType("TASK")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
+                .setTransformTaskInstanceIds(List.of(1001L));
+        WorkflowNodeInstanceDocument runningRetryNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-001")
+                .setNodeKey("project_confirm")
+                .setNodeType("TASK")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
+                .setTransformTaskInstanceIds(List.of(1001L, 1002L));
+        WorkflowNodeInstanceDocument successRetryNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-001")
+                .setNodeKey("project_confirm")
+                .setNodeType("TASK")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
+                .setTransformTaskInstanceIds(List.of(1001L, 1002L));
+
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(instance);
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
+                .thenReturn(failedNode)
+                .thenReturn(runningRetryNode);
+        when(mongoTemplate.updateFirst(any(Query.class), any(Update.class), eq(WorkflowNodeInstanceDocument.class)))
+                .thenReturn(UpdateResult.acknowledged(1, 1L, null));
+        when(mongoTemplate.updateFirst(any(Query.class), any(Update.class), eq(WorkflowInstanceDocument.class)))
+                .thenReturn(UpdateResult.acknowledged(1, 1L, null));
+        when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
+                .thenReturn(List.of(successRetryNode));
+
+        WorkflowTriggerResult result = resolveService.resolve(exchange);
+
+        assertThat(result).isNull();
+        WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        assertThat(context).isNotNull();
+        assertThat(context.getCurrentNodeInstance().getStatus()).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_FAILED);
+
+        WorkflowTaskNodeExecutionService bindService = new WorkflowTaskNodeExecutionService(
+                mongoTemplate, mock(WorkflowMetricsService.class));
+        TransformTaskInstanceDocument retryTaskInstance = new TransformTaskInstanceDocument()
+                .setSourceModelCode("project_confirm")
+                .setStatus(TaskStatusEnum.SUCCESS.getCode());
+        retryTaskInstance.setId(1002L);
+        bindService.bindCurrentNodeIfNecessary(context, List.of(retryTaskInstance));
+
+        WorkflowRuntimeProgressService progressService = new WorkflowRuntimeProgressService(
+                mongoTemplate, mock(WorkflowMetricsService.class));
+        progressService.progressByTaskInstances(List.of(retryTaskInstance));
+
+        ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
+        verify(mongoTemplate, atLeastOnce()).updateFirst(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
+        assertThat(updateCaptor.getAllValues())
+                .anySatisfy(update -> assertThat(((Document) update.getUpdateObject().get("$addToSet")).getLong("transformTaskInstanceIds"))
+                        .isEqualTo(1002L))
+                .anySatisfy(update -> assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS));
     }
 
     @Test
@@ -295,7 +402,7 @@ class WorkflowPushDataSimulationTest {
     /**
      * 模拟构建 pushData 请求的 ServerApiDataExchange。
      */
-    private ServerApiDataExchange buildPushDataExchange(String modelCode, Map<String, Object> body) {
+    private ServerApiDataExchange buildPushDataExchange(String modelCode, Object body) {
         ServerApiDataExchange exchange = mock(ServerApiDataExchange.class);
         Map<String, Object> attributes = new HashMap<>();
 
@@ -427,5 +534,13 @@ class WorkflowPushDataSimulationTest {
                         .setSourceExpr("projectType")
                         .setDefaultValue("DEFAULT")
         );
+    }
+
+    private String statusOf(Update update) {
+        Object set = update.getUpdateObject().get("$set");
+        if (set instanceof Document document) {
+            return document.getString("status");
+        }
+        return null;
     }
 }

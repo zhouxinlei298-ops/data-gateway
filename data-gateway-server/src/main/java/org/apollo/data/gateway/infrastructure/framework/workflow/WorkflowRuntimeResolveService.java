@@ -13,6 +13,7 @@ import org.apollo.data.gateway.infrastructure.entity.workflow.*;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -34,8 +35,6 @@ import java.util.Map;
 @Slf4j
 @RequiredArgsConstructor
 public class WorkflowRuntimeResolveService {
-
-    private static final String NODE_TYPE_START = "START";
 
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
     private final WorkflowExpressionExtractor expressionExtractor;
@@ -152,7 +151,7 @@ public class WorkflowRuntimeResolveService {
         if (currentNode == null) {
             return null;
         }
-        return NODE_TYPE_START.equals(currentNode.getNodeType())
+        return WorkflowNodeTypeEnum.START.getCode().equals(currentNode.getNodeType())
                 ? resolveStartNode(exchange, route, currentNode, schemaBody)
                 : resolveTaskNode(exchange, route, currentNode, schemaBody);
     }

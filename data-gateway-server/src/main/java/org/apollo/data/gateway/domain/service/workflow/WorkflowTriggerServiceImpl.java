@@ -19,6 +19,7 @@ import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepo
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
 import org.apollo.data.gateway.infrastructure.entity.workflow.*;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -37,8 +38,6 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
-
-    private static final String NODE_TYPE_START = "START";
 
     private final WorkflowTriggerRepository workflowTriggerRepository;
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
@@ -534,7 +533,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
         ArgumentAssert.notEmpty(triggerNodeKey, "触发节点编码不能为空");
         WorkflowTaskNode triggerNode = workflowTaskNodeRepository.getByWorkflowIdAndNodeKey(workflowId, triggerNodeKey);
         ArgumentAssert.notNull(triggerNode, "触发节点不存在");
-        ArgumentAssert.isTrue(NODE_TYPE_START.equals(triggerNode.getNodeType()), "触发节点必须是开始节点");
+        ArgumentAssert.isTrue(WorkflowNodeTypeEnum.START.getCode().equals(triggerNode.getNodeType()), "触发节点必须是开始节点");
         ArgumentAssert.notEmpty(triggerNode.getSourceModelCode(), "触发节点API模型不能为空");
         return triggerNode;
     }
