@@ -24,28 +24,73 @@ public class WorkflowNodeInstanceVO implements Serializable {
 
     private static final long serialVersionUID = -8696129929600477554L;
 
+    @Schema(description = "主键ID", example = "1")
     private Long id;
+
+    @Schema(description = "租户ID")
     private String tenantId;
+
+    @Schema(description = "工作流实例ID")
     private String workflowInstanceId;
+
+    @Schema(description = "节点编码")
     private String nodeKey;
+
+    @Schema(description = "节点名称")
     private String nodeName;
+
+    @Schema(description = "节点类型：START/TASK/END")
     private String nodeType;
+
+    @Schema(description = "源API模型编码")
     private String sourceModelCode;
+
+    @Schema(description = "源API模型名称")
     private String sourceModelName;
+
+    @Schema(description = "转换任务ID")
     private String taskId;
+
+    @Schema(description = "转换任务实例ID列表，记录节点历次执行生成的任务实例")
     private List<Long> transformTaskInstanceIds;
+
+    @Schema(description = "节点状态：WAITING/READY/RUNNING/SUCCESS/FAILED/SKIPPED")
     private String status;
+
+    @Schema(description = "失败策略：STOP/CONTINUE，默认 CONTINUE")
     private String failStrategy;
+
+    @Schema(description = "重试策略JSON")
     private String retryPolicy;
+
+    @Schema(description = "依赖节点编码列表")
     private List<String> dependsOnNodeKeys;
+
+    @Schema(description = "节点输入数据")
     private Map<String, Object> input;
+
+    @Schema(description = "节点输出数据")
     private Map<String, Object> output;
+
+    @Schema(description = "异常码")
     private String errorCode;
+
+    @Schema(description = "异常信息")
     private String errorMessage;
+
+    @Schema(description = "重试次数")
     private Integer retryCount;
+
+    @Schema(description = "开始时间")
     private LocalDateTime startedAt;
+
+    @Schema(description = "结束时间")
     private LocalDateTime finishedAt;
+
+    @Schema(description = "创建时间")
     private LocalDateTime createdAt;
+
+    @Schema(description = "更新时间")
     private LocalDateTime updatedAt;
 
     @Schema(description = "状态名称")

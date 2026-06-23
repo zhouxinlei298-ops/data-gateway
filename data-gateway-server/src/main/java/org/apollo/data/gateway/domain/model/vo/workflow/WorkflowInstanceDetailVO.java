@@ -20,6 +20,9 @@ public class WorkflowInstanceDetailVO implements Serializable {
 
     private static final long serialVersionUID = 7506079770190445645L;
 
+    @Schema(description = "工作流实例基本信息")
     private WorkflowInstanceVO instance;
+
+    @Schema(description = "工作流任务节点实例列表")
     private List<WorkflowNodeInstanceVO> nodeInstances;
 }
