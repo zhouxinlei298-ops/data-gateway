@@ -7,7 +7,6 @@ import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowStatusEnum
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -35,7 +34,7 @@ public class WorkflowInstanceVO implements Serializable {
     private String businessObjectName;
     private Map<String, Object> contextData;
     private String status;
-    private List<String> currentNodeKeys;
+    private String currentNodeKey;
     private LocalDateTime startedAt;
     private LocalDateTime finishedAt;
     private LocalDateTime createdAt;

@@ -10,7 +10,7 @@ import reactor.core.scheduler.Schedulers;
 import java.util.HashMap;
 
 /**
- * 工作流运行态初始化消息生产者。
+ * 工作流运行态持久化消息生产者。
  *
  * @author zhouxinlei
  * @since 2026-06-19
@@ -32,14 +32,14 @@ public class WorkflowRuntimeInitProducer {
         if (message.getLocalContextMap() == null) {
             message.setLocalContextMap(new HashMap<>());
         }
-        log.info("发送【工作流运行态初始化】消息开始，binding={}, workflowInstanceId={}",
+        log.info("发送【工作流运行态持久化】消息开始，binding={}, workflowInstanceId={}",
                 TaskRuntimeDataStreamBindings.WORKFLOW_RUNTIME_INIT_OUT,
                 message.getRuntimeContext() == null ? null : message.getRuntimeContext().getWorkflowInstanceId());
         boolean sent = streamBridge.send(TaskRuntimeDataStreamBindings.WORKFLOW_RUNTIME_INIT_OUT, message);
         if (!sent) {
-            throw new IllegalStateException("【工作流运行态初始化】消息发送失败");
+            throw new IllegalStateException("【工作流运行态持久化】消息发送失败");
         }
-        log.info("发送【工作流运行态初始化】消息成功，binding={}, workflowInstanceId={}",
+        log.info("发送【工作流运行态持久化】消息成功，binding={}, workflowInstanceId={}",
                 TaskRuntimeDataStreamBindings.WORKFLOW_RUNTIME_INIT_OUT,
                 message.getRuntimeContext() == null ? null : message.getRuntimeContext().getWorkflowInstanceId());
     }

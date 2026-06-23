@@ -65,12 +65,9 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
             Map<String, Object> localContextMap = ReactorRequestContextHolder.getContextMap(contextView);
 
             taskRuntimeDataProducer.sendAsync(taskInstances, taskLogs, localContextMap)
-                    .subscribe(
-                            unused -> {
-                            },
-                            e -> log.error("运行时数据消息发送失败，不影响响应返回", e));
-            // START 节点首次触发时，构建触发节点实例并发送运行态初始化消息，成功/失败均由 bootstrap 服务释放短期幂等锁
-            workflowRuntimeBootstrapService.bootstrapIfStartNode(workflowContext, taskInstances, batchResult, localContextMap);
+                    .subscribe(unused -> {}, e -> log.error("运行时数据消息发送失败，不影响响应返回", e));
+            // 根据本次命中的工作流节点构建节点实例并发送运行态持久化消息；短期幂等锁由触发解析过滤器兜底释放。
+            workflowRuntimeBootstrapService.dispatchRuntimeMessageIfNecessary(workflowContext, taskInstances, batchResult, localContextMap);
             return chain.filter(exchange);
         });
     }

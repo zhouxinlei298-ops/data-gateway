@@ -5,6 +5,7 @@ import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
@@ -41,24 +42,39 @@ public class WorkflowRuntimeStoreService {
     private final MongoTemplate mongoTemplate;
 
     /**
-     * 初始化工作流运行态：依次 upsert 工作流实例、触发节点实例与其余节点实例。
-     * <p>缺少运行上下文或工作流定义时记录告警并忽略。</p>
+     * 持久化工作流运行态。
+     * <p>Mongo 已存在工作流实例时，只更新本次请求命中的当前节点结果并补充任务实例历史；
+     * 不存在时初始化工作流实例、当前节点实例以及其余节点实例。缺少运行上下文或工作流定义时记录告警并忽略。</p>
      *
-     * @param message: 工作流运行态初始化消息，包含运行上下文与触发节点实例
+     * @param message: 工作流运行态持久化消息，包含运行上下文与当前节点实例
      */
-    public void initializeRuntime(WorkflowRuntimeInitMessage message) {
+    public void persistRuntime(WorkflowRuntimeInitMessage message) {
         WorkflowRuntimeContext context = message.getRuntimeContext();
         if (context == null || context.getWorkflowDefinition() == null) {
-            log.warn("工作流初始化消息缺少运行上下文，忽略处理");
+            log.warn("工作流持久化消息缺少运行上下文，忽略处理");
             return;
         }
-        if (!context.isNewInstance()) {
-            updateExistingNodeInstance(context, message.getTriggerNodeInstance());
+        if (workflowInstanceExists(context)) {
+            updateExistingNodeInstance(context, message.getCurrentNodeInstance());
             return;
         }
-        upsertWorkflowInstance(context, message.getTriggerNodeInstance());
-        upsertNodeInstance(message.getTriggerNodeInstance());
-        upsertRemainingNodeInstances(context, message.getTriggerNodeInstance());
+        upsertWorkflowInstance(context, message.getCurrentNodeInstance());
+        upsertNodeInstance(message.getCurrentNodeInstance());
+        upsertRemainingNodeInstances(context, message.getCurrentNodeInstance());
+    }
+
+    private boolean workflowInstanceExists(WorkflowRuntimeContext context) {
+        Query query;
+        if (StringUtils.isNotBlank(context.getWorkflowInstanceId())) {
+            query = new Query(Criteria.where("workflowInstanceId").is(context.getWorkflowInstanceId()));
+        } else {
+            query = new Query(Criteria.where("tenantId").is(RequestLocalContextHolder.getTenantId())
+                    .and("workflowKey").is(context.getWorkflowDefinition().getWorkflowKey())
+                    .and("workflowVersion").is(context.getWorkflowDefinition().getVersion())
+                    .and("businessKeyCode").is(context.getBusinessKeyCode())
+                    .and("businessKeyValue").is(context.getBusinessKeyValue()));
+        }
+        return mongoTemplate.findOne(query, WorkflowInstanceDocument.class) != null;
     }
 
     /**
@@ -78,6 +94,7 @@ public class WorkflowRuntimeStoreService {
                 .set("status", nodeInstance.getStatus())
                 .set("output", nodeInstance.getOutput())
                 .set("updatedAt", LocalDateTime.now());
+        addTaskInstanceHistory(update, nodeInstance);
         if (nodeInstance.getTaskId() != null) {
             update.set("taskId", nodeInstance.getTaskId());
         }
@@ -94,6 +111,14 @@ public class WorkflowRuntimeStoreService {
         mongoTemplate.updateFirst(query, update, WorkflowNodeInstanceDocument.class);
     }
 
+    private void addTaskInstanceHistory(Update update, WorkflowNodeInstanceDocument nodeInstance) {
+        List<Long> taskInstanceIds = nodeInstance.getTransformTaskInstanceIds();
+        if (CollectionUtils.isEmpty(taskInstanceIds)) {
+            return;
+        }
+        update.addToSet("transformTaskInstanceIds").each(taskInstanceIds.toArray());
+    }
+
     private Query buildExistingNodeUpdateQuery(WorkflowRuntimeContext context,
                                                WorkflowNodeInstanceDocument nodeInstance) {
         Criteria workflowNodeCriteria = Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId())
@@ -103,9 +128,10 @@ public class WorkflowRuntimeStoreService {
             return new Query(workflowNodeCriteria);
         }
         Long latestTaskInstanceId = taskInstanceIds.getLast();
-        int previousSize = context.getCurrentNodeInstance() == null
-                ? 0
-                : CollectionUtils.size(context.getCurrentNodeInstance().getTransformTaskInstanceIds());
+        if (context.getCurrentNodeInstance() == null) {
+            return new Query(workflowNodeCriteria);
+        }
+        int previousSize = CollectionUtils.size(context.getCurrentNodeInstance().getTransformTaskInstanceIds());
         return new Query(new Criteria().andOperator(
                 workflowNodeCriteria,
                 Criteria.where("transformTaskInstanceIds").is(latestTaskInstanceId),
@@ -120,13 +146,13 @@ public class WorkflowRuntimeStoreService {
 
     /**
      * 按（工作流键、版本、业务键）唯一约束 upsert 工作流实例，仅首次插入时写入创建字段。
-     * <p>触发节点失败时实例整体状态置为 {@code FAILED}，否则置为 {@code RUNNING}。</p>
+     * <p>当前节点执行失败时实例整体状态置为 {@code FAILED}，否则置为 {@code RUNNING}。</p>
      *
      * @param context:             运行期上下文
-     * @param triggerNodeInstance: 触发节点实例，用于推导实例状态
+     * @param currentNodeInstance: 当前节点实例，用于推导实例状态
      */
-    private void upsertWorkflowInstance(WorkflowRuntimeContext context, WorkflowNodeInstanceDocument triggerNodeInstance) {
-        String workflowStatus = "FAILED".equals(getNodeStatus(triggerNodeInstance)) ? "FAILED" : "RUNNING";
+    private void upsertWorkflowInstance(WorkflowRuntimeContext context, WorkflowNodeInstanceDocument currentNodeInstance) {
+        String workflowStatus = "FAILED".equals(getNodeStatus(currentNodeInstance)) ? "FAILED" : "RUNNING";
         String tenantId = RequestLocalContextHolder.getTenantId();
         Query query = new Query(Criteria.where("tenantId").is(tenantId)
                 .and("workflowKey").is(context.getWorkflowDefinition().getWorkflowKey())
@@ -146,20 +172,28 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("businessObjectName", context.getBusinessObjectName())
                 .setOnInsert("contextData", context.getContextData())
                 .setOnInsert("status", workflowStatus)
-                .setOnInsert("currentNodeKeys", List.of(context.getTriggerNode().getNodeKey()))
+                .setOnInsert("currentNodeKey", initialCurrentNodeKey(context, currentNodeInstance))
                 .setOnInsert("startedAt", LocalDateTime.now())
+                .unset("currentNodeKeys")
                 .set("updatedAt", LocalDateTime.now());
         mongoTemplate.upsert(query, update, WorkflowInstanceDocument.class);
     }
 
+    private String initialCurrentNodeKey(WorkflowRuntimeContext context, WorkflowNodeInstanceDocument currentNodeInstance) {
+        if (currentNodeInstance != null && StringUtils.isNotBlank(currentNodeInstance.getNodeKey())) {
+            return currentNodeInstance.getNodeKey();
+        }
+        return context.getTriggerNode() == null ? null : context.getTriggerNode().getNodeKey();
+    }
+
     /**
-     * 初始化除触发节点外的其余节点实例：按编排边构建依赖关系并推导初始状态后逐个 upsert。
-     * <p>未开启编排时所有非触发节点默认为 {@code WAITING}；开启编排后按依赖是否满足推导 {@code READY}/{@code WAITING}。</p>
+     * 初始化除入口 START 节点外的其余节点实例：按编排边构建依赖关系并推导初始状态后逐个 upsert。
+     * <p>未开启编排时所有非入口节点默认为 {@code READY}；开启编排后按依赖是否满足推导 {@code READY}/{@code WAITING}。</p>
      *
      * @param context:             运行期上下文
-     * @param triggerNodeInstance: 触发节点实例，用于判断触发是否成功
+     * @param currentNodeInstance: 当前节点实例，用于判断入口节点是否成功
      */
-    private void upsertRemainingNodeInstances(WorkflowRuntimeContext context, WorkflowNodeInstanceDocument triggerNodeInstance) {
+    private void upsertRemainingNodeInstances(WorkflowRuntimeContext context, WorkflowNodeInstanceDocument currentNodeInstance) {
         List<WorkflowTaskNode> nodes = workflowTaskNodeRepository.listByWorkflowId(context.getWorkflowDefinition().getId());
         if (CollectionUtils.isEmpty(nodes)) {
             return;
@@ -171,12 +205,12 @@ public class WorkflowRuntimeStoreService {
                 .collect(Collectors.groupingBy(
                         WorkflowEdge::getToNodeKey,
                         Collectors.mapping(WorkflowEdge::getFromNodeKey, Collectors.toList())));
-        String triggerNodeKey = context.getTriggerNode().getNodeKey();
+        String entryNodeKey = context.getTriggerNode().getNodeKey();
         String tenantId = RequestLocalContextHolder.getTenantId();
-        boolean triggerSuccess = "SUCCESS".equals(getNodeStatus(triggerNodeInstance));
+        boolean entryNodeSuccess = "SUCCESS".equals(getNodeStatus(currentNodeInstance));
         List<WorkflowNodeInstanceDocument> nodeInstances = new ArrayList<>();
         for (WorkflowTaskNode node : nodes) {
-            if (triggerNodeKey.equals(node.getNodeKey())) {
+            if (entryNodeKey.equals(node.getNodeKey())) {
                 continue;
             }
             List<String> dependsOnNodeKeys = dependsMap.getOrDefault(node.getNodeKey(), List.of());
@@ -192,7 +226,7 @@ public class WorkflowRuntimeStoreService {
             document.setFailStrategy(node.getFailStrategy());
             document.setRetryPolicy(node.getRetryPolicy());
             document.setSort(node.getSort());
-            document.setStatus(resolveInitialNodeStatus(triggerNodeKey, triggerSuccess, dependsOnNodeKeys));
+            document.setStatus(resolveInitialNodeStatus(entryNodeKey, entryNodeSuccess, dependsOnNodeKeys));
             document.setDependsOnNodeKeys(dependsOnNodeKeys);
             document.setInput(buildInitialNodeInput(context));
             document.setRetryCount(0);
@@ -247,18 +281,18 @@ public class WorkflowRuntimeStoreService {
     }
 
     /**
-     * 推导非触发节点的初始状态：无依赖或仅依赖已成功的触发节点时为 {@code READY}，否则为 {@code WAITING}。
+     * 推导非入口节点的初始状态：无依赖或仅依赖已成功的入口节点时为 {@code READY}，否则为 {@code WAITING}。
      *
-     * @param triggerNodeKey:    触发节点键
-     * @param triggerSuccess:    触发节点是否执行成功
+     * @param entryNodeKey:      入口节点键
+     * @param entryNodeSuccess:  入口节点是否执行成功
      * @param dependsOnNodeKeys: 当前节点的上游依赖节点键
      * @return 初始节点状态（{@code READY} 或 {@code WAITING}）
      */
-    private String resolveInitialNodeStatus(String triggerNodeKey, boolean triggerSuccess, List<String> dependsOnNodeKeys) {
+    private String resolveInitialNodeStatus(String entryNodeKey, boolean entryNodeSuccess, List<String> dependsOnNodeKeys) {
         if (dependsOnNodeKeys.isEmpty()) {
             return "READY";
         }
-        if (triggerSuccess && dependsOnNodeKeys.size() == 1 && triggerNodeKey.equals(dependsOnNodeKeys.getFirst())) {
+        if (entryNodeSuccess && dependsOnNodeKeys.size() == 1 && entryNodeKey.equals(dependsOnNodeKeys.getFirst())) {
             return "READY";
         }
         return "WAITING";

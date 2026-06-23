@@ -99,8 +99,9 @@ public class WorkflowTaskNodeExecutionService {
                 new Query(Criteria.where("workflowInstanceId").is(context.getWorkflowInstanceId())),
                 new Update()
                         .set("status", WorkflowRuntimeProgressService.INSTANCE_STATUS_RUNNING)
-                        .set("currentNodeKeys", List.of(context.getCurrentNode().getNodeKey()))
+                        .set("currentNodeKey", context.getCurrentNode().getNodeKey())
                         .set("updatedAt", LocalDateTime.now())
+                        .unset("currentNodeKeys")
                         .unset("finishedAt"),
                 WorkflowInstanceDocument.class);
     }

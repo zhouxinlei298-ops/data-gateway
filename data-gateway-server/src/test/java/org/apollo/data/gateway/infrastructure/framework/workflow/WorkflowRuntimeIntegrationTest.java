@@ -74,9 +74,9 @@ class WorkflowRuntimeIntegrationTest {
         WorkflowRuntimeContext context = runtimeContext(definition, startNode);
         WorkflowNodeInstanceDocument startInstance = nodeInstance("start", WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
 
-        storeService.initializeRuntime(new WorkflowRuntimeInitMessage()
+        storeService.persistRuntime(new WorkflowRuntimeInitMessage()
                 .setRuntimeContext(context)
-                .setTriggerNodeInstance(startInstance));
+                .setCurrentNodeInstance(startInstance));
 
         // Verify all non-START nodes are upserted with READY status
         List<Update> updates = captureUpserts();
@@ -107,9 +107,9 @@ class WorkflowRuntimeIntegrationTest {
         WorkflowRuntimeContext context = runtimeContext(definition, startNode);
         WorkflowNodeInstanceDocument startInstance = nodeInstance("start", WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
 
-        storeService.initializeRuntime(new WorkflowRuntimeInitMessage()
+        storeService.persistRuntime(new WorkflowRuntimeInitMessage()
                 .setRuntimeContext(context)
-                .setTriggerNodeInstance(startInstance));
+                .setCurrentNodeInstance(startInstance));
 
         List<Update> initUpdates = captureUpserts();
         // After init: b=READY, c=WAITING, d=WAITING
@@ -149,7 +149,7 @@ class WorkflowRuntimeIntegrationTest {
 
     /**
      * 场景三：关闭编排时重复初始化幂等。
-     * 重复调用 initializeRuntime 不会报错，通过 upsert 幂等。
+     * 重复调用 persistRuntime 不会报错，通过 upsert 幂等。
      */
     @Test
     void repeatedInitialize_isIdempotentViaUpsert() {
@@ -162,12 +162,12 @@ class WorkflowRuntimeIntegrationTest {
         WorkflowNodeInstanceDocument startInstance = nodeInstance("start", WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
 
         // Call twice
-        storeService.initializeRuntime(new WorkflowRuntimeInitMessage()
+        storeService.persistRuntime(new WorkflowRuntimeInitMessage()
                 .setRuntimeContext(context)
-                .setTriggerNodeInstance(startInstance));
-        storeService.initializeRuntime(new WorkflowRuntimeInitMessage()
+                .setCurrentNodeInstance(startInstance));
+        storeService.persistRuntime(new WorkflowRuntimeInitMessage()
                 .setRuntimeContext(context)
-                .setTriggerNodeInstance(startInstance));
+                .setCurrentNodeInstance(startInstance));
 
         // Both calls use upsert, no exception
         verify(mongoTemplate, atLeast(2)).upsert(any(Query.class), any(Update.class), eq(WorkflowNodeInstanceDocument.class));

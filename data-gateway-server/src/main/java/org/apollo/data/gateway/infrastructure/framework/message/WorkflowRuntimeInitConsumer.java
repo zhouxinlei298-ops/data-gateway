@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import java.util.function.Consumer;
 
 /**
- * 工作流运行态初始化消息消费者。
+ * 工作流运行态持久化消息消费者。
  *
  * @author zhouxinlei
  * @since 2026-06-19
@@ -25,20 +25,20 @@ public class WorkflowRuntimeInitConsumer implements Consumer<WorkflowRuntimeInit
 
     @Override
     public void accept(WorkflowRuntimeInitMessage message) {
-        log.info("处理【工作流运行态初始化】消息开始，workflowInstanceId={}",
+        log.info("处理【工作流运行态持久化】消息开始，workflowInstanceId={}",
                 message.getRuntimeContext() == null ? null : message.getRuntimeContext().getWorkflowInstanceId());
         RequestLocalContextHolder.setLocalMap(message.getLocalContextMap());
         try {
-            workflowRuntimeStoreService.initializeRuntime(message);
+            workflowRuntimeStoreService.persistRuntime(message);
             if (message.getRuntimeContext() != null) {
                 workflowRuntimeProgressService.progressWorkflowInstance(message.getRuntimeContext().getWorkflowInstanceId());
             }
-            log.info("处理【工作流运行态初始化】消息成功，workflowInstanceId={}",
+            log.info("处理【工作流运行态持久化】消息成功，workflowInstanceId={}",
                     message.getRuntimeContext() == null ? null : message.getRuntimeContext().getWorkflowInstanceId());
         } catch (Exception e) {
-            log.error("处理【工作流运行态初始化】消息失败，达到最大重试次数后将进入死信队列，workflowInstanceId={}",
+            log.error("处理【工作流运行态持久化】消息失败，达到最大重试次数后将进入死信队列，workflowInstanceId={}",
                     message.getRuntimeContext() == null ? null : message.getRuntimeContext().getWorkflowInstanceId(), e);
-            throw new IllegalStateException("【工作流运行态初始化】失败", e);
+            throw new IllegalStateException("【工作流运行态持久化】失败", e);
         } finally {
             RequestLocalContextHolder.remove();
         }

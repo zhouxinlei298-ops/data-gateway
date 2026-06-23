@@ -137,7 +137,7 @@ public class WorkflowInstanceServiceImpl implements WorkflowInstanceService {
                 .setBusinessObjectName(document.getBusinessObjectName())
                 .setContextData(document.getContextData())
                 .setStatus(document.getStatus())
-                .setCurrentNodeKeys(document.getCurrentNodeKeys())
+                .setCurrentNodeKey(document.getCurrentNodeKey())
                 .setStartedAt(document.getStartedAt())
                 .setFinishedAt(document.getFinishedAt())
                 .setCreatedAt(document.getCreatedAt())

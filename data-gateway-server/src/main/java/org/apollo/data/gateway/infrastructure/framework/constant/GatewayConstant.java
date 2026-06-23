@@ -92,11 +92,6 @@ public class GatewayConstant {
     public static final String GATEWAY_WORKFLOW_RUNTIME_CONTEXT = "gateway_workflow_runtime_context";
 
     /**
-     * 当前请求工作流触发节点实例。
-     */
-    public static final String GATEWAY_WORKFLOW_TRIGGER_NODE_INSTANCE = "gateway_workflow_trigger_node_instance";
-
-    /**
      * 目标应用数据缓存键。
      * <p>
      * 用于缓存目标应用的配置信息（如认证方式、接口列表等），

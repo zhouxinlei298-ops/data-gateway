@@ -22,7 +22,7 @@ public final class TaskRuntimeDataStreamBindings {
     public static final String TRANSFORM_TASK_DAILY_STATS_OUT = "transformTaskDailyStats-out-0";
 
     /**
-     * 工作流运行态初始化输出通道（工作流实例 + 节点实例 → MongoDB upsert）
+     * 工作流运行态持久化输出通道（工作流实例 + 节点实例 → MongoDB upsert）
      */
     public static final String WORKFLOW_RUNTIME_INIT_OUT = "workflowRuntimeInit-out-0";
 

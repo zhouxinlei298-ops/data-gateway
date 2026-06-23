@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 工作流运行态初始化消息。
+ * 工作流运行态持久化消息。
  *
  * @author zhouxinlei
  * @since 2026-06-19
@@ -19,6 +19,6 @@ import java.util.Map;
 public class WorkflowRuntimeInitMessage {
 
     private WorkflowRuntimeContext runtimeContext;
-    private WorkflowNodeInstanceDocument triggerNodeInstance;
+    private WorkflowNodeInstanceDocument currentNodeInstance;
     private Map<String, Object> localContextMap = new HashMap<>();
 }

@@ -53,14 +53,14 @@ class WorkflowRuntimeBootstrapServiceTest {
         BatchTaskExecutionResult batchResult = new BatchTaskExecutionResult(
                 "batch-1", null, Map.of("task-start", result), 1, 0, List.of());
 
-        service.bootstrapIfStartNode(context, List.of(taskInstance), batchResult, Map.of("trace", "t-1"));
+        service.dispatchRuntimeMessageIfNecessary(context, List.of(taskInstance), batchResult, Map.of("trace", "t-1"));
 
         ArgumentCaptor<WorkflowRuntimeInitMessage> captor = ArgumentCaptor.forClass(WorkflowRuntimeInitMessage.class);
         verify(producer).sendAsync(captor.capture());
         WorkflowRuntimeInitMessage message = captor.getValue();
         assertThat(message.getRuntimeContext()).isSameAs(context);
         assertThat(message.getLocalContextMap()).containsEntry("trace", "t-1");
-        WorkflowNodeInstanceDocument nodeInstance = message.getTriggerNodeInstance();
+        WorkflowNodeInstanceDocument nodeInstance = message.getCurrentNodeInstance();
         assertThat(nodeInstance).isNotNull();
         assertThat(nodeInstance.getWorkflowInstanceId()).isEqualTo("wf-1");
         assertThat(nodeInstance.getNodeKey()).isEqualTo("start");
@@ -70,11 +70,15 @@ class WorkflowRuntimeBootstrapServiceTest {
     }
 
     @Test
-    void bootstrapSkipsWhenContextIsNotNewInstanceAndNotStartRetry() {
+    void bootstrapSkipsWhenCurrentTaskInstanceCannotBeBuilt() {
         WorkflowRuntimeInitProducer producer = mock(WorkflowRuntimeInitProducer.class);
         WorkflowRuntimeBootstrapService service = new WorkflowRuntimeBootstrapService(producer);
 
-        service.bootstrapIfStartNode(new WorkflowRuntimeContext().setNewInstance(false), List.of(), null, Map.of());
+        service.dispatchRuntimeMessageIfNecessary(new WorkflowRuntimeContext()
+                .setNewInstance(false)
+                .setCurrentNode(new WorkflowTaskNode()
+                        .setNodeKey("task")
+                        .setSourceModelCode("model-task")), List.of(), null, Map.of());
 
         verify(producer, never()).sendAsync(any());
     }
@@ -114,15 +118,15 @@ class WorkflowRuntimeBootstrapServiceTest {
         BatchTaskExecutionResult batchResult = new BatchTaskExecutionResult(
                 "batch-1", null, Map.of("task-start", result), 1, 0, List.of());
 
-        service.bootstrapIfStartNode(context, List.of(retryTaskInstance), batchResult, Map.of("trace", "t-1"));
+        service.dispatchRuntimeMessageIfNecessary(context, List.of(retryTaskInstance), batchResult, Map.of("trace", "t-1"));
 
         ArgumentCaptor<WorkflowRuntimeInitMessage> captor = ArgumentCaptor.forClass(WorkflowRuntimeInitMessage.class);
         verify(producer).sendAsync(captor.capture());
         WorkflowRuntimeInitMessage message = captor.getValue();
         assertThat(message.getRuntimeContext()).isSameAs(context);
-        assertThat(message.getTriggerNodeInstance().getTransformTaskInstanceIds()).containsExactly(1002L);
-        assertThat(message.getTriggerNodeInstance().getStatus()).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
-        assertThat(message.getTriggerNodeInstance().getOutput()).containsEntry("ok", 1);
+        assertThat(message.getCurrentNodeInstance().getTransformTaskInstanceIds()).containsExactly(1002L);
+        assertThat(message.getCurrentNodeInstance().getStatus()).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
+        assertThat(message.getCurrentNodeInstance().getOutput()).containsEntry("ok", 1);
     }
 
     @Test
@@ -159,20 +163,21 @@ class WorkflowRuntimeBootstrapServiceTest {
         BatchTaskExecutionResult batchResult = new BatchTaskExecutionResult(
                 "batch-1", null, Map.of("task-confirm", result), 1, 0, List.of());
 
-        service.bootstrapIfStartNode(context, List.of(retryTaskInstance), batchResult, Map.of("trace", "t-1"));
+        service.dispatchRuntimeMessageIfNecessary(context, List.of(retryTaskInstance), batchResult, Map.of("trace", "t-1"));
 
         ArgumentCaptor<WorkflowRuntimeInitMessage> captor = ArgumentCaptor.forClass(WorkflowRuntimeInitMessage.class);
         verify(producer).sendAsync(captor.capture());
         WorkflowRuntimeInitMessage message = captor.getValue();
         assertThat(message.getRuntimeContext()).isSameAs(context);
-        assertThat(message.getTriggerNodeInstance().getNodeKey()).isEqualTo("task");
-        assertThat(message.getTriggerNodeInstance().getTransformTaskInstanceIds()).containsExactly(1002L);
-        assertThat(message.getTriggerNodeInstance().getStatus()).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
+        assertThat(message.getCurrentNodeInstance().getNodeKey()).isEqualTo("task");
+        assertThat(message.getCurrentNodeInstance().getTransformTaskInstanceIds()).containsExactly(1002L);
+        assertThat(message.getCurrentNodeInstance().getStatus()).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
     }
 
     @Test
-    void bootstrapSkipsExistingDuplicateNode() {
+    void bootstrapDuplicateTaskNodeRepushStillSendsRuntimeMessageWhenTaskInstanceExists() {
         WorkflowRuntimeInitProducer producer = mock(WorkflowRuntimeInitProducer.class);
+        when(producer.sendAsync(any())).thenReturn(Mono.empty());
         WorkflowRuntimeBootstrapService service = new WorkflowRuntimeBootstrapService(producer);
         WorkflowRuntimeContext context = new WorkflowRuntimeContext()
                 .setWorkflowInstanceId("wf-1")
@@ -181,15 +186,53 @@ class WorkflowRuntimeBootstrapServiceTest {
                 .setCurrentNode(new WorkflowTaskNode()
                         .setNodeKey("task")
                         .setNodeType("TASK")
-                        .setSourceModelCode("model-task"))
+                        .setSourceModelCode("model-task")
+                        .setSourceModelName("任务模型"))
                 .setCurrentNodeInstance(new WorkflowNodeInstanceDocument()
                         .setWorkflowInstanceId("wf-1")
                         .setNodeKey("task")
                         .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS));
+        TransformTaskInstanceDocument retryTaskInstance = new TransformTaskInstanceDocument()
+                .setTenantId("tenant-1")
+                .setTaskId("task-confirm")
+                .setSourceModelCode("model-task")
+                .setStatus(3);
+        retryTaskInstance.setId(1002L);
 
-        service.bootstrapIfStartNode(context, List.of(), null, Map.of());
+        service.dispatchRuntimeMessageIfNecessary(context, List.of(retryTaskInstance), null, Map.of());
 
-        verify(producer, never()).sendAsync(any());
+        ArgumentCaptor<WorkflowRuntimeInitMessage> captor = ArgumentCaptor.forClass(WorkflowRuntimeInitMessage.class);
+        verify(producer).sendAsync(captor.capture());
+        assertThat(captor.getValue().getCurrentNodeInstance().getNodeKey()).isEqualTo("task");
+        assertThat(captor.getValue().getCurrentNodeInstance().getTransformTaskInstanceIds()).containsExactly(1002L);
+    }
+
+    @Test
+    void bootstrapRepushSendsMessageWhenCurrentNodeInstanceMissingButTaskInstanceMatchesCurrentNode() {
+        WorkflowRuntimeInitProducer producer = mock(WorkflowRuntimeInitProducer.class);
+        when(producer.sendAsync(any())).thenReturn(Mono.empty());
+        WorkflowRuntimeBootstrapService service = new WorkflowRuntimeBootstrapService(producer);
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowInstanceId("wf-1")
+                .setNewInstance(false)
+                .setCurrentNode(new WorkflowTaskNode()
+                        .setNodeKey("task")
+                        .setNodeType("TASK")
+                        .setSourceModelCode("model-task")
+                        .setSourceModelName("任务模型"));
+        TransformTaskInstanceDocument retryTaskInstance = new TransformTaskInstanceDocument()
+                .setTenantId("tenant-1")
+                .setTaskId("task-confirm")
+                .setSourceModelCode("model-task")
+                .setStatus(3);
+        retryTaskInstance.setId(1002L);
+
+        service.dispatchRuntimeMessageIfNecessary(context, List.of(retryTaskInstance), null, Map.of());
+
+        ArgumentCaptor<WorkflowRuntimeInitMessage> captor = ArgumentCaptor.forClass(WorkflowRuntimeInitMessage.class);
+        verify(producer).sendAsync(captor.capture());
+        assertThat(captor.getValue().getCurrentNodeInstance().getNodeKey()).isEqualTo("task");
+        assertThat(captor.getValue().getCurrentNodeInstance().getTransformTaskInstanceIds()).containsExactly(1002L);
     }
 
     @Test
@@ -222,12 +265,12 @@ class WorkflowRuntimeBootstrapServiceTest {
                 .setStatus(3);
         retryTaskInstance.setId(1002L);
 
-        service.bootstrapIfStartNode(context, List.of(retryTaskInstance), null, Map.of("trace", "t-1"));
+        service.dispatchRuntimeMessageIfNecessary(context, List.of(retryTaskInstance), null, Map.of("trace", "t-1"));
 
         ArgumentCaptor<WorkflowRuntimeInitMessage> captor = ArgumentCaptor.forClass(WorkflowRuntimeInitMessage.class);
         verify(producer).sendAsync(captor.capture());
-        assertThat(captor.getValue().getTriggerNodeInstance().getNodeKey()).isEqualTo("start");
-        assertThat(captor.getValue().getTriggerNodeInstance().getTransformTaskInstanceIds()).containsExactly(1002L);
+        assertThat(captor.getValue().getCurrentNodeInstance().getNodeKey()).isEqualTo("start");
+        assertThat(captor.getValue().getCurrentNodeInstance().getTransformTaskInstanceIds()).containsExactly(1002L);
     }
 
     @Test
@@ -254,7 +297,7 @@ class WorkflowRuntimeBootstrapServiceTest {
         taskInstance.setId(1001L);
 
         // fire-and-forget：发送失败不阻断主链路，锁由 WorkflowTriggerResolveApiFilter.doFinally 兜底释放
-        assertThatCode(() -> service.bootstrapIfStartNode(context, List.of(taskInstance), null, Map.of()))
+        assertThatCode(() -> service.dispatchRuntimeMessageIfNecessary(context, List.of(taskInstance), null, Map.of()))
                 .doesNotThrowAnyException();
         // bootstrap 不主动释放锁
         assertThat(context.getIdempotentRedisKey()).isEqualTo("workflow:idempotent:tenant-1:wf-1");

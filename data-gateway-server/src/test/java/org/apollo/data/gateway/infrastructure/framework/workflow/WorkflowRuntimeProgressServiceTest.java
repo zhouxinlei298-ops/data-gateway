@@ -268,6 +268,37 @@ class WorkflowRuntimeProgressServiceTest {
                 .noneSatisfy(update -> assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.INSTANCE_STATUS_FAILED));
     }
 
+    @Test
+    void refreshWorkflowInstanceDoesNotOverrideCurrentNodeKeyFromExecutionContext() {
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        WorkflowRuntimeProgressService service = newService(mongoTemplate);
+        WorkflowNodeInstanceDocument startNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("start")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
+        WorkflowNodeInstanceDocument readyNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("task_b")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_READY);
+        WorkflowNodeInstanceDocument runningNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("task_c")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class)))
+                .thenReturn(new WorkflowInstanceDocument().setContextData(Map.of("projectCode", "P001")));
+        when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
+                .thenReturn(List.of(startNode, readyNode, runningNode));
+
+        service.progressWorkflowInstance("wf-1");
+
+        ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
+        verify(mongoTemplate).updateFirst(any(Query.class), updateCaptor.capture(), eq(WorkflowInstanceDocument.class));
+        org.bson.Document set = (org.bson.Document) updateCaptor.getValue().getUpdateObject().get("$set");
+        assertThat(set.getString("status")).isEqualTo(WorkflowRuntimeProgressService.INSTANCE_STATUS_RUNNING);
+        assertThat(set).doesNotContainKey("currentNodeKey");
+        assertThat(set).doesNotContainKey("currentNodeKeys");
+    }
+
     private String statusOf(Update update) {
         Object set = update.getUpdateObject().get("$set");
         if (set instanceof org.bson.Document document) {

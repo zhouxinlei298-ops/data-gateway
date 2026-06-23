@@ -47,7 +47,7 @@ public class WorkflowRuntimeResolveService {
      * 当返回非空 {@link WorkflowTriggerResult} 表示命中重复或已完成实例，调用方应直接短路返回。</p>
      *
      * @param exchange: 网关服务端数据交换上下文，包含请求参数与扩展属性
-     * @return 命中重复/已完成实例时返回短路结果；返回 {@code null} 表示需要继续初始化或执行
+     * @return 命中重复/已完成实例时返回短路结果；返回 {@code null} 表示需要继续执行任务链路
      */
     public WorkflowTriggerResult resolve(ServerApiDataExchange exchange) {
         RequestDataParam requestDataParam = exchange.getRequestDataParam();
@@ -159,13 +159,13 @@ public class WorkflowRuntimeResolveService {
     /**
      * 处理开始节点请求：校验触发规则一致性，提取业务标识后做幂等与重复触发判断。
      * <p>命中已存在实例时短路返回 {@code DUPLICATE}；幂等竞争失败同样短路，
-     * 仅在首次创建时返回 {@code null} 由调用方继续初始化运行态。</p>
+     * 仅在首次创建或可重推时返回 {@code null} 由调用方继续执行任务并异步持久化运行态。</p>
      *
      * @param exchange:      网关服务端数据交换上下文
      * @param route:         工作流运行期路由，包含定义与触发规则
      * @param currentNode:   命中的开始节点
      * @param schemaBody:    解析后的请求体数据
-     * @return 命中重复实例返回短路结果；返回 {@code null} 表示需要继续初始化
+     * @return 命中重复实例返回短路结果；返回 {@code null} 表示需要继续执行任务链路
      */
     private WorkflowTriggerResult resolveStartNode(ServerApiDataExchange exchange,
                                                    WorkflowRuntimeRoute route,
@@ -178,14 +178,14 @@ public class WorkflowRuntimeResolveService {
         String businessKeyValue = extractBusinessKey(trigger, schemaBody);
         WorkflowInstanceDocument existedInstance = findWorkflowInstance(definition, trigger, businessKeyValue);
         if (existedInstance != null) {
-            WorkflowNodeInstanceDocument triggerNodeInstance = findNodeInstance(
+            WorkflowNodeInstanceDocument currentNodeInstance = findNodeInstance(
                     existedInstance.getWorkflowInstanceId(), currentNode.getNodeKey());
-            if (triggerNodeInstance != null && isExecutableNodeStatus(triggerNodeInstance.getStatus())) {
+            if (currentNodeInstance != null && isExecutableNodeStatus(currentNodeInstance.getStatus())) {
                 WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, existedInstance.getContextData())
                         .setWorkflowInstanceId(existedInstance.getWorkflowInstanceId())
                         .setNewInstance(false)
                         .setWorkflowInstance(existedInstance)
-                        .setCurrentNodeInstance(triggerNodeInstance)
+                        .setCurrentNodeInstance(currentNodeInstance)
                         .setStartNodeRequest(false);
                 context.setBusinessObjectName(defaultString(context.getBusinessObjectName(), existedInstance.getBusinessObjectName()));
                 exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);

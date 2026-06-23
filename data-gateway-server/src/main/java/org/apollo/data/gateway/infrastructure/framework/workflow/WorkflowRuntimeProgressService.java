@@ -7,6 +7,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowStatusEnum;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -29,16 +30,16 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class WorkflowRuntimeProgressService {
 
-    public static final String NODE_STATUS_WAITING = "WAITING";
-    public static final String NODE_STATUS_READY = "READY";
-    public static final String NODE_STATUS_RUNNING = "RUNNING";
-    public static final String NODE_STATUS_SUCCESS = "SUCCESS";
-    public static final String NODE_STATUS_FAILED = "FAILED";
-    public static final String NODE_STATUS_SKIPPED = "SKIPPED";
+    public static final String NODE_STATUS_WAITING = WorkflowStatusEnum.WAITING.getCode();
+    public static final String NODE_STATUS_READY = WorkflowStatusEnum.READY.getCode();
+    public static final String NODE_STATUS_RUNNING = WorkflowStatusEnum.RUNNING.getCode();
+    public static final String NODE_STATUS_SUCCESS = WorkflowStatusEnum.SUCCESS.getCode();
+    public static final String NODE_STATUS_FAILED = WorkflowStatusEnum.FAILED.getCode();
+    public static final String NODE_STATUS_SKIPPED = WorkflowStatusEnum.SKIPPED.getCode();
 
-    public static final String INSTANCE_STATUS_RUNNING = "RUNNING";
-    public static final String INSTANCE_STATUS_SUCCESS = "SUCCESS";
-    public static final String INSTANCE_STATUS_FAILED = "FAILED";
+    public static final String INSTANCE_STATUS_RUNNING = WorkflowStatusEnum.RUNNING.getCode();
+    public static final String INSTANCE_STATUS_SUCCESS = WorkflowStatusEnum.SUCCESS.getCode();
+    public static final String INSTANCE_STATUS_FAILED = WorkflowStatusEnum.FAILED.getCode();
 
     public static final String FAIL_STRATEGY_STOP = "STOP";
     public static final String FAIL_STRATEGY_CONTINUE = "CONTINUE";
@@ -204,22 +205,30 @@ public class WorkflowRuntimeProgressService {
                 .map(WorkflowNodeInstanceDocument::getNodeKey)
                 .toList();
         if (CollectionUtils.isNotEmpty(failedNodeKeys)) {
-            updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_FAILED, failedNodeKeys, now);
+            updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_FAILED, failedNodeKeys.getFirst(), now);
             return;
         }
 
         boolean allTerminal = nodeInstances.stream()
                 .allMatch(node -> TERMINAL_NODE_STATUS.contains(node.getStatus()));
         if (allTerminal) {
-            updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_SUCCESS, List.of(), now);
+            updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_SUCCESS, null, now);
             return;
         }
 
-        List<String> currentNodeKeys = nodeInstances.stream()
-                .filter(node -> NODE_STATUS_READY.equals(node.getStatus()) || NODE_STATUS_RUNNING.equals(node.getStatus()))
+        updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_RUNNING, resolveCurrentNodeKey(nodeInstances), null);
+    }
+
+    private String resolveCurrentNodeKey(List<WorkflowNodeInstanceDocument> nodeInstances) {
+        return nodeInstances.stream()
+                .filter(node -> NODE_STATUS_RUNNING.equals(node.getStatus()))
                 .map(WorkflowNodeInstanceDocument::getNodeKey)
-                .toList();
-        updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_RUNNING, currentNodeKeys, null);
+                .findFirst()
+                .orElseGet(() -> nodeInstances.stream()
+                        .filter(node -> NODE_STATUS_READY.equals(node.getStatus()))
+                        .map(WorkflowNodeInstanceDocument::getNodeKey)
+                        .findFirst()
+                        .orElse(null));
     }
 
     /**
@@ -341,16 +350,17 @@ public class WorkflowRuntimeProgressService {
      *
      * @param workflowInstanceId: 工作流实例ID
      * @param status:             目标实例状态
-     * @param currentNodeKeys:    当前节点键列表
+     * @param currentNodeKey:     当前节点键；终态完成时为空
      * @param finishedAt:         终态完成时间；非终态时传 {@code null}
      */
     private void updateWorkflowInstance(String workflowInstanceId,
                                         String status,
-                                        List<String> currentNodeKeys,
+                                        String currentNodeKey,
                                         LocalDateTime finishedAt) {
         Update update = new Update()
                 .set("status", status)
-                .set("currentNodeKeys", currentNodeKeys == null ? List.of() : currentNodeKeys)
+                .set("currentNodeKey", currentNodeKey)
+                .unset("currentNodeKeys")
                 .set("updatedAt", LocalDateTime.now());
         if (finishedAt != null) {
             update.set("finishedAt", finishedAt);
@@ -359,8 +369,8 @@ public class WorkflowRuntimeProgressService {
                 new Query(Criteria.where("workflowInstanceId").is(workflowInstanceId)),
                 update,
                 WorkflowInstanceDocument.class);
-        log.info("工作流实例状态刷新，workflowInstanceId={}, status={}, currentNodeKeys={}",
-                workflowInstanceId, status, currentNodeKeys);
+        log.info("工作流实例状态刷新，workflowInstanceId={}, status={}, currentNodeKey={}",
+                workflowInstanceId, status, currentNodeKey);
     }
 
 }

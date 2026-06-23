@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.workflow;
 
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
@@ -21,13 +22,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class WorkflowRuntimeStoreServiceTest {
 
     @Test
-    void initializeRuntimeBuildsReadyNodeInputFromContextData() {
+    void persistRuntimeBuildsReadyNodeInputFromContextData() {
         WorkflowTaskNodeRepository nodeRepository = mock(WorkflowTaskNodeRepository.class);
         WorkflowEdgeRepository edgeRepository = mock(WorkflowEdgeRepository.class);
         MongoTemplate mongoTemplate = mock(MongoTemplate.class);
@@ -54,7 +56,7 @@ class WorkflowRuntimeStoreServiceTest {
                 .setBusinessKeyCode("projectCode")
                 .setBusinessKeyValue("P001")
                 .setContextData(Map.of("projectCode", "P001"));
-        WorkflowNodeInstanceDocument triggerNodeInstance = new WorkflowNodeInstanceDocument()
+        WorkflowNodeInstanceDocument currentNodeInstance = new WorkflowNodeInstanceDocument()
                 .setTenantId("tenant-1")
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("start")
@@ -72,9 +74,9 @@ class WorkflowRuntimeStoreServiceTest {
         when(nodeRepository.listByWorkflowId(10L)).thenReturn(List.of(triggerNode, nextNode));
         when(edgeRepository.listByWorkflowId(10L)).thenReturn(List.of(edge));
 
-        service.initializeRuntime(new WorkflowRuntimeInitMessage()
+        service.persistRuntime(new WorkflowRuntimeInitMessage()
                 .setRuntimeContext(context)
-                .setTriggerNodeInstance(triggerNodeInstance));
+                .setCurrentNodeInstance(currentNodeInstance));
 
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
         verify(mongoTemplate, atLeastOnce()).upsert(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
@@ -86,7 +88,7 @@ class WorkflowRuntimeStoreServiceTest {
     }
 
     @Test
-    void initializeRuntimeIgnoresEdgesWhenOrchestrationDisabled() {
+    void persistRuntimeIgnoresEdgesWhenOrchestrationDisabled() {
         WorkflowTaskNodeRepository nodeRepository = mock(WorkflowTaskNodeRepository.class);
         WorkflowEdgeRepository edgeRepository = mock(WorkflowEdgeRepository.class);
         MongoTemplate mongoTemplate = mock(MongoTemplate.class);
@@ -112,7 +114,7 @@ class WorkflowRuntimeStoreServiceTest {
                 .setBusinessKeyCode("projectCode")
                 .setBusinessKeyValue("P001")
                 .setContextData(Map.of("projectCode", "P001"));
-        WorkflowNodeInstanceDocument triggerNodeInstance = new WorkflowNodeInstanceDocument()
+        WorkflowNodeInstanceDocument currentNodeInstance = new WorkflowNodeInstanceDocument()
                 .setTenantId("tenant-1")
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("start")
@@ -125,9 +127,9 @@ class WorkflowRuntimeStoreServiceTest {
                 .setSourceModelCode("model-next");
         when(nodeRepository.listByWorkflowId(10L)).thenReturn(List.of(triggerNode, nextNode));
 
-        service.initializeRuntime(new WorkflowRuntimeInitMessage()
+        service.persistRuntime(new WorkflowRuntimeInitMessage()
                 .setRuntimeContext(context)
-                .setTriggerNodeInstance(triggerNodeInstance));
+                .setCurrentNodeInstance(currentNodeInstance));
 
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
         verify(mongoTemplate, atLeastOnce()).upsert(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
@@ -142,7 +144,7 @@ class WorkflowRuntimeStoreServiceTest {
     }
 
     @Test
-    void initializeRuntimeUpdatesExistingStartRetryNodeResultWithoutReinitializingWorkflow() {
+    void persistRuntimeUpdatesExistingStartRetryNodeResultWithoutReinitializingWorkflow() {
         WorkflowTaskNodeRepository nodeRepository = mock(WorkflowTaskNodeRepository.class);
         WorkflowEdgeRepository edgeRepository = mock(WorkflowEdgeRepository.class);
         MongoTemplate mongoTemplate = mock(MongoTemplate.class);
@@ -184,10 +186,12 @@ class WorkflowRuntimeStoreServiceTest {
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
                 .setOutput(Map.of("ok", 1))
                 .setTransformTaskInstanceIds(List.of(1002L));
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class)))
+                .thenReturn(new WorkflowInstanceDocument().setWorkflowInstanceId("wf-1"));
 
-        service.initializeRuntime(new WorkflowRuntimeInitMessage()
+        service.persistRuntime(new WorkflowRuntimeInitMessage()
                 .setRuntimeContext(context)
-                .setTriggerNodeInstance(retryNodeInstance));
+                .setCurrentNodeInstance(retryNodeInstance));
 
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
         verify(mongoTemplate).updateFirst(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
@@ -200,7 +204,7 @@ class WorkflowRuntimeStoreServiceTest {
     }
 
     @Test
-    void initializeRuntimeUpdatesExistingTaskRetryNodeResultWithoutReinitializingWorkflow() {
+    void persistRuntimeUpdatesExistingTaskRetryNodeResultWithoutReinitializingWorkflow() {
         WorkflowTaskNodeRepository nodeRepository = mock(WorkflowTaskNodeRepository.class);
         WorkflowEdgeRepository edgeRepository = mock(WorkflowEdgeRepository.class);
         MongoTemplate mongoTemplate = mock(MongoTemplate.class);
@@ -240,10 +244,12 @@ class WorkflowRuntimeStoreServiceTest {
                 .setErrorCode("A0415")
                 .setErrorMessage("缺少必填字段")
                 .setTransformTaskInstanceIds(List.of(1002L));
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class)))
+                .thenReturn(new WorkflowInstanceDocument().setWorkflowInstanceId("wf-1"));
 
-        service.initializeRuntime(new WorkflowRuntimeInitMessage()
+        service.persistRuntime(new WorkflowRuntimeInitMessage()
                 .setRuntimeContext(context)
-                .setTriggerNodeInstance(retryNodeInstance));
+                .setCurrentNodeInstance(retryNodeInstance));
 
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
         verify(mongoTemplate).updateFirst(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
@@ -254,6 +260,113 @@ class WorkflowRuntimeStoreServiceTest {
         assertThat(updateCaptor.getValue().getUpdateObject()).doesNotContainKey("$setOnInsert");
         verify(nodeRepository, org.mockito.Mockito.never()).listByWorkflowId(10L);
         verify(edgeRepository, org.mockito.Mockito.never()).listByWorkflowId(10L);
+    }
+
+    @Test
+    void persistRuntimeUpdatesExistingNodeAndBindsTaskHistoryWhenContextNodeInstanceMissing() {
+        WorkflowTaskNodeRepository nodeRepository = mock(WorkflowTaskNodeRepository.class);
+        WorkflowEdgeRepository edgeRepository = mock(WorkflowEdgeRepository.class);
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        WorkflowRuntimeStoreService service = new WorkflowRuntimeStoreService(
+                nodeRepository,
+                edgeRepository,
+                mongoTemplate);
+
+        WorkflowDefinition definition = new WorkflowDefinition()
+                .setId(10L)
+                .setWorkflowKey("wf-key")
+                .setVersion(1)
+                .setBizType("PROJECT");
+        WorkflowTaskNode taskNode = new WorkflowTaskNode()
+                .setNodeKey("task")
+                .setNodeType("TASK")
+                .setSourceModelCode("model-task");
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowDefinition(definition)
+                .setWorkflowInstanceId("wf-1")
+                .setCurrentNode(taskNode)
+                .setNewInstance(false)
+                .setBusinessKeyCode("projectCode")
+                .setBusinessKeyValue("P001");
+        WorkflowNodeInstanceDocument retryNodeInstance = new WorkflowNodeInstanceDocument()
+                .setTenantId("tenant-1")
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("task")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
+                .setOutput(Map.of("ok", 1))
+                .setTransformTaskInstanceIds(List.of(1002L));
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class)))
+                .thenReturn(new WorkflowInstanceDocument().setWorkflowInstanceId("wf-1"));
+
+        service.persistRuntime(new WorkflowRuntimeInitMessage()
+                .setRuntimeContext(context)
+                .setCurrentNodeInstance(retryNodeInstance));
+
+        ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
+        ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
+        verify(mongoTemplate).updateFirst(queryCaptor.capture(), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
+        assertThat(queryCaptor.getValue().getQueryObject().toJson())
+                .contains("\"workflowInstanceId\": \"wf-1\"")
+                .contains("\"nodeKey\": \"task\"")
+                .doesNotContain("$size");
+        org.bson.Document update = updateCaptor.getValue().getUpdateObject();
+        assertThat((org.bson.Document) update.get("$addToSet")).isNotNull();
+        assertThat(((org.bson.Document) update.get("$set")).getString("status"))
+                .isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
+        verify(nodeRepository, never()).listByWorkflowId(10L);
+        verify(edgeRepository, never()).listByWorkflowId(10L);
+    }
+
+    @Test
+    void persistRuntimeInitializesWhenContextSaysExistingButWorkflowInstanceMissing() {
+        WorkflowTaskNodeRepository nodeRepository = mock(WorkflowTaskNodeRepository.class);
+        WorkflowEdgeRepository edgeRepository = mock(WorkflowEdgeRepository.class);
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        WorkflowRuntimeStoreService service = new WorkflowRuntimeStoreService(
+                nodeRepository,
+                edgeRepository,
+                mongoTemplate);
+
+        WorkflowDefinition definition = new WorkflowDefinition()
+                .setId(10L)
+                .setWorkflowKey("wf-key")
+                .setVersion(1)
+                .setBizType("PROJECT")
+                .setOrchestrationEnabled(Boolean.FALSE);
+        WorkflowTaskNode startNode = new WorkflowTaskNode()
+                .setNodeKey("start")
+                .setNodeType("START")
+                .setSourceModelCode("model-start");
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowDefinition(definition)
+                .setWorkflowInstanceId("wf-1")
+                .setTriggerNode(startNode)
+                .setCurrentNode(startNode)
+                .setNewInstance(false)
+                .setBusinessKeyCode("projectCode")
+                .setBusinessKeyValue("P001")
+                .setContextData(Map.of("projectCode", "P001"));
+        WorkflowNodeInstanceDocument startNodeInstance = new WorkflowNodeInstanceDocument()
+                .setTenantId("tenant-1")
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("start")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
+                .setTransformTaskInstanceIds(List.of(1001L));
+        WorkflowTaskNode nextNode = new WorkflowTaskNode()
+                .setNodeKey("next")
+                .setNodeName("Next")
+                .setNodeType("TASK")
+                .setSourceModelCode("model-next");
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(null);
+        when(nodeRepository.listByWorkflowId(10L)).thenReturn(List.of(startNode, nextNode));
+
+        service.persistRuntime(new WorkflowRuntimeInitMessage()
+                .setRuntimeContext(context)
+                .setCurrentNodeInstance(startNodeInstance));
+
+        verify(mongoTemplate, atLeastOnce()).upsert(any(Query.class), any(Update.class), eq(WorkflowInstanceDocument.class));
+        verify(mongoTemplate, atLeastOnce()).upsert(any(Query.class), any(Update.class), eq(WorkflowNodeInstanceDocument.class));
+        verify(mongoTemplate, never()).updateFirst(any(Query.class), any(Update.class), eq(WorkflowNodeInstanceDocument.class));
     }
 
     @SuppressWarnings("unchecked")

@@ -75,6 +75,6 @@ class TransformTaskInstancePersistFilterTest {
                 .expectNext("ok")
                 .verifyComplete();
 
-        verify(bootstrapService).bootstrapIfStartNode(eq(workflowContext), any(), any(), any());
+        verify(bootstrapService).dispatchRuntimeMessageIfNecessary(eq(workflowContext), any(), any(), any());
     }
 }

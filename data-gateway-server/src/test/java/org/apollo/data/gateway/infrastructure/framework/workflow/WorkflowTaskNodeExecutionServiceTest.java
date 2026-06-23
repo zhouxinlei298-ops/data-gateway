@@ -143,8 +143,9 @@ class WorkflowTaskNodeExecutionServiceTest {
         verify(mongoTemplate).updateFirst(any(Query.class), workflowUpdateCaptor.capture(), eq(WorkflowInstanceDocument.class));
         assertThat(((Document) workflowUpdateCaptor.getValue().getUpdateObject().get("$set")).getString("status"))
                 .isEqualTo(WorkflowRuntimeProgressService.INSTANCE_STATUS_RUNNING);
-        assertThat(((Document) workflowUpdateCaptor.getValue().getUpdateObject().get("$set")).getList("currentNodeKeys", String.class))
-                .containsExactly("task");
+        Document workflowSet = (Document) workflowUpdateCaptor.getValue().getUpdateObject().get("$set");
+        assertThat(workflowSet.getString("currentNodeKey")).isEqualTo("task");
+        assertThat(workflowSet).doesNotContainKey("currentNodeKeys");
         verify(metricsService, never()).recordIdempotentConflict("mongo");
     }
 
