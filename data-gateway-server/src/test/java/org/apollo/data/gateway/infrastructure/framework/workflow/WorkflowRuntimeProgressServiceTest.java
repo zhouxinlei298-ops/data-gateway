@@ -99,6 +99,29 @@ class WorkflowRuntimeProgressServiceTest {
     }
 
     @Test
+    void progressByTaskInstancesDoesNotRegressSucceededNodeByStaleTaskInstance() {
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        WorkflowRuntimeProgressService service = newService(mongoTemplate);
+        TransformTaskInstanceDocument staleFailedTaskInstance = new TransformTaskInstanceDocument()
+                .setStatus(TaskStatusEnum.FAILED.getCode());
+        staleFailedTaskInstance.setId(1001L);
+        WorkflowNodeInstanceDocument succeededNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("task")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
+                .setTransformTaskInstanceIds(List.of(1001L, 1002L));
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(succeededNode);
+        when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(List.of(succeededNode));
+
+        service.progressByTaskInstances(List.of(staleFailedTaskInstance));
+
+        ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
+        verify(mongoTemplate, atLeastOnce()).updateFirst(any(Query.class), updateCaptor.capture(), any(Class.class));
+        assertThat(updateCaptor.getAllValues())
+                .noneSatisfy(update -> assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_FAILED));
+    }
+
+    @Test
     void continueFailureStrategyAllowsDownstreamNodeToBeReady() {
         MongoTemplate mongoTemplate = mock(MongoTemplate.class);
         WorkflowRuntimeProgressService service = newService(mongoTemplate);

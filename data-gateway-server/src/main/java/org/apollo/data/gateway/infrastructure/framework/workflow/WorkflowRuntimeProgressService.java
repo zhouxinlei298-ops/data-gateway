@@ -67,9 +67,7 @@ public class WorkflowRuntimeProgressService {
             if (nodeStatus == null) {
                 continue;
             }
-            WorkflowNodeInstanceDocument nodeInstance = mongoTemplate.findOne(
-                    new Query(Criteria.where("transformTaskInstanceIds").is(taskInstance.getId())),
-                    WorkflowNodeInstanceDocument.class);
+            WorkflowNodeInstanceDocument nodeInstance = findNodeInstance(taskInstance.getId());
             if (nodeInstance == null) {
                 continue;
             }
@@ -77,6 +75,12 @@ public class WorkflowRuntimeProgressService {
             workflowInstanceIds.add(nodeInstance.getWorkflowInstanceId());
         }
         workflowInstanceIds.forEach(this::progressWorkflowInstance);
+    }
+
+    private WorkflowNodeInstanceDocument findNodeInstance(Long taskInstanceId) {
+        return mongoTemplate.findOne(
+                new Query(Criteria.where("transformTaskInstanceIds").is(taskInstanceId)),
+                WorkflowNodeInstanceDocument.class);
     }
 
     /**
@@ -253,6 +257,9 @@ public class WorkflowRuntimeProgressService {
                                   String status,
                                   String reason,
                                   Map<String, Object> input) {
+        if (isImmutableTerminalStatus(nodeInstance.getStatus())) {
+            return;
+        }
         if (TERMINAL_NODE_STATUS.contains(nodeInstance.getStatus())
                 && TERMINAL_NODE_STATUS.contains(status)
                 && nodeInstance.getStatus().equals(status)) {
@@ -275,6 +282,10 @@ public class WorkflowRuntimeProgressService {
                 WorkflowNodeInstanceDocument.class);
         log.info("工作流任务节点实例状态推进，workflowInstanceId={}, nodeKey={}, status={}, reason={}",
                 nodeInstance.getWorkflowInstanceId(), nodeInstance.getNodeKey(), status, reason);
+    }
+
+    private boolean isImmutableTerminalStatus(String status) {
+        return NODE_STATUS_SUCCESS.equals(status) || NODE_STATUS_SKIPPED.equals(status);
     }
 
     /**
