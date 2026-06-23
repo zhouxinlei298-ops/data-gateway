@@ -1,11 +1,11 @@
 package org.apollo.data.gateway.infrastructure.entity.workflow;
 
-import org.junit.jupiter.api.Test;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowContextFieldVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowDefinitionVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowEdgeVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowTaskNodeVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowTriggerVO;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -40,6 +40,17 @@ class WorkflowConfigurationPersistenceMetadataTest {
         assertThat(tableDdl(sql, "sys_workflow_edge")).doesNotContain("tenant_id");
     }
 
+    @Test
+    void workflowConfigurationTablesAreIgnoredByTenantLineConfiguration() throws IOException {
+        String yaml = Files.readString(Path.of("src/main/resources/config/application-mybatis.yaml"));
+
+        assertThat(yaml).contains("- sys_workflow_definition");
+        assertThat(yaml).contains("- sys_workflow_trigger");
+        assertThat(yaml).contains("- sys_workflow_context_field");
+        assertThat(yaml).contains("- sys_workflow_task_node");
+        assertThat(yaml).contains("- sys_workflow_edge");
+    }
+
     private static String tableDdl(String sql, String tableName) {
         Pattern pattern = Pattern.compile("(?s)CREATE TABLE IF NOT EXISTS `" + tableName + "` \\(.+?\\) ENGINE");
         Matcher matcher = pattern.matcher(sql);
@@ -53,4 +64,5 @@ class WorkflowConfigurationPersistenceMetadataTest {
                 .noneMatch(field -> field.getName().equals(fieldName)))
                 .isTrue();
     }
+
 }
