@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.workflow;
 
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
@@ -58,7 +59,7 @@ class WorkflowRuntimeProgressServiceTest {
                 .thenReturn(List.of(successStartNode, nextNode))
                 .thenReturn(List.of(successStartNode, readyNextNode));
 
-        service.progressByTaskInstances(List.of(taskInstance));
+        service.progressByTaskInstances(List.of(taskInstance), List.of());
 
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
         verify(mongoTemplate, atLeastOnce()).updateFirst(any(Query.class), updateCaptor.capture(), any(Class.class));
@@ -90,12 +91,51 @@ class WorkflowRuntimeProgressServiceTest {
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
                 .thenReturn(List.of(failedNode.setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)));
 
-        service.progressByTaskInstances(List.of(taskInstance));
+        service.progressByTaskInstances(List.of(taskInstance), List.of());
 
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
         verify(mongoTemplate, atLeastOnce()).updateFirst(any(Query.class), updateCaptor.capture(), any(Class.class));
         assertThat(updateCaptor.getAllValues())
                 .anySatisfy(update -> assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_FAILED));
+    }
+
+    @Test
+    void failedTaskInstanceSyncsErrorInfoToWorkflowNodeInstance() {
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        WorkflowRuntimeProgressService service = newService(mongoTemplate);
+        TransformTaskInstanceDocument taskInstance = new TransformTaskInstanceDocument()
+                .setStatus(TaskStatusEnum.FAILED.getCode());
+        taskInstance.setId(1001L);
+        TransformTaskLogDocument taskLog = new TransformTaskLogDocument()
+                .setInstanceId(1001L)
+                .setErrorCode("A0415")
+                .setErrorMessage("缺少必填字段: sectionsList.bondType (item 0)");
+        WorkflowNodeInstanceDocument runningNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("task")
+                .setNodeType("TASK")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
+                .setTransformTaskInstanceIds(List.of(1001L));
+        WorkflowNodeInstanceDocument failedNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("task")
+                .setNodeType("TASK")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
+                .setTransformTaskInstanceIds(List.of(1001L));
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(runningNode);
+        when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
+                .thenReturn(List.of(failedNode));
+
+        service.progressByTaskInstances(List.of(taskInstance), List.of(taskLog));
+
+        ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
+        verify(mongoTemplate, atLeastOnce()).updateFirst(any(Query.class), updateCaptor.capture(), any(Class.class));
+        assertThat(updateCaptor.getAllValues())
+                .anySatisfy(update -> {
+                    assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_FAILED);
+                    assertThat(errorCodeOf(update)).isEqualTo("A0415");
+                    assertThat(errorMessageOf(update)).isEqualTo("缺少必填字段: sectionsList.bondType (item 0)");
+                });
     }
 
     @Test
@@ -105,18 +145,16 @@ class WorkflowRuntimeProgressServiceTest {
         TransformTaskInstanceDocument staleFailedTaskInstance = new TransformTaskInstanceDocument()
                 .setStatus(TaskStatusEnum.FAILED.getCode());
         staleFailedTaskInstance.setId(1001L);
-        WorkflowNodeInstanceDocument succeededNode = new WorkflowNodeInstanceDocument()
-                .setWorkflowInstanceId("wf-1")
-                .setNodeKey("task")
-                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                .setTransformTaskInstanceIds(List.of(1001L, 1002L));
-        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(succeededNode);
-        when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(List.of(succeededNode));
 
-        service.progressByTaskInstances(List.of(staleFailedTaskInstance));
+        service.progressByTaskInstances(List.of(staleFailedTaskInstance), List.of());
 
+        ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).findOne(queryCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
+        assertThat(queryCaptor.getValue().getQueryObject().toJson())
+                .contains("currentTransformTaskInstanceId")
+                .doesNotContain("transformTaskInstanceIds");
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
-        verify(mongoTemplate, atLeastOnce()).updateFirst(any(Query.class), updateCaptor.capture(), any(Class.class));
+        verify(mongoTemplate, org.mockito.Mockito.never()).updateFirst(any(Query.class), updateCaptor.capture(), any(Class.class));
         assertThat(updateCaptor.getAllValues())
                 .noneSatisfy(update -> assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_FAILED));
     }
@@ -160,6 +198,22 @@ class WorkflowRuntimeProgressServiceTest {
         Object set = update.getUpdateObject().get("$set");
         if (set instanceof org.bson.Document document) {
             return document.getString("status");
+        }
+        return null;
+    }
+
+    private String errorCodeOf(Update update) {
+        Object set = update.getUpdateObject().get("$set");
+        if (set instanceof org.bson.Document document) {
+            return document.getString("errorCode");
+        }
+        return null;
+    }
+
+    private String errorMessageOf(Update update) {
+        Object set = update.getUpdateObject().get("$set");
+        if (set instanceof org.bson.Document document) {
+            return document.getString("errorMessage");
         }
         return null;
     }

@@ -84,7 +84,7 @@ class TaskRuntimeDataProducerConsumerTest {
         ((Consumer<TaskRuntimeDataMessage>) consumer).accept(message);
 
         verify(storeService).saveRuntimeData(taskInstances, taskLogs);
-        verify(progressService).progressByTaskInstances(taskInstances);
+        verify(progressService).progressByTaskInstances(taskInstances, taskLogs);
         assertThat(RequestLocalContextHolder.getLocalMap()).isEmpty();
     }
 

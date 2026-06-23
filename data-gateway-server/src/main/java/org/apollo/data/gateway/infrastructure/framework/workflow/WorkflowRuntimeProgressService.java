@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -53,14 +55,17 @@ public class WorkflowRuntimeProgressService {
     private final WorkflowMetricsService metricsService;
 
     /**
-     * 根据已持久化的转换任务实例推进绑定的工作流任务节点实例。
+     * 根据已持久化的转换任务实例与任务日志推进绑定的工作流任务节点实例。
      *
      * @param taskInstances 转换任务实例列表
+     * @param taskLogs      转换任务执行日志列表，失败时用于同步异常码与异常信息
      */
-    public void progressByTaskInstances(List<TransformTaskInstanceDocument> taskInstances) {
+    public void progressByTaskInstances(List<TransformTaskInstanceDocument> taskInstances,
+                                        List<TransformTaskLogDocument> taskLogs) {
         if (CollectionUtils.isEmpty(taskInstances)) {
             return;
         }
+        Map<Long, TransformTaskLogDocument> taskLogMap = buildTaskLogMap(taskLogs);
         Set<String> workflowInstanceIds = new HashSet<>();
         for (TransformTaskInstanceDocument taskInstance : taskInstances) {
             String nodeStatus = resolveNodeStatus(taskInstance.getStatus());
@@ -71,7 +76,8 @@ public class WorkflowRuntimeProgressService {
             if (nodeInstance == null) {
                 continue;
             }
-            updateNodeStatus(nodeInstance, nodeStatus, nodeStatus);
+            TransformTaskLogDocument taskLog = taskLogMap.get(taskInstance.getId());
+            updateNodeStatus(nodeInstance, nodeStatus, nodeStatus, null, taskLog);
             workflowInstanceIds.add(nodeInstance.getWorkflowInstanceId());
         }
         workflowInstanceIds.forEach(this::progressWorkflowInstance);
@@ -79,8 +85,21 @@ public class WorkflowRuntimeProgressService {
 
     private WorkflowNodeInstanceDocument findNodeInstance(Long taskInstanceId) {
         return mongoTemplate.findOne(
-                new Query(Criteria.where("transformTaskInstanceIds").is(taskInstanceId)),
+                new Query(Criteria.where("currentTransformTaskInstanceId").is(taskInstanceId)),
                 WorkflowNodeInstanceDocument.class);
+    }
+
+    private Map<Long, TransformTaskLogDocument> buildTaskLogMap(List<TransformTaskLogDocument> taskLogs) {
+        if (CollectionUtils.isEmpty(taskLogs)) {
+            return Map.of();
+        }
+        return taskLogs.stream()
+                .filter(Objects::nonNull)
+                .filter(log -> log.getInstanceId() != null)
+                .collect(Collectors.toMap(
+                        TransformTaskLogDocument::getInstanceId,
+                        Function.identity(),
+                        (first, second) -> second));
     }
 
     /**
@@ -257,6 +276,23 @@ public class WorkflowRuntimeProgressService {
                                   String status,
                                   String reason,
                                   Map<String, Object> input) {
+        updateNodeStatus(nodeInstance, status, reason, input, null);
+    }
+
+    /**
+     * 更新节点状态：终态幂等跳过，写状态与更新时间，终态补写完成时间，可选回填输入和失败异常信息。
+     *
+     * @param nodeInstance: 节点实例
+     * @param status:       目标状态
+     * @param reason:       状态变更原因，用于日志记录
+     * @param input:        需回填的节点输入；为 {@code null} 时不更新输入
+     * @param taskLog:      任务执行日志；节点失败时同步异常码与异常信息
+     */
+    private void updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance,
+                                  String status,
+                                  String reason,
+                                  Map<String, Object> input,
+                                  TransformTaskLogDocument taskLog) {
         if (isImmutableTerminalStatus(nodeInstance.getStatus())) {
             return;
         }
@@ -273,6 +309,10 @@ public class WorkflowRuntimeProgressService {
         }
         if (input != null) {
             update.set("input", input);
+        }
+        if (NODE_STATUS_FAILED.equals(status) && taskLog != null) {
+            update.set("errorCode", taskLog.getErrorCode());
+            update.set("errorMessage", taskLog.getErrorMessage());
         }
         metricsService.recordNodeStatusTransition(nodeInstance.getNodeType(), status);
         mongoTemplate.updateFirst(

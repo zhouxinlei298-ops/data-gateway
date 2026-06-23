@@ -54,6 +54,7 @@ public class WorkflowTaskNodeExecutionService {
                                         WorkflowRuntimeProgressService.NODE_STATUS_FAILED)),
                         new Update()
                                 .set("status", WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
+                                .set("currentTransformTaskInstanceId", taskInstance.getId())
                                 .addToSet("transformTaskInstanceIds", taskInstance.getId())
                                 .set("startedAt", LocalDateTime.now())
                                 .set("updatedAt", LocalDateTime.now())

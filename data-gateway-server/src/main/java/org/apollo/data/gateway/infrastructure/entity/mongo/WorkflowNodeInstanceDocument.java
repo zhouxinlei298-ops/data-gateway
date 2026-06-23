@@ -69,6 +69,11 @@ public class WorkflowNodeInstanceDocument extends Entity<Long> implements Serial
     @Field("transformTaskInstanceIds")
     private List<Long> transformTaskInstanceIds;
 
+    @Schema(description = "当前执行的转换任务实例ID")
+    @Indexed
+    @Field("currentTransformTaskInstanceId")
+    private Long currentTransformTaskInstanceId;
+
     @Schema(description = "状态：WAITING/READY/RUNNING/SUCCESS/FAILED/SKIPPED")
     @Indexed
     @Field("status")

@@ -165,6 +165,7 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("retryPolicy", document.getRetryPolicy())
                 .setOnInsert("sort", document.getSort())
                 .setOnInsert("transformTaskInstanceIds", document.getTransformTaskInstanceIds())
+                .setOnInsert("currentTransformTaskInstanceId", document.getCurrentTransformTaskInstanceId())
                 .setOnInsert("status", document.getStatus())
                 .setOnInsert("dependsOnNodeKeys", document.getDependsOnNodeKeys())
                 .setOnInsert("input", document.getInput())

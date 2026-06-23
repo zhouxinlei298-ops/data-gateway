@@ -279,7 +279,7 @@ class WorkflowPushDataSimulationTest {
 
         WorkflowRuntimeProgressService progressService = new WorkflowRuntimeProgressService(
                 mongoTemplate, mock(WorkflowMetricsService.class));
-        progressService.progressByTaskInstances(List.of(retryTaskInstance));
+        progressService.progressByTaskInstances(List.of(retryTaskInstance), List.of());
 
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
         verify(mongoTemplate, atLeastOnce()).updateFirst(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));

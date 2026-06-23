@@ -60,7 +60,7 @@ public class TaskRuntimeDataConsumer implements Consumer<TaskRuntimeDataMessage>
             taskRuntimeStoreService.saveRuntimeData(
                     message.getTaskInstances(),
                     message.getTaskLogs());
-            workflowRuntimeProgressService.progressByTaskInstances(message.getTaskInstances());
+            workflowRuntimeProgressService.progressByTaskInstances(message.getTaskInstances(), message.getTaskLogs());
             log.info("处理【转换任务数据持久化】保存消息成功，binding=taskRuntimeDataConsumer-in-0, taskInstanceCount={}, taskLogCount={}",
                     size(message.getTaskInstances()),
                     size(message.getTaskLogs()));
