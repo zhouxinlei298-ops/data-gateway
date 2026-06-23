@@ -23,11 +23,17 @@ public class WorkflowInstanceVO implements Serializable {
     private static final long serialVersionUID = -2512061049360691934L;
 
     private Long id;
+    @Schema(description = "租户ID")
     private String tenantId;
+
+    @Schema(description = "工作流实例ID")
     private String workflowInstanceId;
+    
+    @Schema(description = "工作流标识")
     private String workflowKey;
     private Integer workflowVersion;
     private String bizType;
+    private String bizTypeName;
     private String businessKeyCode;
     private String businessKeyName;
     private String businessKeyValue;

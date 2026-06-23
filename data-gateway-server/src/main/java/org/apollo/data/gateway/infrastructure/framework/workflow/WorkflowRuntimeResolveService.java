@@ -44,6 +44,7 @@ public class WorkflowRuntimeResolveService {
     /**
      * 解析当前请求触发的工作流路由，并将运行上下文写入交换属性。
      * <p>按 API 模型编码定位所属工作流任务节点，区分开始节点与任务节点分别处理；
+     * 未命中工作流路由时保持普通任务链路放行，不对请求做额外拦截。
      * 当返回非空 {@link WorkflowTriggerResult} 表示命中重复或已完成实例，调用方应直接短路返回。</p>
      *
      * @param exchange: 网关服务端数据交换上下文，包含请求参数与扩展属性
@@ -58,13 +59,13 @@ public class WorkflowRuntimeResolveService {
         }
         Map<String, Object> schemaBody = getSchemaBody(exchange);
 
-        // 单候选：直接走（最常见路径，性能不受影响）
+        // 单候选：当前 modelCode 只属于一个工作流节点，直接解析候选，避免无意义的 Mongo 查询。
         ModelRouteCandidate single = modelRoute.singleCandidate();
         if (single != null) {
             return resolveCandidate(exchange, single, schemaBody);
         }
 
-        // 多候选：先做只读匹配找到正确的工作流，避免遍历副作用
+        // 多候选：同一个 modelCode 可出现在多个工作流中，先只读定位实例，再处理命中的候选。
         ModelRouteCandidate matchedCandidate = matchMultiCandidate(modelRoute.getCandidates(), schemaBody);
         if (matchedCandidate == null) {
             return null;
@@ -76,7 +77,8 @@ public class WorkflowRuntimeResolveService {
      * 多候选项匹配：遍历候选，按已有工作流实例优先匹配。
      * <p>START 节点：提取业务标识查实例，命中已有实例的候选优先；
      * 全部未命中时走第一个候选（首次触发）。
-     * 非 START 节点：按节点实例存在性匹配。</p>
+     * 非 START 节点：同样先通过触发规则的业务标识表达式找到已存在实例，从而精准落到所属工作流。
+     * 第一个候选只作为“首次 START 触发尚无实例”的兜底，不代表非 START 节点可以随意落到第一个工作流。</p>
      *
      * @return 匹配到的候选；无有效候选时返回 null
      */
@@ -86,7 +88,7 @@ public class WorkflowRuntimeResolveService {
         }
         ModelRouteCandidate firstValid = candidates.getFirst();
 
-        // 用第一个候选的 businessKeyExpr 提取业务标识（多数场景下各候选表达式一致）
+        // 用候选携带的触发规则表达式提取业务标识；候选来自路由缓存，避免再查配置表。
         ModelRouteCandidate refCandidate = candidates.stream()
                 .filter(c -> StringUtils.isNotBlank(c.businessKeyExpr()))
                 .findFirst()
@@ -99,7 +101,7 @@ public class WorkflowRuntimeResolveService {
             return firstValid;
         }
 
-        // 收集所有候选的 workflowKey 列表，一次 Mongo 查询定位实例
+        // 收集所有候选的 workflowKey 列表，一次 Mongo 查询定位已有实例，减少多工作流候选下的重复查询。
         List<String> workflowKeys = candidates.stream()
                 .map(ModelRouteCandidate::workflowKey)
                 .filter(StringUtils::isNotBlank)
@@ -158,8 +160,9 @@ public class WorkflowRuntimeResolveService {
 
     /**
      * 处理开始节点请求：校验触发规则一致性，提取业务标识后做幂等与重复触发判断。
-     * <p>命中已存在实例时短路返回 {@code DUPLICATE}；幂等竞争失败同样短路，
-     * 仅在首次创建或可重推时返回 {@code null} 由调用方继续执行任务并异步持久化运行态。</p>
+     * <p>命中已存在实例时，如果开始节点仍处于可执行状态，则允许按重推处理；
+     * 否则返回 {@code DUPLICATE} 短路，避免重复初始化实例。
+     * Redis 幂等锁只保护“首次创建实例”的短窗口竞争，最终幂等仍由 Mongo upsert 兜底。</p>
      *
      * @param exchange:      网关服务端数据交换上下文
      * @param route:         工作流运行期路由，包含定义与触发规则
@@ -180,6 +183,7 @@ public class WorkflowRuntimeResolveService {
         if (existedInstance != null) {
             WorkflowNodeInstanceDocument currentNodeInstance = findNodeInstance(
                     existedInstance.getWorkflowInstanceId(), currentNode.getNodeKey());
+            // START 节点也允许重推：只要节点状态可执行，就绑定已有节点实例继续走任务链路。
             if (currentNodeInstance != null && isExecutableNodeStatus(currentNodeInstance.getStatus())) {
                 WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, existedInstance.getContextData())
                         .setWorkflowInstanceId(existedInstance.getWorkflowInstanceId())
@@ -255,7 +259,7 @@ public class WorkflowRuntimeResolveService {
         String businessKeyValue = extractBusinessKey(trigger, schemaBody);
         WorkflowInstanceDocument workflowInstance = findWorkflowInstance(route.getWorkflowDefinition(), trigger, businessKeyValue);
         if (workflowInstance == null) {
-            // 历史数据或未先触发开始节点的场景：工作流实例不存在，跳过工作流处理，按普通任务执行
+            // 历史数据或未先触发 START 的场景：没有实例就不强行创建，按普通任务执行并保持旧数据兼容。
             log.info("工作流实例不存在，跳过工作流处理，按普通任务执行 workflowKey={}, businessKeyCode={}, businessKeyValue={}",
                     route.getWorkflowDefinition().getWorkflowKey(), trigger.getBusinessKeyCode(), businessKeyValue);
             return null;
@@ -302,6 +306,8 @@ public class WorkflowRuntimeResolveService {
 
     /**
      * 构建运行期基础上下文，装配工作流定义、触发节点、当前节点及业务标识等公共信息。
+     * <p>{@code triggerNode} 始终表示工作流入口 START 节点，{@code currentNode}
+     * 表示本次请求实际命中的节点；START 重推时两者相同，后续任务节点推进时两者不同。</p>
      *
      * @param route:            工作流运行期路由
      * @param currentNode:      当前命中的节点
@@ -379,6 +385,8 @@ public class WorkflowRuntimeResolveService {
 
     /**
      * 按上下文字段配置从请求体提取运行上下文数据，支持表达式取值与默认值兜底。
+     * <p>上下文数据只在新建工作流实例时从请求提取并冻结到实例上；
+     * 后续节点请求优先复用实例上的上下文，避免不同请求重复提取造成上下文漂移。</p>
      *
      * @param fields:    工作流上下文字段配置列表
      * @param schemaBody: 解析后的请求体数据

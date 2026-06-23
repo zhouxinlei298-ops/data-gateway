@@ -51,6 +51,10 @@ public class WorkflowInstanceDocument extends Entity<Long> implements Serializab
     @Field("bizType")
     private String bizType;
 
+    @Schema(description = "业务类型名称")
+    @Field("bizTypeName")
+    private String bizTypeName;
+
     @Schema(description = "业务标识编码")
     @Indexed
     @Field("businessKeyCode")

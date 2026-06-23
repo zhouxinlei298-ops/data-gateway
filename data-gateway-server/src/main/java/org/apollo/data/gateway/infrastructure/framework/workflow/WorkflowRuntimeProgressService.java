@@ -57,6 +57,8 @@ public class WorkflowRuntimeProgressService {
      * 根据已持久化的转换任务实例推进绑定工作流实例的状态机。
      * <p>节点执行结果、输出和异常信息由工作流运行态持久化消费者写入；
      * 本方法只根据最新任务实例定位工作流实例，并释放满足依赖的下游节点。</p>
+     * <p>这是状态机推进消费者入口，不负责补写节点执行结果；
+     * 如果同一节点多次重推，只处理节点任务历史中的最后一个任务实例，避免旧结果再次推进。</p>
      *
      * @param taskInstances 转换任务实例列表
      * @param taskLogs      转换任务执行日志列表，保留入参以兼容调用方，当前不写入工作流节点
@@ -84,6 +86,7 @@ public class WorkflowRuntimeProgressService {
         WorkflowNodeInstanceDocument nodeInstance = mongoTemplate.findOne(
                 new Query(Criteria.where("transformTaskInstanceIds").is(taskInstanceId)),
                 WorkflowNodeInstanceDocument.class);
+        // 重推会产生多个任务实例ID，只有列表最后一个才代表当前执行，旧任务实例消息直接忽略。
         if (nodeInstance == null || !isCurrentTaskInstance(nodeInstance, taskInstanceId)) {
             return null;
         }
@@ -98,6 +101,7 @@ public class WorkflowRuntimeProgressService {
 
     /**
      * 推进指定工作流实例：释放依赖已满足的下游节点，并刷新实例状态。
+     * <p>释放 READY 节点后会重新查询节点列表，确保实例状态基于最新节点状态计算。</p>
      *
      * @param workflowInstanceId 工作流实例ID
      */
@@ -146,6 +150,8 @@ public class WorkflowRuntimeProgressService {
     /**
      * 释放依赖已满足的待执行节点：遍历 {@code WAITING} 节点，依赖全部成功或失败可继续时置为 {@code READY}。
      * <p>释放节点的同时回填工作流上下文作为输入。</p>
+     * <p>依赖满足的判断口径为：上游成功，或上游失败但失败策略允许继续；
+     * 非 {@code WAITING} 节点不会在这里被重复改写。</p>
      *
      * @param workflowInstance: 工作流实例，提供上下文数据
      * @param nodeInstances:    全部节点实例
@@ -191,7 +197,9 @@ public class WorkflowRuntimeProgressService {
 
     /**
      * 刷新工作流实例状态：存在失败且不继续的节点时置 {@code FAILED}，
-     * 全部节点终态时置 {@code SUCCESS}，否则置 {@code RUNNING} 并更新当前节点键。
+     * 全部节点终态时置 {@code SUCCESS}，否则置 {@code RUNNING}。
+     * <p>优先级为：STOP 失败 > 全部终态成功 > 运行中。
+     * 当前节点键由当前执行链路写入，本方法不会根据节点状态反推 {@code currentNodeKey}。</p>
      *
      * @param workflowInstanceId: 工作流实例ID
      * @param nodeInstances:      最新节点实例列表
@@ -256,6 +264,8 @@ public class WorkflowRuntimeProgressService {
 
     /**
      * 更新节点状态：终态幂等跳过，写状态与更新时间，终态补写完成时间，可选回填输入。
+     * <p>传入 {@code currentTaskInstanceId} 时会增加任务历史保护条件；
+     * 若节点已被再次重推，旧任务实例的状态推进不会覆盖最新执行。</p>
      *
      * @param nodeInstance: 节点实例
      * @param status:       目标状态
@@ -322,6 +332,7 @@ public class WorkflowRuntimeProgressService {
         if (currentTaskInstanceId == null) {
             return new Query(workflowNodeCriteria);
         }
+        // 同时校验“包含当前任务实例ID”和“历史数量未变化”，防止旧重推消息推进新执行链路。
         int historySize = CollectionUtils.size(nodeInstance.getTransformTaskInstanceIds());
         return new Query(new Criteria().andOperator(
                 workflowNodeCriteria,

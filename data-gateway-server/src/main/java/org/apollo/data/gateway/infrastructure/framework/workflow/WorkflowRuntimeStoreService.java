@@ -46,6 +46,8 @@ public class WorkflowRuntimeStoreService {
      * 持久化工作流运行态。
      * <p>Mongo 已存在工作流实例时，只更新本次请求命中的当前节点结果并补充任务实例历史；
      * 不存在时初始化工作流实例、当前节点实例以及其余节点实例。缺少运行上下文或工作流定义时记录告警并忽略。</p>
+     * <p>这里以 Mongo 当前事实判断“创建还是更新”，不完全依赖消息里的 {@code newInstance} 标记，
+     * 用于兼容异步消息重复消费、Redis 锁释放后的并发补偿以及 START/任务节点重推。</p>
      *
      * @param message: 工作流运行态持久化消息，包含运行上下文与当前节点实例
      */
@@ -67,8 +69,10 @@ public class WorkflowRuntimeStoreService {
     private boolean workflowInstanceExists(WorkflowRuntimeContext context) {
         Query query;
         if (StringUtils.isNotBlank(context.getWorkflowInstanceId())) {
+            // 已有实例重推时上下文会带 workflowInstanceId，优先用精确实例ID判断。
             query = new Query(Criteria.where("workflowInstanceId").is(context.getWorkflowInstanceId()));
         } else {
+            // 首次创建阶段还没有稳定实例ID时，用工作流版本 + 业务标识唯一元组判断。
             query = new Query(Criteria.where("tenantId").is(RequestLocalContextHolder.getTenantId())
                     .and("workflowKey").is(context.getWorkflowDefinition().getWorkflowKey())
                     .and("workflowVersion").is(context.getWorkflowDefinition().getVersion())
@@ -80,6 +84,8 @@ public class WorkflowRuntimeStoreService {
 
     /**
      * 已有工作流实例的节点重推只更新对应节点实例，不重新初始化工作流实例和其余节点。
+     * <p>本消费者负责写入节点执行结果、输出、异常和任务实例历史；
+     * 依赖释放与工作流实例状态刷新由 {@link WorkflowRuntimeProgressService} 负责，避免两个消费者互相覆盖职责。</p>
      *
      * @param context      运行期上下文，提供当前节点与旧节点实例
      * @param nodeInstance 本次执行结果节点实例
@@ -111,10 +117,16 @@ public class WorkflowRuntimeStoreService {
         }
         UpdateResult result = mongoTemplate.updateFirst(query, update, WorkflowNodeInstanceDocument.class);
         if (result == null || result.getMatchedCount() > 0) {
+            // 只有当前节点结果真正匹配写入时，才刷新实例的 currentNodeKey。
             updateWorkflowInstanceCurrentNode(nodeInstance);
         }
     }
 
+    /**
+     * 将工作流实例的当前节点更新为本次执行链路的当前节点。
+     * <p>{@code currentNodeKey} 来源于 {@link WorkflowRuntimeContext#getCurrentNode()} /
+     * {@link WorkflowRuntimeContext#getCurrentNodeInstance()}，不由状态机扫描 READY/RUNNING 节点推导。</p>
+     */
     private void updateWorkflowInstanceCurrentNode(WorkflowNodeInstanceDocument nodeInstance) {
         if (nodeInstance == null
                 || StringUtils.isBlank(nodeInstance.getWorkflowInstanceId())
@@ -145,6 +157,7 @@ public class WorkflowRuntimeStoreService {
                 .is(nodeInstance.getWorkflowInstanceId())
                 .and("nodeKey").is(nodeInstance.getNodeKey());
         if (!canGuardCurrentExecutionResult(context, nodeInstance)) {
+            // 旧数据或无前置节点历史时无法做重推顺序保护，只按实例 + 节点键更新。
             return new Query(workflowNodeCriteria);
         }
 
@@ -192,6 +205,8 @@ public class WorkflowRuntimeStoreService {
     /**
      * 按（工作流键、版本、业务键）唯一约束 upsert 工作流实例，仅首次插入时写入创建字段。
      * <p>当前节点执行失败时实例整体状态置为 {@code FAILED}，否则置为 {@code RUNNING}。</p>
+     * <p>{@code setOnInsert} 是异步重复消息的最终幂等保护：重复消费只刷新更新时间，
+     * 不覆盖首次创建时冻结的业务标识、上下文和实例ID。</p>
      *
      * @param context:             运行期上下文
      * @param currentNodeInstance: 当前节点实例，用于推导实例状态
@@ -211,6 +226,7 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("workflowKey", context.getWorkflowDefinition().getWorkflowKey())
                 .setOnInsert("workflowVersion", context.getWorkflowDefinition().getVersion())
                 .setOnInsert("bizType", context.getWorkflowDefinition().getBizType())
+                .setOnInsert("bizTypeName", context.getWorkflowDefinition().getBizTypeName())
                 .setOnInsert("businessKeyCode", context.getBusinessKeyCode())
                 .setOnInsert("businessKeyName", context.getBusinessKeyName())
                 .setOnInsert("businessKeyValue", context.getBusinessKeyValue())
@@ -234,6 +250,8 @@ public class WorkflowRuntimeStoreService {
     /**
      * 初始化除入口 START 节点外的其余节点实例：按编排边构建依赖关系并推导初始状态后逐个 upsert。
      * <p>未开启编排时所有非入口节点默认为 {@code READY}；开启编排后按依赖是否满足推导 {@code READY}/{@code WAITING}。</p>
+     * <p>这里会把后续节点提前生成出来，前端才能在实例详情里看到完整待执行列表；
+     * 节点真正可执行与否仍由状态机和节点状态共同控制。</p>
      *
      * @param context:             运行期上下文
      * @param currentNodeInstance: 当前节点实例，用于判断入口节点是否成功
