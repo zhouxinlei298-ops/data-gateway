@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.workflow;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
@@ -40,10 +41,7 @@ public class WorkflowTaskNodeExecutionService {
             return;
         }
         ArgumentAssert.isTrue(CollectionUtils.isNotEmpty(taskInstances), "工作流当前节点未生成可绑定的任务实例");
-        TransformTaskInstanceDocument taskInstance = taskInstances.stream()
-                .filter(instance -> context.getCurrentNode().getSourceModelCode().equals(instance.getSourceModelCode()))
-                .findFirst()
-                .orElse(null);
+        TransformTaskInstanceDocument taskInstance = findCurrentNodeTaskInstance(context, taskInstances);
         ArgumentAssert.notNull(taskInstance, "工作流当前节点未生成可绑定的任务实例");
 
         long modified = mongoTemplate.updateFirst(
@@ -54,8 +52,7 @@ public class WorkflowTaskNodeExecutionService {
                                         WorkflowRuntimeProgressService.NODE_STATUS_FAILED)),
                         new Update()
                                 .set("status", WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                                .set("currentTransformTaskInstanceId", taskInstance.getId())
-                                .addToSet("transformTaskInstanceIds", taskInstance.getId())
+                                .push("transformTaskInstanceIds", taskInstance.getId())
                                 .set("startedAt", LocalDateTime.now())
                                 .set("updatedAt", LocalDateTime.now())
                                 .unset("finishedAt")
@@ -68,6 +65,28 @@ public class WorkflowTaskNodeExecutionService {
         }
         ArgumentAssert.isTrue(modified > 0, "工作流当前节点已被处理，请勿重复提交");
         refreshWorkflowInstanceRunning(context);
+    }
+
+    private TransformTaskInstanceDocument findCurrentNodeTaskInstance(WorkflowRuntimeContext context,
+                                                                      List<TransformTaskInstanceDocument> taskInstances) {
+        String nodeTaskId = context.getCurrentNodeInstance().getTaskId();
+        if (StringUtils.isNotBlank(nodeTaskId)) {
+            TransformTaskInstanceDocument taskInstance = taskInstances.stream()
+                    .filter(instance -> nodeTaskId.equals(instance.getTaskId()))
+                    .findFirst()
+                    .orElse(null);
+            if (taskInstance != null) {
+                return taskInstance;
+            }
+        }
+        String sourceModelCode = context.getCurrentNode() == null ? null : context.getCurrentNode().getSourceModelCode();
+        if (StringUtils.isBlank(sourceModelCode)) {
+            return null;
+        }
+        return taskInstances.stream()
+                .filter(instance -> sourceModelCode.equals(instance.getSourceModelCode()))
+                .findFirst()
+                .orElse(null);
     }
 
     private void refreshWorkflowInstanceRunning(WorkflowRuntimeContext context) {

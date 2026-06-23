@@ -123,8 +123,7 @@ public class WorkflowReadyNodeExecutor {
     private boolean tryMarkRunning(WorkflowNodeInstanceDocument nodeInstance, Long transformTaskInstanceId) {
         Update update = new Update()
                 .set("status", WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                .set("currentTransformTaskInstanceId", transformTaskInstanceId)
-                .addToSet("transformTaskInstanceIds", transformTaskInstanceId)
+                .push("transformTaskInstanceIds", transformTaskInstanceId)
                 .set("startedAt", LocalDateTime.now())
                 .set("updatedAt", LocalDateTime.now())
                 .unset("finishedAt")

@@ -49,6 +49,7 @@ class WorkflowRuntimeStoreServiceTest {
         WorkflowRuntimeContext context = new WorkflowRuntimeContext()
                 .setWorkflowDefinition(definition)
                 .setWorkflowInstanceId("wf-1")
+                .setNewInstance(true)
                 .setTriggerNode(triggerNode)
                 .setBusinessKeyCode("projectCode")
                 .setBusinessKeyValue("P001")
@@ -106,6 +107,7 @@ class WorkflowRuntimeStoreServiceTest {
         WorkflowRuntimeContext context = new WorkflowRuntimeContext()
                 .setWorkflowDefinition(definition)
                 .setWorkflowInstanceId("wf-1")
+                .setNewInstance(true)
                 .setTriggerNode(triggerNode)
                 .setBusinessKeyCode("projectCode")
                 .setBusinessKeyValue("P001")
@@ -136,6 +138,64 @@ class WorkflowRuntimeStoreServiceTest {
                     assertThat(input).doesNotContainKey("upstreamOutputs");
                     assertThat(statusOnInsert(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_READY);
                 });
+        verify(edgeRepository, org.mockito.Mockito.never()).listByWorkflowId(10L);
+    }
+
+    @Test
+    void initializeRuntimeUpdatesExistingStartRetryNodeResultWithoutReinitializingWorkflow() {
+        WorkflowTaskNodeRepository nodeRepository = mock(WorkflowTaskNodeRepository.class);
+        WorkflowEdgeRepository edgeRepository = mock(WorkflowEdgeRepository.class);
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        WorkflowRuntimeStoreService service = new WorkflowRuntimeStoreService(
+                nodeRepository,
+                edgeRepository,
+                mongoTemplate);
+
+        WorkflowDefinition definition = new WorkflowDefinition()
+                .setId(10L)
+                .setWorkflowKey("wf-key")
+                .setVersion(1)
+                .setBizType("PROJECT")
+                .setOrchestrationEnabled(Boolean.TRUE);
+        WorkflowTaskNode triggerNode = new WorkflowTaskNode()
+                .setNodeKey("start")
+                .setNodeType("START")
+                .setSourceModelCode("model-start");
+        WorkflowNodeInstanceDocument failedNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("start")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
+                .setTransformTaskInstanceIds(List.of(1001L));
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowDefinition(definition)
+                .setWorkflowInstanceId("wf-1")
+                .setTriggerNode(triggerNode)
+                .setCurrentNode(triggerNode)
+                .setCurrentNodeInstance(failedNode)
+                .setNewInstance(false)
+                .setStartNodeRequest(false)
+                .setBusinessKeyCode("projectCode")
+                .setBusinessKeyValue("P001")
+                .setContextData(Map.of("projectCode", "P001"));
+        WorkflowNodeInstanceDocument retryNodeInstance = new WorkflowNodeInstanceDocument()
+                .setTenantId("tenant-1")
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("start")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
+                .setOutput(Map.of("ok", 1))
+                .setTransformTaskInstanceIds(List.of(1002L));
+
+        service.initializeRuntime(new WorkflowRuntimeInitMessage()
+                .setRuntimeContext(context)
+                .setTriggerNodeInstance(retryNodeInstance));
+
+        ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
+        verify(mongoTemplate).updateFirst(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
+        org.bson.Document set = (org.bson.Document) updateCaptor.getValue().getUpdateObject().get("$set");
+        assertThat(set.getString("status")).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
+        assertThat(set.get("output")).isEqualTo(Map.of("ok", 1));
+        assertThat(updateCaptor.getValue().getUpdateObject()).doesNotContainKey("$setOnInsert");
+        verify(nodeRepository, org.mockito.Mockito.never()).listByWorkflowId(10L);
         verify(edgeRepository, org.mockito.Mockito.never()).listByWorkflowId(10L);
     }
 

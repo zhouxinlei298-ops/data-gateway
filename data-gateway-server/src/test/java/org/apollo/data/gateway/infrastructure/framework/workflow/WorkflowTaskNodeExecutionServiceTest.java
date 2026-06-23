@@ -97,10 +97,8 @@ class WorkflowTaskNodeExecutionServiceTest {
         Document update = updateCaptor.getValue().getUpdateObject();
         assertThat(((Document) update.get("$set")).getString("status"))
                 .isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);
-        assertThat(((Document) update.get("$set")).getLong("currentTransformTaskInstanceId"))
-                .isEqualTo(1002L);
         assertThat((Document) update.get("$set")).doesNotContainKey("transformTaskInstanceIds");
-        assertThat(((Document) update.get("$addToSet")).getLong("transformTaskInstanceIds"))
+        assertThat(((Document) update.get("$push")).getLong("transformTaskInstanceIds"))
                 .isEqualTo(1002L);
         assertThat((Document) update.get("$set")).doesNotContainKey("transformTaskInstanceId");
         ArgumentCaptor<Update> workflowUpdateCaptor = ArgumentCaptor.forClass(Update.class);
@@ -110,6 +108,37 @@ class WorkflowTaskNodeExecutionServiceTest {
         assertThat(((Document) workflowUpdateCaptor.getValue().getUpdateObject().get("$set")).getList("currentNodeKeys", String.class))
                 .containsExactly("task");
         verify(metricsService, never()).recordIdempotentConflict("mongo");
+    }
+
+    @Test
+    void bindCurrentNodeIfNecessaryBindsRetryByNodeInstanceTaskIdWhenSourceModelCodeMissing() {
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        WorkflowMetricsService metricsService = mock(WorkflowMetricsService.class);
+        WorkflowTaskNodeExecutionService service = new WorkflowTaskNodeExecutionService(mongoTemplate, metricsService);
+        WorkflowTaskNode currentNode = new WorkflowTaskNode()
+                .setNodeKey("start")
+                .setSourceModelCode("model-start");
+        WorkflowNodeInstanceDocument failedNode = new WorkflowNodeInstanceDocument()
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
+                .setTaskId("task-start")
+                .setTransformTaskInstanceIds(List.of(1001L));
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowInstanceId("wf-1")
+                .setCurrentNode(currentNode)
+                .setCurrentNodeInstance(failedNode)
+                .setStartNodeRequest(false);
+        TransformTaskInstanceDocument retryTaskInstance = new TransformTaskInstanceDocument()
+                .setTaskId("task-start");
+        retryTaskInstance.setId(1002L);
+        when(mongoTemplate.updateFirst(any(Query.class), any(Update.class), eq(WorkflowNodeInstanceDocument.class)))
+                .thenReturn(UpdateResult.acknowledged(1, 1L, null));
+
+        service.bindCurrentNodeIfNecessary(context, List.of(retryTaskInstance));
+
+        ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
+        verify(mongoTemplate).updateFirst(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
+        assertThat(((Document) updateCaptor.getValue().getUpdateObject().get("$push")).getLong("transformTaskInstanceIds"))
+                .isEqualTo(1002L);
     }
 
     @Test

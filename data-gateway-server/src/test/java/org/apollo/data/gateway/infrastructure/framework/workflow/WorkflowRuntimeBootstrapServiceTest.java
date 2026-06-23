@@ -70,13 +70,59 @@ class WorkflowRuntimeBootstrapServiceTest {
     }
 
     @Test
-    void bootstrapSkipsWhenContextIsNotNewInstance() {
+    void bootstrapSkipsWhenContextIsNotNewInstanceAndNotStartRetry() {
         WorkflowRuntimeInitProducer producer = mock(WorkflowRuntimeInitProducer.class);
         WorkflowRuntimeBootstrapService service = new WorkflowRuntimeBootstrapService(producer);
 
         service.bootstrapIfStartNode(new WorkflowRuntimeContext().setNewInstance(false), List.of(), null, Map.of());
 
         verify(producer, never()).sendAsync(any());
+    }
+
+    @Test
+    void bootstrapExistingStartNodeRetrySendsMessageForRuntimePersistence() {
+        WorkflowRuntimeInitProducer producer = mock(WorkflowRuntimeInitProducer.class);
+        when(producer.sendAsync(any())).thenReturn(Mono.empty());
+        WorkflowRuntimeBootstrapService service = new WorkflowRuntimeBootstrapService(producer);
+
+        WorkflowTaskNode startNode = new WorkflowTaskNode()
+                .setNodeKey("start")
+                .setNodeName("开始节点")
+                .setNodeType("START")
+                .setSourceModelCode("model-start")
+                .setSourceModelName("项目创建模型");
+        WorkflowNodeInstanceDocument failedNodeInstance = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("start")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
+                .setTransformTaskInstanceIds(List.of(1001L));
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowInstanceId("wf-1")
+                .setNewInstance(false)
+                .setStartNodeRequest(false)
+                .setCurrentNode(startNode)
+                .setCurrentNodeInstance(failedNodeInstance)
+                .setContextData(Map.of("projectCode", "P001"));
+        TransformTaskInstanceDocument retryTaskInstance = new TransformTaskInstanceDocument()
+                .setTenantId("tenant-1")
+                .setTaskId("task-start")
+                .setSourceModelCode("model-start")
+                .setStatus(3);
+        retryTaskInstance.setId(1002L);
+        TaskExecutionResult result = new TaskExecutionResult(
+                "task-start", "model-start", "项目创建模型", true, null, null, Map.of("ok", 1), 0L, null, null);
+        BatchTaskExecutionResult batchResult = new BatchTaskExecutionResult(
+                "batch-1", null, Map.of("task-start", result), 1, 0, List.of());
+
+        service.bootstrapIfStartNode(context, List.of(retryTaskInstance), batchResult, Map.of("trace", "t-1"));
+
+        ArgumentCaptor<WorkflowRuntimeInitMessage> captor = ArgumentCaptor.forClass(WorkflowRuntimeInitMessage.class);
+        verify(producer).sendAsync(captor.capture());
+        WorkflowRuntimeInitMessage message = captor.getValue();
+        assertThat(message.getRuntimeContext()).isSameAs(context);
+        assertThat(message.getTriggerNodeInstance().getTransformTaskInstanceIds()).containsExactly(1002L);
+        assertThat(message.getTriggerNodeInstance().getStatus()).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
+        assertThat(message.getTriggerNodeInstance().getOutput()).containsEntry("ok", 1);
     }
 
     @Test

@@ -87,9 +87,15 @@ class WorkflowRuntimeProgressServiceTest {
                 .setTransformTaskInstanceIds(List.of(1001L));
         // 默认行为改为 CONTINUE，STOP 需显式设置
         failedNode.setFailStrategy(WorkflowRuntimeProgressService.FAIL_STRATEGY_STOP);
+        WorkflowNodeInstanceDocument failedNodeResult = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("start")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
+                .setTransformTaskInstanceIds(List.of(1001L))
+                .setFailStrategy(WorkflowRuntimeProgressService.FAIL_STRATEGY_STOP);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(failedNode);
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
-                .thenReturn(List.of(failedNode.setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)));
+                .thenReturn(List.of(failedNodeResult));
 
         service.progressByTaskInstances(List.of(taskInstance), List.of());
 
@@ -145,18 +151,88 @@ class WorkflowRuntimeProgressServiceTest {
         TransformTaskInstanceDocument staleFailedTaskInstance = new TransformTaskInstanceDocument()
                 .setStatus(TaskStatusEnum.FAILED.getCode());
         staleFailedTaskInstance.setId(1001L);
+        WorkflowNodeInstanceDocument retryingNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("task")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
+                .setTransformTaskInstanceIds(List.of(1001L, 1002L));
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(retryingNode);
 
         service.progressByTaskInstances(List.of(staleFailedTaskInstance), List.of());
 
         ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
         verify(mongoTemplate).findOne(queryCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
         assertThat(queryCaptor.getValue().getQueryObject().toJson())
-                .contains("currentTransformTaskInstanceId")
-                .doesNotContain("transformTaskInstanceIds");
+                .contains("transformTaskInstanceIds")
+                .doesNotContain("currentTransformTaskInstanceId");
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
         verify(mongoTemplate, org.mockito.Mockito.never()).updateFirst(any(Query.class), updateCaptor.capture(), any(Class.class));
         assertThat(updateCaptor.getAllValues())
                 .noneSatisfy(update -> assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_FAILED));
+    }
+
+    @Test
+    void progressByTaskInstancesUpdatesNodeWhenTaskInstanceIsLatestRetry() {
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        WorkflowRuntimeProgressService service = newService(mongoTemplate);
+        TransformTaskInstanceDocument retryTaskInstance = new TransformTaskInstanceDocument()
+                .setStatus(TaskStatusEnum.SUCCESS.getCode());
+        retryTaskInstance.setId(1002L);
+        WorkflowNodeInstanceDocument retryingNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("task")
+                .setNodeType("TASK")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
+                .setTransformTaskInstanceIds(List.of(1001L, 1002L));
+        WorkflowNodeInstanceDocument successNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("task")
+                .setNodeType("TASK")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
+                .setTransformTaskInstanceIds(List.of(1001L, 1002L));
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(retryingNode);
+        when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(List.of(successNode));
+
+        service.progressByTaskInstances(List.of(retryTaskInstance), List.of());
+
+        ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
+        verify(mongoTemplate, atLeastOnce()).updateFirst(any(Query.class), updateCaptor.capture(), any(Class.class));
+        assertThat(updateCaptor.getAllValues())
+                .anySatisfy(update -> assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS));
+    }
+
+    @Test
+    void progressByTaskInstancesGuardsNodeStatusUpdateByCurrentTaskInstanceHistorySize() {
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        WorkflowRuntimeProgressService service = newService(mongoTemplate);
+        TransformTaskInstanceDocument retryTaskInstance = new TransformTaskInstanceDocument()
+                .setStatus(TaskStatusEnum.SUCCESS.getCode());
+        retryTaskInstance.setId(1002L);
+        WorkflowNodeInstanceDocument retryingNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("task")
+                .setNodeType("TASK")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
+                .setTransformTaskInstanceIds(List.of(1001L, 1002L));
+        WorkflowNodeInstanceDocument successNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("task")
+                .setNodeType("TASK")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
+                .setTransformTaskInstanceIds(List.of(1001L, 1002L));
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(retryingNode);
+        when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(List.of(successNode));
+
+        service.progressByTaskInstances(List.of(retryTaskInstance), List.of());
+
+        ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate, atLeastOnce()).updateFirst(queryCaptor.capture(), any(Update.class), any(Class.class));
+        assertThat(queryCaptor.getAllValues())
+                .map(query -> query.getQueryObject().toJson())
+                .anySatisfy(queryJson -> assertThat(queryJson)
+                        .contains("\"nodeKey\": \"task\"")
+                        .contains("\"transformTaskInstanceIds\"")
+                        .contains("\"$size\": 2"));
     }
 
     @Test

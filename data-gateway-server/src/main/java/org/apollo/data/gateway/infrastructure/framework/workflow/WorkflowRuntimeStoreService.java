@@ -52,9 +52,70 @@ public class WorkflowRuntimeStoreService {
             log.warn("工作流初始化消息缺少运行上下文，忽略处理");
             return;
         }
+        if (!context.isNewInstance()) {
+            updateExistingNodeInstance(context, message.getTriggerNodeInstance());
+            return;
+        }
         upsertWorkflowInstance(context, message.getTriggerNodeInstance());
         upsertNodeInstance(message.getTriggerNodeInstance());
         upsertRemainingNodeInstances(context, message.getTriggerNodeInstance());
+    }
+
+    /**
+     * 已有工作流实例的节点重推只更新对应节点实例，不重新初始化工作流实例和其余节点。
+     *
+     * @param context      运行期上下文，提供当前节点与旧节点实例
+     * @param nodeInstance 本次执行结果节点实例
+     */
+    private void updateExistingNodeInstance(WorkflowRuntimeContext context,
+                                            WorkflowNodeInstanceDocument nodeInstance) {
+        if (nodeInstance == null) {
+            log.warn("工作流节点重推消息缺少节点实例，忽略处理 workflowInstanceId={}", context.getWorkflowInstanceId());
+            return;
+        }
+        Query query = buildExistingNodeUpdateQuery(context, nodeInstance);
+        Update update = new Update()
+                .set("status", nodeInstance.getStatus())
+                .set("output", nodeInstance.getOutput())
+                .set("updatedAt", LocalDateTime.now());
+        if (nodeInstance.getTaskId() != null) {
+            update.set("taskId", nodeInstance.getTaskId());
+        }
+        if (isTerminalNodeStatus(nodeInstance.getStatus())) {
+            update.set("finishedAt", LocalDateTime.now());
+        }
+        if (WorkflowRuntimeProgressService.NODE_STATUS_FAILED.equals(nodeInstance.getStatus())) {
+            update.set("errorCode", nodeInstance.getErrorCode());
+            update.set("errorMessage", nodeInstance.getErrorMessage());
+        } else {
+            update.unset("errorCode");
+            update.unset("errorMessage");
+        }
+        mongoTemplate.updateFirst(query, update, WorkflowNodeInstanceDocument.class);
+    }
+
+    private Query buildExistingNodeUpdateQuery(WorkflowRuntimeContext context,
+                                               WorkflowNodeInstanceDocument nodeInstance) {
+        Criteria workflowNodeCriteria = Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId())
+                .and("nodeKey").is(nodeInstance.getNodeKey());
+        List<Long> taskInstanceIds = nodeInstance.getTransformTaskInstanceIds();
+        if (CollectionUtils.isEmpty(taskInstanceIds)) {
+            return new Query(workflowNodeCriteria);
+        }
+        Long latestTaskInstanceId = taskInstanceIds.getLast();
+        int previousSize = context.getCurrentNodeInstance() == null
+                ? 0
+                : CollectionUtils.size(context.getCurrentNodeInstance().getTransformTaskInstanceIds());
+        return new Query(new Criteria().andOperator(
+                workflowNodeCriteria,
+                Criteria.where("transformTaskInstanceIds").is(latestTaskInstanceId),
+                Criteria.where("transformTaskInstanceIds").size(previousSize + taskInstanceIds.size())));
+    }
+
+    private boolean isTerminalNodeStatus(String status) {
+        return WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS.equals(status)
+                || WorkflowRuntimeProgressService.NODE_STATUS_FAILED.equals(status)
+                || WorkflowRuntimeProgressService.NODE_STATUS_SKIPPED.equals(status);
     }
 
     /**
@@ -165,7 +226,6 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("retryPolicy", document.getRetryPolicy())
                 .setOnInsert("sort", document.getSort())
                 .setOnInsert("transformTaskInstanceIds", document.getTransformTaskInstanceIds())
-                .setOnInsert("currentTransformTaskInstanceId", document.getCurrentTransformTaskInstanceId())
                 .setOnInsert("status", document.getStatus())
                 .setOnInsert("dependsOnNodeKeys", document.getDependsOnNodeKeys())
                 .setOnInsert("input", document.getInput())

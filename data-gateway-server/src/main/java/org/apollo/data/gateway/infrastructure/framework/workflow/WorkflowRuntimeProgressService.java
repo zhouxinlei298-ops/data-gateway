@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.workflow;
 
+import com.mongodb.client.result.UpdateResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -77,16 +78,28 @@ public class WorkflowRuntimeProgressService {
                 continue;
             }
             TransformTaskLogDocument taskLog = taskLogMap.get(taskInstance.getId());
-            updateNodeStatus(nodeInstance, nodeStatus, nodeStatus, null, taskLog);
-            workflowInstanceIds.add(nodeInstance.getWorkflowInstanceId());
+            boolean updated = updateNodeStatus(nodeInstance, nodeStatus, nodeStatus, null, taskLog, taskInstance.getId());
+            if (updated) {
+                workflowInstanceIds.add(nodeInstance.getWorkflowInstanceId());
+            }
         }
         workflowInstanceIds.forEach(this::progressWorkflowInstance);
     }
 
     private WorkflowNodeInstanceDocument findNodeInstance(Long taskInstanceId) {
-        return mongoTemplate.findOne(
-                new Query(Criteria.where("currentTransformTaskInstanceId").is(taskInstanceId)),
+        WorkflowNodeInstanceDocument nodeInstance = mongoTemplate.findOne(
+                new Query(Criteria.where("transformTaskInstanceIds").is(taskInstanceId)),
                 WorkflowNodeInstanceDocument.class);
+        if (nodeInstance == null || !isCurrentTaskInstance(nodeInstance, taskInstanceId)) {
+            return null;
+        }
+        return nodeInstance;
+    }
+
+    private boolean isCurrentTaskInstance(WorkflowNodeInstanceDocument nodeInstance, Long taskInstanceId) {
+        List<Long> taskInstanceIds = nodeInstance.getTransformTaskInstanceIds();
+        return CollectionUtils.isNotEmpty(taskInstanceIds)
+                && Objects.equals(taskInstanceIds.getLast(), taskInstanceId);
     }
 
     private Map<Long, TransformTaskLogDocument> buildTaskLogMap(List<TransformTaskLogDocument> taskLogs) {
@@ -260,8 +273,8 @@ public class WorkflowRuntimeProgressService {
      * @param status:       目标状态
      * @param reason:       状态变更原因，用于日志记录
      */
-    private void updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance, String status, String reason) {
-        updateNodeStatus(nodeInstance, status, reason, null);
+    private boolean updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance, String status, String reason) {
+        return updateNodeStatus(nodeInstance, status, reason, null);
     }
 
     /**
@@ -272,11 +285,11 @@ public class WorkflowRuntimeProgressService {
      * @param reason:       状态变更原因，用于日志记录
      * @param input:        需回填的节点输入；为 {@code null} 时不更新输入
      */
-    private void updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance,
-                                  String status,
-                                  String reason,
-                                  Map<String, Object> input) {
-        updateNodeStatus(nodeInstance, status, reason, input, null);
+    private boolean updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance,
+                                     String status,
+                                     String reason,
+                                     Map<String, Object> input) {
+        return updateNodeStatus(nodeInstance, status, reason, input, null, null);
     }
 
     /**
@@ -287,19 +300,21 @@ public class WorkflowRuntimeProgressService {
      * @param reason:       状态变更原因，用于日志记录
      * @param input:        需回填的节点输入；为 {@code null} 时不更新输入
      * @param taskLog:      任务执行日志；节点失败时同步异常码与异常信息
+     * @param currentTaskInstanceId 当前执行的任务实例ID；非空时会校验该实例仍是节点最新执行
      */
-    private void updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance,
-                                  String status,
-                                  String reason,
-                                  Map<String, Object> input,
-                                  TransformTaskLogDocument taskLog) {
+    private boolean updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance,
+                                     String status,
+                                     String reason,
+                                     Map<String, Object> input,
+                                     TransformTaskLogDocument taskLog,
+                                     Long currentTaskInstanceId) {
         if (isImmutableTerminalStatus(nodeInstance.getStatus())) {
-            return;
+            return false;
         }
         if (TERMINAL_NODE_STATUS.contains(nodeInstance.getStatus())
                 && TERMINAL_NODE_STATUS.contains(status)
                 && nodeInstance.getStatus().equals(status)) {
-            return;
+            return false;
         }
         Update update = new Update()
                 .set("status", status)
@@ -315,13 +330,32 @@ public class WorkflowRuntimeProgressService {
             update.set("errorMessage", taskLog.getErrorMessage());
         }
         metricsService.recordNodeStatusTransition(nodeInstance.getNodeType(), status);
-        mongoTemplate.updateFirst(
-                new Query(Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId())
-                        .and("nodeKey").is(nodeInstance.getNodeKey())),
+        UpdateResult result = mongoTemplate.updateFirst(
+                buildNodeStatusUpdateQuery(nodeInstance, currentTaskInstanceId),
                 update,
                 WorkflowNodeInstanceDocument.class);
+        boolean updated = result == null || result.getModifiedCount() > 0;
+        if (!updated) {
+            log.info("工作流任务节点实例状态推进跳过，任务实例已不是当前执行，workflowInstanceId={}, nodeKey={}, taskInstanceId={}",
+                    nodeInstance.getWorkflowInstanceId(), nodeInstance.getNodeKey(), currentTaskInstanceId);
+            return false;
+        }
         log.info("工作流任务节点实例状态推进，workflowInstanceId={}, nodeKey={}, status={}, reason={}",
                 nodeInstance.getWorkflowInstanceId(), nodeInstance.getNodeKey(), status, reason);
+        return true;
+    }
+
+    private Query buildNodeStatusUpdateQuery(WorkflowNodeInstanceDocument nodeInstance, Long currentTaskInstanceId) {
+        Criteria workflowNodeCriteria = Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId())
+                .and("nodeKey").is(nodeInstance.getNodeKey());
+        if (currentTaskInstanceId == null) {
+            return new Query(workflowNodeCriteria);
+        }
+        int historySize = CollectionUtils.size(nodeInstance.getTransformTaskInstanceIds());
+        return new Query(new Criteria().andOperator(
+                workflowNodeCriteria,
+                Criteria.where("transformTaskInstanceIds").is(currentTaskInstanceId),
+                Criteria.where("transformTaskInstanceIds").size(historySize)));
     }
 
     private boolean isImmutableTerminalStatus(String status) {

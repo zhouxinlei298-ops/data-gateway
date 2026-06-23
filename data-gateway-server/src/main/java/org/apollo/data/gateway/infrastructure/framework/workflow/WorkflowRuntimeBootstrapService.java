@@ -3,10 +3,12 @@ package org.apollo.data.gateway.infrastructure.framework.workflow;
 import cn.hutool.core.util.IdUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitMessage;
 import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitProducer;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
@@ -32,7 +34,7 @@ public class WorkflowRuntimeBootstrapService {
     private final WorkflowRuntimeInitProducer workflowRuntimeInitProducer;
 
     /**
-     * 仅当当前请求新建了工作流实例时，构建触发节点实例并异步发送运行态初始化消息。
+     * 新实例首次触发时创建运行态；已有 START 节点失败重推时更新对应节点执行结果。
      * <p>发送失败仅记录日志，不阻断主请求链路；消费端按工作流实例ID + 节点键保证幂等。</p>
      *
      * @param context         工作流运行期上下文
@@ -44,7 +46,7 @@ public class WorkflowRuntimeBootstrapService {
                                      List<TransformTaskInstanceDocument> taskInstances,
                                      BatchTaskExecutionResult batchResult,
                                      Map<String, Object> localContextMap) {
-        if (context == null || !context.isNewInstance()) {
+        if (context == null || !shouldSendRuntimeMessage(context)) {
             return;
         }
         WorkflowNodeInstanceDocument triggerNodeInstance = buildTriggerNodeInstance(context, taskInstances, batchResult);
@@ -60,6 +62,15 @@ public class WorkflowRuntimeBootstrapService {
                                 context.getWorkflowInstanceId(), e));
     }
 
+    private boolean shouldSendRuntimeMessage(WorkflowRuntimeContext context) {
+        if (context.isNewInstance()) {
+            return true;
+        }
+        return context.getCurrentNodeInstance() != null
+                && context.getCurrentNode() != null
+                && WorkflowNodeTypeEnum.START.getCode().equals(context.getCurrentNode().getNodeType());
+    }
+
     private WorkflowNodeInstanceDocument buildTriggerNodeInstance(WorkflowRuntimeContext workflowContext,
                                                                   List<TransformTaskInstanceDocument> taskInstances,
                                                                   BatchTaskExecutionResult batchResult) {
@@ -67,7 +78,7 @@ public class WorkflowRuntimeBootstrapService {
             return null;
         }
         return taskInstances.stream()
-                .filter(instance -> workflowContext.getCurrentNode().getSourceModelCode().equals(instance.getSourceModelCode()))
+                .filter(instance -> isCurrentNodeTaskInstance(workflowContext, instance))
                 .min(Comparator.comparing(TransformTaskInstanceDocument::getId))
                 .map(instance -> {
                     WorkflowNodeInstanceDocument nodeInstance = new WorkflowNodeInstanceDocument();
@@ -81,7 +92,6 @@ public class WorkflowRuntimeBootstrapService {
                     nodeInstance.setSourceModelName(workflowContext.getCurrentNode().getSourceModelName());
                     nodeInstance.setTaskId(instance.getTaskId());
                     nodeInstance.setTransformTaskInstanceIds(List.of(instance.getId()));
-                    nodeInstance.setCurrentTransformTaskInstanceId(instance.getId());
                     nodeInstance.setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);
                     nodeInstance.setFailStrategy(workflowContext.getCurrentNode().getFailStrategy());
                     nodeInstance.setRetryPolicy(workflowContext.getCurrentNode().getRetryPolicy());
@@ -99,6 +109,17 @@ public class WorkflowRuntimeBootstrapService {
                     return nodeInstance;
                 })
                 .orElse(null);
+    }
+
+    private boolean isCurrentNodeTaskInstance(WorkflowRuntimeContext workflowContext,
+                                              TransformTaskInstanceDocument instance) {
+        WorkflowNodeInstanceDocument currentNodeInstance = workflowContext.getCurrentNodeInstance();
+        if (currentNodeInstance != null
+                && StringUtils.isNotBlank(currentNodeInstance.getTaskId())
+                && currentNodeInstance.getTaskId().equals(instance.getTaskId())) {
+            return true;
+        }
+        return workflowContext.getCurrentNode().getSourceModelCode().equals(instance.getSourceModelCode());
     }
 
     private void applyTriggerNodeOutput(WorkflowNodeInstanceDocument nodeInstance,

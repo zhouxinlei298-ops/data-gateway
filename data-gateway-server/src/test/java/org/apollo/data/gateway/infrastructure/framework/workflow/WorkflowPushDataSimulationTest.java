@@ -284,7 +284,7 @@ class WorkflowPushDataSimulationTest {
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
         verify(mongoTemplate, atLeastOnce()).updateFirst(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
         assertThat(updateCaptor.getAllValues())
-                .anySatisfy(update -> assertThat(((Document) update.getUpdateObject().get("$addToSet")).getLong("transformTaskInstanceIds"))
+                .anySatisfy(update -> assertThat(((Document) update.getUpdateObject().get("$push")).getLong("transformTaskInstanceIds"))
                         .isEqualTo(1002L))
                 .anySatisfy(update -> assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS));
     }
