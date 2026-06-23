@@ -65,7 +65,7 @@ class WorkflowRuntimeBootstrapServiceTest {
         assertThat(nodeInstance.getWorkflowInstanceId()).isEqualTo("wf-1");
         assertThat(nodeInstance.getNodeKey()).isEqualTo("start");
         assertThat(nodeInstance.getStatus()).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
-        assertThat(nodeInstance.getTransformTaskInstanceId()).isEqualTo(1001L);
+        assertThat(nodeInstance.getTransformTaskInstanceIds()).containsExactly(1001L);
         assertThat(nodeInstance.getOutput()).containsEntry("ok", 1);
     }
 

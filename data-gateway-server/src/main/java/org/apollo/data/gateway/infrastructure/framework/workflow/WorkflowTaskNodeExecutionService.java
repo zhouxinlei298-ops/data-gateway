@@ -4,6 +4,7 @@ import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -12,6 +13,7 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 /**
@@ -28,7 +30,7 @@ public class WorkflowTaskNodeExecutionService {
     private final WorkflowMetricsService metricsService;
 
     /**
-     * 将当前工作流任务节点从 READY 抢占为 RUNNING，并绑定本次生成的转换任务实例。
+     * 将当前工作流任务节点从 READY/FAILED 抢占为 RUNNING，并绑定本次生成的转换任务实例。
      *
      * @param context       工作流运行期上下文
      * @param taskInstances 本次请求生成的转换任务实例
@@ -48,17 +50,45 @@ public class WorkflowTaskNodeExecutionService {
         long modified = mongoTemplate.updateFirst(
                         new Query(Criteria.where("workflowInstanceId").is(context.getWorkflowInstanceId())
                                 .and("nodeKey").is(context.getCurrentNode().getNodeKey())
-                                .and("status").is(WorkflowRuntimeProgressService.NODE_STATUS_READY)),
+                                .and("status").in(
+                                        WorkflowRuntimeProgressService.NODE_STATUS_READY,
+                                        WorkflowRuntimeProgressService.NODE_STATUS_FAILED)),
                         new Update()
                                 .set("status", WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                                .set("transformTaskInstanceId", taskInstance.getId())
+                                .set("transformTaskInstanceIds", mergeTaskInstanceIds(context.getCurrentNodeInstance(), taskInstance.getId()))
                                 .set("startedAt", LocalDateTime.now())
-                                .set("updatedAt", LocalDateTime.now()),
+                                .set("updatedAt", LocalDateTime.now())
+                                .unset("finishedAt")
+                                .unset("errorCode")
+                                .unset("errorMessage"),
                         WorkflowNodeInstanceDocument.class)
                 .getModifiedCount();
         if (modified == 0) {
             metricsService.recordIdempotentConflict("mongo");
         }
         ArgumentAssert.isTrue(modified > 0, "工作流当前节点已被处理，请勿重复提交");
+        refreshWorkflowInstanceRunning(context);
+    }
+
+    private void refreshWorkflowInstanceRunning(WorkflowRuntimeContext context) {
+        mongoTemplate.updateFirst(
+                new Query(Criteria.where("workflowInstanceId").is(context.getWorkflowInstanceId())),
+                new Update()
+                        .set("status", WorkflowRuntimeProgressService.INSTANCE_STATUS_RUNNING)
+                        .set("currentNodeKeys", List.of(context.getCurrentNode().getNodeKey()))
+                        .set("updatedAt", LocalDateTime.now())
+                        .unset("finishedAt"),
+                WorkflowInstanceDocument.class);
+    }
+
+    private List<Long> mergeTaskInstanceIds(WorkflowNodeInstanceDocument nodeInstance, Long currentTaskInstanceId) {
+        LinkedHashSet<Long> ids = new LinkedHashSet<>();
+        if (nodeInstance != null && CollectionUtils.isNotEmpty(nodeInstance.getTransformTaskInstanceIds())) {
+            ids.addAll(nodeInstance.getTransformTaskInstanceIds());
+        }
+        if (currentTaskInstanceId != null) {
+            ids.add(currentTaskInstanceId);
+        }
+        return List.copyOf(ids);
     }
 }

@@ -34,13 +34,13 @@ class WorkflowRuntimeProgressServiceTest {
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("start")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                .setTransformTaskInstanceId(1001L);
+                .setTransformTaskInstanceIds(List.of(1001L));
         WorkflowNodeInstanceDocument successStartNode = new WorkflowNodeInstanceDocument()
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("start")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
                 .setOutput(Map.of("projectName", "Project A"))
-                .setTransformTaskInstanceId(1001L);
+                .setTransformTaskInstanceIds(List.of(1001L));
         WorkflowNodeInstanceDocument nextNode = new WorkflowNodeInstanceDocument()
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("next")
@@ -83,7 +83,7 @@ class WorkflowRuntimeProgressServiceTest {
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("start")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                .setTransformTaskInstanceId(1001L);
+                .setTransformTaskInstanceIds(List.of(1001L));
         // 默认行为改为 CONTINUE，STOP 需显式设置
         failedNode.setFailStrategy(WorkflowRuntimeProgressService.FAIL_STRATEGY_STOP);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(failedNode);

@@ -64,10 +64,10 @@ public class WorkflowNodeInstanceDocument extends Entity<Long> implements Serial
     @Field("taskId")
     private String taskId;
 
-    @Schema(description = "转换任务实例ID")
+    @Schema(description = "转换任务实例ID列表，记录节点历次执行生成的任务实例")
     @Indexed
-    @Field("transformTaskInstanceId")
-    private Long transformTaskInstanceId;
+    @Field("transformTaskInstanceIds")
+    private List<Long> transformTaskInstanceIds;
 
     @Schema(description = "状态：WAITING/READY/RUNNING/SUCCESS/FAILED/SKIPPED")
     @Indexed

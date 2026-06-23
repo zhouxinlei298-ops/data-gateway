@@ -155,7 +155,7 @@ public class WorkflowInstanceServiceImpl implements WorkflowInstanceService {
                 .setSourceModelCode(document.getSourceModelCode())
                 .setSourceModelName(document.getSourceModelName())
                 .setTaskId(document.getTaskId())
-                .setTransformTaskInstanceId(document.getTransformTaskInstanceId())
+                .setTransformTaskInstanceIds(document.getTransformTaskInstanceIds())
                 .setStatus(document.getStatus())
                 .setFailStrategy(document.getFailStrategy())
                 .setRetryPolicy(document.getRetryPolicy())

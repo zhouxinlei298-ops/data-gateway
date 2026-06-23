@@ -186,6 +186,36 @@ class WorkflowRuntimeResolveServiceTest {
     }
 
     @Test
+    void resolveStartNodeExistingFailedNodeAllowsRetryExecution() {
+        Map<String, Object> body = Map.of("projectCode", "P001", "projectName", "Project A");
+        ServerApiDataExchange exchange = exchangeWithBody("model-start", body);
+        WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
+        when(routeService.getModelRoute("model-start")).thenReturn(modelRoute("model-start", 10L, "start", "START"));
+        when(routeService.getWorkflowRoute(10L)).thenReturn(route);
+        when(expressionExtractor.extractAsString(body, "/projectCode")).thenReturn("P001");
+        when(expressionExtractor.extractAsString(body, "/projectName")).thenReturn("Project A");
+        WorkflowInstanceDocument existed = new WorkflowInstanceDocument()
+                .setWorkflowInstanceId("wf-exist-1")
+                .setBusinessObjectName("Project A")
+                .setContextData(Map.of("projectCode", "P001"));
+        WorkflowNodeInstanceDocument failedStartNode = new WorkflowNodeInstanceDocument()
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED);
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(existed);
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(failedStartNode);
+
+        WorkflowTriggerResult result = service.resolve(exchange);
+
+        assertThat(result).isNull();
+        WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        assertThat(context).isNotNull();
+        assertThat(context.isNewInstance()).isFalse();
+        assertThat(context.isStartNodeRequest()).isFalse();
+        assertThat(context.isDuplicate()).isFalse();
+        assertThat(context.getCurrentNodeInstance()).isSameAs(failedStartNode);
+        assertThat(context.getWorkflowInstanceId()).isEqualTo("wf-exist-1");
+    }
+
+    @Test
     void resolveTaskNodeReadyAllowsExecution() {
         Map<String, Object> body = Map.of("projectCode", "P001");
         ServerApiDataExchange exchange = exchangeWithBody("model-task", body);
@@ -290,7 +320,7 @@ class WorkflowRuntimeResolveServiceTest {
     }
 
     @Test
-    void resolveTaskNodeFailedThrows() {
+    void resolveTaskNodeFailedAllowsRetryExecution() {
         Map<String, Object> body = Map.of("projectCode", "P001");
         ServerApiDataExchange exchange = exchangeWithBody("model-task", body);
         WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
@@ -305,8 +335,13 @@ class WorkflowRuntimeResolveServiceTest {
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(nodeInstance);
 
-        assertThatThrownBy(() -> service.resolve(exchange))
-                .hasMessageContaining("已失败");
+        WorkflowTriggerResult result = service.resolve(exchange);
+
+        assertThat(result).isNull();
+        WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        assertThat(context).isNotNull();
+        assertThat(context.isStartNodeRequest()).isFalse();
+        assertThat(context.getCurrentNodeInstance()).isSameAs(nodeInstance);
     }
 
     @Test

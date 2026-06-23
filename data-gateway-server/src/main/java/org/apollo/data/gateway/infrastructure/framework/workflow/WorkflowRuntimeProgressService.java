@@ -68,7 +68,7 @@ public class WorkflowRuntimeProgressService {
                 continue;
             }
             WorkflowNodeInstanceDocument nodeInstance = mongoTemplate.findOne(
-                    new Query(Criteria.where("transformTaskInstanceId").is(taskInstance.getId())),
+                    new Query(Criteria.where("transformTaskInstanceIds").is(taskInstance.getId())),
                     WorkflowNodeInstanceDocument.class);
             if (nodeInstance == null) {
                 continue;

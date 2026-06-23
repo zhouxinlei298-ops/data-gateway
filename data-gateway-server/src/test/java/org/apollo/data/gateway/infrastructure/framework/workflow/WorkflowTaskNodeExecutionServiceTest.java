@@ -3,15 +3,19 @@ package org.apollo.data.gateway.infrastructure.framework.workflow;
 import com.github.sparkzxl.core.support.BaseUncheckedException;
 import com.mongodb.client.result.UpdateResult;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.bson.Document;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -57,6 +61,51 @@ class WorkflowTaskNodeExecutionServiceTest {
         service.bindCurrentNodeIfNecessary(context, List.of(taskInstance));
 
         verify(mongoTemplate).updateFirst(any(Query.class), any(Update.class), eq(WorkflowNodeInstanceDocument.class));
+        verify(metricsService, never()).recordIdempotentConflict("mongo");
+    }
+
+    @Test
+    void bindCurrentNodeIfNecessaryAllowsFailedNodeRetryAndKeepsTaskInstanceHistory() {
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        WorkflowMetricsService metricsService = mock(WorkflowMetricsService.class);
+        WorkflowTaskNodeExecutionService service = new WorkflowTaskNodeExecutionService(mongoTemplate, metricsService);
+        WorkflowTaskNode currentNode = new WorkflowTaskNode()
+                .setNodeKey("task")
+                .setSourceModelCode("model-task");
+        WorkflowNodeInstanceDocument failedNode = new WorkflowNodeInstanceDocument()
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
+                .setTransformTaskInstanceIds(List.of(1001L));
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowInstanceId("wf-1")
+                .setCurrentNode(currentNode)
+                .setCurrentNodeInstance(failedNode)
+                .setStartNodeRequest(false);
+        TransformTaskInstanceDocument retryTaskInstance = new TransformTaskInstanceDocument()
+                .setSourceModelCode("model-task");
+        retryTaskInstance.setId(1002L);
+        when(mongoTemplate.updateFirst(any(Query.class), any(Update.class), eq(WorkflowNodeInstanceDocument.class)))
+                .thenReturn(UpdateResult.acknowledged(1, 1L, null));
+
+        service.bindCurrentNodeIfNecessary(context, List.of(retryTaskInstance));
+
+        ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
+        ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
+        verify(mongoTemplate).updateFirst(queryCaptor.capture(), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
+        assertThat(queryCaptor.getValue().getQueryObject().toJson())
+                .contains(WorkflowRuntimeProgressService.NODE_STATUS_READY)
+                .contains(WorkflowRuntimeProgressService.NODE_STATUS_FAILED);
+        Document update = updateCaptor.getValue().getUpdateObject();
+        assertThat(((Document) update.get("$set")).getString("status"))
+                .isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);
+        assertThat(((Document) update.get("$set")).getList("transformTaskInstanceIds", Long.class))
+                .containsExactly(1001L, 1002L);
+        assertThat((Document) update.get("$set")).doesNotContainKey("transformTaskInstanceId");
+        ArgumentCaptor<Update> workflowUpdateCaptor = ArgumentCaptor.forClass(Update.class);
+        verify(mongoTemplate).updateFirst(any(Query.class), workflowUpdateCaptor.capture(), eq(WorkflowInstanceDocument.class));
+        assertThat(((Document) workflowUpdateCaptor.getValue().getUpdateObject().get("$set")).getString("status"))
+                .isEqualTo(WorkflowRuntimeProgressService.INSTANCE_STATUS_RUNNING);
+        assertThat(((Document) workflowUpdateCaptor.getValue().getUpdateObject().get("$set")).getList("currentNodeKeys", String.class))
+                .containsExactly("task");
         verify(metricsService, never()).recordIdempotentConflict("mongo");
     }
 

@@ -117,20 +117,22 @@ public class WorkflowReadyNodeExecutor {
      * <p>抢占失败（已被其他消费者处理）返回 {@code false} 并跳过执行。</p>
      *
      * @param nodeInstance:            节点实例
-     * @param transformTaskInstanceId: 已构造的转换任务实例ID，绑定到节点实例
+     * @param transformTaskInstanceId: 已构造的转换任务实例ID，追加绑定到节点实例
      * @return 抢占成功返回 {@code true}；已被处理返回 {@code false}
      */
     private boolean tryMarkRunning(WorkflowNodeInstanceDocument nodeInstance, Long transformTaskInstanceId) {
         Update update = new Update()
                 .set("status", WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                .set("transformTaskInstanceId", transformTaskInstanceId)
+                .addToSet("transformTaskInstanceIds", transformTaskInstanceId)
                 .set("startedAt", LocalDateTime.now())
-                .set("updatedAt", LocalDateTime.now());
+                .set("updatedAt", LocalDateTime.now())
+                .unset("finishedAt")
+                .unset("errorCode")
+                .unset("errorMessage");
         long modified = mongoTemplate.updateFirst(
                         new Query(Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId())
                                 .and("nodeKey").is(nodeInstance.getNodeKey())
-                                .and("status").is(WorkflowRuntimeProgressService.NODE_STATUS_READY)
-                                .and("transformTaskInstanceId").exists(false)),
+                                .and("status").is(WorkflowRuntimeProgressService.NODE_STATUS_READY)),
                         update,
                         WorkflowNodeInstanceDocument.class)
                 .getModifiedCount();

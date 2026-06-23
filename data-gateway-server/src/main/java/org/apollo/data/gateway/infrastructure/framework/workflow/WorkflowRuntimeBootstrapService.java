@@ -80,7 +80,7 @@ public class WorkflowRuntimeBootstrapService {
                     nodeInstance.setSourceModelCode(workflowContext.getCurrentNode().getSourceModelCode());
                     nodeInstance.setSourceModelName(workflowContext.getCurrentNode().getSourceModelName());
                     nodeInstance.setTaskId(instance.getTaskId());
-                    nodeInstance.setTransformTaskInstanceId(instance.getId());
+                    nodeInstance.setTransformTaskInstanceIds(List.of(instance.getId()));
                     nodeInstance.setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);
                     nodeInstance.setFailStrategy(workflowContext.getCurrentNode().getFailStrategy());
                     nodeInstance.setRetryPolicy(workflowContext.getCurrentNode().getRetryPolicy());
