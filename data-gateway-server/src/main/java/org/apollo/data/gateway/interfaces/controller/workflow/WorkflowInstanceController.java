@@ -11,13 +11,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.workflow.WorkflowInstanceService;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowInstanceQueryDTO;
-import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowInstanceNodeQueryDTO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowInstanceDetailVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowInstanceVO;
-import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowNodeInstanceVO;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * <p>
@@ -55,12 +51,5 @@ public class WorkflowInstanceController {
     @GetMapping("/detail")
     public WorkflowInstanceDetailVO detail(@RequestParam(value = "workflowInstanceId") String workflowInstanceId) {
         return workflowInstanceService.detail(workflowInstanceId);
-    }
-
-    @Operation(summary = "工作流实例任务节点列表查询", method = "POST")
-    @HttpRequestLog(value = "工作流实例任务节点列表查询")
-    @PostMapping("/nodeList")
-    public List<WorkflowNodeInstanceVO> nodeList(@RequestBody WorkflowInstanceNodeQueryDTO queryDTO) {
-        return workflowInstanceService.nodeList(queryDTO);
     }
 }

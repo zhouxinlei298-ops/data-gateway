@@ -8,7 +8,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.workflow.WorkflowInstanceService;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowInstanceQueryDTO;
-import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowInstanceNodeQueryDTO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowInstanceDetailVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowInstanceVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowNodeInstanceVO;
@@ -60,25 +59,21 @@ public class WorkflowInstanceServiceImpl implements WorkflowInstanceService {
                 new Query(Criteria.where("tenantId").is(tenantId).and("workflowInstanceId").is(workflowInstanceId)),
                 WorkflowInstanceDocument.class);
         ArgumentAssert.notNull(instance, "工作流实例不存在");
-        List<WorkflowNodeInstanceVO> nodeInstances = nodeList(new WorkflowInstanceNodeQueryDTO()
-                .setWorkflowInstanceId(workflowInstanceId));
+        List<WorkflowNodeInstanceVO> nodeInstances = nodeList(workflowInstanceId);
         return new WorkflowInstanceDetailVO()
                 .setInstance(convertInstanceVO(instance))
                 .setNodeInstances(nodeInstances);
     }
 
-    @Override
-    public List<WorkflowNodeInstanceVO> nodeList(WorkflowInstanceNodeQueryDTO queryDTO) {
+    /**
+     * 工作流任务节点实例列表查询
+     *
+     * @param workflowInstanceId 工作流实例id
+     * @return List<WorkflowNodeInstanceVO>
+     */
+    public List<WorkflowNodeInstanceVO> nodeList(String workflowInstanceId) {
         Criteria criteria = Criteria.where("tenantId").is(RequestLocalContextHolder.getTenantId());
-        if (StringUtils.isNotBlank(queryDTO.getWorkflowInstanceId())) {
-            criteria.and("workflowInstanceId").is(queryDTO.getWorkflowInstanceId());
-        }
-        if (StringUtils.isNotBlank(queryDTO.getNodeKey())) {
-            criteria.and("nodeKey").is(queryDTO.getNodeKey());
-        }
-        if (StringUtils.isNotBlank(queryDTO.getStatus())) {
-            criteria.and("status").is(queryDTO.getStatus());
-        }
+        criteria.and("workflowInstanceId").is(workflowInstanceId);
         Query query = new Query(criteria)
                 .with(Sort.by(Sort.Direction.ASC, "sort"));
         return mongoTemplate.find(query, WorkflowNodeInstanceDocument.class)

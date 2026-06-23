@@ -43,5 +43,5 @@ public interface WorkflowInstanceService {
      * @param queryDTO 工作流实例查询DTO
      * @return List<WorkflowNodeInstanceVO>
      */
-    List<WorkflowNodeInstanceVO> nodeList(WorkflowInstanceNodeQueryDTO queryDTO);
+    List<WorkflowNodeInstanceVO> nodeList(String workflowInstanceId);
 }
