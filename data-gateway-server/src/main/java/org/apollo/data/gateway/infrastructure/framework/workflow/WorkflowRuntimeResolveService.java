@@ -180,8 +180,7 @@ public class WorkflowRuntimeResolveService {
         if (existedInstance != null) {
             WorkflowNodeInstanceDocument triggerNodeInstance = findNodeInstance(
                     existedInstance.getWorkflowInstanceId(), currentNode.getNodeKey());
-            if (triggerNodeInstance != null
-                    && WorkflowRuntimeProgressService.NODE_STATUS_FAILED.equals(triggerNodeInstance.getStatus())) {
+            if (triggerNodeInstance != null && isExecutableNodeStatus(triggerNodeInstance.getStatus())) {
                 WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, existedInstance.getContextData())
                         .setWorkflowInstanceId(existedInstance.getWorkflowInstanceId())
                         .setNewInstance(false)
@@ -238,9 +237,9 @@ public class WorkflowRuntimeResolveService {
     /**
      * 处理任务节点请求：按节点实例状态机进行校验与推进。
      * <p>状态校验链：
-     * {@code SUCCESS} 直接短路返回、{@code WAITING} 禁止执行（前置未完成）、
-     * {@code RUNNING} 禁止重复提交；{@code READY} 与 {@code FAILED} 放行，
-     * 其中 {@code FAILED} 表示允许外部请求重新推送该节点。</p>
+     * {@code WAITING} 禁止执行（前置未完成）、{@code RUNNING} 禁止重复提交；
+     * {@code READY}、{@code FAILED} 与 {@code SUCCESS} 放行，其中 {@code SUCCESS}
+     * 表示允许外部请求重新推送该节点，用于下游数据被删除后的修复。</p>
      *
      * @param exchange:    网关服务端数据交换上下文
      * @param route:       工作流运行期路由
@@ -263,27 +262,11 @@ public class WorkflowRuntimeResolveService {
         }
         WorkflowNodeInstanceDocument nodeInstance = findNodeInstance(workflowInstance.getWorkflowInstanceId(), currentNode.getNodeKey());
         ArgumentAssert.notNull(nodeInstance, "工作流任务节点实例不存在");
-        if (WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS.equals(nodeInstance.getStatus())) {
-            WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, workflowInstance.getContextData())
-                    .setWorkflowInstanceId(workflowInstance.getWorkflowInstanceId())
-                    .setWorkflowInstance(workflowInstance)
-                    .setCurrentNodeInstance(nodeInstance)
-                    .setNewInstance(false)
-                    .setStartNodeRequest(false)
-                    .setDuplicate(true);
-            context.setBusinessObjectName(defaultString(context.getBusinessObjectName(), workflowInstance.getBusinessObjectName()));
-            exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);
-            return buildTriggerResult(
-                    context,
-                    WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS,
-                    WorkflowRouteDecision.WORKFLOW_NODE_SUCCESS);
-        }
         ArgumentAssert.isTrue(!WorkflowRuntimeProgressService.NODE_STATUS_WAITING.equals(nodeInstance.getStatus()),
                 "当前工作流任务节点未就绪，前置节点未完成");
         ArgumentAssert.isTrue(!WorkflowRuntimeProgressService.NODE_STATUS_RUNNING.equals(nodeInstance.getStatus()),
                 "当前工作流任务节点正在执行，请勿重复提交");
-        ArgumentAssert.isTrue(WorkflowRuntimeProgressService.NODE_STATUS_READY.equals(nodeInstance.getStatus())
-                        || WorkflowRuntimeProgressService.NODE_STATUS_FAILED.equals(nodeInstance.getStatus()),
+        ArgumentAssert.isTrue(isExecutableNodeStatus(nodeInstance.getStatus()),
                 "当前工作流任务节点状态不允许执行：" + nodeInstance.getStatus());
 
         WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, workflowInstance.getContextData())
@@ -294,6 +277,12 @@ public class WorkflowRuntimeResolveService {
                 .setStartNodeRequest(false);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);
         return null;
+    }
+
+    private boolean isExecutableNodeStatus(String status) {
+        return WorkflowRuntimeProgressService.NODE_STATUS_READY.equals(status)
+                || WorkflowRuntimeProgressService.NODE_STATUS_FAILED.equals(status)
+                || WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS.equals(status);
     }
 
     private WorkflowTriggerResult buildTriggerResult(WorkflowRuntimeContext context,

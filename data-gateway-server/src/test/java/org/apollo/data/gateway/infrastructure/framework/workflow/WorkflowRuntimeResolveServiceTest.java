@@ -243,7 +243,7 @@ class WorkflowRuntimeResolveServiceTest {
     }
 
     @Test
-    void resolveTaskNodeSuccessReturnsDuplicateResult() {
+    void resolveTaskNodeSuccessAllowsRepushExecution() {
         Map<String, Object> body = Map.of("projectCode", "P001");
         ServerApiDataExchange exchange = exchangeWithBody("model-task", body);
         WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
@@ -262,21 +262,13 @@ class WorkflowRuntimeResolveServiceTest {
 
         WorkflowTriggerResult result = service.resolve(exchange);
 
-        assertThat(result).isNotNull();
-        assertThat(result.workflowInstanceId()).isEqualTo("wf-1");
-        assertThat(result.businessKeyCode()).isEqualTo("projectCode");
-        assertThat(result.businessKeyValue()).isEqualTo("P001");
-        assertThat(result.businessObjectName()).isEqualTo("Project A");
-        assertThat(result.status()).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
-        assertThat(result.duplicate()).isTrue();
-        assertThat(result.sourceModelCode()).isEqualTo("model-task");
-        assertThat(result.sourceModelName()).isEqualTo("model-task名称");
-        assertThat(result.decision()).isEqualTo(WorkflowRouteDecision.WORKFLOW_NODE_SUCCESS);
-        assertThat(result.duplicateReason()).contains("工作流任务节点已完成");
+        assertThat(result).isNull();
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         assertThat(context).isNotNull();
-        assertThat(context.isDuplicate()).isTrue();
-        assertThat(context.getRouteDecision()).isEqualTo(WorkflowRouteDecision.WORKFLOW_NODE_SUCCESS);
+        assertThat(context.isDuplicate()).isFalse();
+        assertThat(context.isStartNodeRequest()).isFalse();
+        assertThat(context.getCurrentNodeInstance()).isSameAs(nodeInstance);
+        assertThat(context.getWorkflowInstanceId()).isEqualTo("wf-1");
     }
 
     @Test

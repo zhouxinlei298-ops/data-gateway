@@ -122,10 +122,14 @@ class TaskInstanceExecuteServiceImplTest {
 
         assertThat(result.isSuccess()).isTrue();
         assertThat(taskInstance.getStatus()).isEqualTo(TaskStatusEnum.SUCCESS.getCode());
+        ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
-        verify(mongoTemplate, atLeastOnce()).updateFirst(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
+        verify(mongoTemplate, atLeastOnce()).updateFirst(queryCaptor.capture(), updateCaptor.capture(), any(Class.class));
+        assertThat(queryCaptor.getAllValues())
+                .map(query -> query.getQueryObject().toJson())
+                .noneSatisfy(queryJson -> assertThat(queryJson).contains("\"nodeKey\": \"project_confirm\""));
         assertThat(updateCaptor.getAllValues())
-                .anySatisfy(update -> assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS));
+                .anySatisfy(update -> assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.INSTANCE_STATUS_SUCCESS));
     }
 
     @Test
@@ -200,20 +204,22 @@ class TaskInstanceExecuteServiceImplTest {
 
         assertThat(result.isSuccess()).isFalse();
         assertThat(taskInstance.getStatus()).isEqualTo(TaskStatusEnum.FAILED.getCode());
+        ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
-        verify(mongoTemplate, atLeastOnce()).updateFirst(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
+        verify(mongoTemplate, atLeastOnce()).updateFirst(queryCaptor.capture(), updateCaptor.capture(), any(Class.class));
+        assertThat(queryCaptor.getAllValues())
+                .map(query -> query.getQueryObject().toJson())
+                .noneSatisfy(queryJson -> assertThat(queryJson).contains("\"nodeKey\": \"project_confirm\""));
         assertThat(updateCaptor.getAllValues())
-                .anySatisfy(update -> {
-                    assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_FAILED);
-                    assertThat(errorCodeOf(update)).isEqualTo("A0415");
-                    assertThat(errorMessageOf(update)).isEqualTo("缺少必填字段");
-                });
+                .noneSatisfy(update -> assertThat(errorCodeOf(update)).isEqualTo("A0415"))
+                .noneSatisfy(update -> assertThat(errorMessageOf(update)).isEqualTo("缺少必填字段"));
     }
 
     private String statusOf(Update update) {
         Object set = update.getUpdateObject().get("$set");
         if (set instanceof Document document) {
-            return document.getString("status");
+            Object status = document.get("status");
+            return status instanceof String ? (String) status : null;
         }
         return null;
     }

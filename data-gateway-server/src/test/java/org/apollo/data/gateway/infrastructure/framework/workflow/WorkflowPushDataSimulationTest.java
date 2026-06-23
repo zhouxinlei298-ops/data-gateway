@@ -286,7 +286,7 @@ class WorkflowPushDataSimulationTest {
         assertThat(updateCaptor.getAllValues())
                 .anySatisfy(update -> assertThat(((Document) update.getUpdateObject().get("$push")).getLong("transformTaskInstanceIds"))
                         .isEqualTo(1002L))
-                .anySatisfy(update -> assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS));
+                .noneSatisfy(update -> assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS));
     }
 
     @Test
@@ -310,8 +310,8 @@ class WorkflowPushDataSimulationTest {
     }
 
     @Test
-    @DisplayName("场景六：TASK 节点 SUCCESS 状态返回幂等结果")
-    void taskNode_successStatus_returnsIdempotent() {
+    @DisplayName("场景六：TASK 节点 SUCCESS 状态允许重新推送执行")
+    void taskNode_successStatus_allowsRepush() {
         Map<String, Object> requestBody = Map.of("projectCode", "PRJ-2026-001");
 
         ServerApiDataExchange exchange = buildPushDataExchange("project_confirm", requestBody);
@@ -329,19 +329,13 @@ class WorkflowPushDataSimulationTest {
 
         WorkflowTriggerResult result = resolveService.resolve(exchange);
 
-        assertThat(result).isNotNull();
-        assertThat(result.duplicate()).isTrue();
-        assertThat(result.workflowInstanceId()).isEqualTo("wf-001");
-        assertThat(result.businessKeyCode()).isEqualTo("projectCode");
-        assertThat(result.businessKeyValue()).isEqualTo("PRJ-2026-001");
-        assertThat(result.sourceModelCode()).isEqualTo("project_confirm");
-        assertThat(result.decision()).isEqualTo(WorkflowRouteDecision.WORKFLOW_NODE_SUCCESS);
-        assertThat(result.duplicateReason()).contains("工作流任务节点已完成");
+        assertThat(result).isNull();
 
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
         assertThat(context).isNotNull();
-        assertThat(context.isDuplicate()).isTrue();
-        assertThat(context.getRouteDecision()).isEqualTo(WorkflowRouteDecision.WORKFLOW_NODE_SUCCESS);
+        assertThat(context.isDuplicate()).isFalse();
+        assertThat(context.getWorkflowInstanceId()).isEqualTo("wf-001");
+        assertThat(context.getCurrentNodeInstance()).isSameAs(nodeInstance);
     }
 
     @Test

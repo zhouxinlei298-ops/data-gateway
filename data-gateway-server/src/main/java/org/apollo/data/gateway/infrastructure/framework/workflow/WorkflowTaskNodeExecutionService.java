@@ -30,7 +30,7 @@ public class WorkflowTaskNodeExecutionService {
     private final WorkflowMetricsService metricsService;
 
     /**
-     * 将当前工作流任务节点从 READY/FAILED 抢占为 RUNNING，并绑定本次生成的转换任务实例。
+     * 将当前工作流任务节点从 READY/FAILED/SUCCESS 抢占为 RUNNING，并绑定本次生成的转换任务实例。
      *
      * @param context       工作流运行期上下文
      * @param taskInstances 本次请求生成的转换任务实例
@@ -38,9 +38,6 @@ public class WorkflowTaskNodeExecutionService {
     public void bindCurrentNodeIfNecessary(WorkflowRuntimeContext context,
                                            List<TransformTaskInstanceDocument> taskInstances) {
         if (context == null || context.isStartNodeRequest() || context.getCurrentNodeInstance() == null) {
-            return;
-        }
-        if (context.isDuplicate()) {
             return;
         }
         ArgumentAssert.isTrue(CollectionUtils.isNotEmpty(taskInstances), "工作流当前节点未生成可绑定的任务实例");
@@ -52,7 +49,8 @@ public class WorkflowTaskNodeExecutionService {
                                 .and("nodeKey").is(context.getCurrentNode().getNodeKey())
                                 .and("status").in(
                                         WorkflowRuntimeProgressService.NODE_STATUS_READY,
-                                        WorkflowRuntimeProgressService.NODE_STATUS_FAILED)),
+                                        WorkflowRuntimeProgressService.NODE_STATUS_FAILED,
+                                        WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)),
                         new Update()
                                 .set("status", WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
                                 .push("transformTaskInstanceIds", taskInstance.getId())

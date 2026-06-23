@@ -5,10 +5,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
-import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
-import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -18,7 +16,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -56,32 +53,28 @@ public class WorkflowRuntimeProgressService {
     private final WorkflowMetricsService metricsService;
 
     /**
-     * 根据已持久化的转换任务实例与任务日志推进绑定的工作流任务节点实例。
+     * 根据已持久化的转换任务实例推进绑定工作流实例的状态机。
+     * <p>节点执行结果、输出和异常信息由工作流运行态持久化消费者写入；
+     * 本方法只根据最新任务实例定位工作流实例，并释放满足依赖的下游节点。</p>
      *
      * @param taskInstances 转换任务实例列表
-     * @param taskLogs      转换任务执行日志列表，失败时用于同步异常码与异常信息
+     * @param taskLogs      转换任务执行日志列表，保留入参以兼容调用方，当前不写入工作流节点
      */
     public void progressByTaskInstances(List<TransformTaskInstanceDocument> taskInstances,
-                                        List<TransformTaskLogDocument> taskLogs) {
+                                        List<?> taskLogs) {
         if (CollectionUtils.isEmpty(taskInstances)) {
             return;
         }
-        Map<Long, TransformTaskLogDocument> taskLogMap = buildTaskLogMap(taskLogs);
         Set<String> workflowInstanceIds = new HashSet<>();
         for (TransformTaskInstanceDocument taskInstance : taskInstances) {
-            String nodeStatus = resolveNodeStatus(taskInstance.getStatus());
-            if (nodeStatus == null) {
+            if (taskInstance == null || taskInstance.getId() == null) {
                 continue;
             }
             WorkflowNodeInstanceDocument nodeInstance = findNodeInstance(taskInstance.getId());
             if (nodeInstance == null) {
                 continue;
             }
-            TransformTaskLogDocument taskLog = taskLogMap.get(taskInstance.getId());
-            boolean updated = updateNodeStatus(nodeInstance, nodeStatus, nodeStatus, null, taskLog, taskInstance.getId());
-            if (updated) {
-                workflowInstanceIds.add(nodeInstance.getWorkflowInstanceId());
-            }
+            workflowInstanceIds.add(nodeInstance.getWorkflowInstanceId());
         }
         workflowInstanceIds.forEach(this::progressWorkflowInstance);
     }
@@ -100,19 +93,6 @@ public class WorkflowRuntimeProgressService {
         List<Long> taskInstanceIds = nodeInstance.getTransformTaskInstanceIds();
         return CollectionUtils.isNotEmpty(taskInstanceIds)
                 && Objects.equals(taskInstanceIds.getLast(), taskInstanceId);
-    }
-
-    private Map<Long, TransformTaskLogDocument> buildTaskLogMap(List<TransformTaskLogDocument> taskLogs) {
-        if (CollectionUtils.isEmpty(taskLogs)) {
-            return Map.of();
-        }
-        return taskLogs.stream()
-                .filter(Objects::nonNull)
-                .filter(log -> log.getInstanceId() != null)
-                .collect(Collectors.toMap(
-                        TransformTaskLogDocument::getInstanceId,
-                        Function.identity(),
-                        (first, second) -> second));
     }
 
     /**
@@ -289,24 +269,22 @@ public class WorkflowRuntimeProgressService {
                                      String status,
                                      String reason,
                                      Map<String, Object> input) {
-        return updateNodeStatus(nodeInstance, status, reason, input, null, null);
+        return updateNodeStatus(nodeInstance, status, reason, input, null);
     }
 
     /**
-     * 更新节点状态：终态幂等跳过，写状态与更新时间，终态补写完成时间，可选回填输入和失败异常信息。
+     * 更新节点状态：终态幂等跳过，写状态与更新时间，终态补写完成时间，可选回填输入。
      *
      * @param nodeInstance: 节点实例
      * @param status:       目标状态
      * @param reason:       状态变更原因，用于日志记录
      * @param input:        需回填的节点输入；为 {@code null} 时不更新输入
-     * @param taskLog:      任务执行日志；节点失败时同步异常码与异常信息
      * @param currentTaskInstanceId 当前执行的任务实例ID；非空时会校验该实例仍是节点最新执行
      */
     private boolean updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance,
                                      String status,
                                      String reason,
                                      Map<String, Object> input,
-                                     TransformTaskLogDocument taskLog,
                                      Long currentTaskInstanceId) {
         if (isImmutableTerminalStatus(nodeInstance.getStatus())) {
             return false;
@@ -324,10 +302,6 @@ public class WorkflowRuntimeProgressService {
         }
         if (input != null) {
             update.set("input", input);
-        }
-        if (NODE_STATUS_FAILED.equals(status) && taskLog != null) {
-            update.set("errorCode", taskLog.getErrorCode());
-            update.set("errorMessage", taskLog.getErrorMessage());
         }
         metricsService.recordNodeStatusTransition(nodeInstance.getNodeType(), status);
         UpdateResult result = mongoTemplate.updateFirst(
@@ -389,22 +363,4 @@ public class WorkflowRuntimeProgressService {
                 workflowInstanceId, status, currentNodeKeys);
     }
 
-    /**
-     * 将转换任务状态映射为工作流任务节点状态：成功→SUCCESS、失败→FAILED、处理中→RUNNING，其余返回 {@code null}。
-     *
-     * @param taskStatus: 转换任务状态码
-     * @return 映射后的节点状态；不可识别时返回 {@code null}
-     */
-    private String resolveNodeStatus(Integer taskStatus) {
-        if (TaskStatusEnum.SUCCESS.getCode().equals(taskStatus)) {
-            return NODE_STATUS_SUCCESS;
-        }
-        if (TaskStatusEnum.FAILED.getCode().equals(taskStatus)) {
-            return NODE_STATUS_FAILED;
-        }
-        if (TaskStatusEnum.HANDING.getCode().equals(taskStatus)) {
-            return NODE_STATUS_RUNNING;
-        }
-        return null;
-    }
 }
