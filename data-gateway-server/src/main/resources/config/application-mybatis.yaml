@@ -21,3 +21,8 @@ mybatis-plus:
       - undo_log
       - sys_mapping_rule
       - sys_mapping_rule_template
+      - sys_workflow_context_field
+      - sys_workflow_definition
+      - sys_workflow_edge
+      - sys_workflow_task_node
+      - sys_workflow_trigger
