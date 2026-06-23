@@ -30,10 +30,6 @@ public class WorkflowTrigger implements Serializable {
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
-    @Schema(description = "租户ID")
-    @TableField(value = "tenant_id", fill = FieldFill.INSERT)
-    private String tenantId;
-
     @Schema(description = "工作流ID")
     @TableField("workflow_id")
     private Long workflowId;

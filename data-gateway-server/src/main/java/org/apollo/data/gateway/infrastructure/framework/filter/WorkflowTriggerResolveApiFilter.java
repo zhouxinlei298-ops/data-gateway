@@ -18,8 +18,6 @@ import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.SignalType;
 
-import java.util.Optional;
-
 /**
  * 工作流触发解析过滤器。
  *
@@ -36,16 +34,13 @@ public class WorkflowTriggerResolveApiFilter implements ApiFilter, Ordered {
 
     @Override
     public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {
-        return ApiFilterExecutionSupport.callBlocking(() -> {
+        return ApiFilterExecutionSupport.runBlocking(() -> {
                     WorkflowTriggerResult triggerResult = resolveWorkflow(exchange);
-                    if (triggerResult != null && triggerResult.duplicate()) {
+                    if (isShortTermLockConflict(triggerResult)) {
                         throw WorkflowIdempotentException.duplicate(triggerResult);
                     }
-                    return Optional.ofNullable(triggerResult);
                 })
-                .flatMap(result -> result
-                        .<Mono<Object>>map(Mono::just)
-                        .orElseGet(() -> chain.filter(exchange)))
+                .then(Mono.defer(() -> chain.filter(exchange)))
                 .onErrorResume(error -> {
                     // 后续链路异常时（如字段映射校验失败），优先释放新创建实例的幂等锁，避免锁残留
                     releaseIdempotentLock(exchange, "ERROR");
@@ -56,6 +51,19 @@ public class WorkflowTriggerResolveApiFilter implements ApiFilter, Ordered {
                         releaseIdempotentLock(exchange, signalType.name());
                     }
                 });
+    }
+
+    /**
+     * 是否为短期幂等锁抢占失败。
+     * <p>只有并发创建同一工作流实例时需要阻断链路；已存在实例或节点已完成等工作流状态命中，
+     * 仍按普通任务链路继续执行。</p>
+     *
+     * @param triggerResult 工作流触发解析结果
+     * @return true 表示 Redis 短期锁冲突，需要直接抛幂等异常
+     */
+    private boolean isShortTermLockConflict(WorkflowTriggerResult triggerResult) {
+        return triggerResult != null
+                && WorkflowTriggerResult.REASON_SHORT_TERM_LOCK_CONFLICT.equals(triggerResult.duplicateReason());
     }
 
     /**

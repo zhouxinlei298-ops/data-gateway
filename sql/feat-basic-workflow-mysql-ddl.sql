@@ -1,6 +1,5 @@
 CREATE TABLE IF NOT EXISTS `sys_workflow_definition` (
   `id` bigint NOT NULL COMMENT '主键ID',
-  `tenant_id` varchar(64) DEFAULT NULL COMMENT '租户ID',
   `workflow_key` varchar(128) NOT NULL COMMENT '工作流唯一标识',
   `workflow_name` varchar(255) NOT NULL COMMENT '工作流名称',
   `biz_type` varchar(64) DEFAULT NULL COMMENT '业务类型',
@@ -10,7 +9,7 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_definition` (
   `created_at` datetime DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`),
-  KEY `idx_workflow_definition_tenant_key` (`tenant_id`, `workflow_key`, `version`)
+  KEY `idx_workflow_definition_key` (`workflow_key`, `version`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流定义';
 
 INSERT INTO `sys_dict_group` (`id`, `type`, `code`, `name`, `describe_`, `status`, `is_delete`, `created_at`, `updated_at`)
@@ -117,7 +116,6 @@ WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowNodeInst
 
 CREATE TABLE IF NOT EXISTS `sys_workflow_trigger` (
   `id` bigint NOT NULL COMMENT '主键ID',
-  `tenant_id` varchar(64) DEFAULT NULL COMMENT '租户ID',
   `workflow_id` bigint NOT NULL COMMENT '工作流ID',
   `trigger_type` varchar(32) NOT NULL COMMENT '触发类型：API_MODEL/EVENT/MANUAL',
   `start_model_code` varchar(128) DEFAULT NULL COMMENT '开始节点模型编码',
@@ -132,14 +130,13 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_trigger` (
   `created_at` datetime DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_workflow_trigger_workflow` (`tenant_id`, `workflow_id`),
-  KEY `idx_workflow_trigger_start_model` (`tenant_id`, `start_model_code`, `status`),
-  KEY `idx_workflow_trigger_api_model` (`tenant_id`, `start_model_code`, `trigger_type`, `status`)
+  UNIQUE KEY `uk_workflow_trigger_workflow` (`workflow_id`),
+  KEY `idx_workflow_trigger_start_model` (`start_model_code`, `status`),
+  KEY `idx_workflow_trigger_api_model` (`start_model_code`, `trigger_type`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流触发规则';
 
 CREATE TABLE IF NOT EXISTS `sys_workflow_context_field` (
   `id` bigint NOT NULL COMMENT '主键ID',
-  `tenant_id` varchar(64) DEFAULT NULL COMMENT '租户ID',
   `workflow_id` bigint NOT NULL COMMENT '工作流ID',
   `field_key` varchar(128) NOT NULL COMMENT '字段编码',
   `field_name` varchar(128) NOT NULL COMMENT '字段名称',
@@ -154,12 +151,11 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_context_field` (
   `created_at` datetime DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`),
-  KEY `idx_workflow_context_field_workflow` (`tenant_id`, `workflow_id`, `status`)
+  KEY `idx_workflow_context_field_workflow` (`workflow_id`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流上下文字段';
 
 CREATE TABLE IF NOT EXISTS `sys_workflow_task_node` (
   `id` bigint NOT NULL COMMENT '主键ID',
-  `tenant_id` varchar(64) DEFAULT NULL COMMENT '租户ID',
   `workflow_id` bigint NOT NULL COMMENT '工作流ID',
   `node_key` varchar(128) NOT NULL COMMENT '节点编码',
   `node_name` varchar(255) NOT NULL COMMENT '节点名称',
@@ -176,13 +172,12 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_task_node` (
   `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_workflow_node_key` (`workflow_id`, `node_key`),
-  KEY `idx_workflow_node_workflow` (`tenant_id`, `workflow_id`, `status`),
-  KEY `idx_workflow_node_model` (`tenant_id`, `source_model_code`, `status`)
+  KEY `idx_workflow_node_workflow` (`workflow_id`, `status`),
+  KEY `idx_workflow_node_model` (`source_model_code`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流任务节点定义';
 
 CREATE TABLE IF NOT EXISTS `sys_workflow_edge` (
   `id` bigint NOT NULL COMMENT '主键ID',
-  `tenant_id` varchar(64) DEFAULT NULL COMMENT '租户ID',
   `workflow_id` bigint NOT NULL COMMENT '工作流ID',
   `from_node_key` varchar(128) NOT NULL COMMENT '起始节点编码',
   `to_node_key` varchar(128) NOT NULL COMMENT '目标节点编码',
@@ -191,7 +186,7 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_edge` (
   `created_at` datetime DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`),
-  KEY `idx_workflow_edge_workflow` (`tenant_id`, `workflow_id`, `status`),
+  KEY `idx_workflow_edge_workflow` (`workflow_id`, `status`),
   KEY `idx_workflow_edge_from` (`workflow_id`, `from_node_key`),
   KEY `idx_workflow_edge_to` (`workflow_id`, `to_node_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流任务节点连线';

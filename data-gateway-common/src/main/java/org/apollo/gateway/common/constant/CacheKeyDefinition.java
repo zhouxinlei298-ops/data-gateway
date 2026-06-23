@@ -121,57 +121,57 @@ public interface CacheKeyDefinition {
 
     /**
      * 工作流触发规则列表
-     * 完整key: data-gateway:workflow_trigger_list:{tenantId}:{modelCode}
+     * 完整key: data-gateway:workflow_trigger_list:{modelCode}
      */
-    String WORKFLOW_TRIGGER_LIST = UNIFORM_PREFIX + "workflow_trigger_list:{}:{}";
+    String WORKFLOW_TRIGGER_LIST = UNIFORM_PREFIX + "workflow_trigger_list:{}";
 
     /**
      * 工作流触发规则列表匹配前缀
-     * 完整key: data-gateway:workflow_trigger_list:{tenantId}:*
+     * 完整key: data-gateway:workflow_trigger_list:*
      */
-    String WORKFLOW_TRIGGER_LIST_TENANT = UNIFORM_PREFIX + "workflow_trigger_list:{}:*";
+    String WORKFLOW_TRIGGER_LIST_ALL = UNIFORM_PREFIX + "workflow_trigger_list:*";
 
     /**
      * 工作流运行期模型路由
-     * 完整key: data-gateway:workflow-route-model:{tenantId}:{modelCode}
+     * 完整key: data-gateway:workflow-route-model:{modelCode}
      */
-    String WORKFLOW_ROUTE_MODEL = UNIFORM_PREFIX + "workflow-route-model:{}:{}";
+    String WORKFLOW_ROUTE_MODEL = UNIFORM_PREFIX + "workflow-route-model:{}";
 
     /**
-     * 工作流运行期模型路由匹配前缀
-     * 完整key: data-gateway:workflow-route-model:{tenantId}:*
+     * 工作流运行期模型路由全量匹配前缀
+     * 完整key: data-gateway:workflow-route-model:*
      */
-    String WORKFLOW_ROUTE_MODEL_TENANT = UNIFORM_PREFIX + "workflow-route-model:{}:*";
+    String WORKFLOW_ROUTE_MODEL_ALL = UNIFORM_PREFIX + "workflow-route-model:*";
 
     /**
      * 工作流运行期定义路由
-     * 完整key: data-gateway:workflow-route-definition:{tenantId}:{workflowId}
+     * 完整key: data-gateway:workflow-route-definition:{workflowId}
      */
-    String WORKFLOW_ROUTE_DEFINITION = UNIFORM_PREFIX + "workflow-route-definition:{}:{}";
+    String WORKFLOW_ROUTE_DEFINITION = UNIFORM_PREFIX + "workflow-route-definition:{}";
 
     /**
-     * 工作流运行期定义路由匹配前缀
-     * 完整key: data-gateway:workflow-route-definition:{tenantId}:*
+     * 工作流运行期定义路由全量匹配前缀
+     * 完整key: data-gateway:workflow-route-definition:*
      */
-    String WORKFLOW_ROUTE_DEFINITION_TENANT = UNIFORM_PREFIX + "workflow-route-definition:{}:*";
+    String WORKFLOW_ROUTE_DEFINITION_ALL = UNIFORM_PREFIX + "workflow-route-definition:*";
 
     /**
      * 工作流上下文字段列表
-     * 完整key: data-gateway:workflow_context_field_list:{tenantId}:{workflowId}
+     * 完整key: data-gateway:workflow_context_field_list:{workflowId}
      */
-    String WORKFLOW_CONTEXT_FIELD_LIST = UNIFORM_PREFIX + "workflow_context_field_list:{}:{}";
+    String WORKFLOW_CONTEXT_FIELD_LIST = UNIFORM_PREFIX + "workflow_context_field_list:{}";
 
     /**
      * 工作流任务节点列表
-     * 完整key: data-gateway:workflow_node_list:{tenantId}:{workflowId}
+     * 完整key: data-gateway:workflow_node_list:{workflowId}
      */
-    String WORKFLOW_NODE_LIST = UNIFORM_PREFIX + "workflow_node_list:{}:{}";
+    String WORKFLOW_NODE_LIST = UNIFORM_PREFIX + "workflow_node_list:{}";
 
     /**
      * 工作流连线列表
-     * 完整key: data-gateway:workflow_edge_list:{tenantId}:{workflowId}
+     * 完整key: data-gateway:workflow_edge_list:{workflowId}
      */
-    String WORKFLOW_EDGE_LIST = UNIFORM_PREFIX + "workflow_edge_list:{}:{}";
+    String WORKFLOW_EDGE_LIST = UNIFORM_PREFIX + "workflow_edge_list:{}";
 
     /**
      * 工作流短期幂等锁

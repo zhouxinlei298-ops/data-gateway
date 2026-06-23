@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.workflow;
 
 import cn.hutool.core.util.IdUtil;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -65,14 +66,15 @@ public class WorkflowRuntimeStoreService {
      */
     private void upsertWorkflowInstance(WorkflowRuntimeContext context, WorkflowNodeInstanceDocument triggerNodeInstance) {
         String workflowStatus = "FAILED".equals(getNodeStatus(triggerNodeInstance)) ? "FAILED" : "RUNNING";
-        Query query = new Query(Criteria.where("tenantId").is(context.getWorkflowDefinition().getTenantId())
+        String tenantId = RequestLocalContextHolder.getTenantId();
+        Query query = new Query(Criteria.where("tenantId").is(tenantId)
                 .and("workflowKey").is(context.getWorkflowDefinition().getWorkflowKey())
                 .and("workflowVersion").is(context.getWorkflowDefinition().getVersion())
                 .and("businessKeyCode").is(context.getBusinessKeyCode())
                 .and("businessKeyValue").is(context.getBusinessKeyValue()));
         Update update = new Update()
                 .setOnInsert("id", IdUtil.getSnowflakeNextId())
-                .setOnInsert("tenantId", context.getWorkflowDefinition().getTenantId())
+                .setOnInsert("tenantId", tenantId)
                 .setOnInsert("workflowInstanceId", context.getWorkflowInstanceId())
                 .setOnInsert("workflowKey", context.getWorkflowDefinition().getWorkflowKey())
                 .setOnInsert("workflowVersion", context.getWorkflowDefinition().getVersion())
@@ -109,6 +111,7 @@ public class WorkflowRuntimeStoreService {
                         WorkflowEdge::getToNodeKey,
                         Collectors.mapping(WorkflowEdge::getFromNodeKey, Collectors.toList())));
         String triggerNodeKey = context.getTriggerNode().getNodeKey();
+        String tenantId = RequestLocalContextHolder.getTenantId();
         boolean triggerSuccess = "SUCCESS".equals(getNodeStatus(triggerNodeInstance));
         List<WorkflowNodeInstanceDocument> nodeInstances = new ArrayList<>();
         for (WorkflowTaskNode node : nodes) {
@@ -118,7 +121,7 @@ public class WorkflowRuntimeStoreService {
             List<String> dependsOnNodeKeys = dependsMap.getOrDefault(node.getNodeKey(), List.of());
             WorkflowNodeInstanceDocument document = new WorkflowNodeInstanceDocument();
             document.setId(IdUtil.getSnowflakeNextId());
-            document.setTenantId(context.getWorkflowDefinition().getTenantId());
+            document.setTenantId(tenantId);
             document.setWorkflowInstanceId(context.getWorkflowInstanceId());
             document.setNodeKey(node.getNodeKey());
             document.setNodeName(node.getNodeName());

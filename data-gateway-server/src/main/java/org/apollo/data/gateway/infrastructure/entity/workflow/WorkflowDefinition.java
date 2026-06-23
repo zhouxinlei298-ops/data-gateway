@@ -32,10 +32,6 @@ public class WorkflowDefinition implements Serializable {
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
-    @Schema(description = "租户ID")
-    @TableField(value = "tenant_id", fill = FieldFill.INSERT)
-    private String tenantId;
-
     @Schema(description = "工作流唯一标识")
     @TableField("workflow_key")
     private String workflowKey;

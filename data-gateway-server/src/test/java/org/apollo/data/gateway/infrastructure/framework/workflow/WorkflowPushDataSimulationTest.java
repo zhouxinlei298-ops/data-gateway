@@ -316,7 +316,6 @@ class WorkflowPushDataSimulationTest {
     private void setupRouteMock(String modelCode, String nodeKey, String nodeType) {
         WorkflowDefinition definition = new WorkflowDefinition()
                 .setId(WORKFLOW_ID)
-                .setTenantId(TENANT_ID)
                 .setWorkflowKey(WORKFLOW_KEY)
                 .setVersion(1)
                 .setStatus(Boolean.TRUE);
@@ -361,7 +360,6 @@ class WorkflowPushDataSimulationTest {
     private void setupRouteWithTaskNode() {
         WorkflowDefinition definition = new WorkflowDefinition()
                 .setId(WORKFLOW_ID)
-                .setTenantId(TENANT_ID)
                 .setWorkflowKey(WORKFLOW_KEY)
                 .setVersion(1)
                 .setStatus(Boolean.TRUE);

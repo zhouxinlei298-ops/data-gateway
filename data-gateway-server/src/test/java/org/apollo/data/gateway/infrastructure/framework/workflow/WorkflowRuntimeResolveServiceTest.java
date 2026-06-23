@@ -364,7 +364,6 @@ class WorkflowRuntimeResolveServiceTest {
     private WorkflowRuntimeRoute buildRoute(Long workflowId, String startNodeKey, String startModelCode, String startNodeType) {
         WorkflowDefinition definition = new WorkflowDefinition()
                 .setId(workflowId)
-                .setTenantId("tenant-1")
                 .setWorkflowKey("wf-" + workflowId)
                 .setVersion(1)
                 .setBizType("PROJECT")

@@ -3,7 +3,6 @@ package org.apollo.data.gateway.infrastructure.framework.workflow;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.github.sparkzxl.cache.service.CacheService;
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.CollectionUtils;
@@ -52,8 +51,7 @@ public class WorkflowRuntimeRouteService {
      * @return 模型路由；未匹配到启用节点时返回未命中路由对象
      */
     public WorkflowRuntimeModelRoute getModelRoute(String modelCode) {
-        String tenantId = RequestLocalContextHolder.getTenantId();
-        String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL, tenantId, modelCode);
+        String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL, modelCode);
         WorkflowRuntimeModelRoute cached = cacheService.get(cacheKey);
         if (cached != null) {
             metricsService.recordRouteCache("model", cached.isMatched() ? "hit" : "empty");
@@ -73,8 +71,7 @@ public class WorkflowRuntimeRouteService {
      * @return 工作流路由；工作流未启用或缺失时返回未命中路由对象
      */
     public WorkflowRuntimeRoute getWorkflowRoute(Long workflowId) {
-        String tenantId = RequestLocalContextHolder.getTenantId();
-        String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION, tenantId, workflowId);
+        String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION, workflowId);
         WorkflowRuntimeRoute cached = cacheService.get(cacheKey);
         if (cached != null) {
             metricsService.recordRouteCache("workflow", cached.isMatched() ? "hit" : "empty");
@@ -96,12 +93,11 @@ public class WorkflowRuntimeRouteService {
     public WorkflowRuntimeRoute warmUpWorkflowRoute(Long workflowId) {
         WorkflowRuntimeRoute route = loadWorkflowRoute(workflowId);
         ArgumentAssert.isTrue(route.isMatched(), "工作流运行期路由构建失败");
-        String tenantId = RequestLocalContextHolder.getTenantId();
-        String workflowRouteKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION, tenantId, workflowId);
+        String workflowRouteKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION, workflowId);
         cacheService.set(workflowRouteKey, route, ROUTE_TTL);
         route.getNodesByNodeKey().values().forEach(node -> {
             // 合并同 modelCode 的已有候选缓存（其他工作流可能已写入），追加当前候选后写回
-            String modelRouteKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL, tenantId, node.getSourceModelCode());
+            String modelRouteKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL, node.getSourceModelCode());
             WorkflowRuntimeModelRoute existing = cacheService.get(modelRouteKey);
             WorkflowTrigger trigger = route.getWorkflowTrigger();
             ModelRouteCandidate newCandidate = new ModelRouteCandidate(
@@ -128,12 +124,11 @@ public class WorkflowRuntimeRouteService {
     }
 
     /**
-     * 清理当前租户的全部工作流路由缓存（模型路由与工作流路由），供工作流配置变更后失效缓存。
+     * 清理全部工作流路由缓存（模型路由与工作流路由），供工作流配置变更后失效缓存。
      */
     public void clearTenantRouteCache() {
-        String tenantId = RequestLocalContextHolder.getTenantId();
-        deleteByPattern(StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL_TENANT, tenantId));
-        deleteByPattern(StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION_TENANT, tenantId));
+        deleteByPattern(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL_ALL);
+        deleteByPattern(CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION_ALL);
     }
 
     /**

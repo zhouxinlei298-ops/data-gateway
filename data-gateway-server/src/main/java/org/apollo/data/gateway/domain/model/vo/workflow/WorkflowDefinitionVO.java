@@ -33,9 +33,6 @@ public class WorkflowDefinitionVO implements Serializable {
     @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Schema(description = "工作流唯一标识")
     private String workflowKey;
 

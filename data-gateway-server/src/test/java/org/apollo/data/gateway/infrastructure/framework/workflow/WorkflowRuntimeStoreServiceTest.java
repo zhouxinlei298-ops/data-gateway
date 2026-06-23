@@ -38,7 +38,6 @@ class WorkflowRuntimeStoreServiceTest {
 
         WorkflowDefinition definition = new WorkflowDefinition()
                 .setId(10L)
-                .setTenantId("tenant-1")
                 .setWorkflowKey("wf-key")
                 .setVersion(1)
                 .setBizType("PROJECT")
@@ -97,7 +96,6 @@ class WorkflowRuntimeStoreServiceTest {
 
         WorkflowDefinition definition = new WorkflowDefinition()
                 .setId(10L)
-                .setTenantId("tenant-1")
                 .setWorkflowKey("wf-key")
                 .setVersion(1)
                 .setBizType("PROJECT")

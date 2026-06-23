@@ -175,11 +175,10 @@ class WorkflowTriggerResolveApiFilterTest {
 
         verify(chain).filter(exchange);
         verify(idempotentService).releaseHeldLock(context);
-        org.assertj.core.api.Assertions.assertThat(context.getIdempotentRedisKey()).isNull();
     }
 
     @Test
-    void shouldThrowIdempotentExceptionWhenExistingInstanceFound() {
+    void shouldContinueChainWhenExistingInstanceFound() {
         WorkflowRuntimeResolveService resolveService = mock(WorkflowRuntimeResolveService.class);
         WorkflowIdempotentService idempotentService = mock(WorkflowIdempotentService.class);
         WorkflowTriggerResolveApiFilter filter = new WorkflowTriggerResolveApiFilter(resolveService, idempotentService);
@@ -206,17 +205,10 @@ class WorkflowTriggerResolveApiFilterTest {
         when(chain.filter(exchange)).thenReturn(Mono.empty());
 
         StepVerifier.create(filter.filter(exchange, chain))
-                .expectErrorMatches(err -> err instanceof WorkflowIdempotentException
-                        && err.getMessage().contains("项目创建模型")
-                        && err.getMessage().contains("P001")
-                        && err.getMessage().contains("工作流实例已存在")
-                        && !err.getMessage().contains("projectCode")
-                        && !err.getMessage().contains("工作流实例=")
-                        && !err.getMessage().contains("状态="))
-                .verify();
+                .verifyComplete();
 
-        // 已有实例属于重复请求，直接抛幂等异常，避免重复 RPC 副作用
-        verify(chain, never()).filter(any());
+        // Mongo 已有实例不属于并发抢占失败，继续走普通任务链路
+        verify(chain).filter(exchange);
     }
 
     private ServerApiDataExchange mockExchange() {

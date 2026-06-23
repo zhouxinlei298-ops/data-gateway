@@ -221,8 +221,8 @@ class WorkflowRuntimeRouteServiceTest {
 
     @Test
     void clearTenantRouteCacheDeletesAllKeysForTenant() {
-        String modelPattern = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL_TENANT, "tenant-1");
-        String defPattern = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION_TENANT, "tenant-1");
+        String modelPattern = CacheKeyDefinition.WORKFLOW_ROUTE_MODEL_ALL;
+        String defPattern = CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION_ALL;
         when(cacheService.keys(modelPattern)).thenReturn(Set.of("k1", "k2"));
         when(cacheService.keys(defPattern)).thenReturn(Set.of("k3"));
 
@@ -235,8 +235,8 @@ class WorkflowRuntimeRouteServiceTest {
 
     @Test
     void clearTenantRouteCacheDoesNothingWhenNoKeys() {
-        String modelPattern = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL_TENANT, "tenant-1");
-        String defPattern = StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION_TENANT, "tenant-1");
+        String modelPattern = CacheKeyDefinition.WORKFLOW_ROUTE_MODEL_ALL;
+        String defPattern = CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION_ALL;
         when(cacheService.keys(modelPattern)).thenReturn(Set.of());
         when(cacheService.keys(defPattern)).thenReturn(null);
 
@@ -273,17 +273,16 @@ class WorkflowRuntimeRouteServiceTest {
     }
 
     private String modelRouteKey(String modelCode) {
-        return StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL, "tenant-1", modelCode);
+        return StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL, modelCode);
     }
 
     private String workflowRouteKey(Long workflowId) {
-        return StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION, "tenant-1", workflowId);
+        return StrUtil.format(CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION, workflowId);
     }
 
     private WorkflowDefinition enabledDefinition(Long id) {
         return new WorkflowDefinition()
                 .setId(id)
-                .setTenantId("tenant-1")
                 .setWorkflowKey("wf-" + id)
                 .setVersion(1)
                 .setBizType("PROJECT")

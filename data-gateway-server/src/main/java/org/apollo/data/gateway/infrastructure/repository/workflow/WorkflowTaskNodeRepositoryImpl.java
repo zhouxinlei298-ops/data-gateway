@@ -4,7 +4,6 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.github.sparkzxl.cache.service.CacheService;
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.mapper.WorkflowTaskNodeMapper;
@@ -39,8 +38,7 @@ public class WorkflowTaskNodeRepositoryImpl extends ServiceImpl<WorkflowTaskNode
 
     @Override
     public List<WorkflowTaskNode> listByWorkflowId(Long workflowId) {
-        String tenantId = RequestLocalContextHolder.getTenantId();
-        String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_NODE_LIST, tenantId, workflowId);
+        String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_NODE_LIST, workflowId);
         Function<String, List<WorkflowTaskNode>> loader = key -> baseMapper.selectList(
                 new LambdaQueryWrapper<WorkflowTaskNode>()
                         .eq(WorkflowTaskNode::getWorkflowId, workflowId)
@@ -52,8 +50,7 @@ public class WorkflowTaskNodeRepositoryImpl extends ServiceImpl<WorkflowTaskNode
 
     @Override
     public void clearListCache(Long workflowId) {
-        String tenantId = RequestLocalContextHolder.getTenantId();
-        String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_NODE_LIST, tenantId, workflowId);
+        String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_NODE_LIST, workflowId);
         if (cacheService.exists(cacheKey)) {
             cacheService.del(cacheKey);
         }

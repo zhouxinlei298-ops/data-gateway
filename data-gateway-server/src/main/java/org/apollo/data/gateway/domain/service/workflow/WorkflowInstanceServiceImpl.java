@@ -80,7 +80,7 @@ public class WorkflowInstanceServiceImpl implements WorkflowInstanceService {
             criteria.and("status").is(queryDTO.getStatus());
         }
         Query query = new Query(criteria)
-                .with(Sort.by(Sort.Direction.ASC, "createdAt"));
+                .with(Sort.by(Sort.Direction.ASC, "sort"));
         return mongoTemplate.find(query, WorkflowNodeInstanceDocument.class)
                 .stream()
                 .map(this::convertNodeVO)

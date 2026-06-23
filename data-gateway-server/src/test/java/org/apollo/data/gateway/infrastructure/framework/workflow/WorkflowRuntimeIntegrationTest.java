@@ -206,7 +206,6 @@ class WorkflowRuntimeIntegrationTest {
     private WorkflowDefinition definition(boolean orchestrationEnabled) {
         return new WorkflowDefinition()
                 .setId(10L)
-                .setTenantId("tenant-1")
                 .setWorkflowKey("wf-test")
                 .setVersion(1)
                 .setBizType("PROJECT")

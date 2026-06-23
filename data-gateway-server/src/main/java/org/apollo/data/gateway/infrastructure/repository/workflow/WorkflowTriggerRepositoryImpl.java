@@ -4,7 +4,6 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.github.sparkzxl.cache.service.CacheService;
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
@@ -33,8 +32,7 @@ public class WorkflowTriggerRepositoryImpl extends ServiceImpl<WorkflowTriggerMa
 
     @Override
     public List<WorkflowTrigger> listByApiModel(String modelCode) {
-        String tenantId = RequestLocalContextHolder.getTenantId();
-        String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_TRIGGER_LIST, tenantId, modelCode);
+        String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_TRIGGER_LIST, modelCode);
         Function<String, List<WorkflowTrigger>> loader = key -> baseMapper.selectList(
                 new LambdaQueryWrapper<WorkflowTrigger>()
                         .eq(WorkflowTrigger::getStartModelCode, modelCode)
@@ -61,9 +59,7 @@ public class WorkflowTriggerRepositoryImpl extends ServiceImpl<WorkflowTriggerMa
 
     @Override
     public void clearTriggerListCache() {
-        String tenantId = RequestLocalContextHolder.getTenantId();
-        String cacheKeyPattern = StrUtil.format(CacheKeyDefinition.WORKFLOW_TRIGGER_LIST_TENANT, tenantId);
-        Set<String> keys = cacheService.keys(cacheKeyPattern);
+        Set<String> keys = cacheService.keys(CacheKeyDefinition.WORKFLOW_TRIGGER_LIST_ALL);
         if (CollectionUtils.isNotEmpty(keys)) {
             keys.forEach(cacheService::del);
         }
