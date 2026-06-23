@@ -126,6 +126,73 @@ class WorkflowRuntimeBootstrapServiceTest {
     }
 
     @Test
+    void bootstrapExistingTaskNodeRetrySendsMessageForRuntimePersistence() {
+        WorkflowRuntimeInitProducer producer = mock(WorkflowRuntimeInitProducer.class);
+        when(producer.sendAsync(any())).thenReturn(Mono.empty());
+        WorkflowRuntimeBootstrapService service = new WorkflowRuntimeBootstrapService(producer);
+
+        WorkflowTaskNode taskNode = new WorkflowTaskNode()
+                .setNodeKey("task")
+                .setNodeName("任务节点")
+                .setNodeType("TASK")
+                .setSourceModelCode("model-task")
+                .setSourceModelName("项目确认模型");
+        WorkflowNodeInstanceDocument failedNodeInstance = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("task")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
+                .setTaskId("task-confirm")
+                .setTransformTaskInstanceIds(List.of(1001L));
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowInstanceId("wf-1")
+                .setNewInstance(false)
+                .setCurrentNode(taskNode)
+                .setCurrentNodeInstance(failedNodeInstance)
+                .setContextData(Map.of("projectCode", "P001"));
+        TransformTaskInstanceDocument retryTaskInstance = new TransformTaskInstanceDocument()
+                .setTenantId("tenant-1")
+                .setTaskId("task-confirm")
+                .setStatus(3);
+        retryTaskInstance.setId(1002L);
+        TaskExecutionResult result = new TaskExecutionResult(
+                "task-confirm", "model-task", "项目确认模型", true, null, null, Map.of("ok", 1), 0L, null, null);
+        BatchTaskExecutionResult batchResult = new BatchTaskExecutionResult(
+                "batch-1", null, Map.of("task-confirm", result), 1, 0, List.of());
+
+        service.bootstrapIfStartNode(context, List.of(retryTaskInstance), batchResult, Map.of("trace", "t-1"));
+
+        ArgumentCaptor<WorkflowRuntimeInitMessage> captor = ArgumentCaptor.forClass(WorkflowRuntimeInitMessage.class);
+        verify(producer).sendAsync(captor.capture());
+        WorkflowRuntimeInitMessage message = captor.getValue();
+        assertThat(message.getRuntimeContext()).isSameAs(context);
+        assertThat(message.getTriggerNodeInstance().getNodeKey()).isEqualTo("task");
+        assertThat(message.getTriggerNodeInstance().getTransformTaskInstanceIds()).containsExactly(1002L);
+        assertThat(message.getTriggerNodeInstance().getStatus()).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
+    }
+
+    @Test
+    void bootstrapSkipsExistingDuplicateNode() {
+        WorkflowRuntimeInitProducer producer = mock(WorkflowRuntimeInitProducer.class);
+        WorkflowRuntimeBootstrapService service = new WorkflowRuntimeBootstrapService(producer);
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowInstanceId("wf-1")
+                .setNewInstance(false)
+                .setDuplicate(true)
+                .setCurrentNode(new WorkflowTaskNode()
+                        .setNodeKey("task")
+                        .setNodeType("TASK")
+                        .setSourceModelCode("model-task"))
+                .setCurrentNodeInstance(new WorkflowNodeInstanceDocument()
+                        .setWorkflowInstanceId("wf-1")
+                        .setNodeKey("task")
+                        .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS));
+
+        service.bootstrapIfStartNode(context, List.of(), null, Map.of());
+
+        verify(producer, never()).sendAsync(any());
+    }
+
+    @Test
     void bootstrapDoesNotThrowWhenMessageFailsBecauseLockIsReleasedByFilterFinally() {
         WorkflowRuntimeInitProducer producer = mock(WorkflowRuntimeInitProducer.class);
         when(producer.sendAsync(any())).thenReturn(Mono.error(new IllegalStateException("消息发送失败")));

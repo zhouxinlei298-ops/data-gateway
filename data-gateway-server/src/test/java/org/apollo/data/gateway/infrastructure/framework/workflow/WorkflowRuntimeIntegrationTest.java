@@ -233,6 +233,7 @@ class WorkflowRuntimeIntegrationTest {
         return new WorkflowRuntimeContext()
                 .setWorkflowDefinition(definition)
                 .setWorkflowInstanceId("wf-1")
+                .setNewInstance(true)
                 .setTriggerNode(triggerNode)
                 .setBusinessKeyCode("projectCode")
                 .setBusinessKeyValue("P001")

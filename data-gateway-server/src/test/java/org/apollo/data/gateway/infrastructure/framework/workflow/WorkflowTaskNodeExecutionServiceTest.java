@@ -142,6 +142,25 @@ class WorkflowTaskNodeExecutionServiceTest {
     }
 
     @Test
+    void bindCurrentNodeIfNecessarySkipsDuplicateWorkflowContext() {
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        WorkflowMetricsService metricsService = mock(WorkflowMetricsService.class);
+        WorkflowTaskNodeExecutionService service = new WorkflowTaskNodeExecutionService(mongoTemplate, metricsService);
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowInstanceId("wf-1")
+                .setCurrentNode(new WorkflowTaskNode().setNodeKey("task").setSourceModelCode("model-task"))
+                .setCurrentNodeInstance(new WorkflowNodeInstanceDocument()
+                        .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
+                        .setTransformTaskInstanceIds(List.of(1001L)))
+                .setDuplicate(true);
+
+        service.bindCurrentNodeIfNecessary(context, List.of(new TransformTaskInstanceDocument().setSourceModelCode("model-task")));
+
+        verify(mongoTemplate, never()).updateFirst(any(Query.class), any(Update.class), eq(WorkflowNodeInstanceDocument.class));
+        verify(metricsService, never()).recordIdempotentConflict("mongo");
+    }
+
+    @Test
     void bindCurrentNodeIfNecessaryThrowsWhenReadyNodeWasAlreadyClaimed() {
         MongoTemplate mongoTemplate = mock(MongoTemplate.class);
         WorkflowMetricsService metricsService = mock(WorkflowMetricsService.class);

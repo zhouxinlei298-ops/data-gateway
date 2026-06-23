@@ -8,7 +8,6 @@ import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstance
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
-import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitMessage;
 import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitProducer;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
@@ -34,7 +33,7 @@ public class WorkflowRuntimeBootstrapService {
     private final WorkflowRuntimeInitProducer workflowRuntimeInitProducer;
 
     /**
-     * 新实例首次触发时创建运行态；已有 START 节点失败重推时更新对应节点执行结果。
+     * 新实例首次触发时创建运行态；已有节点重推时更新对应节点执行结果。
      * <p>发送失败仅记录日志，不阻断主请求链路；消费端按工作流实例ID + 节点键保证幂等。</p>
      *
      * @param context         工作流运行期上下文
@@ -66,9 +65,9 @@ public class WorkflowRuntimeBootstrapService {
         if (context.isNewInstance()) {
             return true;
         }
-        return context.getCurrentNodeInstance() != null
-                && context.getCurrentNode() != null
-                && WorkflowNodeTypeEnum.START.getCode().equals(context.getCurrentNode().getNodeType());
+        return !context.isDuplicate()
+                && context.getCurrentNodeInstance() != null
+                && context.getCurrentNode() != null;
     }
 
     private WorkflowNodeInstanceDocument buildTriggerNodeInstance(WorkflowRuntimeContext workflowContext,

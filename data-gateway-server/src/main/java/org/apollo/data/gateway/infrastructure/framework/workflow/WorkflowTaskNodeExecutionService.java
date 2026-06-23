@@ -40,6 +40,9 @@ public class WorkflowTaskNodeExecutionService {
         if (context == null || context.isStartNodeRequest() || context.getCurrentNodeInstance() == null) {
             return;
         }
+        if (context.isDuplicate()) {
+            return;
+        }
         ArgumentAssert.isTrue(CollectionUtils.isNotEmpty(taskInstances), "工作流当前节点未生成可绑定的任务实例");
         TransformTaskInstanceDocument taskInstance = findCurrentNodeTaskInstance(context, taskInstances);
         ArgumentAssert.notNull(taskInstance, "工作流当前节点未生成可绑定的任务实例");
