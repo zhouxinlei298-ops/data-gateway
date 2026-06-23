@@ -99,11 +99,19 @@ public class WorkflowTaskNodeExecutionService {
                 new Query(Criteria.where("workflowInstanceId").is(context.getWorkflowInstanceId())),
                 new Update()
                         .set("status", WorkflowRuntimeProgressService.INSTANCE_STATUS_RUNNING)
-                        .set("currentNodeKey", context.getCurrentNode().getNodeKey())
+                        .set("currentNodeKey", currentNodeKey(context))
                         .set("updatedAt", LocalDateTime.now())
                         .unset("currentNodeKeys")
                         .unset("finishedAt"),
                 WorkflowInstanceDocument.class);
+    }
+
+    private String currentNodeKey(WorkflowRuntimeContext context) {
+        if (context.getCurrentNodeInstance() != null
+                && StringUtils.isNotBlank(context.getCurrentNodeInstance().getNodeKey())) {
+            return context.getCurrentNodeInstance().getNodeKey();
+        }
+        return context.getCurrentNode() == null ? null : context.getCurrentNode().getNodeKey();
     }
 
 }

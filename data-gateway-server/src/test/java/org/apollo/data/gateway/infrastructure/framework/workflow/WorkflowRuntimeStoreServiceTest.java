@@ -258,6 +258,11 @@ class WorkflowRuntimeStoreServiceTest {
         assertThat(set.getString("errorCode")).isEqualTo("A0415");
         assertThat(set.getString("errorMessage")).isEqualTo("缺少必填字段");
         assertThat(updateCaptor.getValue().getUpdateObject()).doesNotContainKey("$setOnInsert");
+        ArgumentCaptor<Update> workflowUpdateCaptor = ArgumentCaptor.forClass(Update.class);
+        verify(mongoTemplate).updateFirst(any(Query.class), workflowUpdateCaptor.capture(), eq(WorkflowInstanceDocument.class));
+        org.bson.Document workflowSet = (org.bson.Document) workflowUpdateCaptor.getValue().getUpdateObject().get("$set");
+        assertThat(workflowSet.getString("currentNodeKey")).isEqualTo("task");
+        assertThat(workflowSet).doesNotContainKey("currentNodeKeys");
         verify(nodeRepository, org.mockito.Mockito.never()).listByWorkflowId(10L);
         verify(edgeRepository, org.mockito.Mockito.never()).listByWorkflowId(10L);
     }

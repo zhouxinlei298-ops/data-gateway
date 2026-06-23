@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.workflow;
 
 import cn.hutool.core.util.IdUtil;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.mongodb.client.result.UpdateResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -108,7 +109,26 @@ public class WorkflowRuntimeStoreService {
             update.unset("errorCode");
             update.unset("errorMessage");
         }
-        mongoTemplate.updateFirst(query, update, WorkflowNodeInstanceDocument.class);
+        UpdateResult result = mongoTemplate.updateFirst(query, update, WorkflowNodeInstanceDocument.class);
+        if (result == null || result.getMatchedCount() > 0) {
+            updateWorkflowInstanceCurrentNode(nodeInstance);
+        }
+    }
+
+    private void updateWorkflowInstanceCurrentNode(WorkflowNodeInstanceDocument nodeInstance) {
+        if (nodeInstance == null
+                || StringUtils.isBlank(nodeInstance.getWorkflowInstanceId())
+                || StringUtils.isBlank(nodeInstance.getNodeKey())) {
+            return;
+        }
+        Update update = new Update()
+                .set("currentNodeKey", nodeInstance.getNodeKey())
+                .unset("currentNodeKeys")
+                .set("updatedAt", LocalDateTime.now());
+        mongoTemplate.updateFirst(
+                new Query(Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId())),
+                update,
+                WorkflowInstanceDocument.class);
     }
 
     private void addTaskInstanceHistory(Update update, WorkflowNodeInstanceDocument nodeInstance) {
@@ -121,21 +141,46 @@ public class WorkflowRuntimeStoreService {
 
     private Query buildExistingNodeUpdateQuery(WorkflowRuntimeContext context,
                                                WorkflowNodeInstanceDocument nodeInstance) {
-        Criteria workflowNodeCriteria = Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId())
+        Criteria workflowNodeCriteria = Criteria.where("workflowInstanceId")
+                .is(nodeInstance.getWorkflowInstanceId())
                 .and("nodeKey").is(nodeInstance.getNodeKey());
-        List<Long> taskInstanceIds = nodeInstance.getTransformTaskInstanceIds();
-        if (CollectionUtils.isEmpty(taskInstanceIds)) {
+        if (!canGuardCurrentExecutionResult(context, nodeInstance)) {
             return new Query(workflowNodeCriteria);
         }
-        Long latestTaskInstanceId = taskInstanceIds.getLast();
-        if (context.getCurrentNodeInstance() == null) {
-            return new Query(workflowNodeCriteria);
-        }
-        int previousSize = CollectionUtils.size(context.getCurrentNodeInstance().getTransformTaskInstanceIds());
+
         return new Query(new Criteria().andOperator(
                 workflowNodeCriteria,
-                Criteria.where("transformTaskInstanceIds").is(latestTaskInstanceId),
-                Criteria.where("transformTaskInstanceIds").size(previousSize + taskInstanceIds.size())));
+                buildCurrentExecutionTaskHistoryGuard(context, nodeInstance)));
+    }
+
+    private boolean canGuardCurrentExecutionResult(WorkflowRuntimeContext context,
+                                                   WorkflowNodeInstanceDocument nodeInstance) {
+        return context.getCurrentNodeInstance() != null
+                && CollectionUtils.isNotEmpty(nodeInstance.getTransformTaskInstanceIds());
+    }
+
+    /**
+     * 构建当前执行结果写回保护条件。
+     * <p>节点重推会先在主链路将本次任务实例ID追加到 {@code transformTaskInstanceIds}，
+     * 异步持久化结果随后到达。若同一节点又被再次重推，历史列表会追加更新的任务实例ID。
+     * 因此这里同时校验“包含本次最新任务实例ID”和“历史数量等于追加本次任务后的数量”，
+     * 防止旧 MQ 结果覆盖后续重推的当前节点状态。</p>
+     *
+     * @param context      运行期上下文，提供本次执行前的节点实例历史
+     * @param nodeInstance 本次执行结果节点实例，提供本次新增的任务实例ID
+     * @return 当前执行结果写回保护条件
+     */
+    private Criteria buildCurrentExecutionTaskHistoryGuard(WorkflowRuntimeContext context,
+                                                           WorkflowNodeInstanceDocument nodeInstance) {
+        List<Long> currentExecutionTaskInstanceIds = nodeInstance.getTransformTaskInstanceIds();
+        Long currentExecutionLatestTaskInstanceId = currentExecutionTaskInstanceIds.getLast();
+        int historySizeBeforeCurrentExecution = CollectionUtils.size(
+                context.getCurrentNodeInstance().getTransformTaskInstanceIds());
+        int expectedHistorySizeAfterCurrentExecution = historySizeBeforeCurrentExecution
+                + currentExecutionTaskInstanceIds.size();
+        return new Criteria().andOperator(
+                Criteria.where("transformTaskInstanceIds").is(currentExecutionLatestTaskInstanceId),
+                Criteria.where("transformTaskInstanceIds").size(expectedHistorySizeAfterCurrentExecution));
     }
 
     private boolean isTerminalNodeStatus(String status) {

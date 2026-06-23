@@ -205,30 +205,18 @@ public class WorkflowRuntimeProgressService {
                 .map(WorkflowNodeInstanceDocument::getNodeKey)
                 .toList();
         if (CollectionUtils.isNotEmpty(failedNodeKeys)) {
-            updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_FAILED, failedNodeKeys.getFirst(), now);
+            updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_FAILED, now);
             return;
         }
 
         boolean allTerminal = nodeInstances.stream()
                 .allMatch(node -> TERMINAL_NODE_STATUS.contains(node.getStatus()));
         if (allTerminal) {
-            updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_SUCCESS, null, now);
+            updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_SUCCESS, now);
             return;
         }
 
-        updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_RUNNING, resolveCurrentNodeKey(nodeInstances), null);
-    }
-
-    private String resolveCurrentNodeKey(List<WorkflowNodeInstanceDocument> nodeInstances) {
-        return nodeInstances.stream()
-                .filter(node -> NODE_STATUS_RUNNING.equals(node.getStatus()))
-                .map(WorkflowNodeInstanceDocument::getNodeKey)
-                .findFirst()
-                .orElseGet(() -> nodeInstances.stream()
-                        .filter(node -> NODE_STATUS_READY.equals(node.getStatus()))
-                        .map(WorkflowNodeInstanceDocument::getNodeKey)
-                        .findFirst()
-                        .orElse(null));
+        updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_RUNNING, null);
     }
 
     /**
@@ -346,20 +334,18 @@ public class WorkflowRuntimeProgressService {
     }
 
     /**
-     * 更新工作流实例状态、当前节点键，终态时补写完成时间。
+     * 更新工作流实例状态，终态时补写完成时间。
+     * <p>当前节点键由当前执行链路上下文写入，本状态机推进服务不根据 READY/RUNNING 节点反推。</p>
      *
      * @param workflowInstanceId: 工作流实例ID
      * @param status:             目标实例状态
-     * @param currentNodeKey:     当前节点键；终态完成时为空
      * @param finishedAt:         终态完成时间；非终态时传 {@code null}
      */
     private void updateWorkflowInstance(String workflowInstanceId,
                                         String status,
-                                        String currentNodeKey,
                                         LocalDateTime finishedAt) {
         Update update = new Update()
                 .set("status", status)
-                .set("currentNodeKey", currentNodeKey)
                 .unset("currentNodeKeys")
                 .set("updatedAt", LocalDateTime.now());
         if (finishedAt != null) {
@@ -369,8 +355,8 @@ public class WorkflowRuntimeProgressService {
                 new Query(Criteria.where("workflowInstanceId").is(workflowInstanceId)),
                 update,
                 WorkflowInstanceDocument.class);
-        log.info("工作流实例状态刷新，workflowInstanceId={}, status={}, currentNodeKey={}",
-                workflowInstanceId, status, currentNodeKey);
+        log.info("工作流实例状态刷新，workflowInstanceId={}, status={}",
+                workflowInstanceId, status);
     }
 
 }

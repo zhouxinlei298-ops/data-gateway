@@ -150,6 +150,34 @@ class WorkflowTaskNodeExecutionServiceTest {
     }
 
     @Test
+    void bindCurrentNodeIfNecessaryWritesCurrentNodeKeyFromContextNodeInstance() {
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        WorkflowMetricsService metricsService = mock(WorkflowMetricsService.class);
+        WorkflowTaskNodeExecutionService service = new WorkflowTaskNodeExecutionService(mongoTemplate, metricsService);
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowInstanceId("wf-1")
+                .setCurrentNode(new WorkflowTaskNode()
+                        .setNodeKey("route-task")
+                        .setSourceModelCode("model-task"))
+                .setCurrentNodeInstance(new WorkflowNodeInstanceDocument()
+                        .setNodeKey("instance-task")
+                        .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_READY))
+                .setStartNodeRequest(false);
+        TransformTaskInstanceDocument taskInstance = new TransformTaskInstanceDocument()
+                .setSourceModelCode("model-task");
+        taskInstance.setId(1002L);
+        when(mongoTemplate.updateFirst(any(Query.class), any(Update.class), eq(WorkflowNodeInstanceDocument.class)))
+                .thenReturn(UpdateResult.acknowledged(1, 1L, null));
+
+        service.bindCurrentNodeIfNecessary(context, List.of(taskInstance));
+
+        ArgumentCaptor<Update> workflowUpdateCaptor = ArgumentCaptor.forClass(Update.class);
+        verify(mongoTemplate).updateFirst(any(Query.class), workflowUpdateCaptor.capture(), eq(WorkflowInstanceDocument.class));
+        Document workflowSet = (Document) workflowUpdateCaptor.getValue().getUpdateObject().get("$set");
+        assertThat(workflowSet.getString("currentNodeKey")).isEqualTo("instance-task");
+    }
+
+    @Test
     void bindCurrentNodeIfNecessaryBindsRetryByNodeInstanceTaskIdWhenSourceModelCodeMissing() {
         MongoTemplate mongoTemplate = mock(MongoTemplate.class);
         WorkflowMetricsService metricsService = mock(WorkflowMetricsService.class);
