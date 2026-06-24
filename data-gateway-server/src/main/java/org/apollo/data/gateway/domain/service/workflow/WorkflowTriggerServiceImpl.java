@@ -14,13 +14,9 @@ import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTriggerDTO;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTriggerSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTriggerUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowTriggerVO;
-import org.apollo.data.gateway.domain.repository.api.ApiModelDataRepository;
-import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiModelData;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.apollo.data.gateway.infrastructure.entity.workflow.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeCompletionPolicyEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeRepeatPolicyEnum;
@@ -46,13 +42,10 @@ import java.util.List;
 public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
 
     private static final String DEFAULT_START_NODE_KEY = "start";
-    private static final String REQUEST_DATA_TYPE = "request";
 
     private final WorkflowTriggerRepository workflowTriggerRepository;
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
     private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
-    private final ApiModelRepository apiModelRepository;
-    private final ApiModelDataRepository apiModelDataRepository;
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
 
     /**
@@ -298,8 +291,8 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
         }
         fillDefaultStartNodeKey(saveDTO);
         checkConfig(saveDTO.getWorkflowId(), saveDTO.getTriggerNodeKey(), saveDTO.getTriggerType(),
-                saveDTO.getStartModelCode(), saveDTO.getBusinessKeyCode());
-        normalizeModelFieldConfig(saveDTO);
+                saveDTO.getStartModelCode(), saveDTO.getBusinessKeyCode(), saveDTO.getBusinessKeyName(),
+                saveDTO.getBusinessKeyExpr());
         checkSingleTrigger(saveDTO.getWorkflowId(), null);
     }
 
@@ -363,8 +356,8 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
         assertWorkflowNotEnabled(updateDTO.getWorkflowId());
         fillDefaultStartNodeKey(updateDTO);
         checkConfig(updateDTO.getWorkflowId(), updateDTO.getTriggerNodeKey(), updateDTO.getTriggerType(),
-                updateDTO.getStartModelCode(), updateDTO.getBusinessKeyCode());
-        normalizeModelFieldConfig(updateDTO);
+                updateDTO.getStartModelCode(), updateDTO.getBusinessKeyCode(), updateDTO.getBusinessKeyName(),
+                updateDTO.getBusinessKeyExpr());
         checkSingleTrigger(updateDTO.getWorkflowId(), updateDTO.getId());
     }
 
@@ -475,115 +468,22 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
      * @param triggerType:      触发类型
      * @param startModelCode:   开始节点模型编码
      * @param businessKeyCode:  业务标识编码
+     * @param businessKeyName:  业务标识名称
+     * @param businessKeyExpr:  业务标识取值表达式
      * @author zhouxinlei
      * @since 2026-06-19
      */
     private void checkConfig(Long workflowId, String triggerNodeKey, String triggerType,
-                             String startModelCode, String businessKeyCode) {
+                             String startModelCode, String businessKeyCode, String businessKeyName,
+                             String businessKeyExpr) {
         ArgumentAssert.notNull(workflowId, "工作流ID不能为空");
         ArgumentAssert.notNull(workflowDefinitionRepository.getById(workflowId), "工作流定义不存在");
         ArgumentAssert.notEmpty(triggerType, "触发类型不能为空");
         ArgumentAssert.notEmpty(triggerNodeKey, "触发节点编码不能为空");
         ArgumentAssert.notEmpty(startModelCode, "开始节点模型编码不能为空");
         ArgumentAssert.notEmpty(businessKeyCode, "业务标识编码不能为空");
-    }
-
-    private void normalizeModelFieldConfig(WorkflowTriggerSaveDTO saveDTO) {
-        normalizeModelFieldConfig(
-                saveDTO.getStartModelCode(),
-                saveDTO.getBusinessKeyCode(),
-                saveDTO.getBusinessObjectNameCode(),
-                (businessKeyField, businessObjectNameField) -> {
-                    fillBusinessKey(saveDTO, businessKeyField);
-                    fillBusinessObjectName(saveDTO, businessObjectNameField);
-                }
-        );
-    }
-
-    private void normalizeModelFieldConfig(WorkflowTriggerUpdateDTO updateDTO) {
-        normalizeModelFieldConfig(
-                updateDTO.getStartModelCode(),
-                updateDTO.getBusinessKeyCode(),
-                updateDTO.getBusinessObjectNameCode(),
-                (businessKeyField, businessObjectNameField) -> {
-                    fillBusinessKey(updateDTO, businessKeyField);
-                    fillBusinessObjectName(updateDTO, businessObjectNameField);
-                }
-        );
-    }
-
-    private void normalizeModelFieldConfig(String startModelCode, String businessKeyCode, String businessObjectNameCode,
-                                           ModelFieldConsumer consumer) {
-        ApiModelInfo startModel = apiModelRepository.getOne(new QueryWrapper<ApiModelInfo>()
-                .select("id")
-                .eq("code", startModelCode)
-                .eq("status", Boolean.TRUE)
-                .last("limit 1"));
-        ArgumentAssert.notNull(startModel, "开始节点API模型不存在或未启用");
-
-        ApiModelData businessKeyField = getStartRequestField(startModel.getId(), businessKeyCode);
-        ArgumentAssert.notNull(businessKeyField, "业务标识必须选择开始节点API模型的请求字段");
-
-        ApiModelData businessObjectNameField = null;
-        if (StringUtils.isNotBlank(businessObjectNameCode)) {
-            businessObjectNameField = getStartRequestField(startModel.getId(), businessObjectNameCode);
-            ArgumentAssert.notNull(businessObjectNameField, "业务对象名称必须选择开始节点API模型的请求字段");
-        }
-        consumer.accept(businessKeyField, businessObjectNameField);
-    }
-
-    private ApiModelData getStartRequestField(Long modelId, String fieldCode) {
-        return apiModelDataRepository.getOne(new QueryWrapper<ApiModelData>()
-                .eq("model_id", modelId)
-                .eq("data_type", REQUEST_DATA_TYPE)
-                .eq("field_code", fieldCode)
-                .eq("status", Boolean.TRUE)
-                .last("limit 1"));
-    }
-
-    private void fillBusinessKey(WorkflowTriggerSaveDTO saveDTO, ApiModelData businessKeyField) {
-        saveDTO.setBusinessKeyName(resolveFieldName(businessKeyField));
-        saveDTO.setBusinessKeyExpr(resolveFieldExpr(businessKeyField));
-    }
-
-    private void fillBusinessKey(WorkflowTriggerUpdateDTO updateDTO, ApiModelData businessKeyField) {
-        updateDTO.setBusinessKeyName(resolveFieldName(businessKeyField));
-        updateDTO.setBusinessKeyExpr(resolveFieldExpr(businessKeyField));
-    }
-
-    private void fillBusinessObjectName(WorkflowTriggerSaveDTO saveDTO, ApiModelData businessObjectNameField) {
-        if (businessObjectNameField == null) {
-            saveDTO.setBusinessObjectNameCode(null);
-            saveDTO.setBusinessObjectName(null);
-            saveDTO.setBusinessObjectNameExpr(null);
-            return;
-        }
-        saveDTO.setBusinessObjectName(resolveFieldName(businessObjectNameField));
-        saveDTO.setBusinessObjectNameExpr(resolveFieldExpr(businessObjectNameField));
-    }
-
-    private void fillBusinessObjectName(WorkflowTriggerUpdateDTO updateDTO, ApiModelData businessObjectNameField) {
-        if (businessObjectNameField == null) {
-            updateDTO.setBusinessObjectNameCode(null);
-            updateDTO.setBusinessObjectName(null);
-            updateDTO.setBusinessObjectNameExpr(null);
-            return;
-        }
-        updateDTO.setBusinessObjectName(resolveFieldName(businessObjectNameField));
-        updateDTO.setBusinessObjectNameExpr(resolveFieldExpr(businessObjectNameField));
-    }
-
-    private String resolveFieldName(ApiModelData modelData) {
-        return StringUtils.defaultIfBlank(modelData.getFieldName(), modelData.getFieldCode());
-    }
-
-    private String resolveFieldExpr(ApiModelData modelData) {
-        return StringUtils.defaultIfBlank(modelData.getFieldPath(), modelData.getFieldCode());
-    }
-
-    @FunctionalInterface
-    private interface ModelFieldConsumer {
-        void accept(ApiModelData businessKeyField, ApiModelData businessObjectNameField);
+        ArgumentAssert.notEmpty(businessKeyName, "业务标识名称不能为空");
+        ArgumentAssert.notEmpty(businessKeyExpr, "业务标识取值表达式不能为空");
     }
 
     /**
