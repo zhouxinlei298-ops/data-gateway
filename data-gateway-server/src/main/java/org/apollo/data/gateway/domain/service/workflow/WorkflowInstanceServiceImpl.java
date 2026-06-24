@@ -91,7 +91,7 @@ public class WorkflowInstanceServiceImpl implements WorkflowInstanceService {
                 .and("workflowInstanceId").is(workflowInstanceId);
         Query query = new Query(criteria)
                 .with(Sort.by(Sort.Direction.ASC, "nodeKey")
-                        .and(Sort.by(Sort.Direction.ASC, "createdAt")));
+                        .and(Sort.by(Sort.Direction.DESC, "createdAt")));
         return mongoTemplate.find(query, WorkflowNodeRecordDocument.class)
                 .stream()
                 .map(this::convertNodeRecordVO)
