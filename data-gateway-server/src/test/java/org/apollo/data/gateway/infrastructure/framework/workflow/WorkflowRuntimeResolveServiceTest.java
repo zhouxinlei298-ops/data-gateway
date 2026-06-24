@@ -3,12 +3,15 @@ package org.apollo.data.gateway.infrastructure.framework.workflow;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeRecordDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeRepeatPolicyEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTriggerModeEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -334,6 +337,78 @@ class WorkflowRuntimeResolveServiceTest {
         assertThat(context).isNotNull();
         assertThat(context.isStartNodeRequest()).isFalse();
         assertThat(context.getCurrentNodeInstance()).isSameAs(nodeInstance);
+    }
+
+    @Test
+    void resolveRepeatableTaskNodeRunningAllowsNewRecordExecution() {
+        Map<String, Object> body = Map.of("projectCode", "P001", "tradeNo", "T001");
+        ServerApiDataExchange exchange = exchangeWithBody("model-trade", body);
+        WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
+        WorkflowTaskNode tradeNode = node("trade", "TASK", "model-trade")
+                .setTriggerMode(WorkflowNodeTriggerModeEnum.REPEATABLE.getCode())
+                .setRecordKeyCode("tradeNo")
+                .setRecordKeyName("交易编号")
+                .setRecordKeyExpr("/tradeNo")
+                .setRepeatPolicy(WorkflowNodeRepeatPolicyEnum.UPSERT.getCode());
+        route.getNodesBySourceModelCode().put("model-trade", tradeNode);
+        route.getNodesByNodeKey().put("trade", tradeNode);
+        when(routeService.getModelRoute("model-trade")).thenReturn(modelRoute("model-trade", 10L, "trade", "TASK"));
+        when(routeService.getWorkflowRoute(10L)).thenReturn(route);
+        when(expressionExtractor.extractAsString(body, "/projectCode")).thenReturn("P001");
+        when(expressionExtractor.extractAsString(body, "/tradeNo")).thenReturn("T001");
+        WorkflowInstanceDocument instance = new WorkflowInstanceDocument().setWorkflowInstanceId("wf-1");
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(instance);
+        WorkflowNodeInstanceDocument runningNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("trade")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
+                .setTriggerMode(WorkflowNodeTriggerModeEnum.REPEATABLE.getCode())
+                .setRepeatPolicy(WorkflowNodeRepeatPolicyEnum.UPSERT.getCode());
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(runningNode);
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeRecordDocument.class))).thenReturn(null);
+
+        WorkflowTriggerResult result = service.resolve(exchange);
+
+        assertThat(result).isNull();
+        WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
+        assertThat(context).isNotNull();
+        assertThat(context.getCurrentNodeInstance()).isSameAs(runningNode);
+        assertThat(context.getCurrentNodeInstance().getRecordKeyValue()).isEqualTo("T001");
+        assertThat(context.getCurrentNodeInstance().getRecordKeyCode()).isEqualTo("tradeNo");
+        assertThat(context.getCurrentNodeInstance().getRecordKeyExpr()).isEqualTo("/tradeNo");
+    }
+
+    @Test
+    void resolveRepeatableTaskNodeRejectDuplicatePolicyBlocksExistingRecord() {
+        Map<String, Object> body = Map.of("projectCode", "P001", "tradeNo", "T001");
+        ServerApiDataExchange exchange = exchangeWithBody("model-trade", body);
+        WorkflowRuntimeRoute route = buildRoute(10L, "start", "model-start", "START");
+        WorkflowTaskNode tradeNode = node("trade", "TASK", "model-trade")
+                .setTriggerMode(WorkflowNodeTriggerModeEnum.REPEATABLE.getCode())
+                .setRecordKeyCode("tradeNo")
+                .setRecordKeyName("交易编号")
+                .setRecordKeyExpr("/tradeNo")
+                .setRepeatPolicy(WorkflowNodeRepeatPolicyEnum.REJECT_DUPLICATE.getCode());
+        route.getNodesBySourceModelCode().put("model-trade", tradeNode);
+        route.getNodesByNodeKey().put("trade", tradeNode);
+        when(routeService.getModelRoute("model-trade")).thenReturn(modelRoute("model-trade", 10L, "trade", "TASK"));
+        when(routeService.getWorkflowRoute(10L)).thenReturn(route);
+        when(expressionExtractor.extractAsString(body, "/projectCode")).thenReturn("P001");
+        when(expressionExtractor.extractAsString(body, "/tradeNo")).thenReturn("T001");
+        WorkflowInstanceDocument instance = new WorkflowInstanceDocument().setWorkflowInstanceId("wf-1");
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(instance);
+        WorkflowNodeInstanceDocument readyNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("trade")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_READY)
+                .setTriggerMode(WorkflowNodeTriggerModeEnum.REPEATABLE.getCode())
+                .setRepeatPolicy(WorkflowNodeRepeatPolicyEnum.REJECT_DUPLICATE.getCode());
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(readyNode);
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeRecordDocument.class)))
+                .thenReturn(new WorkflowNodeRecordDocument().setRecordKeyValue("T001"));
+
+        assertThatThrownBy(() -> service.resolve(exchange))
+                .hasMessageContaining("可重复节点记录已存在");
     }
 
     @Test

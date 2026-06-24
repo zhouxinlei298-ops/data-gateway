@@ -5,6 +5,8 @@ import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceD
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeRepeatPolicyEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTriggerModeEnum;
 import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitMessage;
 import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitProducer;
 import org.junit.jupiter.api.Test;
@@ -172,6 +174,52 @@ class WorkflowRuntimeBootstrapServiceTest {
         assertThat(message.getCurrentNodeInstance().getNodeKey()).isEqualTo("task");
         assertThat(message.getCurrentNodeInstance().getTransformTaskInstanceIds()).containsExactly(1002L);
         assertThat(message.getCurrentNodeInstance().getStatus()).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
+    }
+
+    @Test
+    void bootstrapRepeatableTaskNodeCarriesCurrentRecordKeyValue() {
+        WorkflowRuntimeInitProducer producer = mock(WorkflowRuntimeInitProducer.class);
+        when(producer.sendAsync(any())).thenReturn(Mono.empty());
+        WorkflowRuntimeBootstrapService service = new WorkflowRuntimeBootstrapService(producer);
+
+        WorkflowTaskNode taskNode = new WorkflowTaskNode()
+                .setNodeKey("trade")
+                .setNodeName("交易节点")
+                .setNodeType("TASK")
+                .setSourceModelCode("model-trade")
+                .setSourceModelName("交易模型")
+                .setTriggerMode(WorkflowNodeTriggerModeEnum.REPEATABLE.getCode())
+                .setRecordKeyCode("tradeNo")
+                .setRecordKeyName("交易编号")
+                .setRecordKeyExpr("/tradeNo")
+                .setRepeatPolicy(WorkflowNodeRepeatPolicyEnum.UPSERT.getCode());
+        WorkflowNodeInstanceDocument runtimeNode = new WorkflowNodeInstanceDocument()
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("trade")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
+                .setRecordKeyValue("T001");
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowInstanceId("wf-1")
+                .setNewInstance(false)
+                .setCurrentNode(taskNode)
+                .setCurrentNodeInstance(runtimeNode)
+                .setCurrentRequestData(Map.of("projectCode", "P001", "tradeNo", "T001"));
+        TransformTaskInstanceDocument taskInstance = new TransformTaskInstanceDocument()
+                .setTenantId("tenant-1")
+                .setTaskId("task-trade")
+                .setSourceModelCode("model-trade")
+                .setStatus(3);
+        taskInstance.setId(1003L);
+
+        service.dispatchRuntimeMessageIfNecessary(context, List.of(taskInstance), null, Map.of());
+
+        ArgumentCaptor<WorkflowRuntimeInitMessage> captor = ArgumentCaptor.forClass(WorkflowRuntimeInitMessage.class);
+        verify(producer).sendAsync(captor.capture());
+        WorkflowNodeInstanceDocument nodeInstance = captor.getValue().getCurrentNodeInstance();
+        assertThat(nodeInstance.getTriggerMode()).isEqualTo(WorkflowNodeTriggerModeEnum.REPEATABLE.getCode());
+        assertThat(nodeInstance.getRecordKeyCode()).isEqualTo("tradeNo");
+        assertThat(nodeInstance.getRecordKeyValue()).isEqualTo("T001");
+        assertThat(nodeInstance.getInput()).containsEntry("tradeNo", "T001");
     }
 
     @Test

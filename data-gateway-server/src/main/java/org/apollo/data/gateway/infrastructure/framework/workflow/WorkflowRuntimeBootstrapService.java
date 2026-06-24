@@ -96,6 +96,7 @@ public class WorkflowRuntimeBootstrapService {
                     nodeInstance.setRecordKeyCode(currentNode.getRecordKeyCode());
                     nodeInstance.setRecordKeyName(currentNode.getRecordKeyName());
                     nodeInstance.setRecordKeyExpr(currentNode.getRecordKeyExpr());
+                    nodeInstance.setRecordKeyValue(currentRecordKeyValue(workflowContext));
                     nodeInstance.setRepeatPolicy(currentNode.getRepeatPolicy());
                     nodeInstance.setCompletionPolicy(currentNode.getCompletionPolicy());
                     nodeInstance.setExpectedCountExpr(currentNode.getExpectedCountExpr());
@@ -114,6 +115,11 @@ public class WorkflowRuntimeBootstrapService {
                     return nodeInstance;
                 })
                 .orElse(null);
+    }
+
+    private String currentRecordKeyValue(WorkflowRuntimeContext workflowContext) {
+        WorkflowNodeInstanceDocument currentNodeInstance = workflowContext.getCurrentNodeInstance();
+        return currentNodeInstance == null ? null : currentNodeInstance.getRecordKeyValue();
     }
 
     private Map<String, Object> currentNodeInput(WorkflowRuntimeContext workflowContext) {
