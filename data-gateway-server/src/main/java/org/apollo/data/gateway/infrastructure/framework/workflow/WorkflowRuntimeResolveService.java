@@ -8,10 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
-import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeRecordDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.*;
-import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeRepeatPolicyEnum;
-import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTriggerModeEnum;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
@@ -185,30 +182,16 @@ public class WorkflowRuntimeResolveService {
         if (existedInstance != null) {
             WorkflowNodeInstanceDocument currentNodeInstance = findNodeInstance(
                     existedInstance.getWorkflowInstanceId(), currentNode.getNodeKey());
-            // START 节点也允许重推：只要节点状态可执行，就绑定已有节点实例继续走任务链路。
-            if (currentNodeInstance != null && isExecutableNodeStatus(currentNodeInstance.getStatus())) {
-                WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, existedInstance.getContextData())
-                        .setWorkflowInstanceId(existedInstance.getWorkflowInstanceId())
-                        .setNewInstance(false)
-                        .setWorkflowInstance(existedInstance)
-                        .setCurrentNodeInstance(currentNodeInstance)
-                        .setStartNodeRequest(false);
-                context.setBusinessObjectName(defaultString(context.getBusinessObjectName(), existedInstance.getBusinessObjectName()));
-                exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);
-                return null;
-            }
+            ArgumentAssert.notNull(currentNodeInstance, "工作流入口节点实例不存在");
             WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, existedInstance.getContextData())
                     .setWorkflowInstanceId(existedInstance.getWorkflowInstanceId())
                     .setNewInstance(false)
                     .setWorkflowInstance(existedInstance)
-                    .setStartNodeRequest(true)
-                    .setDuplicate(true);
+                    .setCurrentNodeInstance(currentNodeInstance)
+                    .setStartNodeRequest(false);
             context.setBusinessObjectName(defaultString(context.getBusinessObjectName(), existedInstance.getBusinessObjectName()));
             exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);
-            return buildTriggerResult(
-                    context,
-                    defaultStatus(existedInstance.getStatus(), WorkflowRuntimeProgressService.INSTANCE_STATUS_RUNNING),
-                    WorkflowRouteDecision.WORKFLOW_INSTANCE_EXISTS);
+            return null;
         }
 
         String workflowInstanceId = String.valueOf(IdUtil.getSnowflakeNextId());
@@ -242,17 +225,13 @@ public class WorkflowRuntimeResolveService {
     }
 
     /**
-     * 处理任务节点请求：按节点实例状态机进行校验与推进。
-     * <p>状态校验链：
-     * {@code WAITING} 禁止执行（前置未完成）、{@code RUNNING} 禁止重复提交；
-     * {@code READY}、{@code FAILED} 与 {@code SUCCESS} 放行，其中 {@code SUCCESS}
-     * 表示允许外部请求重新推送该节点，用于下游数据被删除后的修复。</p>
+     * 处理任务节点请求：命中已有节点实例即放行，重推不再受节点状态限制。
      *
      * @param exchange:    网关服务端数据交换上下文
      * @param route:       工作流运行期路由
      * @param currentNode: 命中的任务节点
      * @param schemaBody:  解析后的请求体数据
-     * @return 节点已完成或处于阻断态时返回短路结果；返回 {@code null} 表示允许执行
+     * @return 返回 {@code null} 表示允许执行
      */
     private WorkflowTriggerResult resolveTaskNode(ServerApiDataExchange exchange,
                                                   WorkflowRuntimeRoute route,
@@ -269,7 +248,6 @@ public class WorkflowRuntimeResolveService {
         }
         WorkflowNodeInstanceDocument nodeInstance = findNodeInstance(workflowInstance.getWorkflowInstanceId(), currentNode.getNodeKey());
         ArgumentAssert.notNull(nodeInstance, "工作流任务节点实例不存在");
-        validateTaskNodeExecutable(currentNode, nodeInstance, schemaBody);
 
         WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, workflowInstance.getContextData())
                 .setWorkflowInstanceId(workflowInstance.getWorkflowInstanceId())
@@ -281,88 +259,11 @@ public class WorkflowRuntimeResolveService {
         return null;
     }
 
-    private void validateTaskNodeExecutable(WorkflowTaskNode currentNode,
-                                            WorkflowNodeInstanceDocument nodeInstance,
-                                            Map<String, Object> schemaBody) {
-        ArgumentAssert.isTrue(!WorkflowRuntimeProgressService.NODE_STATUS_WAITING.equals(nodeInstance.getStatus()),
-                "当前工作流任务节点未就绪，前置节点未完成");
-        if (isRepeatableNode(currentNode, nodeInstance)) {
-            validateRepeatableTaskNode(currentNode, nodeInstance, schemaBody);
-            return;
-        }
-        ArgumentAssert.isTrue(!WorkflowRuntimeProgressService.NODE_STATUS_RUNNING.equals(nodeInstance.getStatus()),
-                "当前工作流任务节点正在执行，请勿重复提交");
-        ArgumentAssert.isTrue(isExecutableNodeStatus(nodeInstance.getStatus()),
-                "当前工作流任务节点状态不允许执行：" + nodeInstance.getStatus());
-    }
-
-    private void validateRepeatableTaskNode(WorkflowTaskNode currentNode,
-                                            WorkflowNodeInstanceDocument nodeInstance,
-                                            Map<String, Object> schemaBody) {
-        ArgumentAssert.isTrue(isRepeatableExecutableStatus(nodeInstance.getStatus()),
-                "当前工作流任务节点状态不允许执行：" + nodeInstance.getStatus());
-        String recordKeyExpr = defaultString(nodeInstance.getRecordKeyExpr(), currentNode.getRecordKeyExpr());
-        ArgumentAssert.notEmpty(recordKeyExpr, "可重复节点记录标识表达式不能为空");
-        String recordKeyValue = expressionExtractor.extractAsString(schemaBody, recordKeyExpr);
-        ArgumentAssert.notEmpty(recordKeyValue, "可重复节点记录标识值不能为空");
-
-        nodeInstance.setTriggerMode(WorkflowNodeTriggerModeEnum.REPEATABLE.getCode());
-        nodeInstance.setRecordKeyCode(defaultString(nodeInstance.getRecordKeyCode(), currentNode.getRecordKeyCode()));
-        nodeInstance.setRecordKeyName(defaultString(nodeInstance.getRecordKeyName(), currentNode.getRecordKeyName()));
-        nodeInstance.setRecordKeyExpr(recordKeyExpr);
-        nodeInstance.setRepeatPolicy(defaultString(nodeInstance.getRepeatPolicy(), currentNode.getRepeatPolicy()));
-        nodeInstance.setCompletionPolicy(defaultString(nodeInstance.getCompletionPolicy(), currentNode.getCompletionPolicy()));
-        nodeInstance.setExpectedCountExpr(defaultString(nodeInstance.getExpectedCountExpr(), currentNode.getExpectedCountExpr()));
-        nodeInstance.setCompletionSignalExpr(defaultString(nodeInstance.getCompletionSignalExpr(), currentNode.getCompletionSignalExpr()));
-        nodeInstance.setRecordKeyValue(recordKeyValue);
-
-        WorkflowNodeRepeatPolicyEnum repeatPolicy = repeatPolicy(nodeInstance);
-        if (WorkflowNodeRepeatPolicyEnum.APPEND_VERSION.equals(repeatPolicy)) {
-            return;
-        }
-        WorkflowNodeRecordDocument existingRecord = findNodeRecord(
-                nodeInstance.getWorkflowInstanceId(), nodeInstance.getNodeKey(), recordKeyValue);
-        if (WorkflowNodeRepeatPolicyEnum.REJECT_DUPLICATE.equals(repeatPolicy)) {
-            ArgumentAssert.isTrue(existingRecord == null, "可重复节点记录已存在，请勿重复推送：" + recordKeyValue);
-            return;
-        }
-        ArgumentAssert.isTrue(existingRecord == null
-                        || !WorkflowRuntimeProgressService.NODE_STATUS_RUNNING.equals(existingRecord.getStatus()),
-                "当前工作流任务节点记录正在执行，请勿重复提交：" + recordKeyValue);
-    }
-
-    private boolean isRepeatableNode(WorkflowTaskNode currentNode, WorkflowNodeInstanceDocument nodeInstance) {
-        String triggerMode = defaultString(nodeInstance.getTriggerMode(), currentNode.getTriggerMode());
-        return WorkflowNodeTriggerModeEnum.REPEATABLE.getCode().equals(triggerMode);
-    }
-
-    private WorkflowNodeRepeatPolicyEnum repeatPolicy(WorkflowNodeInstanceDocument nodeInstance) {
-        WorkflowNodeRepeatPolicyEnum repeatPolicy = WorkflowNodeRepeatPolicyEnum.fromCode(nodeInstance.getRepeatPolicy());
-        return repeatPolicy == null ? WorkflowNodeRepeatPolicyEnum.defaultPolicy() : repeatPolicy;
-    }
-
-    private boolean isRepeatableExecutableStatus(String status) {
-        return WorkflowRuntimeProgressService.NODE_STATUS_READY.equals(status)
-                || WorkflowRuntimeProgressService.NODE_STATUS_RUNNING.equals(status)
-                || WorkflowRuntimeProgressService.NODE_STATUS_FAILED.equals(status)
-                || WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS.equals(status);
-    }
-
-    private boolean isExecutableNodeStatus(String status) {
-        return WorkflowRuntimeProgressService.NODE_STATUS_READY.equals(status)
-                || WorkflowRuntimeProgressService.NODE_STATUS_FAILED.equals(status)
-                || WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS.equals(status);
-    }
-
     private WorkflowTriggerResult buildTriggerResult(WorkflowRuntimeContext context,
                                                      String status,
                                                      WorkflowRouteDecision decision) {
         context.setRouteDecision(decision);
         return WorkflowTriggerResult.duplicate(context, status, decision);
-    }
-
-    private String defaultStatus(String status, String defaultStatus) {
-        return StringUtils.isBlank(status) ? defaultStatus : status;
     }
 
     private String defaultString(String value, String defaultValue) {
@@ -455,14 +356,6 @@ public class WorkflowRuntimeResolveService {
                 new Query(Criteria.where("workflowInstanceId").is(workflowInstanceId)
                         .and("nodeKey").is(nodeKey)),
                 WorkflowNodeInstanceDocument.class);
-    }
-
-    private WorkflowNodeRecordDocument findNodeRecord(String workflowInstanceId, String nodeKey, String recordKeyValue) {
-        return mongoTemplate.findOne(
-                new Query(Criteria.where("workflowInstanceId").is(workflowInstanceId)
-                        .and("nodeKey").is(nodeKey)
-                        .and("recordKeyValue").is(recordKeyValue)),
-                WorkflowNodeRecordDocument.class);
     }
 
     /**

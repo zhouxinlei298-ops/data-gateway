@@ -62,33 +62,6 @@ public class WorkflowNodeInstanceVO implements Serializable {
     @Schema(description = "重试策略JSON")
     private String retryPolicy;
 
-    @Schema(description = "节点触发模式：ONCE/REPEATABLE")
-    private String triggerMode;
-
-    @Schema(description = "节点记录标识编码")
-    private String recordKeyCode;
-
-    @Schema(description = "节点记录标识名称")
-    private String recordKeyName;
-
-    @Schema(description = "节点记录标识取值表达式")
-    private String recordKeyExpr;
-
-    @Schema(description = "节点记录标识值")
-    private String recordKeyValue;
-
-    @Schema(description = "重复记录策略：UPSERT/REJECT_DUPLICATE/APPEND_VERSION")
-    private String repeatPolicy;
-
-    @Schema(description = "完成策略：FIRST_SUCCESS/ALL_SUCCESS/COUNT_REACHED/MANUAL")
-    private String completionPolicy;
-
-    @Schema(description = "期望记录数量取值表达式")
-    private String expectedCountExpr;
-
-    @Schema(description = "完成信号取值表达式")
-    private String completionSignalExpr;
-
     @Schema(description = "依赖节点编码列表")
     private List<String> dependsOnNodeKeys;
 

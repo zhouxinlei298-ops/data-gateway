@@ -11,7 +11,6 @@ import org.springframework.data.mongodb.core.mapping.Field;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
-import java.util.List;
 
 /**
  * 工作流节点业务记录 MongoDB 文档。
@@ -51,56 +50,15 @@ public class WorkflowNodeRecordDocument extends Entity<Long> implements Serializ
     @Field("nodeType")
     private String nodeType;
 
-    @Schema(description = "节点触发模式：ONCE/REPEATABLE")
-    @Field("triggerMode")
-    private String triggerMode;
-
-    @Schema(description = "节点记录标识编码")
-    @Field("recordKeyCode")
-    private String recordKeyCode;
-
-    @Schema(description = "节点记录标识名称")
-    @Field("recordKeyName")
-    private String recordKeyName;
-
-    @Schema(description = "节点记录标识取值表达式")
-    @Field("recordKeyExpr")
-    private String recordKeyExpr;
-
-    @Schema(description = "节点记录标识值")
+    @Schema(description = "工作流任务节点实例ID")
     @Indexed
-    @Field("recordKeyValue")
-    private String recordKeyValue;
+    @Field("workflowNodeInstanceId")
+    private Long workflowNodeInstanceId;
 
-    @Schema(description = "记录版本，APPEND_VERSION策略下使用")
-    @Field("recordVersion")
-    private Long recordVersion;
-
-    @Schema(description = "重复记录策略：UPSERT/REJECT_DUPLICATE/APPEND_VERSION")
-    @Field("repeatPolicy")
-    private String repeatPolicy;
-
-    @Schema(description = "完成策略：FIRST_SUCCESS/ALL_SUCCESS/COUNT_REACHED/MANUAL")
-    @Field("completionPolicy")
-    private String completionPolicy;
-
-    @Schema(description = "期望记录数量取值表达式")
-    @Field("expectedCountExpr")
-    private String expectedCountExpr;
-
-    @Schema(description = "完成信号取值表达式")
-    @Field("completionSignalExpr")
-    private String completionSignalExpr;
-
-    @Schema(description = "转换任务实例ID列表，记录该业务记录历次执行")
+    @Schema(description = "转换任务实例ID")
     @Indexed
-    @Field("taskInstanceIds")
-    private List<Long> taskInstanceIds;
-
-    @Schema(description = "当前转换任务实例ID")
-    @Indexed
-    @Field("currentTaskInstanceId")
-    private Long currentTaskInstanceId;
+    @Field("taskInstanceId")
+    private Long taskInstanceId;
 
     @Schema(description = "状态：RUNNING/SUCCESS/FAILED/SKIPPED")
     @Indexed

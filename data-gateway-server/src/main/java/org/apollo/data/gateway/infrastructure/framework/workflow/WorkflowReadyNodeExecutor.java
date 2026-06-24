@@ -34,7 +34,6 @@ import java.util.List;
 public class WorkflowReadyNodeExecutor {
 
     private static final String CLIENT_IP = "workflow-runtime";
-    private static final String DEFAULT_RECORD_KEY_VALUE = "__default__";
 
     private final MongoTemplate mongoTemplate;
     private final WorkflowNodeTaskInstanceBuilder nodeTaskInstanceBuilder;
@@ -146,7 +145,6 @@ public class WorkflowReadyNodeExecutor {
     }
 
     private void bindReadyNodeRecord(WorkflowNodeInstanceDocument nodeInstance, Long transformTaskInstanceId) {
-        String recordKeyValue = nodeInstance.getRecordKeyValue() == null ? DEFAULT_RECORD_KEY_VALUE : nodeInstance.getRecordKeyValue();
         Update update = new Update()
                 .setOnInsert("id", cn.hutool.core.util.IdUtil.getSnowflakeNextId())
                 .setOnInsert("tenantId", nodeInstance.getTenantId())
@@ -154,27 +152,16 @@ public class WorkflowReadyNodeExecutor {
                 .setOnInsert("nodeKey", nodeInstance.getNodeKey())
                 .setOnInsert("nodeName", nodeInstance.getNodeName())
                 .setOnInsert("nodeType", nodeInstance.getNodeType())
-                .setOnInsert("triggerMode", nodeInstance.getTriggerMode())
-                .setOnInsert("recordKeyCode", nodeInstance.getRecordKeyCode())
-                .setOnInsert("recordKeyName", nodeInstance.getRecordKeyName())
-                .setOnInsert("recordKeyExpr", nodeInstance.getRecordKeyExpr())
-                .setOnInsert("recordKeyValue", recordKeyValue)
-                .setOnInsert("repeatPolicy", nodeInstance.getRepeatPolicy())
-                .setOnInsert("completionPolicy", nodeInstance.getCompletionPolicy())
-                .setOnInsert("expectedCountExpr", nodeInstance.getExpectedCountExpr())
-                .setOnInsert("completionSignalExpr", nodeInstance.getCompletionSignalExpr())
+                .setOnInsert("workflowNodeInstanceId", nodeInstance.getId())
+                .setOnInsert("taskInstanceId", transformTaskInstanceId)
                 .setOnInsert("startedAt", LocalDateTime.now())
                 .set("status", WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                .set("currentTaskInstanceId", transformTaskInstanceId)
                 .set("updatedAt", LocalDateTime.now())
                 .unset("finishedAt")
                 .unset("errorCode")
-                .unset("errorMessage")
-                .addToSet("taskInstanceIds", transformTaskInstanceId);
+                .unset("errorMessage");
         mongoTemplate.upsert(
-                new Query(Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId())
-                        .and("nodeKey").is(nodeInstance.getNodeKey())
-                        .and("recordKeyValue").is(recordKeyValue)),
+                new Query(Criteria.where("taskInstanceId").is(transformTaskInstanceId)),
                 update,
                 WorkflowNodeRecordDocument.class);
     }

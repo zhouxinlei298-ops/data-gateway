@@ -81,42 +81,6 @@ public class WorkflowNodeInstanceDocument extends Entity<Long> implements Serial
     @Field("retryPolicy")
     private String retryPolicy;
 
-    @Schema(description = "节点触发模式：ONCE/REPEATABLE")
-    @Field("triggerMode")
-    private String triggerMode;
-
-    @Schema(description = "节点记录标识编码")
-    @Field("recordKeyCode")
-    private String recordKeyCode;
-
-    @Schema(description = "节点记录标识名称")
-    @Field("recordKeyName")
-    private String recordKeyName;
-
-    @Schema(description = "节点记录标识取值表达式")
-    @Field("recordKeyExpr")
-    private String recordKeyExpr;
-
-    @Schema(description = "节点记录标识值")
-    @Field("recordKeyValue")
-    private String recordKeyValue;
-
-    @Schema(description = "重复记录策略：UPSERT/REJECT_DUPLICATE/APPEND_VERSION")
-    @Field("repeatPolicy")
-    private String repeatPolicy;
-
-    @Schema(description = "完成策略：FIRST_SUCCESS/ALL_SUCCESS/COUNT_REACHED/MANUAL")
-    @Field("completionPolicy")
-    private String completionPolicy;
-
-    @Schema(description = "期望记录数量取值表达式")
-    @Field("expectedCountExpr")
-    private String expectedCountExpr;
-
-    @Schema(description = "完成信号取值表达式")
-    @Field("completionSignalExpr")
-    private String completionSignalExpr;
-
     @Schema(description = "排序，复制自sys_workflow_task_node")
     @Field("sort")
     private Integer sort;

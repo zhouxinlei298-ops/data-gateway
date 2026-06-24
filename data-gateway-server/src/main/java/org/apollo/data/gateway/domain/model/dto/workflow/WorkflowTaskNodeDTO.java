@@ -50,12 +50,6 @@ public class WorkflowTaskNodeDTO implements Serializable {
     @Schema(description = "失败策略：STOP/CONTINUE（默认 CONTINUE）")
     private String failStrategy;
 
-    @Schema(description = "节点触发模式：ONCE/REPEATABLE")
-    private String triggerMode;
-
-    @Schema(description = "节点记录标识编码")
-    private String recordKeyCode;
-
     @Schema(description = "状态：0-禁用，1-启用")
     private Boolean status;
 }

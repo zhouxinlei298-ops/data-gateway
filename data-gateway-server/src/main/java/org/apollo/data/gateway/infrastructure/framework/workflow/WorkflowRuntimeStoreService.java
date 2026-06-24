@@ -2,7 +2,6 @@ package org.apollo.data.gateway.infrastructure.framework.workflow;
 
 import cn.hutool.core.util.IdUtil;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.mongodb.client.result.UpdateResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,8 +14,6 @@ import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceD
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeRecordDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
-import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeRepeatPolicyEnum;
-import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTriggerModeEnum;
 import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitMessage;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -40,7 +37,6 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class WorkflowRuntimeStoreService {
-    private static final String DEFAULT_RECORD_KEY_VALUE = "__default__";
 
     private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
     private final WorkflowEdgeRepository workflowEdgeRepository;
@@ -276,14 +272,6 @@ public class WorkflowRuntimeStoreService {
             document.setSourceModelName(node.getSourceModelName());
             document.setFailStrategy(node.getFailStrategy());
             document.setRetryPolicy(node.getRetryPolicy());
-            document.setTriggerMode(node.getTriggerMode());
-            document.setRecordKeyCode(node.getRecordKeyCode());
-            document.setRecordKeyName(node.getRecordKeyName());
-            document.setRecordKeyExpr(node.getRecordKeyExpr());
-            document.setRepeatPolicy(node.getRepeatPolicy());
-            document.setCompletionPolicy(node.getCompletionPolicy());
-            document.setExpectedCountExpr(node.getExpectedCountExpr());
-            document.setCompletionSignalExpr(node.getCompletionSignalExpr());
             document.setSort(node.getSort());
             document.setStatus(resolveInitialNodeStatus(entryNodeKey, entryNodeSuccess, dependsOnNodeKeys));
             document.setDependsOnNodeKeys(dependsOnNodeKeys);
@@ -316,15 +304,6 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("taskId", document.getTaskId())
                 .setOnInsert("failStrategy", document.getFailStrategy())
                 .setOnInsert("retryPolicy", document.getRetryPolicy())
-                .setOnInsert("triggerMode", document.getTriggerMode())
-                .setOnInsert("recordKeyCode", document.getRecordKeyCode())
-                .setOnInsert("recordKeyName", document.getRecordKeyName())
-                .setOnInsert("recordKeyExpr", document.getRecordKeyExpr())
-                .setOnInsert("recordKeyValue", document.getRecordKeyValue())
-                .setOnInsert("repeatPolicy", document.getRepeatPolicy())
-                .setOnInsert("completionPolicy", document.getCompletionPolicy())
-                .setOnInsert("expectedCountExpr", document.getExpectedCountExpr())
-                .setOnInsert("completionSignalExpr", document.getCompletionSignalExpr())
                 .setOnInsert("sort", document.getSort())
                 .setOnInsert("currentTaskInstanceId", document.getCurrentTaskInstanceId())
                 .setOnInsert("status", document.getStatus())
@@ -336,9 +315,8 @@ public class WorkflowRuntimeStoreService {
     }
 
     /**
-     * 按节点记录标识写入业务记录。
-     * <p>ONCE 节点写入默认记录 {@code __default__}，REPEATABLE 节点按 recordKeyValue 区分多条业务记录。
-     * 节点实例保存聚合态，节点记录保存每条业务对象的执行态与任务实例历史。</p>
+     * 按任务实例 ID 写入节点执行记录。
+     * <p>节点实例保存最新聚合态，节点记录保存每次执行明细。</p>
      *
      * @param nodeInstance: 本次执行结果节点实例
      */
@@ -347,20 +325,11 @@ public class WorkflowRuntimeStoreService {
                 || StringUtils.isBlank(nodeInstance.getNodeKey())) {
             return;
         }
-        String recordKeyValue = resolveRecordKeyValue(nodeInstance);
-        Criteria criteria = Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId())
-                .and("nodeKey").is(nodeInstance.getNodeKey())
-                .and("recordKeyValue").is(recordKeyValue);
-        Long recordVersion = resolveRecordVersion(nodeInstance);
-        if (WorkflowNodeRepeatPolicyEnum.APPEND_VERSION.getCode().equals(nodeInstance.getRepeatPolicy())) {
-            recordVersion = resolveAppendRecordVersion(recordVersion);
-            criteria.and("recordVersion").is(recordVersion);
+        Long taskInstanceId = nodeInstance.getCurrentTaskInstanceId();
+        if (taskInstanceId == null) {
+            return;
         }
-        Query query = new Query(criteria);
-        if (WorkflowNodeRepeatPolicyEnum.REJECT_DUPLICATE.getCode().equals(nodeInstance.getRepeatPolicy())) {
-            boolean exists = mongoTemplate.exists(query, WorkflowNodeRecordDocument.class);
-            ArgumentAssert.isTrue(!exists, "可重复节点记录已存在，请勿重复推送：" + recordKeyValue);
-        }
+        Query query = new Query(Criteria.where("taskInstanceId").is(taskInstanceId));
         Update update = new Update()
                 .setOnInsert("id", IdUtil.getSnowflakeNextId())
                 .setOnInsert("tenantId", nodeInstance.getTenantId())
@@ -368,61 +337,15 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("nodeKey", nodeInstance.getNodeKey())
                 .setOnInsert("nodeName", nodeInstance.getNodeName())
                 .setOnInsert("nodeType", nodeInstance.getNodeType())
-                .setOnInsert("triggerMode", StringUtils.defaultIfBlank(nodeInstance.getTriggerMode(), WorkflowNodeTriggerModeEnum.defaultMode().getCode()))
-                .setOnInsert("recordKeyCode", nodeInstance.getRecordKeyCode())
-                .setOnInsert("recordKeyName", nodeInstance.getRecordKeyName())
-                .setOnInsert("recordKeyExpr", nodeInstance.getRecordKeyExpr())
-                .setOnInsert("recordKeyValue", recordKeyValue)
-                .setOnInsert("repeatPolicy", nodeInstance.getRepeatPolicy())
-                .setOnInsert("completionPolicy", nodeInstance.getCompletionPolicy())
-                .setOnInsert("expectedCountExpr", nodeInstance.getExpectedCountExpr())
-                .setOnInsert("completionSignalExpr", nodeInstance.getCompletionSignalExpr())
+                .setOnInsert("workflowNodeInstanceId", nodeInstance.getId())
+                .setOnInsert("taskInstanceId", taskInstanceId)
                 .setOnInsert("startedAt", nodeInstance.getStartedAt())
                 .set("status", nodeInstance.getStatus())
-                .set("currentTaskInstanceId", nodeInstance.getCurrentTaskInstanceId())
                 .set("errorCode", nodeInstance.getErrorCode())
                 .set("errorMessage", nodeInstance.getErrorMessage())
                 .set("finishedAt", nodeInstance.getFinishedAt())
                 .set("updatedAt", LocalDateTime.now());
-        setRecordVersionOnInsert(update, recordVersion);
-        addRecordTaskInstanceHistory(update, nodeInstance);
         mongoTemplate.upsert(query, update, WorkflowNodeRecordDocument.class);
-    }
-
-    private String resolveRecordKeyValue(WorkflowNodeInstanceDocument nodeInstance) {
-        if (StringUtils.isNotBlank(nodeInstance.getRecordKeyValue())) {
-            return nodeInstance.getRecordKeyValue();
-        }
-        if (!WorkflowNodeTriggerModeEnum.REPEATABLE.getCode().equals(nodeInstance.getTriggerMode())) {
-            return DEFAULT_RECORD_KEY_VALUE;
-        }
-        ArgumentAssert.notEmpty(nodeInstance.getRecordKeyValue(), "可重复节点记录标识值不能为空");
-        return nodeInstance.getRecordKeyValue();
-    }
-
-    private Long resolveRecordVersion(WorkflowNodeInstanceDocument nodeInstance) {
-        return nodeInstance.getCurrentTaskInstanceId();
-    }
-
-    private Long resolveAppendRecordVersion(Long recordVersion) {
-        if (recordVersion != null) {
-            return recordVersion;
-        }
-        return IdUtil.getSnowflakeNextId();
-    }
-
-    private void setRecordVersionOnInsert(Update update, Long recordVersion) {
-        if (recordVersion != null) {
-            update.setOnInsert("recordVersion", recordVersion);
-        }
-    }
-
-    private void addRecordTaskInstanceHistory(Update update, WorkflowNodeInstanceDocument nodeInstance) {
-        Long taskInstanceId = nodeInstance.getCurrentTaskInstanceId();
-        if (taskInstanceId == null) {
-            return;
-        }
-        update.addToSet("taskInstanceIds", taskInstanceId);
     }
 
     /**

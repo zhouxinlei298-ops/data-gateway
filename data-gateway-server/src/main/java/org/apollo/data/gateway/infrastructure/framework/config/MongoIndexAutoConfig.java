@@ -131,15 +131,15 @@ public class MongoIndexAutoConfig {
             );
             createUniqueCompoundIndex(
                     WorkflowNodeRecordDocument.class,
-                    "workflow_node_record_unique_idx",
-                    new String[]{"workflowInstanceId", "nodeKey", "recordKeyValue", "recordVersion"},
-                    new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC}
+                    "workflow_node_record_task_instance_unique_idx",
+                    new String[]{"taskInstanceId"},
+                    new Sort.Direction[]{Sort.Direction.ASC}
             );
             createCompoundIndex(
                     WorkflowNodeRecordDocument.class,
-                    "workflow_node_record_status_idx",
-                    new String[]{"tenantId", "workflowInstanceId", "nodeKey", "status"},
-                    new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC}
+                    "workflow_node_record_node_history_idx",
+                    new String[]{"tenantId", "workflowInstanceId", "nodeKey", "createdAt"},
+                    new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.DESC}
             );
         } catch (Exception e) {
             log.error("创建MongoDB索引失败", e);

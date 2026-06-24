@@ -79,7 +79,7 @@ public class WorkflowRuntimeBootstrapService {
                 .min(Comparator.comparing(TransformTaskInstanceDocument::getId))
                 .map(instance -> {
                     WorkflowNodeInstanceDocument nodeInstance = new WorkflowNodeInstanceDocument();
-                    nodeInstance.setId(IdUtil.getSnowflakeNextId());
+                    nodeInstance.setId(currentNodeInstanceId(workflowContext));
                     nodeInstance.setTenantId(instance.getTenantId());
                     nodeInstance.setWorkflowInstanceId(workflowContext.getWorkflowInstanceId());
                     nodeInstance.setNodeKey(currentNode.getNodeKey());
@@ -92,15 +92,6 @@ public class WorkflowRuntimeBootstrapService {
                     nodeInstance.setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);
                     nodeInstance.setFailStrategy(currentNode.getFailStrategy());
                     nodeInstance.setRetryPolicy(currentNode.getRetryPolicy());
-                    nodeInstance.setTriggerMode(currentNode.getTriggerMode());
-                    nodeInstance.setRecordKeyCode(currentNode.getRecordKeyCode());
-                    nodeInstance.setRecordKeyName(currentNode.getRecordKeyName());
-                    nodeInstance.setRecordKeyExpr(currentNode.getRecordKeyExpr());
-                    nodeInstance.setRecordKeyValue(currentRecordKeyValue(workflowContext));
-                    nodeInstance.setRepeatPolicy(currentNode.getRepeatPolicy());
-                    nodeInstance.setCompletionPolicy(currentNode.getCompletionPolicy());
-                    nodeInstance.setExpectedCountExpr(currentNode.getExpectedCountExpr());
-                    nodeInstance.setCompletionSignalExpr(currentNode.getCompletionSignalExpr());
                     nodeInstance.setSort(currentNode.getSort());
                     if (TaskStatusEnum.SUCCESS.getCode().equals(instance.getStatus())) {
                         nodeInstance.setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
@@ -116,9 +107,11 @@ public class WorkflowRuntimeBootstrapService {
                 .orElse(null);
     }
 
-    private String currentRecordKeyValue(WorkflowRuntimeContext workflowContext) {
+    private Long currentNodeInstanceId(WorkflowRuntimeContext workflowContext) {
         WorkflowNodeInstanceDocument currentNodeInstance = workflowContext.getCurrentNodeInstance();
-        return currentNodeInstance == null ? null : currentNodeInstance.getRecordKeyValue();
+        return currentNodeInstance == null || currentNodeInstance.getId() == null
+                ? IdUtil.getSnowflakeNextId()
+                : currentNodeInstance.getId();
     }
 
     private WorkflowTaskNode currentNode(WorkflowRuntimeContext workflowContext) {

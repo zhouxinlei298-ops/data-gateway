@@ -88,7 +88,7 @@ public class WorkflowRuntimeProgressService {
 
     private WorkflowNodeRecordDocument findCurrentNodeRecord(Long taskInstanceId) {
         return mongoTemplate.findOne(
-                new Query(Criteria.where("currentTaskInstanceId").is(taskInstanceId)),
+                new Query(Criteria.where("taskInstanceId").is(taskInstanceId)),
                 WorkflowNodeRecordDocument.class);
     }
 
@@ -96,12 +96,9 @@ public class WorkflowRuntimeProgressService {
                                       TransformTaskInstanceDocument taskInstance,
                                       List<?> taskLogs) {
         String nodeStatus = resolveNodeStatus(taskInstance);
-        Update update = buildExecutionResultUpdate(nodeStatus, taskInstance, taskLogs);
+        Update update = buildExecutionResultUpdate(nodeStatus, taskInstance, taskLogs, false);
         mongoTemplate.updateFirst(
-                new Query(Criteria.where("workflowInstanceId").is(nodeRecord.getWorkflowInstanceId())
-                        .and("nodeKey").is(nodeRecord.getNodeKey())
-                        .and("recordKeyValue").is(nodeRecord.getRecordKeyValue())
-                        .and("currentTaskInstanceId").is(taskInstance.getId())),
+                new Query(Criteria.where("taskInstanceId").is(taskInstance.getId())),
                 update,
                 WorkflowNodeRecordDocument.class);
     }
@@ -110,11 +107,9 @@ public class WorkflowRuntimeProgressService {
                                         TransformTaskInstanceDocument taskInstance,
                                         List<?> taskLogs) {
         String nodeStatus = resolveNodeStatus(taskInstance);
-        Update update = buildExecutionResultUpdate(nodeStatus, taskInstance, taskLogs);
+        Update update = buildExecutionResultUpdate(nodeStatus, taskInstance, taskLogs, true);
         UpdateResult result = mongoTemplate.updateFirst(
-                new Query(Criteria.where("workflowInstanceId").is(nodeRecord.getWorkflowInstanceId())
-                        .and("nodeKey").is(nodeRecord.getNodeKey())
-                        .and("currentTaskInstanceId").is(taskInstance.getId())),
+                buildCurrentNodeInstanceQuery(nodeRecord, taskInstance.getId()),
                 update,
                 WorkflowNodeInstanceDocument.class);
         if (result == null || result.getModifiedCount() > 0) {
@@ -122,13 +117,29 @@ public class WorkflowRuntimeProgressService {
         }
     }
 
+    private Query buildCurrentNodeInstanceQuery(WorkflowNodeRecordDocument nodeRecord, Long taskInstanceId) {
+        Criteria currentTaskCriteria = Criteria.where("currentTaskInstanceId").is(taskInstanceId);
+        if (nodeRecord.getWorkflowNodeInstanceId() != null) {
+            return new Query(new Criteria().andOperator(
+                    Criteria.where("id").is(nodeRecord.getWorkflowNodeInstanceId()),
+                    currentTaskCriteria));
+        }
+        return new Query(new Criteria().andOperator(
+                Criteria.where("workflowInstanceId").is(nodeRecord.getWorkflowInstanceId())
+                        .and("nodeKey").is(nodeRecord.getNodeKey()),
+                currentTaskCriteria));
+    }
+
     private Update buildExecutionResultUpdate(String nodeStatus,
                                               TransformTaskInstanceDocument taskInstance,
-                                              List<?> taskLogs) {
+                                              List<?> taskLogs,
+                                              boolean includeCurrentTaskInstanceId) {
         Update update = new Update()
                 .set("status", nodeStatus)
-                .set("currentTaskInstanceId", taskInstance.getId())
                 .set("updatedAt", LocalDateTime.now());
+        if (includeCurrentTaskInstanceId) {
+            update.set("currentTaskInstanceId", taskInstance.getId());
+        }
         if (TERMINAL_NODE_STATUS.contains(nodeStatus)) {
             update.set("finishedAt", LocalDateTime.now());
         } else {
