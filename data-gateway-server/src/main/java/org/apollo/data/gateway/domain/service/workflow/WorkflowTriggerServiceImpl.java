@@ -482,29 +482,32 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
     }
 
     /**
-     * START 节点是触发规则在编排图中的投影，由触发规则统一创建和维护。
-     */
+   * START 节点是触发规则在编排图中的投影，由触发规则统一创建和维护。
+    */
     private void syncStartNode(WorkflowTrigger trigger, String triggerNodeKey, String triggerNodeName) {
-        WorkflowTaskNode startNode = workflowTaskNodeRepository.getByWorkflowIdAndNodeKey(trigger.getWorkflowId(), triggerNodeKey);
-        if (startNode == null) {
-            startNode = new WorkflowTaskNode()
-                    .setWorkflowId(trigger.getWorkflowId())
-                    .setNodeKey(triggerNodeKey)
-                    .setNodeName(triggerNodeName)
-                    .setNodeType(WorkflowNodeTypeEnum.START.getCode())
-                    .setSourceModelName(triggerNodeName)
-                   .setSort(0);
-            fillStartNodeConfig(startNode, trigger);
-            workflowTaskNodeRepository.save(startNode);
+        // 查当前工作流已有的 START 节点
+        WorkflowTaskNode existStartNode = workflowTaskNodeRepository.getOne(new LambdaQueryWrapper<WorkflowTaskNode>()
+                .eq(WorkflowTaskNode::getWorkflowId, trigger.getWorkflowId())
+                .eq(WorkflowTaskNode::getNodeType, WorkflowNodeTypeEnum.START.getCode())
+                .last("LIMIT 1"));
+        if (existStartNode != null && triggerNodeKey.equals(existStartNode.getNodeKey())) {
+            // START 节点存在且 nodeKey 未变更，无需更新
             return;
         }
-        ArgumentAssert.isTrue(WorkflowNodeTypeEnum.START.getCode().equals(startNode.getNodeType()), "触发节点必须是开始节点");
-        fillStartNodeConfig(startNode, trigger);
-        workflowTaskNodeRepository.updateById(startNode);
-    }
-
-    private void fillStartNodeConfig(WorkflowTaskNode startNode, WorkflowTrigger trigger) {
-        startNode.setSourceModelCode(trigger.getStartModelCode());
-        startNode.setStatus(Boolean.TRUE);
+        // 不存在 START 节点，或 triggerNodeKey 已变更：先删除旧节点再新建
+        if (existStartNode != null) {
+            workflowTaskNodeRepository.removeById(existStartNode.getId());
+        }
+        WorkflowTaskNode startNode = new WorkflowTaskNode()
+                .setWorkflowId(trigger.getWorkflowId())
+                .setNodeKey(triggerNodeKey)
+                .setNodeName(triggerNodeName)
+                .setNodeType(WorkflowNodeTypeEnum.START.getCode())
+                .setSourceModelCode(trigger.getStartModelCode())
+                .setSourceModelName(triggerNodeName)
+                .setTimeoutSeconds(0)
+                .setSort(0)
+                .setStatus(Boolean.TRUE);
+        workflowTaskNodeRepository.save(startNode);
     }
 }
