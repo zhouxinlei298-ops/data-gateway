@@ -261,8 +261,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
         boolean result = workflowTriggerRepository.save(entity);
         if (result) {
             syncStartNode(entity, startModelCode, startModelName);
-            workflowTriggerRepository.clearTriggerListCache();
-            workflowRuntimeRouteService.clearTenantRouteCache();
+            afterClear(entity);
         }
         return result;
     }
@@ -321,8 +320,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
         boolean result = workflowTriggerRepository.update(entity, updateWrapper);
         if (result) {
             syncStartNode(entity, startModelCode, startModelName);
-            workflowTriggerRepository.clearTriggerListCache();
-            workflowRuntimeRouteService.clearTenantRouteCache();
+            afterClear(entity);
         }
         return result;
     }
@@ -409,7 +407,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
         deleteCheck(entity);
         boolean result = workflowTriggerRepository.removeById(id);
         if (result) {
-            afterDelete(entity);
+            afterClear(entity);
         }
         return result;
     }
@@ -433,8 +431,9 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
      * @author zhouxinlei
      * @since 2026-06-19
      */
-    private void afterDelete(WorkflowTrigger entity) {
+    private void afterClear(WorkflowTrigger entity) {
         workflowTriggerRepository.clearTriggerListCache();
+        workflowTaskNodeRepository.clearListCache(entity.getWorkflowId());
         workflowRuntimeRouteService.clearTenantRouteCache();
     }
 
