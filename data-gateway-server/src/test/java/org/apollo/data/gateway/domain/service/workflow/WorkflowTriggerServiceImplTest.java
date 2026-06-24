@@ -2,21 +2,24 @@ package org.apollo.data.gateway.domain.service.workflow;
 
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTriggerSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTriggerUpdateDTO;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentCaptor.forClass;
+import org.mockito.ArgumentCaptor;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -27,7 +30,6 @@ class WorkflowTriggerServiceImplTest {
     private WorkflowTriggerRepository workflowTriggerRepository;
     private WorkflowDefinitionRepository workflowDefinitionRepository;
     private WorkflowTaskNodeRepository workflowTaskNodeRepository;
-    private WorkflowContextFieldRepository workflowContextFieldRepository;
     private WorkflowRuntimeRouteService workflowRuntimeRouteService;
     private WorkflowTriggerServiceImpl service;
 
@@ -36,60 +38,107 @@ class WorkflowTriggerServiceImplTest {
         workflowTriggerRepository = mock(WorkflowTriggerRepository.class);
         workflowDefinitionRepository = mock(WorkflowDefinitionRepository.class);
         workflowTaskNodeRepository = mock(WorkflowTaskNodeRepository.class);
-        workflowContextFieldRepository = mock(WorkflowContextFieldRepository.class);
         workflowRuntimeRouteService = mock(WorkflowRuntimeRouteService.class);
         service = new WorkflowTriggerServiceImpl(
                 workflowTriggerRepository,
                 workflowDefinitionRepository,
                 workflowTaskNodeRepository,
-                workflowContextFieldRepository,
                 workflowRuntimeRouteService
         );
     }
 
     @Test
-    void save_rejectsBusinessKeyDifferentFromStartNodeRecordKey() {
+    void save_createsStartNodeFromTriggerRule() {
         when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition());
-        when(workflowTaskNodeRepository.getByWorkflowIdAndNodeKey(1L, "start")).thenReturn(startNode());
-        when(workflowContextFieldRepository.listByWorkflowId(1L)).thenReturn(List.of(
-                contextField("tradeNo", "交易号", "$.tradeNo")
-        ));
+        when(workflowTriggerRepository.count(any())).thenReturn(0L);
+        when(workflowTriggerRepository.save(any())).thenReturn(true);
+        when(workflowTaskNodeRepository.getByWorkflowIdAndNodeKey(1L, "start")).thenReturn(null);
+        when(workflowTaskNodeRepository.save(any())).thenReturn(true);
 
         WorkflowTriggerSaveDTO saveDTO = new WorkflowTriggerSaveDTO()
                 .setWorkflowId(1L)
                 .setTriggerType("API_MODEL")
-                .setTriggerNodeKey("start")
-                .setBusinessKeyCode("tradeNo");
+                .setStartModelCode("project-create")
+                .setBusinessKeyCode("projectCode")
+                .setBusinessKeyName("项目编码")
+                .setBusinessKeyExpr("$.projectCode")
+                .setBusinessObjectNameCode("projectName")
+                .setBusinessObjectName("项目名称")
+                .setBusinessObjectNameExpr("$.projectName");
 
-        assertThatThrownBy(() -> service.save(saveDTO))
-                .hasMessageContaining("触发规则业务标识必须与开始节点记录标识一致")
-                .hasMessageContaining("projectCode")
-                .hasMessageContaining("tradeNo");
+        boolean result = service.save(saveDTO);
 
-        verify(workflowTriggerRepository, never()).save(any());
+        assertThat(result).isTrue();
+        ArgumentCaptor<WorkflowTrigger> triggerCaptor = forClass(WorkflowTrigger.class);
+        verify(workflowTriggerRepository).save(triggerCaptor.capture());
+        assertThat(triggerCaptor.getValue().getTriggerNodeKey()).isEqualTo("start");
+        assertThat(triggerCaptor.getValue().getStartModelCode()).isEqualTo("project-create");
+        assertThat(triggerCaptor.getValue().getBusinessObjectNameExpr()).isEqualTo("$.projectName");
+
+        ArgumentCaptor<WorkflowTaskNode> nodeCaptor = forClass(WorkflowTaskNode.class);
+        verify(workflowTaskNodeRepository).save(nodeCaptor.capture());
+        WorkflowTaskNode startNode = nodeCaptor.getValue();
+        assertThat(startNode.getWorkflowId()).isEqualTo(1L);
+        assertThat(startNode.getNodeKey()).isEqualTo("start");
+        assertThat(startNode.getNodeName()).isEqualTo("开始");
+        assertThat(startNode.getNodeType()).isEqualTo("START");
+        assertThat(startNode.getSourceModelCode()).isEqualTo("project-create");
+        assertThat(startNode.getTriggerMode()).isEqualTo("ONCE");
+        assertThat(startNode.getRepeatPolicy()).isEqualTo("UPSERT");
+        assertThat(startNode.getCompletionPolicy()).isEqualTo("FIRST_SUCCESS");
+        assertThat(startNode.getStatus()).isTrue();
     }
 
     @Test
-    void update_rejectsBusinessKeyDifferentFromStartNodeRecordKey() {
+    void update_syncsExistingStartNodeFromTriggerRule() {
         when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition());
+        when(workflowTriggerRepository.count(any())).thenReturn(0L);
+        when(workflowTriggerRepository.getById(10L)).thenReturn(new WorkflowTrigger().setId(10L).setWorkflowId(1L));
+        when(workflowTriggerRepository.update(any(), any())).thenReturn(true);
         when(workflowTaskNodeRepository.getByWorkflowIdAndNodeKey(1L, "start")).thenReturn(startNode());
-        when(workflowContextFieldRepository.listByWorkflowId(1L)).thenReturn(List.of(
-                contextField("tradeNo", "交易号", "$.tradeNo")
-        ));
+        when(workflowTaskNodeRepository.updateById(any())).thenReturn(true);
 
         WorkflowTriggerUpdateDTO updateDTO = new WorkflowTriggerUpdateDTO()
                 .setId(10L)
                 .setWorkflowId(1L)
                 .setTriggerType("API_MODEL")
                 .setTriggerNodeKey("start")
-                .setBusinessKeyCode("tradeNo");
+                .setStartModelCode("project-update")
+                .setBusinessKeyCode("projectCode")
+                .setBusinessKeyName("项目编码")
+                .setBusinessKeyExpr("$.projectCode")
+                .setBusinessObjectNameCode("projectName")
+                .setBusinessObjectName("项目名称")
+                .setBusinessObjectNameExpr("$.projectName");
 
-        assertThatThrownBy(() -> service.updateById(updateDTO))
-                .hasMessageContaining("触发规则业务标识必须与开始节点记录标识一致")
-                .hasMessageContaining("projectCode")
-                .hasMessageContaining("tradeNo");
+        boolean result = service.updateById(updateDTO);
 
-        verify(workflowTriggerRepository, never()).update(any(), any());
+        assertThat(result).isTrue();
+        verify(workflowTriggerRepository).update(argThat(trigger ->
+                "project-update".equals(trigger.getStartModelCode())
+                        && "start".equals(trigger.getTriggerNodeKey())
+                        && "$.projectName".equals(trigger.getBusinessObjectNameExpr())), any());
+        verify(workflowTaskNodeRepository).updateById(argThat(node ->
+                "start".equals(node.getNodeKey())
+                        && "project-update".equals(node.getSourceModelCode())
+                        && "ONCE".equals(node.getTriggerMode())));
+    }
+
+    @Test
+    void save_requiresBusinessKeyExpression() {
+        when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition());
+
+        WorkflowTriggerSaveDTO saveDTO = new WorkflowTriggerSaveDTO()
+                .setWorkflowId(1L)
+                .setTriggerType("API_MODEL")
+                .setStartModelCode("project-create")
+                .setBusinessKeyCode("projectCode")
+                .setBusinessKeyName("项目编码");
+
+        assertThatThrownBy(() -> service.save(saveDTO))
+                .hasMessageContaining("业务标识取值表达式不能为空");
+
+        verify(workflowTriggerRepository, never()).save(any());
     }
 
     private WorkflowDefinition workflowDefinition() {
@@ -109,18 +158,6 @@ class WorkflowTriggerServiceImplTest {
                 .setNodeName("开始")
                 .setNodeType("START")
                 .setSourceModelCode("project-create")
-                .setRecordKeyCode("projectCode")
-                .setRecordKeyName("项目编码")
-                .setRecordKeyExpr("$.projectCode")
-                .setStatus(true);
-    }
-
-    private WorkflowContextField contextField(String fieldKey, String fieldName, String sourceExpr) {
-        return new WorkflowContextField()
-                .setWorkflowId(1L)
-                .setFieldKey(fieldKey)
-                .setFieldName(fieldName)
-                .setSourceExpr(sourceExpr)
                 .setStatus(true);
     }
 }

@@ -72,12 +72,6 @@ WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowFailStra
 INSERT INTO `sys_dict` (`id`, `parent_id`, `data_type`, `data_code`, `data_name`, `data_value`, `sort`, `status`, `is_delete`, `created_at`, `updated_at`)
 SELECT 202606190017, '0', 'workflowFailStrategy', 'CONTINUE', '继续', 'CONTINUE', 2, 1, 0, NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowFailStrategy' AND `data_value` = 'CONTINUE' AND `is_delete` = 0);
-INSERT INTO `sys_dict_group` (`id`, `type`, `code`, `name`, `describe_`, `status`, `is_delete`, `created_at`, `updated_at`)
-SELECT 202606190024, 'business', 'workflowExtractSource', '工作流上下文提取来源', '工作流上下文字段提取来源', 1, 0, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM `sys_dict_group` WHERE `code` = 'workflowExtractSource' AND `is_delete` = 0);
-INSERT INTO `sys_dict` (`id`, `parent_id`, `data_type`, `data_code`, `data_name`, `data_value`, `sort`, `status`, `is_delete`, `created_at`, `updated_at`)
-SELECT 202606190025, '0', 'workflowExtractSource', 'SCHEMA_BODY', '映射后请求体', 'SCHEMA_BODY', 1, 1, 0, NOW(), NOW()
-WHERE NOT EXISTS (SELECT 1 FROM `sys_dict` WHERE `data_type` = 'workflowExtractSource' AND `data_value` = 'SCHEMA_BODY' AND `is_delete` = 0);
 
 INSERT INTO `sys_dict_group` (`id`, `type`, `code`, `name`, `describe_`, `status`, `is_delete`, `created_at`, `updated_at`)
 SELECT 202606190026, 'business', 'workflowInstanceStatus', '工作流实例状态', '工作流实例运行状态', 1, 0, NOW(), NOW()
@@ -123,7 +117,9 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_trigger` (
   `business_key_code` varchar(64) NOT NULL COMMENT '业务标识编码',
   `business_key_name` varchar(128) NOT NULL COMMENT '业务标识名称',
   `business_key_expr` varchar(255) NOT NULL COMMENT '业务标识取值表达式',
-  `business_name_expr` varchar(255) DEFAULT NULL COMMENT '业务对象名称取值表达式',
+  `business_object_name_code` varchar(64) DEFAULT NULL COMMENT '业务对象名称编码',
+  `business_object_name` varchar(128) DEFAULT NULL COMMENT '业务对象名称',
+  `business_object_name_expr` varchar(255) DEFAULT NULL COMMENT '业务对象名称取值表达式',
   `match_condition` text DEFAULT NULL COMMENT '匹配条件',
   `priority` int NOT NULL DEFAULT 0 COMMENT '优先级',
   `status` tinyint(1) NOT NULL DEFAULT 1 COMMENT '状态：0-禁用，1-启用',
@@ -134,25 +130,6 @@ CREATE TABLE IF NOT EXISTS `sys_workflow_trigger` (
   KEY `idx_workflow_trigger_start_model` (`start_model_code`, `status`),
   KEY `idx_workflow_trigger_api_model` (`start_model_code`, `trigger_type`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流触发规则';
-
-CREATE TABLE IF NOT EXISTS `sys_workflow_context_field` (
-  `id` bigint NOT NULL COMMENT '主键ID',
-  `workflow_id` bigint NOT NULL COMMENT '工作流ID',
-  `field_key` varchar(128) NOT NULL COMMENT '字段编码',
-  `field_name` varchar(128) NOT NULL COMMENT '字段名称',
-  `source_expr` varchar(255) NOT NULL COMMENT '取值表达式',
-  `extract_source` varchar(32) NOT NULL DEFAULT 'SCHEMA_BODY' COMMENT '提取来源',
-  `is_required` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否必填',
-  `searchable` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否可搜索',
-  `is_sensitive` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否敏感字段',
-  `default_value` varchar(512) DEFAULT NULL COMMENT '默认值',
-  `sort` int NOT NULL DEFAULT 0 COMMENT '排序',
-  `status` tinyint(1) NOT NULL DEFAULT 1 COMMENT '状态：0-禁用，1-启用',
-  `created_at` datetime DEFAULT NULL COMMENT '创建时间',
-  `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
-  PRIMARY KEY (`id`),
-  KEY `idx_workflow_context_field_workflow` (`workflow_id`, `status`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流上下文字段';
 
 CREATE TABLE IF NOT EXISTS `sys_workflow_task_node` (
   `id` bigint NOT NULL COMMENT '主键ID',

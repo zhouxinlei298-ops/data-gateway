@@ -44,6 +44,12 @@ public class WorkflowTriggerDTO implements Serializable {
     @Schema(description = "业务标识名称")
     private String businessKeyName;
 
+    @Schema(description = "业务对象名称编码")
+    private String businessObjectNameCode;
+
+    @Schema(description = "业务对象名称")
+    private String businessObjectName;
+
     @Schema(description = "状态：0-禁用，1-启用")
     private Boolean status;
 }

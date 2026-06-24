@@ -117,7 +117,6 @@ start_node_key
 business_key_code
 business_key_name
 business_key_expr
-business_name_expr
 match_condition
 priority
 status
@@ -131,7 +130,6 @@ updated_at
 - `start_node_key`：START 节点编码。
 - `business_key_code`：业务标识字段编码，来自上下文字段。
 - `business_key_expr`：业务标识表达式，由上下文字段自动带出。
-- `business_name_expr`：业务名称表达式，由上下文字段自动带出，可为空。
 - `match_condition`：预留，用于未来多个工作流复用模型时消歧。
 
 约束与索引：
@@ -222,8 +220,7 @@ data-gateway:workflow-route-definition:{tenantId}:{workflowId}
     "startNodeKey": "project_push_start",
     "businessKeyCode": "projectCode",
     "businessKeyName": "项目编码",
-    "businessKeyExpr": "/projectCode",
-    "businessNameExpr": "/projectName"
+    "businessKeyExpr": "/projectCode"
   },
   "nodesBySourceModelCode": {
     "project_push_start": {
@@ -517,7 +514,6 @@ WorkflowRuntimeContext.workflowInstance
 - 入口模型：由 START 节点自动带出，前端只展示或隐藏。
 - 业务标识字段：从上下文字段选择。
 - 业务标识表达式：后端自动带出。
-- 业务名称字段：从上下文字段选择，可选。
 
 ## 测试计划
 

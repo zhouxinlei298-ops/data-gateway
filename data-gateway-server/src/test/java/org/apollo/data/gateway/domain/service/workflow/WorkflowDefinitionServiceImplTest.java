@@ -3,12 +3,10 @@ package org.apollo.data.gateway.domain.service.workflow;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowDefinitionUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowConfigValidateVO;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
@@ -31,7 +29,6 @@ class WorkflowDefinitionServiceImplTest {
 
     private WorkflowDefinitionRepository workflowDefinitionRepository;
     private WorkflowTaskNodeRepository workflowTaskNodeRepository;
-    private WorkflowContextFieldRepository workflowContextFieldRepository;
     private WorkflowTriggerRepository workflowTriggerRepository;
     private WorkflowEdgeRepository workflowEdgeRepository;
     private WorkflowRuntimeRouteService workflowRuntimeRouteService;
@@ -41,14 +38,12 @@ class WorkflowDefinitionServiceImplTest {
     void setUp() {
         workflowDefinitionRepository = mock(WorkflowDefinitionRepository.class);
         workflowTaskNodeRepository = mock(WorkflowTaskNodeRepository.class);
-        workflowContextFieldRepository = mock(WorkflowContextFieldRepository.class);
         workflowTriggerRepository = mock(WorkflowTriggerRepository.class);
         workflowEdgeRepository = mock(WorkflowEdgeRepository.class);
         workflowRuntimeRouteService = mock(WorkflowRuntimeRouteService.class);
         service = new WorkflowDefinitionServiceImpl(
                 workflowDefinitionRepository,
                 workflowTaskNodeRepository,
-                workflowContextFieldRepository,
                 workflowTriggerRepository,
                 workflowEdgeRepository,
                 workflowRuntimeRouteService
@@ -64,7 +59,6 @@ class WorkflowDefinitionServiceImplTest {
                 node("task", "TASK", "project-task"),
                 node("end", "END", "project-end")
         ));
-        when(workflowContextFieldRepository.listByWorkflowId(1L)).thenReturn(List.of(contextField("projectCode", "/projectCode")));
         when(workflowTriggerRepository.list(anyWrapper())).thenReturn(List.of(trigger("start", "project-create", "projectCode", "/projectCode")));
         when(workflowEdgeRepository.listByWorkflowId(1L)).thenReturn(List.of());
 
@@ -79,7 +73,6 @@ class WorkflowDefinitionServiceImplTest {
     void validateConfig_requiresStartTaskAndEndNodes() {
         when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(false, false));
         when(workflowTaskNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(node("start", "START", "project-create")));
-        when(workflowContextFieldRepository.listByWorkflowId(1L)).thenReturn(List.of(contextField("projectCode", "/projectCode")));
         when(workflowTriggerRepository.list(anyWrapper())).thenReturn(List.of(trigger("start", "project-create", "projectCode", "/projectCode")));
         when(workflowEdgeRepository.listByWorkflowId(1L)).thenReturn(List.of());
 
@@ -98,7 +91,6 @@ class WorkflowDefinitionServiceImplTest {
                 node("task", "TASK", "project-task"),
                 node("end", "END", "project-end")
         ));
-        when(workflowContextFieldRepository.listByWorkflowId(1L)).thenReturn(List.of(contextField("projectCode", "/projectCode")));
         when(workflowTriggerRepository.list(anyWrapper())).thenReturn(List.of(trigger("task", "project-task", "projectCode", "/projectCode")));
         when(workflowEdgeRepository.listByWorkflowId(1L)).thenReturn(List.of());
 
@@ -117,7 +109,6 @@ class WorkflowDefinitionServiceImplTest {
                 node("task", "TASK", "project-task"),
                 node("end", "END", "project-end")
         ));
-        when(workflowContextFieldRepository.listByWorkflowId(1L)).thenReturn(List.of(contextField("projectCode", "/projectCode")));
         when(workflowTriggerRepository.list(anyWrapper())).thenReturn(List.of(trigger("start", "project-create", "projectCode", "/projectCode")));
         // task -> end -> task 形成环
         when(workflowEdgeRepository.listByWorkflowId(1L)).thenReturn(List.of(
@@ -140,7 +131,6 @@ class WorkflowDefinitionServiceImplTest {
                 node("task", "TASK", "project-task"),
                 node("end", "END", "project-end")
         ));
-        when(workflowContextFieldRepository.listByWorkflowId(1L)).thenReturn(List.of(contextField("projectCode", "/projectCode")));
         when(workflowTriggerRepository.list(anyWrapper())).thenReturn(List.of(trigger("start", "project-create", "projectCode", "/projectCode")));
         // start 只连 end，task 不可达
         when(workflowEdgeRepository.listByWorkflowId(1L)).thenReturn(List.of(
@@ -161,7 +151,6 @@ class WorkflowDefinitionServiceImplTest {
                 node("task", "TASK", "project-task"),
                 node("end", "END", "project-end")
         ));
-        when(workflowContextFieldRepository.listByWorkflowId(1L)).thenReturn(List.of(contextField("projectCode", "/projectCode")));
         when(workflowTriggerRepository.list(anyWrapper())).thenReturn(List.of(trigger("start", "project-create", "projectCode", "/projectCode")));
         // start -> task，end 不可达
         when(workflowEdgeRepository.listByWorkflowId(1L)).thenReturn(List.of(
@@ -214,15 +203,6 @@ class WorkflowDefinitionServiceImplTest {
                 .setNodeName(nodeKey)
                 .setNodeType(nodeType)
                 .setSourceModelCode(sourceModelCode)
-                .setStatus(true);
-    }
-
-    private WorkflowContextField contextField(String fieldKey, String sourceExpr) {
-        return new WorkflowContextField()
-                .setWorkflowId(1L)
-                .setFieldKey(fieldKey)
-                .setFieldName("项目编码")
-                .setSourceExpr(sourceExpr)
                 .setStatus(true);
     }
 

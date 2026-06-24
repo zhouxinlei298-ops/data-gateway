@@ -407,7 +407,9 @@ class WorkflowRuntimeResolveServiceTest {
                 .setStartModelCode(startModelCode)
                 .setBusinessKeyCode("projectCode")
                 .setBusinessKeyExpr("/projectCode")
-                .setBusinessNameExpr("/projectName")
+                .setBusinessObjectNameCode("projectName")
+                .setBusinessObjectName("项目名称")
+                .setBusinessObjectNameExpr("/projectName")
                 .setStatus(Boolean.TRUE);
         WorkflowTaskNode startNode = node(startNodeKey, startNodeType, startModelCode);
         Map<String, WorkflowTaskNode> byModel = new HashMap<>();
@@ -419,8 +421,7 @@ class WorkflowRuntimeResolveServiceTest {
                 .setWorkflowDefinition(definition)
                 .setWorkflowTrigger(trigger)
                 .setNodesBySourceModelCode(byModel)
-                .setNodesByNodeKey(byKey)
-                .setContextFields(java.util.List.of());
+                .setNodesByNodeKey(byKey);
     }
 
     private WorkflowTaskNode node(String nodeKey, String nodeType, String modelCode) {

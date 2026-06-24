@@ -41,9 +41,8 @@ IP 校验
 | 配置/运行态 | 关键字段 | 作用 |
 |-------------|----------|------|
 | `WorkflowTaskNode` | `sourceModelCode`、`nodeKey`、`nodeType`、`status` | 判断本次请求的 `modelCode` 属于哪个工作流节点 |
-| `WorkflowTrigger` | `workflowId`、`startModelCode`、`triggerNodeKey`、`businessKeyCode`、`businessKeyExpr`、`businessNameExpr`、`status` | 定义工作流入口、业务实例识别规则和展示名称提取规则 |
+| `WorkflowTrigger` | `workflowId`、`startModelCode`、`triggerNodeKey`、`businessKeyCode`、`businessKeyExpr`、`businessObjectNameExpr`、`status` | 定义工作流入口、业务实例识别规则和实例展示名称来源 |
 | `WorkflowDefinition` | `workflowKey`、`version`、`status`、`orchestrationEnabled` | 定义工作流版本与是否启用编排依赖 |
-| `WorkflowContextField` | `fieldKey`、`sourceExpr`、`defaultValue` | START 首次触发时提取并冻结实例上下文 |
 | `WorkflowInstanceDocument` | `workflowKey`、`workflowVersion`、`businessKeyCode`、`businessKeyValue`、`status` | 判断业务实例是否已存在 |
 | `WorkflowNodeInstanceDocument` | `workflowInstanceId`、`nodeKey`、`status`、`transformTaskInstanceIds` | 判断当前节点是否允许外部推送执行 |
 | `WorkflowNodeRecordDocument` | `workflowInstanceId`、`nodeKey`、`recordKeyValue`、`transformTaskInstanceIds`、`status` | 记录节点下的单条业务记录，支持交易类节点多次推送形成多条记录 |
@@ -71,7 +70,7 @@ IP 校验
 
 默认单记录模式也走同一套模型：不配置时默认 `triggerMode=ONCE`，节点记录的 `recordKeyValue=__default__`，任务实例 ID 仍追加到该默认记录的 `transformTaskInstanceIds`。因此原来的“一个节点一条记录”可以平滑迁移为“一个节点一个默认记录”。
 
-START 节点有一个额外约束：触发规则的 `businessKeyCode/businessKeyExpr` 必须与 START 节点的 `recordKeyCode/recordKeyExpr` 一致。原因是工作流实例 ID 的业务维度和 START 节点第一条业务记录必须指向同一个对象；表单保存/更新触发规则时会直接校验，不一致会拒绝提交。
+START 节点由触发规则自动创建和维护：配置入口 API 模型、业务对象标识字段和可选业务对象名称字段后，后端会同步生成 `nodeKey=start` 的 START 节点。START 节点不再配置记录标识，节点记录统一写入默认记录 `__default__`；工作流实例唯一性只由触发规则的 `businessKeyCode/businessKeyExpr` 决定。
 
 ## 4. 第一层判断：modelCode 是否命中工作流节点
 
@@ -107,11 +106,12 @@ START 节点有一个额外约束：触发规则的 `businessKeyCode/businessKey
 
 START 分支按下面顺序判断：
 
-1. 校验触发规则与节点一致：`currentNode.nodeKey == trigger.triggerNodeKey`，且 `currentNode.sourceModelCode == trigger.startModelCode`。
+1. 校验触发规则与自动 START 节点一致：`currentNode.nodeKey == trigger.triggerNodeKey`，且 `currentNode.sourceModelCode == trigger.startModelCode`。
 2. 用 `businessKeyExpr` 从 Schema 后请求体提取业务标识；为空时直接抛出“工作流业务标识不能为空”。
-3. 用 `tenantId + workflowKey + workflowVersion + businessKeyCode + businessKeyValue` 查询 Mongo 中是否已有工作流实例。
-4. 如果实例不存在，则进入短期 Redis 幂等锁抢占。
-5. 如果实例存在，则判断 START 节点实例是否可重推。
+3. 用可选 `businessObjectNameExpr` 提取业务对象名称；为空时回落到 `businessKeyValue`。
+4. 用 `tenantId + workflowKey + workflowVersion + businessKeyCode + businessKeyValue` 查询 Mongo 中是否已有工作流实例。
+5. 如果实例不存在，则进入短期 Redis 幂等锁抢占。
+6. 如果实例存在，则判断 START 节点实例是否可重推。
 
 START 判断表：
 

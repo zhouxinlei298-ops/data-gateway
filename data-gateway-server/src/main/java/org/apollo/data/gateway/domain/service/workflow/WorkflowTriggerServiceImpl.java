@@ -14,11 +14,13 @@ import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTriggerDTO;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTriggerSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTriggerUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowTriggerVO;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
 import org.apollo.data.gateway.infrastructure.entity.workflow.*;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeCompletionPolicyEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeRepeatPolicyEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTriggerModeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
@@ -39,10 +41,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
 
+    private static final String DEFAULT_START_NODE_KEY = "start";
+
     private final WorkflowTriggerRepository workflowTriggerRepository;
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
     private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
-    private final WorkflowContextFieldRepository workflowContextFieldRepository;
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
 
     /**
@@ -272,7 +275,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
     }
 
     /**
-     * 保存检查：编辑锁校验、默认值兜底、回填开始节点模型与业务标识字段、单触发规则约束
+     * 保存检查：编辑锁校验、默认值兜底、校验入口模型与业务标识、单触发规则约束
      *
      * @param saveDTO: 工作流触发规则保存Dto
      * @author zhouxinlei
@@ -286,12 +289,10 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
         if (saveDTO.getStatus() == null) {
             saveDTO.setStatus(Boolean.TRUE);
         }
-        fillTriggerSourceModel(saveDTO);
-        fillBusinessFieldConfig(saveDTO);
-        checkStartNodeRecordKeyConsistency(saveDTO.getWorkflowId(), saveDTO.getTriggerNodeKey(),
-                saveDTO.getBusinessKeyCode(), saveDTO.getBusinessKeyExpr());
+        fillDefaultStartNodeKey(saveDTO);
         checkConfig(saveDTO.getWorkflowId(), saveDTO.getTriggerNodeKey(), saveDTO.getTriggerType(),
-                saveDTO.getBusinessKeyCode(), saveDTO.getBusinessKeyExpr());
+                saveDTO.getStartModelCode(), saveDTO.getBusinessKeyCode(), saveDTO.getBusinessKeyName(),
+                saveDTO.getBusinessKeyExpr());
         checkSingleTrigger(saveDTO.getWorkflowId(), null);
     }
 
@@ -315,6 +316,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
      * @since 2026-06-19
      */
     private void afterSave(WorkflowTrigger entity) {
+        syncStartNode(entity);
         workflowTriggerRepository.clearTriggerListCache();
         workflowRuntimeRouteService.clearTenantRouteCache();
     }
@@ -343,7 +345,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
     }
 
     /**
-     * 更新检查：编辑锁校验、回填开始节点模型与业务标识字段、单触发规则约束
+     * 更新检查：编辑锁校验、校验入口模型与业务标识、单触发规则约束
      *
      * @param updateDTO: 工作流触发规则更新对象
      * @author zhouxinlei
@@ -352,12 +354,10 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
     private void updateCheck(WorkflowTriggerUpdateDTO updateDTO) {
         ArgumentAssert.notNull(updateDTO.getId(), "id不能为空");
         assertWorkflowNotEnabled(updateDTO.getWorkflowId());
-        fillTriggerSourceModel(updateDTO);
-        fillBusinessFieldConfig(updateDTO);
-        checkStartNodeRecordKeyConsistency(updateDTO.getWorkflowId(), updateDTO.getTriggerNodeKey(),
-                updateDTO.getBusinessKeyCode(), updateDTO.getBusinessKeyExpr());
+        fillDefaultStartNodeKey(updateDTO);
         checkConfig(updateDTO.getWorkflowId(), updateDTO.getTriggerNodeKey(), updateDTO.getTriggerType(),
-                updateDTO.getBusinessKeyCode(), updateDTO.getBusinessKeyExpr());
+                updateDTO.getStartModelCode(), updateDTO.getBusinessKeyCode(), updateDTO.getBusinessKeyName(),
+                updateDTO.getBusinessKeyExpr());
         checkSingleTrigger(updateDTO.getWorkflowId(), updateDTO.getId());
     }
 
@@ -393,6 +393,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
      * @since 2026-06-19
      */
     private void afterUpdate(WorkflowTrigger entity) {
+        syncStartNode(entity);
         workflowTriggerRepository.clearTriggerListCache();
         workflowRuntimeRouteService.clearTenantRouteCache();
     }
@@ -460,24 +461,28 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
     }
 
     /**
-     * 触发规则配置校验：校验工作流定义存在、触发类型/节点编码/业务标识非空、触发节点存在
+     * 触发规则配置校验：校验工作流定义存在、触发类型/节点编码/入口模型/业务标识非空
      *
      * @param workflowId:       工作流ID
      * @param triggerNodeKey:   触发节点编码
      * @param triggerType:      触发类型
+     * @param startModelCode:   开始节点模型编码
      * @param businessKeyCode:  业务标识编码
+     * @param businessKeyName:  业务标识名称
      * @param businessKeyExpr:  业务标识取值表达式
      * @author zhouxinlei
      * @since 2026-06-19
      */
     private void checkConfig(Long workflowId, String triggerNodeKey, String triggerType,
-                             String businessKeyCode, String businessKeyExpr) {
+                             String startModelCode, String businessKeyCode, String businessKeyName,
+                             String businessKeyExpr) {
         ArgumentAssert.notNull(workflowId, "工作流ID不能为空");
         ArgumentAssert.notNull(workflowDefinitionRepository.getById(workflowId), "工作流定义不存在");
         ArgumentAssert.notEmpty(triggerType, "触发类型不能为空");
         ArgumentAssert.notEmpty(triggerNodeKey, "触发节点编码不能为空");
-        ArgumentAssert.notNull(workflowTaskNodeRepository.getByWorkflowIdAndNodeKey(workflowId, triggerNodeKey), "触发节点不存在");
+        ArgumentAssert.notEmpty(startModelCode, "开始节点模型编码不能为空");
         ArgumentAssert.notEmpty(businessKeyCode, "业务标识编码不能为空");
+        ArgumentAssert.notEmpty(businessKeyName, "业务标识名称不能为空");
         ArgumentAssert.notEmpty(businessKeyExpr, "业务标识取值表达式不能为空");
     }
 
@@ -499,158 +504,46 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
         ArgumentAssert.isTrue(count == 0, "每个工作流定义只能配置一条触发规则");
     }
 
-    /**
-     * 按触发节点回填保存对象的开始节点模型编码
-     *
-     * @param saveDTO: 工作流触发规则保存Dto
-     * @author zhouxinlei
-     * @since 2026-06-19
-     */
-    private void fillTriggerSourceModel(WorkflowTriggerSaveDTO saveDTO) {
-        WorkflowTaskNode triggerNode = getTriggerNode(saveDTO.getWorkflowId(), saveDTO.getTriggerNodeKey());
-        saveDTO.setStartModelCode(triggerNode.getSourceModelCode());
-    }
-
-    /**
-     * 按触发节点回填更新对象的开始节点模型编码
-     *
-     * @param updateDTO: 工作流触发规则更新对象
-     * @author zhouxinlei
-     * @since 2026-06-19
-     */
-    private void fillTriggerSourceModel(WorkflowTriggerUpdateDTO updateDTO) {
-        WorkflowTaskNode triggerNode = getTriggerNode(updateDTO.getWorkflowId(), updateDTO.getTriggerNodeKey());
-        updateDTO.setStartModelCode(triggerNode.getSourceModelCode());
-    }
-
-    /**
-     * 获取触发节点并校验其为开始节点、已配置API模型
-     *
-     * @param workflowId:     工作流ID
-     * @param triggerNodeKey: 触发节点编码
-     * @return WorkflowNode
-     * @author zhouxinlei
-     * @since 2026-06-19
-     */
-    private WorkflowTaskNode getTriggerNode(Long workflowId, String triggerNodeKey) {
-        ArgumentAssert.notNull(workflowId, "工作流ID不能为空");
-        ArgumentAssert.notEmpty(triggerNodeKey, "触发节点编码不能为空");
-        WorkflowTaskNode triggerNode = workflowTaskNodeRepository.getByWorkflowIdAndNodeKey(workflowId, triggerNodeKey);
-        ArgumentAssert.notNull(triggerNode, "触发节点不存在");
-        ArgumentAssert.isTrue(WorkflowNodeTypeEnum.START.getCode().equals(triggerNode.getNodeType()), "触发节点必须是开始节点");
-        ArgumentAssert.notEmpty(triggerNode.getSourceModelCode(), "触发节点API模型不能为空");
-        return triggerNode;
-    }
-
-    /**
-     * 校验触发规则业务标识与开始节点记录标识一致。
-     * <p>工作流实例ID由触发业务标识生成；START节点记录是统一节点记录模型的第一条记录。
-     * 二者不一致会导致同一次入口请求被拆成不同业务记录，因此在表单提交阶段直接拦截。</p>
-     *
-     * @param workflowId:      工作流ID
-     * @param triggerNodeKey:  触发节点编码
-     * @param businessKeyCode: 业务标识编码
-     * @param businessKeyExpr: 业务标识取值表达式
-     * @author zhouxinlei
-     * @since 2026-06-24
-     */
-    private void checkStartNodeRecordKeyConsistency(Long workflowId,
-                                                    String triggerNodeKey,
-                                                    String businessKeyCode,
-                                                    String businessKeyExpr) {
-        WorkflowTaskNode startNode = getTriggerNode(workflowId, triggerNodeKey);
-        ArgumentAssert.notEmpty(startNode.getRecordKeyCode(), "开始节点记录标识编码不能为空，请先配置开始节点记录标识");
-        ArgumentAssert.notEmpty(startNode.getRecordKeyExpr(), "开始节点记录标识取值表达式不能为空，请先配置开始节点记录标识");
-        boolean codeMatched = StringUtils.equals(startNode.getRecordKeyCode(), businessKeyCode);
-        boolean exprMatched = StringUtils.equals(startNode.getRecordKeyExpr(), businessKeyExpr);
-        ArgumentAssert.isTrue(codeMatched && exprMatched,
-                "触发规则业务标识必须与开始节点记录标识一致：开始节点记录标识编码=%s，表达式=%s；触发规则业务标识编码=%s，表达式=%s"
-                        .formatted(startNode.getRecordKeyCode(), startNode.getRecordKeyExpr(),
-                                businessKeyCode, businessKeyExpr));
-    }
-
-    /**
-     * 按上下文字段回填保存对象的业务标识名称、取值表达式、名称取值表达式
-     *
-     * @param saveDTO: 工作流触发规则保存Dto
-     * @author zhouxinlei
-     * @since 2026-06-19
-     */
-    private void fillBusinessFieldConfig(WorkflowTriggerSaveDTO saveDTO) {
-        WorkflowContextField businessKeyField = getContextField(saveDTO.getWorkflowId(), saveDTO.getBusinessKeyCode(), "业务标识字段不存在");
-        ArgumentAssert.notEmpty(businessKeyField.getSourceExpr(), "业务标识字段取值表达式不能为空");
-        saveDTO.setBusinessKeyName(resolveBusinessKeyName(businessKeyField, saveDTO.getBusinessKeyCode()));
-        saveDTO.setBusinessKeyExpr(businessKeyField.getSourceExpr());
-        saveDTO.setBusinessNameExpr(resolveOptionalContextFieldExpr(saveDTO.getWorkflowId(), saveDTO.getBusinessNameExpr()));
-    }
-
-    /**
-     * 按上下文字段回填更新对象的业务标识名称、取值表达式、名称取值表达式
-     *
-     * @param updateDTO: 工作流触发规则更新对象
-     * @author zhouxinlei
-     * @since 2026-06-19
-     */
-    private void fillBusinessFieldConfig(WorkflowTriggerUpdateDTO updateDTO) {
-        WorkflowContextField businessKeyField = getContextField(updateDTO.getWorkflowId(), updateDTO.getBusinessKeyCode(), "业务标识字段不存在");
-        ArgumentAssert.notEmpty(businessKeyField.getSourceExpr(), "业务标识字段取值表达式不能为空");
-        updateDTO.setBusinessKeyName(resolveBusinessKeyName(businessKeyField, updateDTO.getBusinessKeyCode()));
-        updateDTO.setBusinessKeyExpr(businessKeyField.getSourceExpr());
-        updateDTO.setBusinessNameExpr(resolveOptionalContextFieldExpr(updateDTO.getWorkflowId(), updateDTO.getBusinessNameExpr()));
-    }
-
-    /**
-     * 解析业务标识名称：优先字段名称，其次字段编码，最后兜底业务标识编码
-     *
-     * @param businessKeyField: 业务标识字段
-     * @param businessKeyCode:  业务标识编码
-     * @return 业务标识名称
-     * @author zhouxinlei
-     * @since 2026-06-19
-     */
-    private String resolveBusinessKeyName(WorkflowContextField businessKeyField, String businessKeyCode) {
-        return StringUtils.defaultIfBlank(
-                businessKeyField.getFieldName(),
-                StringUtils.defaultIfBlank(businessKeyField.getFieldKey(), businessKeyCode));
-    }
-
-    /**
-     * 解析业务名称取值表达式：若入参为上下文字段编码则替换为对应取值表达式，否则原样返回
-     *
-     * @param workflowId:     工作流ID
-     * @param fieldKeyOrExpr: 字段编码或取值表达式
-     * @return 取值表达式
-     * @author zhouxinlei
-     * @since 2026-06-19
-     */
-    private String resolveOptionalContextFieldExpr(Long workflowId, String fieldKeyOrExpr) {
-        if (fieldKeyOrExpr == null || fieldKeyOrExpr.isBlank()) {
-            return fieldKeyOrExpr;
+    private void fillDefaultStartNodeKey(WorkflowTriggerSaveDTO saveDTO) {
+        if (StringUtils.isBlank(saveDTO.getTriggerNodeKey())) {
+            saveDTO.setTriggerNodeKey(DEFAULT_START_NODE_KEY);
         }
-        return workflowContextFieldRepository.listByWorkflowId(workflowId).stream()
-                .filter(field -> fieldKeyOrExpr.equals(field.getFieldKey()))
-                .findFirst()
-                .map(WorkflowContextField::getSourceExpr)
-                .orElse(fieldKeyOrExpr);
+    }
+
+    private void fillDefaultStartNodeKey(WorkflowTriggerUpdateDTO updateDTO) {
+        if (StringUtils.isBlank(updateDTO.getTriggerNodeKey())) {
+            updateDTO.setTriggerNodeKey(DEFAULT_START_NODE_KEY);
+        }
     }
 
     /**
-     * 根据字段编码获取上下文字段，不存在时抛出断言异常
-     *
-     * @param workflowId: 工作流ID
-     * @param fieldKey:   字段编码
-     * @param message:    不存在时的异常提示
-     * @return WorkflowContextField
-     * @author zhouxinlei
-     * @since 2026-06-19
+     * START 节点是触发规则在编排图中的投影，由触发规则统一创建和维护。
      */
-    private WorkflowContextField getContextField(Long workflowId, String fieldKey, String message) {
-        ArgumentAssert.notEmpty(fieldKey, "业务标识编码不能为空");
-        WorkflowContextField contextField = workflowContextFieldRepository.listByWorkflowId(workflowId).stream()
-                .filter(field -> fieldKey.equals(field.getFieldKey()))
-                .findFirst()
-                .orElse(null);
-        ArgumentAssert.notNull(contextField, message);
-        return contextField;
+    private void syncStartNode(WorkflowTrigger trigger) {
+        WorkflowTaskNode startNode = workflowTaskNodeRepository.getByWorkflowIdAndNodeKey(
+                trigger.getWorkflowId(), trigger.getTriggerNodeKey());
+        if (startNode == null) {
+            startNode = new WorkflowTaskNode()
+                    .setWorkflowId(trigger.getWorkflowId())
+                    .setNodeKey(trigger.getTriggerNodeKey())
+                    .setNodeName("开始")
+                    .setNodeType(WorkflowNodeTypeEnum.START.getCode())
+                    .setSourceModelName(trigger.getStartModelCode())
+                    .setSort(0);
+            fillStartNodeConfig(startNode, trigger);
+            workflowTaskNodeRepository.save(startNode);
+            return;
+        }
+        ArgumentAssert.isTrue(WorkflowNodeTypeEnum.START.getCode().equals(startNode.getNodeType()), "触发节点必须是开始节点");
+        fillStartNodeConfig(startNode, trigger);
+        workflowTaskNodeRepository.updateById(startNode);
+    }
+
+    private void fillStartNodeConfig(WorkflowTaskNode startNode, WorkflowTrigger trigger) {
+        startNode.setSourceModelCode(trigger.getStartModelCode());
+        startNode.setTriggerMode(WorkflowNodeTriggerModeEnum.defaultMode().getCode());
+        startNode.setRepeatPolicy(WorkflowNodeRepeatPolicyEnum.defaultPolicy().getCode());
+        startNode.setCompletionPolicy(WorkflowNodeCompletionPolicyEnum.defaultPolicy().getCode());
+        startNode.setStatus(Boolean.TRUE);
     }
 }

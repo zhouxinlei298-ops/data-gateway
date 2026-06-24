@@ -15,7 +15,6 @@ import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowDefinitionSaveD
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowDefinitionUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowConfigValidateVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowDefinitionVO;
-import org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
@@ -52,7 +51,6 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
 
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
     private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
-    private final WorkflowContextFieldRepository workflowContextFieldRepository;
     private final WorkflowTriggerRepository workflowTriggerRepository;
     private final WorkflowEdgeRepository workflowEdgeRepository;
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
@@ -439,7 +437,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
     }
 
     /**
-     * 基于已存在的工作流定义创建新版本（草稿状态），复制触发规则、节点、上下文字段、连线，version+1
+     * 基于已存在的工作流定义创建新版本（草稿状态），复制触发规则、节点、连线，version+1
      *
      * @param workflowId: 源工作流定义ID
      * @return 新版本工作流定义ID
@@ -486,7 +484,6 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
             newTrigger.setBusinessKeyCode(sourceTrigger.getBusinessKeyCode());
             newTrigger.setBusinessKeyName(sourceTrigger.getBusinessKeyName());
             newTrigger.setBusinessKeyExpr(sourceTrigger.getBusinessKeyExpr());
-            newTrigger.setBusinessNameExpr(sourceTrigger.getBusinessNameExpr());
             newTrigger.setPriority(sourceTrigger.getPriority());
             newTrigger.setStatus(Boolean.TRUE);
             workflowTriggerRepository.save(newTrigger);
@@ -519,24 +516,6 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
             workflowTaskNodeRepository.save(newNode);
         }
 
-        // 复制上下文字段
-        List<WorkflowContextField> sourceFields = workflowContextFieldRepository.listByWorkflowId(workflowId);
-        for (WorkflowContextField field : sourceFields) {
-            WorkflowContextField newField = new WorkflowContextField();
-            newField.setWorkflowId(newWorkflowId);
-            newField.setFieldKey(field.getFieldKey());
-            newField.setFieldName(field.getFieldName());
-            newField.setSourceExpr(field.getSourceExpr());
-            newField.setExtractSource(field.getExtractSource());
-            newField.setRequiredFlag(field.getRequiredFlag());
-            newField.setSearchable(field.getSearchable());
-            newField.setSensitiveFlag(field.getSensitiveFlag());
-            newField.setDefaultValue(field.getDefaultValue());
-            newField.setSort(field.getSort());
-            newField.setStatus(field.getStatus());
-            workflowContextFieldRepository.save(newField);
-        }
-
         // 复制连线
         List<WorkflowEdge> sourceEdges = workflowEdgeRepository.listByWorkflowId(workflowId);
         for (WorkflowEdge edge : sourceEdges) {
@@ -555,7 +534,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
     }
 
     /**
-     * 工作流配置校验：校验定义、节点、上下文字段、触发规则、连线及源模型路由配置，校验通过后自动启用并预热路由
+     * 工作流配置校验：校验定义、节点、触发规则、连线及源模型路由配置，校验通过后自动启用并预热路由
      *
      * @param workflowId: 工作流ID
      * @return WorkflowConfigValidateVO 校验结果
@@ -575,7 +554,6 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
 
         validateDefinition(definition, result);
         List<WorkflowTaskNode> nodes = workflowTaskNodeRepository.listByWorkflowId(workflowId);
-        List<WorkflowContextField> contextFields = workflowContextFieldRepository.listByWorkflowId(workflowId);
         List<WorkflowTrigger> triggers = workflowTriggerRepository.list(new LambdaQueryWrapper<WorkflowTrigger>()
                 .eq(WorkflowTrigger::getWorkflowId, workflowId));
         List<WorkflowEdge> edges = workflowEdgeRepository.listByWorkflowId(workflowId);
@@ -583,14 +561,10 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
         Map<String, WorkflowTaskNode> nodeMap = nodes.stream()
                 .filter(node -> StringUtils.isNotBlank(node.getNodeKey()))
                 .collect(Collectors.toMap(WorkflowTaskNode::getNodeKey, Function.identity(), (left, right) -> left));
-        Map<String, WorkflowContextField> contextFieldMap = contextFields.stream()
-                .filter(field -> StringUtils.isNotBlank(field.getFieldKey()))
-                .collect(Collectors.toMap(WorkflowContextField::getFieldKey, Function.identity(), (left, right) -> left));
 
         validateNodes(nodes, result);
         validateSourceModelRouteUnique(workflowId, nodes, result);
-        validateContextFields(contextFields, result);
-        validateTriggers(triggers, nodeMap, contextFieldMap, result);
+        validateTriggers(triggers, nodeMap, result);
         validateEdges(definition, edges, nodeMap, result);
 
         boolean passed = result.getErrors().isEmpty();
@@ -706,52 +680,16 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
     }
 
     /**
-     * 校验上下文字段列表：非空、编码不重复、字段编码/名称/取值表达式非空
-     *
-     * @param contextFields: 上下文字段列表
-     * @param result:        校验结果
-     * @author zhouxinlei
-     * @since 2026-06-19
-     */
-    private void validateContextFields(List<WorkflowContextField> contextFields, WorkflowConfigValidateVO result) {
-        if (contextFields.isEmpty()) {
-            result.addError("至少需要配置一个启用的上下文字段");
-            return;
-        }
-        Set<String> duplicateFieldKeys = findDuplicateKeys(contextFields.stream()
-                .map(WorkflowContextField::getFieldKey)
-                .filter(StringUtils::isNotBlank)
-                .toList());
-        if (!duplicateFieldKeys.isEmpty()) {
-            result.addError("上下文字段编码重复：" + String.join("、", duplicateFieldKeys));
-        }
-        contextFields.forEach(field -> {
-            String fieldName = StringUtils.defaultIfBlank(field.getFieldName(), field.getFieldKey());
-            if (StringUtils.isBlank(field.getFieldKey())) {
-                result.addError("存在字段编码为空的上下文字段");
-            }
-            if (StringUtils.isBlank(field.getFieldName())) {
-                result.addWarning(fieldName + " 的字段名称为空，将使用字段编码展示");
-            }
-            if (StringUtils.isBlank(field.getSourceExpr())) {
-                result.addError(fieldName + " 的取值表达式不能为空");
-            }
-        });
-    }
-
-    /**
      * 校验触发规则列表：必须有且仅有一条、必须启用，并委托 {@link #validateTrigger} 校验单条规则
      *
      * @param triggers:        触发规则列表
      * @param nodeMap:         节点编码映射
-     * @param contextFieldMap: 上下文字段编码映射
      * @param result:          校验结果
      * @author zhouxinlei
      * @since 2026-06-19
      */
     private void validateTriggers(List<WorkflowTrigger> triggers,
                                   Map<String, WorkflowTaskNode> nodeMap,
-                                  Map<String, WorkflowContextField> contextFieldMap,
                                   WorkflowConfigValidateVO result) {
         if (triggers.isEmpty()) {
             result.addError("需要配置一条触发规则");
@@ -765,22 +703,20 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
         if (!Boolean.TRUE.equals(trigger.getStatus())) {
             result.addError("触发规则必须启用");
         }
-        validateTrigger(trigger, nodeMap, contextFieldMap, result);
+        validateTrigger(trigger, nodeMap, result);
     }
 
     /**
-     * 校验单条触发规则：触发类型/节点非空、触发节点为开始节点、开始模型一致、业务标识字段存在且取值表达式非空
+     * 校验单条触发规则：触发类型/节点非空、触发节点为开始节点、开始模型一致、业务标识配置完整
      *
      * @param trigger:         触发规则
      * @param nodeMap:         节点编码映射
-     * @param contextFieldMap: 上下文字段编码映射
      * @param result:          校验结果
      * @author zhouxinlei
      * @since 2026-06-19
      */
     private void validateTrigger(WorkflowTrigger trigger,
                                  Map<String, WorkflowTaskNode> nodeMap,
-                                 Map<String, WorkflowContextField> contextFieldMap,
                                  WorkflowConfigValidateVO result) {
         if (StringUtils.isBlank(trigger.getTriggerType())) {
             result.addError("触发类型不能为空");
@@ -797,11 +733,8 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
         } else if (!Objects.equals(trigger.getStartModelCode(), triggerNode.getSourceModelCode())) {
             result.addError("触发规则开始节点模型与开始节点API模型不一致");
         }
-        WorkflowContextField businessKeyField = contextFieldMap.get(trigger.getBusinessKeyCode());
-        if (businessKeyField == null) {
-            result.addError("业务标识字段不存在或未启用：" + StringUtils.defaultString(trigger.getBusinessKeyCode(), ""));
-        } else if (StringUtils.isBlank(businessKeyField.getSourceExpr())) {
-            result.addError("业务标识字段取值表达式不能为空：" + trigger.getBusinessKeyCode());
+        if (StringUtils.isBlank(trigger.getBusinessKeyCode())) {
+            result.addError("触发规则业务标识编码不能为空");
         }
         if (StringUtils.isBlank(trigger.getBusinessKeyName())) {
             result.addError("触发规则业务标识名称不能为空");

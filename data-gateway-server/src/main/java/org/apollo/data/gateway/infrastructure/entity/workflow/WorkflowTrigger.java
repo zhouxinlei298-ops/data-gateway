@@ -63,9 +63,17 @@ public class WorkflowTrigger implements Serializable {
     @TableField("business_key_expr")
     private String businessKeyExpr;
 
+    @Schema(description = "业务对象名称编码")
+    @TableField("business_object_name_code")
+    private String businessObjectNameCode;
+
+    @Schema(description = "业务对象名称")
+    @TableField("business_object_name")
+    private String businessObjectName;
+
     @Schema(description = "业务对象名称取值表达式")
-    @TableField("business_name_expr")
-    private String businessNameExpr;
+    @TableField("business_object_name_expr")
+    private String businessObjectNameExpr;
 
     @Schema(description = "匹配条件")
     @TableField("match_condition")

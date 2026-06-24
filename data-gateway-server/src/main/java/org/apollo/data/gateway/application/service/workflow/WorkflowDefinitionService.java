@@ -77,7 +77,7 @@ public interface WorkflowDefinitionService {
 
     /**
      * 基于已存在的工作流定义创建新版本（草稿状态）。
-     * 复制工作流定义、触发规则、节点、上下文字段、连线，version+1，status=false。
+     * 复制工作流定义、触发规则、节点、连线，version+1，status=false。
      *
      * @param workflowId 源工作流定义ID
      * @return 新版本工作流定义ID

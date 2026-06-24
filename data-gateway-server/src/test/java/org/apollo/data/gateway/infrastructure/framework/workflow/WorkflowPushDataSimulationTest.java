@@ -371,11 +371,11 @@ class WorkflowPushDataSimulationTest {
     }
 
     @Test
-    @DisplayName("场景九：上下文字段使用默认值填充")
-    void contextField_usesDefaultValue() {
+    @DisplayName("场景九：START首次触发冻结最小业务上下文")
+    void startNode_freezesMinimalBusinessContext() {
         Map<String, Object> requestBody = new LinkedHashMap<>();
         requestBody.put("projectCode", "PRJ-2026-001");
-        // projectType 不在请求体中，应使用默认值
+        requestBody.put("projectName", "智慧城市项目");
 
         ServerApiDataExchange exchange = buildPushDataExchange("project_push_start", requestBody);
 
@@ -387,8 +387,12 @@ class WorkflowPushDataSimulationTest {
         resolveService.resolve(exchange);
 
         WorkflowRuntimeContext context = exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT);
-        // projectType 不在请求中，应使用默认值 DEFAULT
-        assertThat(context.getContextData()).containsEntry("projectType", "DEFAULT");
+        assertThat(context.getContextData())
+                .containsEntry("businessKeyCode", "projectCode")
+                .containsEntry("businessKeyValue", "PRJ-2026-001")
+                .containsEntry("businessObjectName", "智慧城市项目")
+                .containsEntry("startNodeKey", "start")
+                .containsEntry("startModelCode", "project_push_start");
     }
 
     // ========== 构建辅助方法 ==========
@@ -431,7 +435,9 @@ class WorkflowPushDataSimulationTest {
                 .setStartModelCode("project_push_start")
                 .setBusinessKeyCode("projectCode")
                 .setBusinessKeyExpr("projectCode")
-                .setBusinessNameExpr("projectName")
+                .setBusinessObjectNameCode("projectName")
+                .setBusinessObjectName("项目名称")
+                .setBusinessObjectNameExpr("projectName")
                 .setStatus(Boolean.TRUE);
 
         WorkflowTaskNode startNode = new WorkflowTaskNode()
@@ -450,8 +456,7 @@ class WorkflowPushDataSimulationTest {
                 .setWorkflowDefinition(definition)
                 .setWorkflowTrigger(trigger)
                 .setNodesBySourceModelCode(byModel)
-                .setNodesByNodeKey(byKey)
-                .setContextFields(contextFields());
+                .setNodesByNodeKey(byKey);
 
         when(routeService.getModelRoute(modelCode)).thenReturn(
                 new WorkflowRuntimeModelRoute().setMatched(true)
@@ -475,7 +480,9 @@ class WorkflowPushDataSimulationTest {
                 .setStartModelCode("project_push_start")
                 .setBusinessKeyCode("projectCode")
                 .setBusinessKeyExpr("projectCode")
-                .setBusinessNameExpr("projectName")
+                .setBusinessObjectNameCode("projectName")
+                .setBusinessObjectName("项目名称")
+                .setBusinessObjectNameExpr("projectName")
                 .setStatus(Boolean.TRUE);
 
         WorkflowTaskNode startNode = new WorkflowTaskNode()
@@ -500,34 +507,12 @@ class WorkflowPushDataSimulationTest {
                 .setWorkflowDefinition(definition)
                 .setWorkflowTrigger(trigger)
                 .setNodesBySourceModelCode(byModel)
-                .setNodesByNodeKey(byKey)
-                .setContextFields(contextFields());
+                .setNodesByNodeKey(byKey);
 
         when(routeService.getModelRoute("project_confirm")).thenReturn(
                 new WorkflowRuntimeModelRoute().setMatched(true)
                 .setCandidates(java.util.List.of(new ModelRouteCandidate(WORKFLOW_ID, WORKFLOW_KEY, 1, "project_confirm", "TASK", "project_confirm", "projectCode", "projectCode"))));
         when(routeService.getWorkflowRoute(WORKFLOW_ID)).thenReturn(route);
-    }
-
-    /**
-     * 设置上下文字段 mock：projectCode、projectName、projectType（带默认值）。
-     */
-    private java.util.List<WorkflowContextField> contextFields() {
-        return java.util.List.of(
-                new WorkflowContextField()
-                        .setFieldKey("projectCode")
-                        .setFieldName("项目编码")
-                        .setSourceExpr("projectCode"),
-                new WorkflowContextField()
-                        .setFieldKey("projectName")
-                        .setFieldName("项目名称")
-                        .setSourceExpr("projectName"),
-                new WorkflowContextField()
-                        .setFieldKey("projectType")
-                        .setFieldName("项目类型")
-                        .setSourceExpr("projectType")
-                        .setDefaultValue("DEFAULT")
-        );
     }
 
     private String statusOf(Update update) {

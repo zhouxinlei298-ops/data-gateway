@@ -5,7 +5,6 @@ import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
@@ -210,7 +209,7 @@ public class WorkflowRuntimeResolveService {
         }
 
         String workflowInstanceId = String.valueOf(IdUtil.getSnowflakeNextId());
-        String businessObjectName = expressionExtractor.extractAsString(schemaBody, trigger.getBusinessNameExpr());
+        String businessObjectName = resolveBusinessObjectName(trigger, schemaBody, businessKeyValue);
         WorkflowIdempotentService.WorkflowIdempotentResult idem = idempotentService.tryAcquire(
                 RequestLocalContextHolder.getTenantId(),
                 definition.getWorkflowKey(),
@@ -220,7 +219,8 @@ public class WorkflowRuntimeResolveService {
                 workflowInstanceId,
                 businessObjectName);
         String effectiveWorkflowInstanceId = StringUtils.defaultIfBlank(idem.workflowInstanceId(), workflowInstanceId);
-        WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, extractContextData(route.getContextFields(), schemaBody))
+        WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue,
+                        buildStartContextData(trigger, currentNode, businessKeyValue, businessObjectName))
                 .setWorkflowInstanceId(effectiveWorkflowInstanceId)
                 .setNewInstance(idem.acquired())
                 .setIdempotentRedisKey(idem.redisKey())
@@ -305,6 +305,14 @@ public class WorkflowRuntimeResolveService {
     }
 
     /**
+     * 业务对象名称仅用于实例展示，未配置或提取为空时回落到业务标识值。
+     */
+    private String resolveBusinessObjectName(WorkflowTrigger trigger, Map<String, Object> schemaBody, String businessKeyValue) {
+        String businessObjectName = expressionExtractor.extractAsString(schemaBody, trigger.getBusinessObjectNameExpr());
+        return StringUtils.defaultIfBlank(businessObjectName, businessKeyValue);
+    }
+
+    /**
      * 构建运行期基础上下文，装配工作流定义、触发节点、当前节点及业务标识等公共信息。
      * <p>{@code triggerNode} 始终表示工作流入口 START 节点，{@code currentNode}
      * 表示本次请求实际命中的节点；START 重推时两者相同，后续任务节点推进时两者不同。</p>
@@ -323,7 +331,7 @@ public class WorkflowRuntimeResolveService {
                                                     Map<String, Object> contextData) {
         WorkflowTrigger trigger = route.getWorkflowTrigger();
         WorkflowTaskNode triggerNode = route.getNodesByNodeKey().get(trigger.getTriggerNodeKey());
-        String businessObjectName = expressionExtractor.extractAsString(schemaBody, trigger.getBusinessNameExpr());
+        String businessObjectName = resolveBusinessObjectName(trigger, schemaBody, businessKeyValue);
         return new WorkflowRuntimeContext()
                 .setWorkflowDefinition(route.getWorkflowDefinition())
                 .setWorkflowTrigger(trigger)
@@ -385,28 +393,19 @@ public class WorkflowRuntimeResolveService {
     }
 
     /**
-     * 按上下文字段配置从请求体提取运行上下文数据，支持表达式取值与默认值兜底。
-     * <p>上下文数据只在新建工作流实例时从请求提取并冻结到实例上；
-     * 后续节点请求优先复用实例上的上下文，避免不同请求重复提取造成上下文漂移。</p>
-     *
-     * @param fields:    工作流上下文字段配置列表
-     * @param schemaBody: 解析后的请求体数据
-     * @return 以字段键为键、提取值为值的上下文数据集合
+     * 首次 START 触发时冻结最小业务上下文，额外业务数据由节点输入/节点记录保存。
      */
-    private Map<String, Object> extractContextData(List<WorkflowContextField> fields, Map<String, Object> schemaBody) {
+    private Map<String, Object> buildStartContextData(WorkflowTrigger trigger,
+                                                      WorkflowTaskNode startNode,
+                                                      String businessKeyValue,
+                                                      String businessObjectName) {
         Map<String, Object> contextData = new LinkedHashMap<>();
-        if (CollectionUtils.isEmpty(fields)) {
-            return contextData;
-        }
-        for (WorkflowContextField field : fields) {
-            Object value = expressionExtractor.extract(schemaBody, field.getSourceExpr());
-            if (value == null && StringUtils.isNotBlank(field.getDefaultValue())) {
-                value = field.getDefaultValue();
-            }
-            if (value != null) {
-                contextData.put(field.getFieldKey(), value);
-            }
-        }
+        contextData.put("businessKeyCode", trigger.getBusinessKeyCode());
+        contextData.put("businessKeyName", trigger.getBusinessKeyName());
+        contextData.put("businessKeyValue", businessKeyValue);
+        contextData.put("businessObjectName", businessObjectName);
+        contextData.put("startNodeKey", trigger.getTriggerNodeKey());
+        contextData.put("startModelCode", startNode.getSourceModelCode());
         return contextData;
     }
 

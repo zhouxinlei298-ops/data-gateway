@@ -9,7 +9,6 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowContextField;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
@@ -40,7 +39,6 @@ public class WorkflowRuntimeRouteService {
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
     private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
     private final WorkflowTriggerRepository workflowTriggerRepository;
-    private final org.apollo.data.gateway.domain.repository.workflow.WorkflowContextFieldRepository workflowContextFieldRepository;
     private final WorkflowMetricsService metricsService;
 
     /**
@@ -171,7 +169,7 @@ public class WorkflowRuntimeRouteService {
     }
 
     /**
-     * 按工作流ID从库加载工作流路由：组装定义、触发规则、节点映射与上下文字段。
+     * 按工作流ID从库加载工作流路由：组装定义、触发规则与节点映射。
      * <p>任一关键配置缺失或未启用时返回未命中路由对象。</p>
      *
      * @param workflowId: 工作流定义ID
@@ -197,14 +195,12 @@ public class WorkflowRuntimeRouteService {
                 .collect(Collectors.toMap(WorkflowTaskNode::getSourceModelCode, Function.identity(), (left, right) -> left));
         Map<String, WorkflowTaskNode> nodesByNodeKey = nodes.stream()
                 .collect(Collectors.toMap(WorkflowTaskNode::getNodeKey, Function.identity(), (left, right) -> left));
-        List<WorkflowContextField> contextFields = workflowContextFieldRepository.listByWorkflowId(workflowId);
         return new WorkflowRuntimeRoute()
                 .setMatched(true)
                 .setWorkflowDefinition(definition)
                 .setWorkflowTrigger(trigger)
                 .setNodesBySourceModelCode(nodesBySourceModelCode)
-                .setNodesByNodeKey(nodesByNodeKey)
-                .setContextFields(contextFields);
+                .setNodesByNodeKey(nodesByNodeKey);
     }
 
     /**

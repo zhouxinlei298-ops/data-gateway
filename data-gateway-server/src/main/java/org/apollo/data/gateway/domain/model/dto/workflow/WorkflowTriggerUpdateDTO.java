@@ -47,8 +47,14 @@ public class WorkflowTriggerUpdateDTO implements Serializable {
     @Schema(description = "业务标识取值表达式")
     private String businessKeyExpr;
 
+    @Schema(description = "业务对象名称编码")
+    private String businessObjectNameCode;
+
+    @Schema(description = "业务对象名称")
+    private String businessObjectName;
+
     @Schema(description = "业务对象名称取值表达式")
-    private String businessNameExpr;
+    private String businessObjectNameExpr;
 
     @Schema(description = "匹配条件")
     private String matchCondition;
