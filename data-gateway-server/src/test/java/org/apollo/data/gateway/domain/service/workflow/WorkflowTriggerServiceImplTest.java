@@ -87,6 +87,9 @@ class WorkflowTriggerServiceImplTest {
         assertThat(startNode.getNodeName()).isEqualTo("开始");
         assertThat(startNode.getNodeType()).isEqualTo("START");
         assertThat(startNode.getSourceModelCode()).isEqualTo("project-create");
+        assertThat(startNode.getRecordKeyCode()).isEqualTo("projectCode");
+        assertThat(startNode.getRecordKeyName()).isEqualTo("projectCode");
+        assertThat(startNode.getRecordKeyExpr()).isEqualTo("$.projectCode");
         assertThat(startNode.getTriggerMode()).isEqualTo("ONCE");
         assertThat(startNode.getRepeatPolicy()).isEqualTo("UPSERT");
         assertThat(startNode.getCompletionPolicy()).isEqualTo("FIRST_SUCCESS");
@@ -127,6 +130,9 @@ class WorkflowTriggerServiceImplTest {
         verify(workflowTaskNodeRepository).updateById(argThat(node ->
                 "start".equals(node.getNodeKey())
                         && "project-update".equals(node.getSourceModelCode())
+                        && "projectCode".equals(node.getRecordKeyCode())
+                        && "项目编码".equals(node.getRecordKeyName())
+                        && "$.projectCode".equals(node.getRecordKeyExpr())
                         && "ONCE".equals(node.getTriggerMode())));
     }
 

@@ -541,6 +541,9 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
 
     private void fillStartNodeConfig(WorkflowTaskNode startNode, WorkflowTrigger trigger) {
         startNode.setSourceModelCode(trigger.getStartModelCode());
+        startNode.setRecordKeyCode(trigger.getBusinessKeyCode());
+        startNode.setRecordKeyName(trigger.getBusinessKeyName());
+        startNode.setRecordKeyExpr(trigger.getBusinessKeyExpr());
         startNode.setTriggerMode(WorkflowNodeTriggerModeEnum.defaultMode().getCode());
         startNode.setRepeatPolicy(WorkflowNodeRepeatPolicyEnum.defaultPolicy().getCode());
         startNode.setCompletionPolicy(WorkflowNodeCompletionPolicyEnum.defaultPolicy().getCode());
