@@ -21,8 +21,7 @@ import java.io.Serializable;
 @Schema(description = "工作流触发规则保存DTO")
 public class WorkflowTriggerSaveDTO implements Serializable {
 
-    private static final long serialVersionUID = -4415579223043537203L;
-
+    private static final long serialVersionUID = 1457917846145736399L;
     @Schema(description = "工作流ID")
     private Long workflowId;
 
@@ -32,8 +31,8 @@ public class WorkflowTriggerSaveDTO implements Serializable {
     @Schema(description = "开始节点模型编码")
     private String startModelCode;
 
-    @Schema(description = "触发节点编码")
-    private String triggerNodeKey;
+    @Schema(description = "开始节点模型名称")
+    private String startModelName;
 
     @Schema(description = "业务标识编码")
     private String businessKeyCode;

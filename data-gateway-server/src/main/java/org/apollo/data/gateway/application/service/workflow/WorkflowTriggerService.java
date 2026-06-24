@@ -53,10 +53,10 @@ public interface WorkflowTriggerService {
     /**
      * 新增工作流触发规则
      *
-     * @param saveDTO 工作流触发规则新增对象
+     * @param saveDto 工作流触发规则新增对象
      * @return boolean
      */
-    boolean save(WorkflowTriggerSaveDTO saveDTO);
+    boolean save(WorkflowTriggerSaveDTO saveDto);
 
     /**
      * 修改工作流触发规则

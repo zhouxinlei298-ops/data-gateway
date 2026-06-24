@@ -73,8 +73,8 @@ public class WorkflowTriggerController {
     @Operation(summary = "工作流触发规则新增", method = "POST")
     @HttpRequestLog(value = "工作流触发规则新增")
     @PostMapping("/save")
-    public boolean save(@Validated @RequestBody WorkflowTriggerSaveDTO saveDTO) {
-        return workflowTriggerService.save(saveDTO);
+    public boolean save(@Validated @RequestBody WorkflowTriggerSaveDTO saveDto) {
+        return workflowTriggerService.save(saveDto);
     }
 
     @Operation(summary = "工作流触发规则修改", method = "POST")
