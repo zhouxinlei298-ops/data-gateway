@@ -41,7 +41,7 @@ public class WorkflowRuntimeBootstrapService {
      *
      * @param context         工作流运行期上下文
      * @param taskInstances   本次请求生成的转换任务实例
-     * @param batchResult     批量任务执行结果，用于回填当前节点输出
+     * @param batchResult     批量任务执行结果，用于回填当前节点异常
      * @param localContextMap 请求上下文快照，随持久化消息传播到异步持久化链路
      */
     public void dispatchRuntimeMessageIfNecessary(WorkflowRuntimeContext context,
@@ -88,7 +88,7 @@ public class WorkflowRuntimeBootstrapService {
                     nodeInstance.setSourceModelCode(currentNode.getSourceModelCode());
                     nodeInstance.setSourceModelName(currentNode.getSourceModelName());
                     nodeInstance.setTaskId(instance.getTaskId());
-                    nodeInstance.setTransformTaskInstanceIds(List.of(instance.getId()));
+                    nodeInstance.setCurrentTaskInstanceId(instance.getId());
                     nodeInstance.setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);
                     nodeInstance.setFailStrategy(currentNode.getFailStrategy());
                     nodeInstance.setRetryPolicy(currentNode.getRetryPolicy());
@@ -107,8 +107,7 @@ public class WorkflowRuntimeBootstrapService {
                     } else if (TaskStatusEnum.FAILED.getCode().equals(instance.getStatus())) {
                         nodeInstance.setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED);
                     }
-                    nodeInstance.setInput(currentNodeInput(workflowContext));
-                    applyCurrentNodeOutput(nodeInstance, instance, batchResult);
+                    applyCurrentNodeResult(nodeInstance, instance, batchResult);
                     nodeInstance.setRetryCount(0);
                     nodeInstance.setStartedAt(LocalDateTime.now());
                     nodeInstance.setFinishedAt(LocalDateTime.now());
@@ -120,13 +119,6 @@ public class WorkflowRuntimeBootstrapService {
     private String currentRecordKeyValue(WorkflowRuntimeContext workflowContext) {
         WorkflowNodeInstanceDocument currentNodeInstance = workflowContext.getCurrentNodeInstance();
         return currentNodeInstance == null ? null : currentNodeInstance.getRecordKeyValue();
-    }
-
-    private Map<String, Object> currentNodeInput(WorkflowRuntimeContext workflowContext) {
-        if (workflowContext.getCurrentRequestData() != null) {
-            return workflowContext.getCurrentRequestData();
-        }
-        return workflowContext.getContextData();
     }
 
     private WorkflowTaskNode currentNode(WorkflowRuntimeContext workflowContext) {
@@ -150,7 +142,7 @@ public class WorkflowRuntimeBootstrapService {
         return currentNode.getSourceModelCode().equals(instance.getSourceModelCode());
     }
 
-    private void applyCurrentNodeOutput(WorkflowNodeInstanceDocument nodeInstance,
+    private void applyCurrentNodeResult(WorkflowNodeInstanceDocument nodeInstance,
                                         TransformTaskInstanceDocument instance,
                                         BatchTaskExecutionResult batchResult) {
         if (batchResult == null || batchResult.results() == null) {
@@ -160,21 +152,9 @@ public class WorkflowRuntimeBootstrapService {
         if (result == null) {
             return;
         }
-        nodeInstance.setOutput(normalizeOutput(result.data()));
         if (!result.success()) {
             nodeInstance.setErrorCode(result.errorCode());
             nodeInstance.setErrorMessage(result.errorMessage());
         }
-    }
-
-    @SuppressWarnings("unchecked")
-    private Map<String, Object> normalizeOutput(Object data) {
-        if (data instanceof Map<?, ?> map) {
-            return (Map<String, Object>) map;
-        }
-        if (data == null) {
-            return Map.of();
-        }
-        return Map.of("data", data);
     }
 }

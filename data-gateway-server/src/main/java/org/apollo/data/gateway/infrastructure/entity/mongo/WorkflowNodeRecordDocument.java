@@ -12,7 +12,6 @@ import org.springframework.data.mongodb.core.mapping.Field;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 工作流节点业务记录 MongoDB 文档。
@@ -95,21 +94,18 @@ public class WorkflowNodeRecordDocument extends Entity<Long> implements Serializ
 
     @Schema(description = "转换任务实例ID列表，记录该业务记录历次执行")
     @Indexed
-    @Field("transformTaskInstanceIds")
-    private List<Long> transformTaskInstanceIds;
+    @Field("taskInstanceIds")
+    private List<Long> taskInstanceIds;
+
+    @Schema(description = "当前转换任务实例ID")
+    @Indexed
+    @Field("currentTaskInstanceId")
+    private Long currentTaskInstanceId;
 
     @Schema(description = "状态：RUNNING/SUCCESS/FAILED/SKIPPED")
     @Indexed
     @Field("status")
     private String status;
-
-    @Schema(description = "记录输入")
-    @Field("input")
-    private Map<String, Object> input;
-
-    @Schema(description = "记录输出")
-    @Field("output")
-    private Map<String, Object> output;
 
     @Schema(description = "异常码")
     @Field("errorCode")

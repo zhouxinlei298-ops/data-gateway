@@ -26,7 +26,7 @@ import static org.mockito.Mockito.when;
 class WorkflowTaskNodeTaskInstanceBuilderTest {
 
     @Test
-    void buildsPlainTransformTaskInstanceFromWorkflowNodeInput() {
+    void buildsPlainTransformTaskInstanceFromWorkflowContextData() {
         TransformTaskRepository transformTaskRepository = mock(TransformTaskRepository.class);
         ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
         ApiRepository apiRepository = mock(ApiRepository.class);
@@ -72,13 +72,14 @@ class WorkflowTaskNodeTaskInstanceBuilderTest {
                 .setContextData(Map.of("projectCode", "P001"));
         WorkflowNodeInstanceDocument nodeInstance = new WorkflowNodeInstanceDocument()
                 .setTenantId("tenant-1")
-                .setTaskId("task-next")
-                .setInput(Map.of("projectCode", "P001"));
+                .setTaskId("task-next");
 
         TransformTaskInstanceDocument instance = builder.build(workflowInstance, nodeInstance);
 
         assertThat(instance.getTaskId()).isEqualTo("task-next");
         assertThat(instance.getRequestUrl()).isEqualTo("https://target.example/sync");
+        assertThat(instance.getSourceData()).contains("\"projectCode\":\"P001\"");
+        assertThat(instance.getSourceDecryptData()).contains("\"projectCode\":\"P001\"");
         assertThat(instance.getTargetData()).contains("\"projectCode\":\"P001\"");
         assertThat(instance.getStatus()).isEqualTo(TaskStatusEnum.IN_HAND.getCode());
         assertThat(instance.getTargetModelCode()).isEqualTo("target-model");

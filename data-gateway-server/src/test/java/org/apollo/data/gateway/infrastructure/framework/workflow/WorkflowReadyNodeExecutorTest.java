@@ -53,8 +53,7 @@ class WorkflowReadyNodeExecutorTest {
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("next")
                 .setTaskId("task-next")
-                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_READY)
-                .setInput(Map.of("projectCode", "P001"));
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_READY);
         WorkflowInstanceDocument workflowInstance = new WorkflowInstanceDocument()
                 .setWorkflowInstanceId("wf-1")
                 .setContextData(Map.of("projectCode", "P001"));

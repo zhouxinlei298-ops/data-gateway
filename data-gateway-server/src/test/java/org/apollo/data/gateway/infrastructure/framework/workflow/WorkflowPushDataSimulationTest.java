@@ -237,19 +237,19 @@ class WorkflowPushDataSimulationTest {
                 .setNodeKey("project_confirm")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
-                .setTransformTaskInstanceIds(List.of(1001L));
+                .setCurrentTaskInstanceId(1001L);
         WorkflowNodeInstanceDocument runningRetryNode = new WorkflowNodeInstanceDocument()
                 .setWorkflowInstanceId("wf-001")
                 .setNodeKey("project_confirm")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                .setTransformTaskInstanceIds(List.of(1001L, 1002L));
+                .setCurrentTaskInstanceId(1002L);
         WorkflowNodeInstanceDocument successRetryNode = new WorkflowNodeInstanceDocument()
                 .setWorkflowInstanceId("wf-001")
                 .setNodeKey("project_confirm")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                .setTransformTaskInstanceIds(List.of(1001L, 1002L));
+                .setCurrentTaskInstanceId(1002L);
 
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class))).thenReturn(instance);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
@@ -284,7 +284,7 @@ class WorkflowPushDataSimulationTest {
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
         verify(mongoTemplate, atLeastOnce()).updateFirst(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
         assertThat(updateCaptor.getAllValues())
-                .anySatisfy(update -> assertThat(((Document) update.getUpdateObject().get("$push")).getLong("transformTaskInstanceIds"))
+                .anySatisfy(update -> assertThat(((Document) update.getUpdateObject().get("$push")).getLong("taskInstanceIds"))
                         .isEqualTo(1002L))
                 .noneSatisfy(update -> assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS));
     }

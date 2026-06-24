@@ -1,13 +1,13 @@
 package org.apollo.data.gateway.infrastructure.framework.workflow;
 
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
-import com.github.sparkzxl.core.json.JsonUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeRecordDocument;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.message.TaskRuntimeDataProducer;
 import org.apollo.data.gateway.infrastructure.framework.service.TaskRpcExecutionService;
@@ -21,7 +21,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 工作流 READY 节点执行器。
@@ -35,6 +34,7 @@ import java.util.Map;
 public class WorkflowReadyNodeExecutor {
 
     private static final String CLIENT_IP = "workflow-runtime";
+    private static final String DEFAULT_RECORD_KEY_VALUE = "__default__";
 
     private final MongoTemplate mongoTemplate;
     private final WorkflowNodeTaskInstanceBuilder nodeTaskInstanceBuilder;
@@ -61,7 +61,7 @@ public class WorkflowReadyNodeExecutor {
 
     /**
      * 执行单个 READY 节点：构造转换任务实例，乐观锁抢占为 RUNNING 后发起 RPC 执行并处理结果。
-     * <p>RPC 结果通过 {@code block()} 同步等待；成功时回写输出并发送运行数据，
+     * <p>RPC 结果通过 {@code block()} 同步等待；成功时刷新节点执行态并发送运行数据，
      * 异常时标记节点执行错误并将任务置为 FAILED 后发送。</p>
      *
      * @param workflowInstanceId: 工作流实例ID
@@ -80,6 +80,7 @@ public class WorkflowReadyNodeExecutor {
         if (!tryMarkRunning(nodeInstance, taskInstance.getId())) {
             return;
         }
+        bindReadyNodeRecord(nodeInstance, taskInstance.getId());
         taskRpcExecutionService.execute(taskInstance, CLIENT_IP)
                 .doOnNext(outcome -> {
                     TaskExecutionResult result = outcome.result();
@@ -123,7 +124,7 @@ public class WorkflowReadyNodeExecutor {
     private boolean tryMarkRunning(WorkflowNodeInstanceDocument nodeInstance, Long transformTaskInstanceId) {
         Update update = new Update()
                 .set("status", WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                .push("transformTaskInstanceIds", transformTaskInstanceId)
+                .set("currentTaskInstanceId", transformTaskInstanceId)
                 .set("startedAt", LocalDateTime.now())
                 .set("updatedAt", LocalDateTime.now())
                 .unset("finishedAt")
@@ -144,8 +145,42 @@ public class WorkflowReadyNodeExecutor {
         return true;
     }
 
+    private void bindReadyNodeRecord(WorkflowNodeInstanceDocument nodeInstance, Long transformTaskInstanceId) {
+        String recordKeyValue = nodeInstance.getRecordKeyValue() == null ? DEFAULT_RECORD_KEY_VALUE : nodeInstance.getRecordKeyValue();
+        Update update = new Update()
+                .setOnInsert("id", cn.hutool.core.util.IdUtil.getSnowflakeNextId())
+                .setOnInsert("tenantId", nodeInstance.getTenantId())
+                .setOnInsert("workflowInstanceId", nodeInstance.getWorkflowInstanceId())
+                .setOnInsert("nodeKey", nodeInstance.getNodeKey())
+                .setOnInsert("nodeName", nodeInstance.getNodeName())
+                .setOnInsert("nodeType", nodeInstance.getNodeType())
+                .setOnInsert("triggerMode", nodeInstance.getTriggerMode())
+                .setOnInsert("recordKeyCode", nodeInstance.getRecordKeyCode())
+                .setOnInsert("recordKeyName", nodeInstance.getRecordKeyName())
+                .setOnInsert("recordKeyExpr", nodeInstance.getRecordKeyExpr())
+                .setOnInsert("recordKeyValue", recordKeyValue)
+                .setOnInsert("repeatPolicy", nodeInstance.getRepeatPolicy())
+                .setOnInsert("completionPolicy", nodeInstance.getCompletionPolicy())
+                .setOnInsert("expectedCountExpr", nodeInstance.getExpectedCountExpr())
+                .setOnInsert("completionSignalExpr", nodeInstance.getCompletionSignalExpr())
+                .setOnInsert("startedAt", LocalDateTime.now())
+                .set("status", WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
+                .set("currentTaskInstanceId", transformTaskInstanceId)
+                .set("updatedAt", LocalDateTime.now())
+                .unset("finishedAt")
+                .unset("errorCode")
+                .unset("errorMessage")
+                .addToSet("taskInstanceIds", transformTaskInstanceId);
+        mongoTemplate.upsert(
+                new Query(Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId())
+                        .and("nodeKey").is(nodeInstance.getNodeKey())
+                        .and("recordKeyValue").is(recordKeyValue)),
+                update,
+                WorkflowNodeRecordDocument.class);
+    }
+
     /**
-     * 回写节点执行结果：成功写输出，失败额外补写错误码与错误信息。
+     * 回写节点执行结果：失败额外补写错误码与错误信息。
      *
      * @param nodeInstance: 节点实例
      * @param result:       任务执行结果
@@ -153,7 +188,6 @@ public class WorkflowReadyNodeExecutor {
     private void updateNodeExecutionResult(WorkflowNodeInstanceDocument nodeInstance,
                                            TaskExecutionResult result) {
         Update update = new Update()
-                .set("output", normalizeOutput(result.data()))
                 .set("updatedAt", LocalDateTime.now());
         if (!result.success()) {
             update.set("errorCode", result.errorCode())
@@ -184,20 +218,4 @@ public class WorkflowReadyNodeExecutor {
                 WorkflowNodeInstanceDocument.class);
     }
 
-    /**
-     * 归一化任务输出：Map 原样返回，{@code null} 返回空集合，其余对象序列化为 JSON 后包装为 {@code data} 字段。
-     *
-     * @param data: 原始输出数据
-     * @return 归一化后的 Map 结构
-     */
-    @SuppressWarnings("unchecked")
-    private Map<String, Object> normalizeOutput(Object data) {
-        if (data instanceof Map<?, ?> map) {
-            return (Map<String, Object>) map;
-        }
-        if (data == null) {
-            return Map.of();
-        }
-        return Map.of("data", JsonUtils.getJson().toJson(data));
-    }
 }

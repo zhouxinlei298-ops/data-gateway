@@ -12,7 +12,6 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
 import java.util.List;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -35,13 +34,12 @@ class WorkflowRuntimeProgressServiceTest {
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("start")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                .setTransformTaskInstanceIds(List.of(1001L));
+                .setCurrentTaskInstanceId(1001L);
         WorkflowNodeInstanceDocument successStartNode = new WorkflowNodeInstanceDocument()
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("start")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                .setOutput(Map.of("projectName", "Project A"))
-                .setTransformTaskInstanceIds(List.of(1001L));
+                .setCurrentTaskInstanceId(1001L);
         WorkflowNodeInstanceDocument nextNode = new WorkflowNodeInstanceDocument()
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("next")
@@ -53,8 +51,6 @@ class WorkflowRuntimeProgressServiceTest {
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_READY)
                 .setDependsOnNodeKeys(List.of("start"));
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(startNode);
-        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class)))
-                .thenReturn(new WorkflowInstanceDocument().setContextData(Map.of("projectCode", "P001")));
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
                 .thenReturn(List.of(successStartNode, nextNode))
                 .thenReturn(List.of(successStartNode, readyNextNode));
@@ -67,10 +63,7 @@ class WorkflowRuntimeProgressServiceTest {
                 .anySatisfy(update -> assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_READY))
                 .noneSatisfy(update -> assertThat(statusOf(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS));
         assertThat(updateCaptor.getAllValues())
-                .anySatisfy(update -> assertThat(inputOf(update))
-                        .containsEntry("projectCode", "P001")
-                        .doesNotContainKey("projectName")
-                        .doesNotContainKey("upstreamOutputs"));
+                .allSatisfy(update -> assertThat(setOf(update)).doesNotContainKeys("input", "output"));
     }
 
     @Test
@@ -84,14 +77,14 @@ class WorkflowRuntimeProgressServiceTest {
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("start")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                .setTransformTaskInstanceIds(List.of(1001L));
+                .setCurrentTaskInstanceId(1001L);
         // 默认行为改为 CONTINUE，STOP 需显式设置
         failedNode.setFailStrategy(WorkflowRuntimeProgressService.FAIL_STRATEGY_STOP);
         WorkflowNodeInstanceDocument failedNodeResult = new WorkflowNodeInstanceDocument()
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("start")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
-                .setTransformTaskInstanceIds(List.of(1001L))
+                .setCurrentTaskInstanceId(1001L)
                 .setFailStrategy(WorkflowRuntimeProgressService.FAIL_STRATEGY_STOP);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(failedNode);
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
@@ -125,13 +118,13 @@ class WorkflowRuntimeProgressServiceTest {
                 .setNodeKey("task")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
-                .setTransformTaskInstanceIds(List.of(1001L));
+                .setCurrentTaskInstanceId(1001L);
         WorkflowNodeInstanceDocument failedNode = new WorkflowNodeInstanceDocument()
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("task")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
-                .setTransformTaskInstanceIds(List.of(1001L));
+                .setCurrentTaskInstanceId(1001L);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(latestNode);
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
                 .thenReturn(List.of(failedNode));
@@ -156,7 +149,7 @@ class WorkflowRuntimeProgressServiceTest {
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("task")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                .setTransformTaskInstanceIds(List.of(1001L, 1002L));
+                .setCurrentTaskInstanceId(1002L);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(retryingNode);
 
         service.progressByTaskInstances(List.of(staleFailedTaskInstance), List.of());
@@ -164,8 +157,8 @@ class WorkflowRuntimeProgressServiceTest {
         ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
         verify(mongoTemplate).findOne(queryCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
         assertThat(queryCaptor.getValue().getQueryObject().toJson())
-                .contains("transformTaskInstanceIds")
-                .doesNotContain("currentTransformTaskInstanceId");
+                .contains("taskInstanceIds")
+                .doesNotContain("currentTaskInstanceId");
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
         verify(mongoTemplate, org.mockito.Mockito.never()).updateFirst(any(Query.class), updateCaptor.capture(), any(Class.class));
         assertThat(updateCaptor.getAllValues())
@@ -184,13 +177,13 @@ class WorkflowRuntimeProgressServiceTest {
                 .setNodeKey("task")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                .setTransformTaskInstanceIds(List.of(1001L, 1002L));
+                .setCurrentTaskInstanceId(1002L);
         WorkflowNodeInstanceDocument successNode = new WorkflowNodeInstanceDocument()
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("task")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                .setTransformTaskInstanceIds(List.of(1001L, 1002L));
+                .setCurrentTaskInstanceId(1002L);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(retryingNode);
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(List.of(successNode));
 
@@ -214,13 +207,13 @@ class WorkflowRuntimeProgressServiceTest {
                 .setNodeKey("task")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                .setTransformTaskInstanceIds(List.of(1001L, 1002L));
+                .setCurrentTaskInstanceId(1002L);
         WorkflowNodeInstanceDocument successNode = new WorkflowNodeInstanceDocument()
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("task")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                .setTransformTaskInstanceIds(List.of(1001L, 1002L));
+                .setCurrentTaskInstanceId(1002L);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(retryingNode);
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(List.of(successNode));
 
@@ -241,8 +234,7 @@ class WorkflowRuntimeProgressServiceTest {
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("start")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
-                .setFailStrategy(WorkflowRuntimeProgressService.FAIL_STRATEGY_CONTINUE)
-                .setOutput(Map.of("errorIgnored", true));
+                .setFailStrategy(WorkflowRuntimeProgressService.FAIL_STRATEGY_CONTINUE);
         WorkflowNodeInstanceDocument nextNode = new WorkflowNodeInstanceDocument()
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("next")
@@ -253,8 +245,6 @@ class WorkflowRuntimeProgressServiceTest {
                 .setNodeKey("next")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_READY)
                 .setDependsOnNodeKeys(List.of("start"));
-        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class)))
-                .thenReturn(new WorkflowInstanceDocument().setContextData(Map.of("projectCode", "P001")));
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
                 .thenReturn(List.of(failedStartNode, nextNode))
                 .thenReturn(List.of(failedStartNode, readyNextNode));
@@ -284,8 +274,6 @@ class WorkflowRuntimeProgressServiceTest {
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("task_c")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);
-        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class)))
-                .thenReturn(new WorkflowInstanceDocument().setContextData(Map.of("projectCode", "P001")));
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
                 .thenReturn(List.of(startNode, readyNode, runningNode));
 
@@ -300,43 +288,27 @@ class WorkflowRuntimeProgressServiceTest {
     }
 
     private String statusOf(Update update) {
-        Object set = update.getUpdateObject().get("$set");
-        if (set instanceof org.bson.Document document) {
-            return document.getString("status");
-        }
-        return null;
+        return setOf(update).getString("status");
     }
 
     private String errorCodeOf(Update update) {
-        Object set = update.getUpdateObject().get("$set");
-        if (set instanceof org.bson.Document document) {
-            return document.getString("errorCode");
-        }
-        return null;
+        return setOf(update).getString("errorCode");
     }
 
     private String errorMessageOf(Update update) {
+        return setOf(update).getString("errorMessage");
+    }
+
+    private org.bson.Document setOf(Update update) {
         Object set = update.getUpdateObject().get("$set");
         if (set instanceof org.bson.Document document) {
-            return document.getString("errorMessage");
+            return document;
         }
-        return null;
+        return new org.bson.Document();
     }
 
     private WorkflowRuntimeProgressService newService(MongoTemplate mongoTemplate) {
         return new WorkflowRuntimeProgressService(mongoTemplate, mock(WorkflowMetricsService.class));
-    }
-
-    @SuppressWarnings("unchecked")
-    private Map<String, Object> inputOf(Update update) {
-        Object set = update.getUpdateObject().get("$set");
-        if (set instanceof org.bson.Document document) {
-            Object input = document.get("input");
-            if (input instanceof Map<?, ?> map) {
-                return (Map<String, Object>) map;
-            }
-        }
-        return Map.of();
     }
 
     @Test
@@ -358,8 +330,6 @@ class WorkflowRuntimeProgressServiceTest {
                 .setNodeKey("next")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_READY)
                 .setDependsOnNodeKeys(List.of("start"));
-        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class)))
-                .thenReturn(new WorkflowInstanceDocument().setContextData(Map.of("projectCode", "P001")));
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
                 .thenReturn(List.of(failedStartNode, nextNode))
                 .thenReturn(List.of(failedStartNode, readyNextNode));

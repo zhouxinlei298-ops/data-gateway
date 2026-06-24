@@ -12,7 +12,6 @@ import org.springframework.data.mongodb.core.mapping.Field;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 工作流任务节点实例 MongoDB 文档。
@@ -64,10 +63,10 @@ public class WorkflowNodeInstanceDocument extends Entity<Long> implements Serial
     @Field("taskId")
     private String taskId;
 
-    @Schema(description = "转换任务实例ID列表，记录节点历次执行生成的任务实例")
+    @Schema(description = "当前转换任务实例ID")
     @Indexed
-    @Field("transformTaskInstanceIds")
-    private List<Long> transformTaskInstanceIds;
+    @Field("currentTaskInstanceId")
+    private Long currentTaskInstanceId;
 
     @Schema(description = "状态：WAITING/READY/RUNNING/SUCCESS/FAILED/SKIPPED")
     @Indexed
@@ -125,14 +124,6 @@ public class WorkflowNodeInstanceDocument extends Entity<Long> implements Serial
     @Schema(description = "依赖节点编码")
     @Field("dependsOnNodeKeys")
     private List<String> dependsOnNodeKeys;
-
-    @Schema(description = "节点输入")
-    @Field("input")
-    private Map<String, Object> input;
-
-    @Schema(description = "节点输出")
-    @Field("output")
-    private Map<String, Object> output;
 
     @Schema(description = "异常码")
     @Field("errorCode")

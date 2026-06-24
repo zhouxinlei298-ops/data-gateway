@@ -89,13 +89,13 @@ class TaskInstanceExecuteServiceImplTest {
                 .setNodeKey("project_confirm")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                .setTransformTaskInstanceIds(List.of(1002L));
+                .setCurrentTaskInstanceId(1002L);
         WorkflowNodeInstanceDocument successNode = new WorkflowNodeInstanceDocument()
                 .setWorkflowInstanceId("wf-001")
                 .setNodeKey("project_confirm")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                .setTransformTaskInstanceIds(List.of(1002L));
+                .setCurrentTaskInstanceId(1002L);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(runningNode);
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(List.of(successNode));
         when(mongoTemplate.updateFirst(any(Query.class), any(Update.class), eq(TransformTaskInstanceDocument.class)))
@@ -171,13 +171,13 @@ class TaskInstanceExecuteServiceImplTest {
                 .setNodeKey("project_confirm")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                .setTransformTaskInstanceIds(List.of(1002L));
+                .setCurrentTaskInstanceId(1002L);
         WorkflowNodeInstanceDocument failedNode = new WorkflowNodeInstanceDocument()
                 .setWorkflowInstanceId("wf-001")
                 .setNodeKey("project_confirm")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
-                .setTransformTaskInstanceIds(List.of(1002L));
+                .setCurrentTaskInstanceId(1002L);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(runningNode);
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(List.of(failedNode));
         when(mongoTemplate.updateFirst(any(Query.class), any(Update.class), eq(TransformTaskInstanceDocument.class)))

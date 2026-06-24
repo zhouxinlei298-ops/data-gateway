@@ -9,7 +9,6 @@ import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowStatusEnum
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 工作流任务节点实例VO。
@@ -51,8 +50,8 @@ public class WorkflowNodeInstanceVO implements Serializable {
     @Schema(description = "转换任务ID")
     private String taskId;
 
-    @Schema(description = "转换任务实例ID列表，记录节点历次执行生成的任务实例")
-    private List<Long> transformTaskInstanceIds;
+    @Schema(description = "当前转换任务实例ID")
+    private Long currentTaskInstanceId;
 
     @Schema(description = "节点状态：WAITING/READY/RUNNING/SUCCESS/FAILED/SKIPPED")
     private String status;
@@ -93,11 +92,8 @@ public class WorkflowNodeInstanceVO implements Serializable {
     @Schema(description = "依赖节点编码列表")
     private List<String> dependsOnNodeKeys;
 
-    @Schema(description = "节点输入数据")
-    private Map<String, Object> input;
-
-    @Schema(description = "节点输出数据")
-    private Map<String, Object> output;
+    @Schema(description = "节点业务记录列表")
+    private List<WorkflowNodeRecordVO> nodeRecords;
 
     @Schema(description = "异常码")
     private String errorCode;

@@ -44,8 +44,8 @@ IP 校验
 | `WorkflowTrigger` | `workflowId`、`startModelCode`、`triggerNodeKey`、`businessKeyCode`、`businessKeyExpr`、`businessObjectNameExpr`、`status` | 定义工作流入口、业务实例识别规则和实例展示名称来源 |
 | `WorkflowDefinition` | `workflowKey`、`version`、`status`、`orchestrationEnabled` | 定义工作流版本与是否启用编排依赖 |
 | `WorkflowInstanceDocument` | `workflowKey`、`workflowVersion`、`businessKeyCode`、`businessKeyValue`、`status` | 判断业务实例是否已存在 |
-| `WorkflowNodeInstanceDocument` | `workflowInstanceId`、`nodeKey`、`status`、`transformTaskInstanceIds` | 判断当前节点是否允许外部推送执行 |
-| `WorkflowNodeRecordDocument` | `workflowInstanceId`、`nodeKey`、`recordKeyValue`、`transformTaskInstanceIds`、`status` | 记录节点下的单条业务记录，支持交易类节点多次推送形成多条记录 |
+| `WorkflowNodeInstanceDocument` | `workflowInstanceId`、`nodeKey`、`status`、`currentTaskInstanceId` | 判断当前节点是否允许外部推送执行，并展示节点聚合态 |
+| `WorkflowNodeRecordDocument` | `workflowInstanceId`、`nodeKey`、`recordKeyValue`、`taskInstanceIds`、`currentTaskInstanceId`、`status` | 记录节点下的单条业务记录，支持交易类节点多次推送形成多条记录 |
 
 注意：当前运行时先按 `modelCode` 找“模型路由”，不是直接按 `WorkflowTrigger.startModelCode` 查询。这样 START、TASK、END 节点都可以由同一个 OpenAPI 入口推进。
 
@@ -55,8 +55,8 @@ IP 校验
 
 | 层级 | 作用 | 粒度 |
 |------|------|------|
-| `WorkflowNodeInstanceDocument` | 节点聚合态，保存节点整体状态、任务实例历史和配置快照 | `workflowInstanceId + nodeKey` 一条 |
-| `WorkflowNodeRecordDocument` | 节点业务记录，保存某个业务对象的输入、输出、状态和任务实例历史 | `workflowInstanceId + nodeKey + recordKeyValue` 一条；`APPEND_VERSION` 会再叠加 `recordVersion` |
+| `WorkflowNodeInstanceDocument` | 节点聚合态，保存节点整体状态、当前任务实例和配置快照 | `workflowInstanceId + nodeKey` 一条 |
+| `WorkflowNodeRecordDocument` | 节点业务记录，保存某个业务对象的状态、当前任务实例和任务实例历史 | `workflowInstanceId + nodeKey + recordKeyValue` 一条；`APPEND_VERSION` 会再叠加 `recordVersion` |
 
 `WorkflowTaskNode` 增加记录配置：
 
@@ -68,7 +68,7 @@ IP 校验
 | `completionPolicy` | `FIRST_SUCCESS`、`ALL_SUCCESS`、`COUNT_REACHED`、`MANUAL` |
 | `expectedCountExpr` / `completionSignalExpr` | 数量完成和显式完成信号的辅助表达式 |
 
-默认单记录模式也走同一套模型：不配置时默认 `triggerMode=ONCE`，节点记录的 `recordKeyValue=__default__`，任务实例 ID 仍追加到该默认记录的 `transformTaskInstanceIds`。因此原来的“一个节点一条记录”可以平滑迁移为“一个节点一个默认记录”。
+默认单记录模式也走同一套模型：不配置时默认 `triggerMode=ONCE`，节点记录的 `recordKeyValue=__default__`，任务实例 ID 仍追加到该默认记录的 `taskInstanceIds`，最新任务实例写入 `currentTaskInstanceId`。因此原来的“一个节点一条记录”可以平滑迁移为“一个节点一个默认记录”。
 
 START 节点由触发规则自动创建和维护：配置入口 API 模型、业务对象标识字段和可选业务对象名称字段后，后端会同步生成 `nodeKey=start` 的 START 节点。START 节点不再配置记录标识，节点记录统一写入默认记录 `__default__`；工作流实例唯一性只由触发规则的 `businessKeyCode/businessKeyExpr` 决定。
 

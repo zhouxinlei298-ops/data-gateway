@@ -26,7 +26,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -46,7 +45,6 @@ public class WorkflowRuntimeStoreService {
     private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
     private final WorkflowEdgeRepository workflowEdgeRepository;
     private final MongoTemplate mongoTemplate;
-    private final WorkflowExpressionExtractor expressionExtractor = new WorkflowExpressionExtractor();
 
     /**
      * 持久化工作流运行态。
@@ -106,9 +104,8 @@ public class WorkflowRuntimeStoreService {
         Query query = buildExistingNodeUpdateQuery(context, nodeInstance);
         Update update = new Update()
                 .set("status", nodeInstance.getStatus())
-                .set("output", nodeInstance.getOutput())
+                .set("currentTaskInstanceId", nodeInstance.getCurrentTaskInstanceId())
                 .set("updatedAt", LocalDateTime.now());
-        addTaskInstanceHistory(update, nodeInstance);
         if (nodeInstance.getTaskId() != null) {
             update.set("taskId", nodeInstance.getTaskId());
         }
@@ -151,14 +148,6 @@ public class WorkflowRuntimeStoreService {
                 WorkflowInstanceDocument.class);
     }
 
-    private void addTaskInstanceHistory(Update update, WorkflowNodeInstanceDocument nodeInstance) {
-        List<Long> taskInstanceIds = nodeInstance.getTransformTaskInstanceIds();
-        if (CollectionUtils.isEmpty(taskInstanceIds)) {
-            return;
-        }
-        update.addToSet("transformTaskInstanceIds").each(taskInstanceIds.toArray());
-    }
-
     private Query buildExistingNodeUpdateQuery(WorkflowRuntimeContext context,
                                                WorkflowNodeInstanceDocument nodeInstance) {
         Criteria workflowNodeCriteria = Criteria.where("workflowInstanceId")
@@ -177,15 +166,14 @@ public class WorkflowRuntimeStoreService {
     private boolean canGuardCurrentExecutionResult(WorkflowRuntimeContext context,
                                                    WorkflowNodeInstanceDocument nodeInstance) {
         return context.getCurrentNodeInstance() != null
-                && CollectionUtils.isNotEmpty(nodeInstance.getTransformTaskInstanceIds());
+                && nodeInstance.getCurrentTaskInstanceId() != null;
     }
 
     /**
      * 构建当前执行结果写回保护条件。
-     * <p>节点重推会先在主链路将本次任务实例ID追加到 {@code transformTaskInstanceIds}，
-     * 异步持久化结果随后到达。若同一节点又被再次重推，历史列表会追加更新的任务实例ID。
-     * 因此这里同时校验“包含本次最新任务实例ID”和“历史数量等于追加本次任务后的数量”，
-     * 防止旧 MQ 结果覆盖后续重推的当前节点状态。</p>
+     * <p>节点重推会先在主链路将 {@code currentTaskInstanceId} 指向本次任务实例，
+     * 异步持久化结果随后到达。若同一节点又被再次重推，当前任务实例ID会被更新，
+     * 因此这里校验当前ID仍等于本次结果ID，防止旧 MQ 结果覆盖后续重推的当前节点状态。</p>
      *
      * @param context      运行期上下文，提供本次执行前的节点实例历史
      * @param nodeInstance 本次执行结果节点实例，提供本次新增的任务实例ID
@@ -193,15 +181,7 @@ public class WorkflowRuntimeStoreService {
      */
     private Criteria buildCurrentExecutionTaskHistoryGuard(WorkflowRuntimeContext context,
                                                            WorkflowNodeInstanceDocument nodeInstance) {
-        List<Long> currentExecutionTaskInstanceIds = nodeInstance.getTransformTaskInstanceIds();
-        Long currentExecutionLatestTaskInstanceId = currentExecutionTaskInstanceIds.getLast();
-        int historySizeBeforeCurrentExecution = CollectionUtils.size(
-                context.getCurrentNodeInstance().getTransformTaskInstanceIds());
-        int expectedHistorySizeAfterCurrentExecution = historySizeBeforeCurrentExecution
-                + currentExecutionTaskInstanceIds.size();
-        return new Criteria().andOperator(
-                Criteria.where("transformTaskInstanceIds").is(currentExecutionLatestTaskInstanceId),
-                Criteria.where("transformTaskInstanceIds").size(expectedHistorySizeAfterCurrentExecution));
+        return Criteria.where("currentTaskInstanceId").is(nodeInstance.getCurrentTaskInstanceId());
     }
 
     private boolean isTerminalNodeStatus(String status) {
@@ -307,7 +287,6 @@ public class WorkflowRuntimeStoreService {
             document.setSort(node.getSort());
             document.setStatus(resolveInitialNodeStatus(entryNodeKey, entryNodeSuccess, dependsOnNodeKeys));
             document.setDependsOnNodeKeys(dependsOnNodeKeys);
-            document.setInput(buildInitialNodeInput(context));
             document.setRetryCount(0);
             nodeInstances.add(document);
         }
@@ -347,11 +326,9 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("expectedCountExpr", document.getExpectedCountExpr())
                 .setOnInsert("completionSignalExpr", document.getCompletionSignalExpr())
                 .setOnInsert("sort", document.getSort())
-                .setOnInsert("transformTaskInstanceIds", document.getTransformTaskInstanceIds())
+                .setOnInsert("currentTaskInstanceId", document.getCurrentTaskInstanceId())
                 .setOnInsert("status", document.getStatus())
                 .setOnInsert("dependsOnNodeKeys", document.getDependsOnNodeKeys())
-                .setOnInsert("input", document.getInput())
-                .setOnInsert("output", document.getOutput())
                 .setOnInsert("retryCount", document.getRetryCount())
                 .setOnInsert("startedAt", document.getStartedAt())
                 .set("updatedAt", LocalDateTime.now());
@@ -402,8 +379,7 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("completionSignalExpr", nodeInstance.getCompletionSignalExpr())
                 .setOnInsert("startedAt", nodeInstance.getStartedAt())
                 .set("status", nodeInstance.getStatus())
-                .set("input", nodeInstance.getInput())
-                .set("output", nodeInstance.getOutput())
+                .set("currentTaskInstanceId", nodeInstance.getCurrentTaskInstanceId())
                 .set("errorCode", nodeInstance.getErrorCode())
                 .set("errorMessage", nodeInstance.getErrorMessage())
                 .set("finishedAt", nodeInstance.getFinishedAt())
@@ -420,17 +396,12 @@ public class WorkflowRuntimeStoreService {
         if (!WorkflowNodeTriggerModeEnum.REPEATABLE.getCode().equals(nodeInstance.getTriggerMode())) {
             return DEFAULT_RECORD_KEY_VALUE;
         }
-        String recordKeyValue = expressionExtractor.extractAsString(nodeInstance.getInput(), nodeInstance.getRecordKeyExpr());
-        ArgumentAssert.notEmpty(recordKeyValue, "可重复节点记录标识值不能为空");
-        nodeInstance.setRecordKeyValue(recordKeyValue);
-        return recordKeyValue;
+        ArgumentAssert.notEmpty(nodeInstance.getRecordKeyValue(), "可重复节点记录标识值不能为空");
+        return nodeInstance.getRecordKeyValue();
     }
 
     private Long resolveRecordVersion(WorkflowNodeInstanceDocument nodeInstance) {
-        if (CollectionUtils.isEmpty(nodeInstance.getTransformTaskInstanceIds())) {
-            return null;
-        }
-        return nodeInstance.getTransformTaskInstanceIds().getLast();
+        return nodeInstance.getCurrentTaskInstanceId();
     }
 
     private Long resolveAppendRecordVersion(Long recordVersion) {
@@ -447,11 +418,11 @@ public class WorkflowRuntimeStoreService {
     }
 
     private void addRecordTaskInstanceHistory(Update update, WorkflowNodeInstanceDocument nodeInstance) {
-        List<Long> taskInstanceIds = nodeInstance.getTransformTaskInstanceIds();
-        if (CollectionUtils.isEmpty(taskInstanceIds)) {
+        Long taskInstanceId = nodeInstance.getCurrentTaskInstanceId();
+        if (taskInstanceId == null) {
             return;
         }
-        update.addToSet("transformTaskInstanceIds").each(taskInstanceIds.toArray());
+        update.addToSet("taskInstanceIds", taskInstanceId);
     }
 
     /**
@@ -482,17 +453,4 @@ public class WorkflowRuntimeStoreService {
         return "WAITING";
     }
 
-    /**
-     * 构建节点初始输入，默认拷贝工作流实例的上下文数据。
-     *
-     * @param context: 运行期上下文
-     * @return 节点初始输入数据
-     */
-    private Map<String, Object> buildInitialNodeInput(WorkflowRuntimeContext context) {
-        Map<String, Object> input = new LinkedHashMap<>();
-        if (context.getContextData() != null) {
-            input.putAll(context.getContextData());
-        }
-        return input;
-    }
 }

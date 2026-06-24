@@ -56,7 +56,7 @@ public class WorkflowTaskNodeExecutionService {
                                 .and("status").in(executableStatuses(context))),
                         new Update()
                                 .set("status", WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                                .push("transformTaskInstanceIds", taskInstance.getId())
+                                .set("currentTaskInstanceId", taskInstance.getId())
                                 .set("startedAt", LocalDateTime.now())
                                 .set("updatedAt", LocalDateTime.now())
                                 .unset("finishedAt")
@@ -99,12 +99,12 @@ public class WorkflowTaskNodeExecutionService {
                 .setOnInsert("completionSignalExpr", completionSignalExpr(context))
                 .setOnInsert("startedAt", LocalDateTime.now())
                 .set("status", WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
-                .set("input", currentRecordInput(context))
+                .set("currentTaskInstanceId", taskInstance.getId())
                 .set("updatedAt", LocalDateTime.now())
                 .unset("finishedAt")
                 .unset("errorCode")
                 .unset("errorMessage")
-                .addToSet("transformTaskInstanceIds", taskInstance.getId());
+                .addToSet("taskInstanceIds", taskInstance.getId());
         setRecordVersionOnInsert(update, context, taskInstance);
         mongoTemplate.upsert(query, update, WorkflowNodeRecordDocument.class);
     }
@@ -137,10 +137,6 @@ public class WorkflowTaskNodeExecutionService {
         String recordKeyValue = context.getCurrentNodeInstance().getRecordKeyValue();
         ArgumentAssert.notEmpty(recordKeyValue, "可重复节点记录标识值不能为空");
         return recordKeyValue;
-    }
-
-    private Object currentRecordInput(WorkflowRuntimeContext context) {
-        return context.getCurrentRequestData() == null ? context.getContextData() : context.getCurrentRequestData();
     }
 
     private String triggerMode(WorkflowRuntimeContext context) {

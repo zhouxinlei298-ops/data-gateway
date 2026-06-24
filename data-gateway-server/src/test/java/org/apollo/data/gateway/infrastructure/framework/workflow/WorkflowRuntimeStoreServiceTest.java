@@ -80,7 +80,7 @@ class WorkflowRuntimeStoreServiceTest {
     }
 
     @Test
-    void persistRuntimeBuildsReadyNodeInputFromContextData() {
+    void persistRuntimeDoesNotPersistReadyNodeInputOrOutput() {
         WorkflowTaskNodeRepository nodeRepository = mock(WorkflowTaskNodeRepository.class);
         WorkflowEdgeRepository edgeRepository = mock(WorkflowEdgeRepository.class);
         MongoTemplate mongoTemplate = mock(MongoTemplate.class);
@@ -111,8 +111,7 @@ class WorkflowRuntimeStoreServiceTest {
                 .setTenantId("tenant-1")
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("start")
-                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                .setOutput(Map.of("projectName", "Project A"));
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
         WorkflowTaskNode nextNode = new WorkflowTaskNode()
                 .setNodeKey("next")
                 .setNodeName("Next")
@@ -132,10 +131,11 @@ class WorkflowRuntimeStoreServiceTest {
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
         verify(mongoTemplate, atLeastOnce()).upsert(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
         assertThat(updateCaptor.getAllValues())
-                .anySatisfy(update -> assertThat(inputOnInsert(update))
-                        .containsEntry("projectCode", "P001")
-                        .doesNotContainKey("projectName")
-                        .doesNotContainKey("upstreamOutputs"));
+                .anySatisfy(update -> {
+                    org.bson.Document setOnInsert = setOnInsert(update);
+                    assertThat(setOnInsert.getString("status")).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_READY);
+                    assertThat(setOnInsert).doesNotContainKeys("input", "output");
+                });
     }
 
     @Test
@@ -169,8 +169,7 @@ class WorkflowRuntimeStoreServiceTest {
                 .setTenantId("tenant-1")
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("start")
-                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                .setOutput(Map.of("projectName", "Project A"));
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
         WorkflowTaskNode nextNode = new WorkflowTaskNode()
                 .setNodeKey("next")
                 .setNodeName("Next")
@@ -186,9 +185,7 @@ class WorkflowRuntimeStoreServiceTest {
         verify(mongoTemplate, atLeastOnce()).upsert(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
         assertThat(updateCaptor.getAllValues())
                 .anySatisfy(update -> {
-                    Map<String, Object> input = inputOnInsert(update);
-                    assertThat(input).containsEntry("projectCode", "P001");
-                    assertThat(input).doesNotContainKey("upstreamOutputs");
+                    assertThat(setOnInsert(update)).doesNotContainKeys("input", "output");
                     assertThat(statusOnInsert(update)).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_READY);
                 });
         verify(edgeRepository, org.mockito.Mockito.never()).listByWorkflowId(10L);
@@ -218,7 +215,7 @@ class WorkflowRuntimeStoreServiceTest {
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("start")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
-                .setTransformTaskInstanceIds(List.of(1001L));
+                .setCurrentTaskInstanceId(1001L);
         WorkflowRuntimeContext context = new WorkflowRuntimeContext()
                 .setWorkflowDefinition(definition)
                 .setWorkflowInstanceId("wf-1")
@@ -235,8 +232,7 @@ class WorkflowRuntimeStoreServiceTest {
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("start")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                .setOutput(Map.of("ok", 1))
-                .setTransformTaskInstanceIds(List.of(1002L));
+                .setCurrentTaskInstanceId(1002L);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class)))
                 .thenReturn(new WorkflowInstanceDocument().setWorkflowInstanceId("wf-1"));
 
@@ -248,7 +244,7 @@ class WorkflowRuntimeStoreServiceTest {
         verify(mongoTemplate).updateFirst(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
         org.bson.Document set = (org.bson.Document) updateCaptor.getValue().getUpdateObject().get("$set");
         assertThat(set.getString("status")).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
-        assertThat(set.get("output")).isEqualTo(Map.of("ok", 1));
+        assertThat(set).doesNotContainKeys("input", "output");
         assertThat(updateCaptor.getValue().getUpdateObject()).doesNotContainKey("$setOnInsert");
         verify(nodeRepository, org.mockito.Mockito.never()).listByWorkflowId(10L);
         verify(edgeRepository, org.mockito.Mockito.never()).listByWorkflowId(10L);
@@ -277,7 +273,7 @@ class WorkflowRuntimeStoreServiceTest {
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("task")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
-                .setTransformTaskInstanceIds(List.of(1001L));
+                .setCurrentTaskInstanceId(1001L);
         WorkflowRuntimeContext context = new WorkflowRuntimeContext()
                 .setWorkflowDefinition(definition)
                 .setWorkflowInstanceId("wf-1")
@@ -291,10 +287,9 @@ class WorkflowRuntimeStoreServiceTest {
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("task")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
-                .setOutput(Map.of())
                 .setErrorCode("A0415")
                 .setErrorMessage("缺少必填字段")
-                .setTransformTaskInstanceIds(List.of(1002L));
+                .setCurrentTaskInstanceId(1002L);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class)))
                 .thenReturn(new WorkflowInstanceDocument().setWorkflowInstanceId("wf-1"));
 
@@ -345,7 +340,7 @@ class WorkflowRuntimeStoreServiceTest {
                         .setWorkflowInstanceId("wf-1")
                         .setNodeKey("trade")
                         .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                        .setTransformTaskInstanceIds(List.of(1001L)))
+                        .setCurrentTaskInstanceId(1001L))
                 .setNewInstance(false)
                 .setBusinessKeyCode("projectCode")
                 .setBusinessKeyValue("P001");
@@ -363,9 +358,7 @@ class WorkflowRuntimeStoreServiceTest {
                 .setRecordKeyValue("T001")
                 .setRepeatPolicy("UPSERT")
                 .setCompletionPolicy("ALL_SUCCESS")
-                .setInput(Map.of("tradeNo", "T001", "amount", 100))
-                .setOutput(Map.of("accepted", true))
-                .setTransformTaskInstanceIds(List.of(1002L));
+                .setCurrentTaskInstanceId(1002L);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class)))
                 .thenReturn(new WorkflowInstanceDocument().setWorkflowInstanceId("wf-1"));
 
@@ -383,8 +376,8 @@ class WorkflowRuntimeStoreServiceTest {
         org.bson.Document update = updateCaptor.getValue().getUpdateObject();
         org.bson.Document set = (org.bson.Document) update.get("$set");
         assertThat(set.getString("status")).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
-        assertThat(set.get("output")).isEqualTo(Map.of("accepted", true));
-        assertThat((org.bson.Document) update.get("$addToSet")).containsKey("transformTaskInstanceIds");
+        assertThat(set).doesNotContainKeys("input", "output");
+        assertThat((org.bson.Document) update.get("$addToSet")).containsKey("taskInstanceIds");
     }
 
     @Test
@@ -418,8 +411,7 @@ class WorkflowRuntimeStoreServiceTest {
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("task")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                .setOutput(Map.of("ok", 1))
-                .setTransformTaskInstanceIds(List.of(1002L));
+                .setCurrentTaskInstanceId(1002L);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class)))
                 .thenReturn(new WorkflowInstanceDocument().setWorkflowInstanceId("wf-1"));
 
@@ -476,7 +468,7 @@ class WorkflowRuntimeStoreServiceTest {
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("start")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                .setTransformTaskInstanceIds(List.of(1001L));
+                .setCurrentTaskInstanceId(1001L);
         WorkflowTaskNode nextNode = new WorkflowTaskNode()
                 .setNodeKey("next")
                 .setNodeName("Next")
@@ -494,23 +486,15 @@ class WorkflowRuntimeStoreServiceTest {
         verify(mongoTemplate, never()).updateFirst(any(Query.class), any(Update.class), eq(WorkflowNodeInstanceDocument.class));
     }
 
-    @SuppressWarnings("unchecked")
-    private Map<String, Object> inputOnInsert(Update update) {
+    private org.bson.Document setOnInsert(Update update) {
         Object setOnInsert = update.getUpdateObject().get("$setOnInsert");
         if (setOnInsert instanceof org.bson.Document document) {
-            Object input = document.get("input");
-            if (input instanceof Map<?, ?> map) {
-                return (Map<String, Object>) map;
-            }
+            return document;
         }
-        return Map.of();
+        return new org.bson.Document();
     }
 
     private Object statusOnInsert(Update update) {
-        Object setOnInsert = update.getUpdateObject().get("$setOnInsert");
-        if (setOnInsert instanceof org.bson.Document document) {
-            return document.get("status");
-        }
-        return null;
+        return setOnInsert(update).get("status");
     }
 }

@@ -11,8 +11,10 @@ import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowInstanceQueryDT
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowInstanceDetailVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowInstanceVO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowNodeInstanceVO;
+import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowNodeRecordVO;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeRecordDocument;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -23,6 +25,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -76,10 +79,23 @@ public class WorkflowInstanceServiceImpl implements WorkflowInstanceService {
         criteria.and("workflowInstanceId").is(workflowInstanceId);
         Query query = new Query(criteria)
                 .with(Sort.by(Sort.Direction.ASC, "sort"));
-        return mongoTemplate.find(query, WorkflowNodeInstanceDocument.class)
-                .stream()
-                .map(this::convertNodeVO)
+        List<WorkflowNodeInstanceDocument> nodeDocuments = mongoTemplate.find(query, WorkflowNodeInstanceDocument.class);
+        Map<String, List<WorkflowNodeRecordVO>> recordMap = nodeRecordMap(workflowInstanceId);
+        return nodeDocuments.stream()
+                .map(document -> convertNodeVO(document, recordMap.getOrDefault(document.getNodeKey(), List.of())))
                 .collect(Collectors.toList());
+    }
+
+    private Map<String, List<WorkflowNodeRecordVO>> nodeRecordMap(String workflowInstanceId) {
+        Criteria criteria = Criteria.where("tenantId").is(RequestLocalContextHolder.getTenantId())
+                .and("workflowInstanceId").is(workflowInstanceId);
+        Query query = new Query(criteria)
+                .with(Sort.by(Sort.Direction.ASC, "nodeKey")
+                        .and(Sort.by(Sort.Direction.ASC, "createdAt")));
+        return mongoTemplate.find(query, WorkflowNodeRecordDocument.class)
+                .stream()
+                .map(this::convertNodeRecordVO)
+                .collect(Collectors.groupingBy(WorkflowNodeRecordVO::getNodeKey));
     }
 
     private Criteria buildInstanceCriteria(WorkflowInstanceQueryDTO queryDTO) {
@@ -139,7 +155,8 @@ public class WorkflowInstanceServiceImpl implements WorkflowInstanceService {
                 .setUpdatedAt(document.getUpdatedAt());
     }
 
-    private WorkflowNodeInstanceVO convertNodeVO(WorkflowNodeInstanceDocument document) {
+    private WorkflowNodeInstanceVO convertNodeVO(WorkflowNodeInstanceDocument document,
+                                                 List<WorkflowNodeRecordVO> nodeRecords) {
         return new WorkflowNodeInstanceVO()
                 .setId(document.getId())
                 .setTenantId(document.getTenantId())
@@ -150,7 +167,7 @@ public class WorkflowInstanceServiceImpl implements WorkflowInstanceService {
                 .setSourceModelCode(document.getSourceModelCode())
                 .setSourceModelName(document.getSourceModelName())
                 .setTaskId(document.getTaskId())
-                .setTransformTaskInstanceIds(document.getTransformTaskInstanceIds())
+                .setCurrentTaskInstanceId(document.getCurrentTaskInstanceId())
                 .setStatus(document.getStatus())
                 .setFailStrategy(document.getFailStrategy())
                 .setRetryPolicy(document.getRetryPolicy())
@@ -164,11 +181,33 @@ public class WorkflowInstanceServiceImpl implements WorkflowInstanceService {
                 .setExpectedCountExpr(document.getExpectedCountExpr())
                 .setCompletionSignalExpr(document.getCompletionSignalExpr())
                 .setDependsOnNodeKeys(document.getDependsOnNodeKeys())
-                .setInput(document.getInput())
-                .setOutput(document.getOutput())
+                .setNodeRecords(nodeRecords)
                 .setErrorCode(document.getErrorCode())
                 .setErrorMessage(document.getErrorMessage())
                 .setRetryCount(document.getRetryCount())
+                .setStartedAt(document.getStartedAt())
+                .setFinishedAt(document.getFinishedAt())
+                .setCreatedAt(document.getCreatedAt())
+                .setUpdatedAt(document.getUpdatedAt());
+    }
+
+    private WorkflowNodeRecordVO convertNodeRecordVO(WorkflowNodeRecordDocument document) {
+        return new WorkflowNodeRecordVO()
+                .setId(document.getId())
+                .setWorkflowInstanceId(document.getWorkflowInstanceId())
+                .setNodeKey(document.getNodeKey())
+                .setNodeName(document.getNodeName())
+                .setNodeType(document.getNodeType())
+                .setTriggerMode(document.getTriggerMode())
+                .setRecordKeyCode(document.getRecordKeyCode())
+                .setRecordKeyName(document.getRecordKeyName())
+                .setRecordKeyValue(document.getRecordKeyValue())
+                .setRecordVersion(document.getRecordVersion())
+                .setTaskInstanceIds(document.getTaskInstanceIds())
+                .setCurrentTaskInstanceId(document.getCurrentTaskInstanceId())
+                .setStatus(document.getStatus())
+                .setErrorCode(document.getErrorCode())
+                .setErrorMessage(document.getErrorMessage())
                 .setStartedAt(document.getStartedAt())
                 .setFinishedAt(document.getFinishedAt())
                 .setCreatedAt(document.getCreatedAt())

@@ -75,7 +75,7 @@ public class WorkflowNodeTaskInstanceBuilder {
         ArgumentAssert.notNull(targetApiData, "目标API信息不存在，appId: {}, modelCode: {}",
                 transformTask.getTargetAppId(), transformTask.getTargetModelCode());
 
-        TaskRpcInvocation invocation = buildInvocation(transformTask, targetApplicationData, targetApiData, nodeInstance);
+        TaskRpcInvocation invocation = buildInvocation(transformTask, targetApplicationData, targetApiData, workflowInstance);
         return buildInstance(workflowInstance, nodeInstance, invocation);
     }
 
@@ -103,20 +103,20 @@ public class WorkflowNodeTaskInstanceBuilder {
      * @param transformTask:         转换任务，提供目标应用与请求转换配置
      * @param targetApplicationData: 目标应用信息，提供端点
      * @param targetApiData:         目标 API 信息，提供路径与方法
-     * @param nodeInstance:          节点实例，提供输入数据
+     * @param workflowInstance:      工作流实例，提供上下文数据
      * @return 组装完成的 RPC 调用描述
      */
     private TaskRpcInvocation buildInvocation(TransformTask transformTask,
                                               ApplicationData targetApplicationData,
                                               ApiData targetApiData,
-                                              WorkflowNodeInstanceDocument nodeInstance) {
+                                              WorkflowInstanceDocument workflowInstance) {
         TaskRpcRequest rpcRequest = new TaskRpcRequest();
         rpcRequest.setUrl(buildApiUrl(targetApplicationData.getEndpoint(), targetApiData.getApiPath()));
         rpcRequest.setMethod(HttpMethod.valueOf(targetApiData.getRequestMethod()));
         rpcRequest.addHeader("appId", transformTask.getTargetAppId());
         addApiHeaders(rpcRequest, targetApiData.getHeaders());
 
-        Object nodeInput = nodeInstance.getInput() == null ? Map.of() : nodeInstance.getInput();
+        Object nodeInput = workflowInput(workflowInstance);
         Object targetBody = buildTargetBody(transformTask, targetApiData, nodeInput);
         rpcRequest.setBody(org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver.of(
                 targetBody, resolveBodyType(targetBody)));
@@ -189,12 +189,17 @@ public class WorkflowNodeTaskInstanceBuilder {
         instance.setRetryCount(nodeInstance.getRetryCount() == null ? 0 : nodeInstance.getRetryCount());
         instance.setMaxRetries(transformTask.getMaxRetries());
         instance.setStatus(TaskStatusEnum.IN_HAND.getCode());
-        instance.setSourceData(JsonUtils.getJson().toJson(workflowInstance.getContextData()));
-        instance.setSourceDecryptData(JsonUtils.getJson().toJson(nodeInstance.getInput()));
+        Object sourceData = workflowInput(workflowInstance);
+        instance.setSourceData(JsonUtils.getJson().toJson(sourceData));
+        instance.setSourceDecryptData(JsonUtils.getJson().toJson(sourceData));
         Object body = rpcRequest.getBody() == null ? null : rpcRequest.getBody().getBody();
         instance.setTargetDecryptData(JsonUtils.getJson().toJson(body));
         instance.setTargetData(JsonUtils.getJson().toJson(body));
         return instance;
+    }
+
+    private Object workflowInput(WorkflowInstanceDocument workflowInstance) {
+        return workflowInstance.getContextData() == null ? Map.of() : workflowInstance.getContextData();
     }
 
     /**

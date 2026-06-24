@@ -17,6 +17,7 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -55,7 +56,7 @@ class WorkflowTaskNodeExecutionServiceTest {
                 .setWorkflowInstanceId("wf-1")
                 .setNodeKey("start")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                .setTransformTaskInstanceIds(List.of(1001L));
+                .setCurrentTaskInstanceId(1001L);
         WorkflowRuntimeContext context = new WorkflowRuntimeContext()
                 .setWorkflowInstanceId("wf-1")
                 .setCurrentNode(startNode)
@@ -73,7 +74,7 @@ class WorkflowTaskNodeExecutionServiceTest {
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
         verify(mongoTemplate).updateFirst(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
         Document update = updateCaptor.getValue().getUpdateObject();
-        assertThat(((Document) update.get("$push")).getLong("transformTaskInstanceIds"))
+        assertThat(((Document) update.get("$set")).getLong("currentTaskInstanceId"))
                 .isEqualTo(1002L);
         assertThat(((Document) update.get("$set")).getString("status"))
                 .isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);
@@ -109,7 +110,7 @@ class WorkflowTaskNodeExecutionServiceTest {
         Document recordUpdate = recordUpdateCaptor.getValue().getUpdateObject();
         assertThat(((Document) recordUpdate.get("$set")).getString("status"))
                 .isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);
-        assertThat(((Document) recordUpdate.get("$addToSet")).getLong("transformTaskInstanceIds"))
+        assertThat(((Document) recordUpdate.get("$addToSet")).getLong("taskInstanceIds"))
                 .isEqualTo(1001L);
         verify(metricsService, never()).recordIdempotentConflict("mongo");
     }
@@ -124,7 +125,7 @@ class WorkflowTaskNodeExecutionServiceTest {
                 .setSourceModelCode("model-task");
         WorkflowNodeInstanceDocument successNode = new WorkflowNodeInstanceDocument()
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                .setTransformTaskInstanceIds(List.of(1001L));
+                .setCurrentTaskInstanceId(1001L);
         WorkflowRuntimeContext context = new WorkflowRuntimeContext()
                 .setWorkflowInstanceId("wf-1")
                 .setCurrentNode(currentNode)
@@ -148,8 +149,8 @@ class WorkflowTaskNodeExecutionServiceTest {
         Document update = updateCaptor.getValue().getUpdateObject();
         assertThat(((Document) update.get("$set")).getString("status"))
                 .isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);
-        assertThat((Document) update.get("$set")).doesNotContainKey("transformTaskInstanceIds");
-        assertThat(((Document) update.get("$push")).getLong("transformTaskInstanceIds"))
+        assertThat((Document) update.get("$set")).doesNotContainKey("taskInstanceIds");
+        assertThat(((Document) update.get("$set")).getLong("currentTaskInstanceId"))
                 .isEqualTo(1002L);
         assertThat((Document) update.get("$set")).doesNotContainKey("transformTaskInstanceId");
         ArgumentCaptor<Update> workflowUpdateCaptor = ArgumentCaptor.forClass(Update.class);
@@ -175,11 +176,13 @@ class WorkflowTaskNodeExecutionServiceTest {
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
                 .setTriggerMode(WorkflowNodeTriggerModeEnum.REPEATABLE.getCode())
                 .setRecordKeyValue("T002")
-                .setTransformTaskInstanceIds(List.of(1001L));
+                .setCurrentTaskInstanceId(1001L);
         WorkflowRuntimeContext context = new WorkflowRuntimeContext()
                 .setWorkflowInstanceId("wf-1")
                 .setCurrentNode(currentNode)
                 .setCurrentNodeInstance(runningNode)
+                .setContextData(Map.of("projectCode", "P001"))
+                .setCurrentRequestData(Map.of("projectCode", "P001", "tradeNo", "T002", "amount", 100))
                 .setStartNodeRequest(false);
         TransformTaskInstanceDocument taskInstance = new TransformTaskInstanceDocument()
                 .setSourceModelCode("model-trade");
@@ -197,7 +200,7 @@ class WorkflowTaskNodeExecutionServiceTest {
                 .contains(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
                 .contains(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
                 .contains(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
-        assertThat(((Document) updateCaptor.getValue().getUpdateObject().get("$push")).getLong("transformTaskInstanceIds"))
+        assertThat(((Document) updateCaptor.getValue().getUpdateObject().get("$set")).getLong("currentTaskInstanceId"))
                 .isEqualTo(1002L);
         ArgumentCaptor<Query> recordQueryCaptor = ArgumentCaptor.forClass(Query.class);
         ArgumentCaptor<Update> recordUpdateCaptor = ArgumentCaptor.forClass(Update.class);
@@ -205,8 +208,9 @@ class WorkflowTaskNodeExecutionServiceTest {
         assertThat(recordQueryCaptor.getValue().getQueryObject().toJson())
                 .contains("recordKeyValue", "T002");
         Document recordUpdate = recordUpdateCaptor.getValue().getUpdateObject();
-        assertThat(((Document) recordUpdate.get("$addToSet")).getLong("transformTaskInstanceIds"))
+        assertThat(((Document) recordUpdate.get("$addToSet")).getLong("taskInstanceIds"))
                 .isEqualTo(1002L);
+        assertThat((Document) recordUpdate.get("$set")).doesNotContainKeys("input", "output");
         verify(metricsService, never()).recordIdempotentConflict("mongo");
     }
 
@@ -288,7 +292,7 @@ class WorkflowTaskNodeExecutionServiceTest {
         WorkflowNodeInstanceDocument failedNode = new WorkflowNodeInstanceDocument()
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
                 .setTaskId("task-start")
-                .setTransformTaskInstanceIds(List.of(1001L));
+                .setCurrentTaskInstanceId(1001L);
         WorkflowRuntimeContext context = new WorkflowRuntimeContext()
                 .setWorkflowInstanceId("wf-1")
                 .setCurrentNode(currentNode)
@@ -304,7 +308,7 @@ class WorkflowTaskNodeExecutionServiceTest {
 
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
         verify(mongoTemplate).updateFirst(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
-        assertThat(((Document) updateCaptor.getValue().getUpdateObject().get("$push")).getLong("transformTaskInstanceIds"))
+        assertThat(((Document) updateCaptor.getValue().getUpdateObject().get("$set")).getLong("currentTaskInstanceId"))
                 .isEqualTo(1002L);
     }
 
@@ -321,7 +325,7 @@ class WorkflowTaskNodeExecutionServiceTest {
                 .setCurrentNode(new WorkflowTaskNode().setNodeKey("task").setSourceModelCode("model-task"))
                 .setCurrentNodeInstance(new WorkflowNodeInstanceDocument()
                         .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
-                        .setTransformTaskInstanceIds(List.of(1001L)))
+                        .setCurrentTaskInstanceId(1001L))
                 .setDuplicate(true);
         when(mongoTemplate.updateFirst(any(Query.class), any(Update.class), eq(WorkflowNodeInstanceDocument.class)))
                 .thenReturn(UpdateResult.acknowledged(1, 1L, null));
@@ -330,7 +334,7 @@ class WorkflowTaskNodeExecutionServiceTest {
 
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
         verify(mongoTemplate).updateFirst(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
-        assertThat(((Document) updateCaptor.getValue().getUpdateObject().get("$push")).getLong("transformTaskInstanceIds"))
+        assertThat(((Document) updateCaptor.getValue().getUpdateObject().get("$set")).getLong("currentTaskInstanceId"))
                 .isEqualTo(1002L);
         verify(metricsService, never()).recordIdempotentConflict("mongo");
     }
