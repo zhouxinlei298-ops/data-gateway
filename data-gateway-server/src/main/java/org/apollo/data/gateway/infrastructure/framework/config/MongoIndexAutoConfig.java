@@ -7,6 +7,7 @@ import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstance
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeRecordDocument;
 import org.bson.Document;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
@@ -127,6 +128,18 @@ public class MongoIndexAutoConfig {
                     "workflow_node_instance_status_idx",
                     new String[]{"tenantId", "workflowInstanceId", "status"},
                     new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC}
+            );
+            createUniqueCompoundIndex(
+                    WorkflowNodeRecordDocument.class,
+                    "workflow_node_record_unique_idx",
+                    new String[]{"workflowInstanceId", "nodeKey", "recordKeyValue", "recordVersion"},
+                    new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC}
+            );
+            createCompoundIndex(
+                    WorkflowNodeRecordDocument.class,
+                    "workflow_node_record_status_idx",
+                    new String[]{"tenantId", "workflowInstanceId", "nodeKey", "status"},
+                    new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC}
             );
         } catch (Exception e) {
             log.error("创建MongoDB索引失败", e);

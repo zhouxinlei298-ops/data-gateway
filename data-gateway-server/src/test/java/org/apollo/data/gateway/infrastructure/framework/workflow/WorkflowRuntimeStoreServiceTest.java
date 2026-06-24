@@ -4,6 +4,7 @@ import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeRecordDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
@@ -14,6 +15,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 
@@ -27,6 +29,55 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class WorkflowRuntimeStoreServiceTest {
+
+    @Test
+    void resolveAppendRecordVersionGeneratesVersionWhenSourceVersionIsNull() throws Exception {
+        WorkflowRuntimeStoreService service = new WorkflowRuntimeStoreService(null, null, null);
+        Method method = WorkflowRuntimeStoreService.class.getDeclaredMethod("resolveAppendRecordVersion", Long.class);
+        method.setAccessible(true);
+
+        Object recordVersion = method.invoke(service, (Long) null);
+
+        assertThat(recordVersion).isInstanceOf(Long.class);
+        assertThat((Long) recordVersion).isPositive();
+    }
+
+    @Test
+    void resolveAppendRecordVersionKeepsSourceVersionWhenPresent() throws Exception {
+        WorkflowRuntimeStoreService service = new WorkflowRuntimeStoreService(null, null, null);
+        Method method = WorkflowRuntimeStoreService.class.getDeclaredMethod("resolveAppendRecordVersion", Long.class);
+        method.setAccessible(true);
+
+        Object recordVersion = method.invoke(service, 1001L);
+
+        assertThat(recordVersion).isEqualTo(1001L);
+    }
+
+    @Test
+    void setRecordVersionOnInsertSkipsNullVersion() throws Exception {
+        WorkflowRuntimeStoreService service = new WorkflowRuntimeStoreService(null, null, null);
+        Method method = WorkflowRuntimeStoreService.class.getDeclaredMethod("setRecordVersionOnInsert", Update.class, Long.class);
+        method.setAccessible(true);
+        Update update = new Update().setOnInsert("recordKeyValue", "T001");
+
+        method.invoke(service, update, null);
+
+        org.bson.Document setOnInsert = (org.bson.Document) update.getUpdateObject().get("$setOnInsert");
+        assertThat(setOnInsert).doesNotContainKey("recordVersion");
+    }
+
+    @Test
+    void setRecordVersionOnInsertWritesNonNullVersion() throws Exception {
+        WorkflowRuntimeStoreService service = new WorkflowRuntimeStoreService(null, null, null);
+        Method method = WorkflowRuntimeStoreService.class.getDeclaredMethod("setRecordVersionOnInsert", Update.class, Long.class);
+        method.setAccessible(true);
+        Update update = new Update().setOnInsert("recordKeyValue", "T001");
+
+        method.invoke(service, update, 1001L);
+
+        org.bson.Document setOnInsert = (org.bson.Document) update.getUpdateObject().get("$setOnInsert");
+        assertThat(setOnInsert.getLong("recordVersion")).isEqualTo(1001L);
+    }
 
     @Test
     void persistRuntimeBuildsReadyNodeInputFromContextData() {
@@ -265,6 +316,75 @@ class WorkflowRuntimeStoreServiceTest {
         assertThat(workflowSet).doesNotContainKey("currentNodeKeys");
         verify(nodeRepository, org.mockito.Mockito.never()).listByWorkflowId(10L);
         verify(edgeRepository, org.mockito.Mockito.never()).listByWorkflowId(10L);
+    }
+
+    @Test
+    void persistRuntimeUpsertsRepeatableNodeRecordForEachBusinessRecord() {
+        WorkflowTaskNodeRepository nodeRepository = mock(WorkflowTaskNodeRepository.class);
+        WorkflowEdgeRepository edgeRepository = mock(WorkflowEdgeRepository.class);
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+        WorkflowRuntimeStoreService service = new WorkflowRuntimeStoreService(
+                nodeRepository,
+                edgeRepository,
+                mongoTemplate);
+
+        WorkflowDefinition definition = new WorkflowDefinition()
+                .setId(10L)
+                .setWorkflowKey("wf-key")
+                .setVersion(1)
+                .setBizType("PROJECT");
+        WorkflowTaskNode tradeNode = new WorkflowTaskNode()
+                .setNodeKey("trade")
+                .setNodeType("TASK")
+                .setSourceModelCode("model-trade");
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setWorkflowDefinition(definition)
+                .setWorkflowInstanceId("wf-1")
+                .setCurrentNode(tradeNode)
+                .setCurrentNodeInstance(new WorkflowNodeInstanceDocument()
+                        .setWorkflowInstanceId("wf-1")
+                        .setNodeKey("trade")
+                        .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
+                        .setTransformTaskInstanceIds(List.of(1001L)))
+                .setNewInstance(false)
+                .setBusinessKeyCode("projectCode")
+                .setBusinessKeyValue("P001");
+        WorkflowNodeInstanceDocument tradeRecordResult = new WorkflowNodeInstanceDocument()
+                .setTenantId("tenant-1")
+                .setWorkflowInstanceId("wf-1")
+                .setNodeKey("trade")
+                .setNodeName("交易")
+                .setNodeType("TASK")
+                .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
+                .setTriggerMode("REPEATABLE")
+                .setRecordKeyCode("tradeNo")
+                .setRecordKeyName("交易号")
+                .setRecordKeyExpr("$.tradeNo")
+                .setRecordKeyValue("T001")
+                .setRepeatPolicy("UPSERT")
+                .setCompletionPolicy("ALL_SUCCESS")
+                .setInput(Map.of("tradeNo", "T001", "amount", 100))
+                .setOutput(Map.of("accepted", true))
+                .setTransformTaskInstanceIds(List.of(1002L));
+        when(mongoTemplate.findOne(any(Query.class), eq(WorkflowInstanceDocument.class)))
+                .thenReturn(new WorkflowInstanceDocument().setWorkflowInstanceId("wf-1"));
+
+        service.persistRuntime(new WorkflowRuntimeInitMessage()
+                .setRuntimeContext(context)
+                .setCurrentNodeInstance(tradeRecordResult));
+
+        ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
+        ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
+        verify(mongoTemplate).upsert(queryCaptor.capture(), updateCaptor.capture(), eq(WorkflowNodeRecordDocument.class));
+        assertThat(queryCaptor.getValue().getQueryObject().toJson())
+                .contains("wf-1")
+                .contains("trade")
+                .contains("T001");
+        org.bson.Document update = updateCaptor.getValue().getUpdateObject();
+        org.bson.Document set = (org.bson.Document) update.get("$set");
+        assertThat(set.getString("status")).isEqualTo(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
+        assertThat(set.get("output")).isEqualTo(Map.of("accepted", true));
+        assertThat((org.bson.Document) update.get("$addToSet")).containsKey("transformTaskInstanceIds");
     }
 
     @Test

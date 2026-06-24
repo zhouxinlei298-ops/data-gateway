@@ -53,6 +53,30 @@ public class WorkflowTaskNodeSaveDTO implements Serializable {
     @Schema(description = "失败策略：STOP/CONTINUE（默认 CONTINUE）")
     private String failStrategy;
 
+    @Schema(description = "节点触发模式：ONCE/REPEATABLE")
+    private String triggerMode;
+
+    @Schema(description = "节点记录标识编码")
+    private String recordKeyCode;
+
+    @Schema(description = "节点记录标识名称")
+    private String recordKeyName;
+
+    @Schema(description = "节点记录标识取值表达式")
+    private String recordKeyExpr;
+
+    @Schema(description = "重复记录策略：UPSERT/REJECT_DUPLICATE/APPEND_VERSION")
+    private String repeatPolicy;
+
+    @Schema(description = "完成策略：FIRST_SUCCESS/ALL_SUCCESS/COUNT_REACHED/MANUAL")
+    private String completionPolicy;
+
+    @Schema(description = "期望记录数量取值表达式")
+    private String expectedCountExpr;
+
+    @Schema(description = "完成信号取值表达式")
+    private String completionSignalExpr;
+
     @Schema(description = "排序")
     private Integer sort;
 

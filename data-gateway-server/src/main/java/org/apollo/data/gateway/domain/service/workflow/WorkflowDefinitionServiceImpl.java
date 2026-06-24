@@ -506,6 +506,14 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
             newNode.setRetryPolicy(node.getRetryPolicy());
             newNode.setTimeoutSeconds(node.getTimeoutSeconds());
             newNode.setFailStrategy(node.getFailStrategy());
+            newNode.setTriggerMode(node.getTriggerMode());
+            newNode.setRecordKeyCode(node.getRecordKeyCode());
+            newNode.setRecordKeyName(node.getRecordKeyName());
+            newNode.setRecordKeyExpr(node.getRecordKeyExpr());
+            newNode.setRepeatPolicy(node.getRepeatPolicy());
+            newNode.setCompletionPolicy(node.getCompletionPolicy());
+            newNode.setExpectedCountExpr(node.getExpectedCountExpr());
+            newNode.setCompletionSignalExpr(node.getCompletionSignalExpr());
             newNode.setSort(node.getSort());
             newNode.setStatus(node.getStatus());
             workflowTaskNodeRepository.save(newNode);

@@ -85,6 +85,38 @@ public class WorkflowTaskNode implements Serializable {
     @TableField(exist = false)
     private String failStrategyName;
 
+    @Schema(description = "节点触发模式：ONCE/REPEATABLE")
+    @TableField("trigger_mode")
+    private String triggerMode;
+
+    @Schema(description = "节点记录标识编码")
+    @TableField("record_key_code")
+    private String recordKeyCode;
+
+    @Schema(description = "节点记录标识名称")
+    @TableField("record_key_name")
+    private String recordKeyName;
+
+    @Schema(description = "节点记录标识取值表达式")
+    @TableField("record_key_expr")
+    private String recordKeyExpr;
+
+    @Schema(description = "重复记录策略：UPSERT/REJECT_DUPLICATE/APPEND_VERSION")
+    @TableField("repeat_policy")
+    private String repeatPolicy;
+
+    @Schema(description = "完成策略：FIRST_SUCCESS/ALL_SUCCESS/COUNT_REACHED/MANUAL")
+    @TableField("completion_policy")
+    private String completionPolicy;
+
+    @Schema(description = "期望记录数量取值表达式")
+    @TableField("expected_count_expr")
+    private String expectedCountExpr;
+
+    @Schema(description = "完成信号取值表达式")
+    @TableField("completion_signal_expr")
+    private String completionSignalExpr;
+
     @Schema(description = "排序")
     @TableField("sort")
     private Integer sort;

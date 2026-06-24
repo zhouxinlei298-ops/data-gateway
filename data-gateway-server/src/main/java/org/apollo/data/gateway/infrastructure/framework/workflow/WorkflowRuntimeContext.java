@@ -114,4 +114,9 @@ public class WorkflowRuntimeContext implements Serializable {
      * 工作流实例上下文数据；新建实例时从请求提取，已有实例时优先沿用实例固化的上下文。
      */
     private Map<String, Object> contextData;
+
+    /**
+     * 本次请求的 Schema 后请求体；用于 Repeatable 节点从当前推送数据提取记录标识。
+     */
+    private Map<String, Object> currentRequestData;
 }

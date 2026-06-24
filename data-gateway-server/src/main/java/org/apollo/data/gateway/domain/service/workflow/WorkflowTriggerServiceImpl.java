@@ -288,6 +288,8 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
         }
         fillTriggerSourceModel(saveDTO);
         fillBusinessFieldConfig(saveDTO);
+        checkStartNodeRecordKeyConsistency(saveDTO.getWorkflowId(), saveDTO.getTriggerNodeKey(),
+                saveDTO.getBusinessKeyCode(), saveDTO.getBusinessKeyExpr());
         checkConfig(saveDTO.getWorkflowId(), saveDTO.getTriggerNodeKey(), saveDTO.getTriggerType(),
                 saveDTO.getBusinessKeyCode(), saveDTO.getBusinessKeyExpr());
         checkSingleTrigger(saveDTO.getWorkflowId(), null);
@@ -352,6 +354,8 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
         assertWorkflowNotEnabled(updateDTO.getWorkflowId());
         fillTriggerSourceModel(updateDTO);
         fillBusinessFieldConfig(updateDTO);
+        checkStartNodeRecordKeyConsistency(updateDTO.getWorkflowId(), updateDTO.getTriggerNodeKey(),
+                updateDTO.getBusinessKeyCode(), updateDTO.getBusinessKeyExpr());
         checkConfig(updateDTO.getWorkflowId(), updateDTO.getTriggerNodeKey(), updateDTO.getTriggerType(),
                 updateDTO.getBusinessKeyCode(), updateDTO.getBusinessKeyExpr());
         checkSingleTrigger(updateDTO.getWorkflowId(), updateDTO.getId());
@@ -536,6 +540,33 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
         ArgumentAssert.isTrue(WorkflowNodeTypeEnum.START.getCode().equals(triggerNode.getNodeType()), "触发节点必须是开始节点");
         ArgumentAssert.notEmpty(triggerNode.getSourceModelCode(), "触发节点API模型不能为空");
         return triggerNode;
+    }
+
+    /**
+     * 校验触发规则业务标识与开始节点记录标识一致。
+     * <p>工作流实例ID由触发业务标识生成；START节点记录是统一节点记录模型的第一条记录。
+     * 二者不一致会导致同一次入口请求被拆成不同业务记录，因此在表单提交阶段直接拦截。</p>
+     *
+     * @param workflowId:      工作流ID
+     * @param triggerNodeKey:  触发节点编码
+     * @param businessKeyCode: 业务标识编码
+     * @param businessKeyExpr: 业务标识取值表达式
+     * @author zhouxinlei
+     * @since 2026-06-24
+     */
+    private void checkStartNodeRecordKeyConsistency(Long workflowId,
+                                                    String triggerNodeKey,
+                                                    String businessKeyCode,
+                                                    String businessKeyExpr) {
+        WorkflowTaskNode startNode = getTriggerNode(workflowId, triggerNodeKey);
+        ArgumentAssert.notEmpty(startNode.getRecordKeyCode(), "开始节点记录标识编码不能为空，请先配置开始节点记录标识");
+        ArgumentAssert.notEmpty(startNode.getRecordKeyExpr(), "开始节点记录标识取值表达式不能为空，请先配置开始节点记录标识");
+        boolean codeMatched = StringUtils.equals(startNode.getRecordKeyCode(), businessKeyCode);
+        boolean exprMatched = StringUtils.equals(startNode.getRecordKeyExpr(), businessKeyExpr);
+        ArgumentAssert.isTrue(codeMatched && exprMatched,
+                "触发规则业务标识必须与开始节点记录标识一致：开始节点记录标识编码=%s，表达式=%s；触发规则业务标识编码=%s，表达式=%s"
+                        .formatted(startNode.getRecordKeyCode(), startNode.getRecordKeyExpr(),
+                                businessKeyCode, businessKeyExpr));
     }
 
     /**

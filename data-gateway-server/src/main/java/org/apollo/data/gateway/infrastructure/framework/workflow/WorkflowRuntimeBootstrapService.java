@@ -14,6 +14,7 @@ import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeI
 import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -91,20 +92,35 @@ public class WorkflowRuntimeBootstrapService {
                     nodeInstance.setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);
                     nodeInstance.setFailStrategy(currentNode.getFailStrategy());
                     nodeInstance.setRetryPolicy(currentNode.getRetryPolicy());
+                    nodeInstance.setTriggerMode(currentNode.getTriggerMode());
+                    nodeInstance.setRecordKeyCode(currentNode.getRecordKeyCode());
+                    nodeInstance.setRecordKeyName(currentNode.getRecordKeyName());
+                    nodeInstance.setRecordKeyExpr(currentNode.getRecordKeyExpr());
+                    nodeInstance.setRepeatPolicy(currentNode.getRepeatPolicy());
+                    nodeInstance.setCompletionPolicy(currentNode.getCompletionPolicy());
+                    nodeInstance.setExpectedCountExpr(currentNode.getExpectedCountExpr());
+                    nodeInstance.setCompletionSignalExpr(currentNode.getCompletionSignalExpr());
                     nodeInstance.setSort(currentNode.getSort());
                     if (TaskStatusEnum.SUCCESS.getCode().equals(instance.getStatus())) {
                         nodeInstance.setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
                     } else if (TaskStatusEnum.FAILED.getCode().equals(instance.getStatus())) {
                         nodeInstance.setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED);
                     }
-                    nodeInstance.setInput(workflowContext.getContextData());
+                    nodeInstance.setInput(currentNodeInput(workflowContext));
                     applyCurrentNodeOutput(nodeInstance, instance, batchResult);
                     nodeInstance.setRetryCount(0);
-                    nodeInstance.setStartedAt(java.time.LocalDateTime.now());
-                    nodeInstance.setFinishedAt(java.time.LocalDateTime.now());
+                    nodeInstance.setStartedAt(LocalDateTime.now());
+                    nodeInstance.setFinishedAt(LocalDateTime.now());
                     return nodeInstance;
                 })
                 .orElse(null);
+    }
+
+    private Map<String, Object> currentNodeInput(WorkflowRuntimeContext workflowContext) {
+        if (workflowContext.getCurrentRequestData() != null) {
+            return workflowContext.getCurrentRequestData();
+        }
+        return workflowContext.getContextData();
     }
 
     private WorkflowTaskNode currentNode(WorkflowRuntimeContext workflowContext) {

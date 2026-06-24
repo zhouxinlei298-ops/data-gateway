@@ -333,7 +333,8 @@ public class WorkflowRuntimeResolveService {
                 .setBusinessKeyName(trigger.getBusinessKeyName())
                 .setBusinessKeyValue(businessKeyValue)
                 .setBusinessObjectName(businessObjectName)
-                .setContextData(contextData);
+                .setContextData(contextData)
+                .setCurrentRequestData(schemaBody);
     }
 
     /**

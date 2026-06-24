@@ -19,6 +19,9 @@ import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeReposi
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeCompletionPolicyEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeRepeatPolicyEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTriggerModeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
@@ -272,6 +275,9 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
         if (saveDTO.getFailStrategy() == null) {
             saveDTO.setFailStrategy("CONTINUE");
         }
+        fillRecordConfigDefaults(saveDTO);
+        checkRecordConfig(saveDTO.getTriggerMode(), saveDTO.getRecordKeyCode(), saveDTO.getRecordKeyExpr(),
+                saveDTO.getRepeatPolicy(), saveDTO.getCompletionPolicy(), saveDTO.getExpectedCountExpr());
         if (saveDTO.getSort() == null) {
             saveDTO.setSort(0);
         }
@@ -339,6 +345,9 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
         assertWorkflowNotEnabled(updateDTO.getWorkflowId());
         fillModelNodeInfo(updateDTO);
         checkConfig(updateDTO.getWorkflowId(), updateDTO.getNodeKey(), updateDTO.getNodeName(), updateDTO.getNodeType(), updateDTO.getSourceModelCode());
+        fillRecordConfigDefaults(updateDTO);
+        checkRecordConfig(updateDTO.getTriggerMode(), updateDTO.getRecordKeyCode(), updateDTO.getRecordKeyExpr(),
+                updateDTO.getRepeatPolicy(), updateDTO.getCompletionPolicy(), updateDTO.getExpectedCountExpr());
     }
 
     /**
@@ -462,6 +471,48 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
         ArgumentAssert.notEmpty(nodeType, "节点类型不能为空");
         ArgumentAssert.isTrue(WorkflowNodeTypeEnum.contains(nodeType), "节点类型不合法");
         ArgumentAssert.notEmpty(sourceModelCode, "节点API模型不能为空");
+    }
+
+    private void fillRecordConfigDefaults(WorkflowTaskNodeSaveDTO saveDTO) {
+        if (StringUtils.isBlank(saveDTO.getTriggerMode())) {
+            saveDTO.setTriggerMode(WorkflowNodeTriggerModeEnum.defaultMode().getCode());
+        }
+        if (StringUtils.isBlank(saveDTO.getRepeatPolicy())) {
+            saveDTO.setRepeatPolicy(WorkflowNodeRepeatPolicyEnum.defaultPolicy().getCode());
+        }
+        if (StringUtils.isBlank(saveDTO.getCompletionPolicy())) {
+            saveDTO.setCompletionPolicy(WorkflowNodeCompletionPolicyEnum.defaultPolicy().getCode());
+        }
+    }
+
+    private void fillRecordConfigDefaults(WorkflowTaskNodeUpdateDTO updateDTO) {
+        if (StringUtils.isBlank(updateDTO.getTriggerMode())) {
+            updateDTO.setTriggerMode(WorkflowNodeTriggerModeEnum.defaultMode().getCode());
+        }
+        if (StringUtils.isBlank(updateDTO.getRepeatPolicy())) {
+            updateDTO.setRepeatPolicy(WorkflowNodeRepeatPolicyEnum.defaultPolicy().getCode());
+        }
+        if (StringUtils.isBlank(updateDTO.getCompletionPolicy())) {
+            updateDTO.setCompletionPolicy(WorkflowNodeCompletionPolicyEnum.defaultPolicy().getCode());
+        }
+    }
+
+    private void checkRecordConfig(String triggerMode,
+                                   String recordKeyCode,
+                                   String recordKeyExpr,
+                                   String repeatPolicy,
+                                   String completionPolicy,
+                                   String expectedCountExpr) {
+        ArgumentAssert.isTrue(WorkflowNodeTriggerModeEnum.contains(triggerMode), "节点触发模式不合法");
+        ArgumentAssert.isTrue(WorkflowNodeRepeatPolicyEnum.contains(repeatPolicy), "重复记录策略不合法");
+        ArgumentAssert.isTrue(WorkflowNodeCompletionPolicyEnum.contains(completionPolicy), "完成策略不合法");
+        if (WorkflowNodeTriggerModeEnum.REPEATABLE.getCode().equals(triggerMode)) {
+            ArgumentAssert.notEmpty(recordKeyCode, "可重复节点记录标识编码不能为空");
+            ArgumentAssert.notEmpty(recordKeyExpr, "可重复节点记录标识取值表达式不能为空");
+        }
+        if (WorkflowNodeCompletionPolicyEnum.COUNT_REACHED.getCode().equals(completionPolicy)) {
+            ArgumentAssert.notEmpty(expectedCountExpr, "COUNT_REACHED完成策略的期望记录数量表达式不能为空");
+        }
     }
 
     /**
