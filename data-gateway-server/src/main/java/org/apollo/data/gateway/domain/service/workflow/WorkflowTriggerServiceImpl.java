@@ -491,7 +491,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
                     .setWorkflowId(trigger.getWorkflowId())
                     .setNodeKey(triggerNodeKey)
                     .setNodeName(triggerNodeName)
-                   .setNodeType(WorkflowNodeTypeEnum.START.getCode())
+                    .setNodeType(WorkflowNodeTypeEnum.START.getCode())
                     .setSourceModelName(triggerNodeName)
                    .setSort(0);
             fillStartNodeConfig(startNode, trigger);
