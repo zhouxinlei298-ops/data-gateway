@@ -231,6 +231,9 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
         if (StringUtils.isNotEmpty(apiModelDataDto.getDataType())) {
             queryWrapper.lambda().eq(ApiModelData::getDataType, apiModelDataDto.getDataType());
         }
+        if (apiModelDataDto.getStatus() != null) {
+            queryWrapper.lambda().eq(ApiModelData::getStatus, apiModelDataDto.getStatus());
+        }
         Long apiId = apiModelDataDto.getApiId();
         String apiSource = apiModelDataDto.getApiSource();
         MappingTypeEnum apiSourceEnum = MappingTypeEnum.get(apiSource);

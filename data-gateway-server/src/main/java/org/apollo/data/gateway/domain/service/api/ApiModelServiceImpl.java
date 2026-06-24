@@ -230,7 +230,7 @@ public class ApiModelServiceImpl implements ApiModelService {
         ApiModelInfo apiModelInfo = convertApiModelListQuery(apiModelInfoDto);
         QueryWrapper<ApiModelInfo> queryWrapper = new QueryWrapper<>(apiModelInfo);
         buildListQueryWrapper(apiModelInfo, queryWrapper);
-        queryWrapper.select("DISTINCT(code) as code ", "name", "status");
+        queryWrapper.select("DISTINCT(code) as code", "name", "status");
         List<ApiModelInfo> apiModelInfoList = apiModelRepository.list(queryWrapper);
         return convertApiModelVoList(apiModelInfoList);
     }
