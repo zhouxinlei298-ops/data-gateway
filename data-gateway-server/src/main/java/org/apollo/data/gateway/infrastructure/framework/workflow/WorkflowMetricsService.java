@@ -69,6 +69,20 @@ public class WorkflowMetricsService {
     }
 
     /**
+     * 记录补偿对账执行结果。
+     *
+     * @param scanned    扫描到的超时节点数
+     * @param reconciled 成功修正的节点数
+     */
+    public void recordReconcile(int scanned, int reconciled) {
+        if (meterRegistry == null) {
+            return;
+        }
+        meterRegistry.gauge(METRIC_PREFIX + "_reconcile_scanned", scanned);
+        meterRegistry.gauge(METRIC_PREFIX + "_reconcile_fixed", reconciled);
+    }
+
+    /**
      * 记录路由解析耗时。
      */
     public Timer.Sample startRouteResolveTimer() {

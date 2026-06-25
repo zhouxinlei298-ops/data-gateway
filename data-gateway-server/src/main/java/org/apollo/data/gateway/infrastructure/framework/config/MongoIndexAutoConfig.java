@@ -129,6 +129,13 @@ public class MongoIndexAutoConfig {
                     new String[]{"tenantId", "workflowInstanceId", "status"},
                     new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.ASC, Sort.Direction.ASC}
             );
+            // 补偿对账查询索引：status + startedAt，支撑定时扫描超时 RUNNING 节点
+            createCompoundIndex(
+                    WorkflowNodeInstanceDocument.class,
+                    "workflow_node_instance_reconcile_idx",
+                    new String[]{"status", "startedAt"},
+                    new Sort.Direction[]{Sort.Direction.ASC, Sort.Direction.ASC}
+            );
             createUniqueCompoundIndex(
                     WorkflowNodeRecordDocument.class,
                     "workflow_node_record_task_instance_unique_idx",
