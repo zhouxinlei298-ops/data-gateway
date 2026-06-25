@@ -9,20 +9,15 @@ import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceD
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskExecutionResult;
-import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitMessage;
-import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitProducer;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 /**
- * 工作流运行态消息分发服务：根据本次命中的工作流节点构建当前节点实例，并异步投递运行态持久化消息。
- * <p>消息发送采用 fire-and-forget 模式：生产端不关心是否发送成功，消费端按业务标识保证幂等去重；
- * 短期幂等锁的释放统一由 {@code WorkflowTriggerResolveApiFilter.doFinally} 兜底完成。</p>
+ * 工作流运行态构建服务：根据本次命中的工作流节点构建当前节点实例，供调用方随任务持久化消息一起异步投递。
  *
  * @author zhouxinlei
  * @since 2026-06-22
@@ -32,42 +27,17 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class WorkflowRuntimeBootstrapService {
 
-    private final WorkflowRuntimeInitProducer workflowRuntimeInitProducer;
-
     /**
-     * 构建本次请求对应的工作流节点实例并发送运行态持久化消息。
-     * <p>消费端以 Mongo 中工作流实例是否存在为准：不存在则初始化工作流实例与节点实例，已存在则更新当前节点执行结果。</p>
-     * <p>发送失败仅记录日志，不阻断主请求链路；消费端按工作流实例ID + 节点键保证幂等。</p>
+     * 构建本次请求命中的工作流当前节点实例，携带本次同步执行的状态与异常。
+     * <p>非工作流请求或未命中节点时返回 {@code null}；调用方将返回值随任务持久化消息一起异步投递，
+     * 消费端据此 upsert 节点实例与记录。</p>
      *
-     * @param context         工作流运行期上下文
+     * @param workflowContext 工作流运行期上下文
      * @param taskInstances   本次请求生成的转换任务实例
      * @param batchResult     批量任务执行结果，用于回填当前节点异常
-     * @param localContextMap 请求上下文快照，随持久化消息传播到异步持久化链路
+     * @return 当前节点实例；非工作流请求或未匹配任务实例时返回 {@code null}
      */
-    public void dispatchRuntimeMessageIfNecessary(WorkflowRuntimeContext context,
-                                     List<TransformTaskInstanceDocument> taskInstances,
-                                     BatchTaskExecutionResult batchResult,
-                                     Map<String, Object> localContextMap) {
-        if (context == null) {
-            return;
-        }
-        WorkflowNodeInstanceDocument currentNodeInstance = buildCurrentNodeInstance(context, taskInstances, batchResult);
-        if (currentNodeInstance == null) {
-            return;
-        }
-        WorkflowRuntimeInitMessage message = new WorkflowRuntimeInitMessage()
-                .setRuntimeContext(context)
-                .setCurrentNodeInstance(currentNodeInstance)
-                .setLocalContextMap(localContextMap);
-        workflowRuntimeInitProducer.sendAsync(message)
-                .subscribe(
-                        unused -> {
-                        },
-                        e -> log.error("工作流运行态持久化消息发送失败，消费端按幂等去重即可 workflowInstanceId={}",
-                                context.getWorkflowInstanceId(), e));
-    }
-
-    private WorkflowNodeInstanceDocument buildCurrentNodeInstance(WorkflowRuntimeContext workflowContext,
+    public WorkflowNodeInstanceDocument buildCurrentNodeInstance(WorkflowRuntimeContext workflowContext,
                                                                  List<TransformTaskInstanceDocument> taskInstances,
                                                                  BatchTaskExecutionResult batchResult) {
         WorkflowTaskNode currentNode = currentNode(workflowContext);

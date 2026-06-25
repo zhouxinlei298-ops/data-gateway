@@ -14,7 +14,6 @@ import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceD
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeRecordDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
-import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitMessage;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -46,25 +45,26 @@ public class WorkflowRuntimeStoreService {
      * 持久化工作流运行态。
      * <p>Mongo 已存在工作流实例时，只更新本次请求命中的当前节点结果并补充任务实例历史；
      * 不存在时初始化工作流实例、当前节点实例以及其余节点实例。缺少运行上下文或工作流定义时记录告警并忽略。</p>
-     * <p>这里以 Mongo 当前事实判断“创建还是更新”，不完全依赖消息里的 {@code newInstance} 标记，
+     * <p>这里以 Mongo 当前事实判断"创建还是更新"，不完全依赖消息里的 {@code newInstance} 标记，
      * 用于兼容异步消息重复消费、Redis 锁释放后的并发补偿以及 START/任务节点重推。</p>
      *
-     * @param message: 工作流运行态持久化消息，包含运行上下文与当前节点实例
+     * @param context:            运行期上下文
+     * @param currentNodeInstance: 本次执行结果节点实例
      */
-    public void persistRuntime(WorkflowRuntimeInitMessage message) {
-        WorkflowRuntimeContext context = message.getRuntimeContext();
+    public void persistRuntime(WorkflowRuntimeContext context,
+                               WorkflowNodeInstanceDocument currentNodeInstance) {
         if (context == null || context.getWorkflowDefinition() == null) {
             log.warn("工作流持久化消息缺少运行上下文，忽略处理");
             return;
         }
         if (workflowInstanceExists(context)) {
-            updateExistingNodeInstance(context, message.getCurrentNodeInstance());
+            updateExistingNodeInstance(context, currentNodeInstance);
             return;
         }
-        upsertWorkflowInstance(context, message.getCurrentNodeInstance());
-        upsertNodeInstance(message.getCurrentNodeInstance());
-        upsertNodeRecord(message.getCurrentNodeInstance());
-        upsertRemainingNodeInstances(context, message.getCurrentNodeInstance());
+        upsertWorkflowInstance(context, currentNodeInstance);
+        upsertNodeInstance(currentNodeInstance);
+        upsertNodeRecord(currentNodeInstance);
+        upsertRemainingNodeInstances(context, currentNodeInstance);
     }
 
     private boolean workflowInstanceExists(WorkflowRuntimeContext context) {

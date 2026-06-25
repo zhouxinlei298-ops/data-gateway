@@ -4,6 +4,8 @@ import lombok.Data;
 import lombok.experimental.Accessors;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
 
 import java.util.HashMap;
 import java.util.List;
@@ -37,4 +39,14 @@ public class TaskRuntimeDataMessage {
      * 请求上下文信息（包含租户ID等），用于在消费端恢复上下文
      */
     private Map<String, Object> localContextMap = new HashMap<>();
+
+    /**
+     * 工作流运行期上下文；非工作流请求为 null，消费端据此决定是否执行工作流持久化。
+     */
+    private WorkflowRuntimeContext runtimeContext;
+
+    /**
+     * 本次命中的工作流当前节点实例；由同步链路构建，消费端据此 upsert 节点实例与记录。
+     */
+    private WorkflowNodeInstanceDocument currentNodeInstance;
 }

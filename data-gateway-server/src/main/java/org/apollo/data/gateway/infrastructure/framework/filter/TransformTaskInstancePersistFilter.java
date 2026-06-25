@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.context.ReactorRequestContextHolder;
@@ -10,8 +11,8 @@ import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutio
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.message.TaskRuntimeDataProducer;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
-import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeBootstrapService;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeBootstrapService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
@@ -64,10 +65,15 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
             BatchTaskExecutionResult batchResult = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR);
             Map<String, Object> localContextMap = ReactorRequestContextHolder.getContextMap(contextView);
 
-            taskRuntimeDataProducer.sendAsync(taskInstances, taskLogs, localContextMap)
+            // 工作流运行态：同步链路构建节点实例，随任务持久化消息一起异步投递
+            WorkflowNodeInstanceDocument currentNodeInstance = workflowRuntimeBootstrapService
+                    .buildCurrentNodeInstance(workflowContext, taskInstances, batchResult);
+
+            // 合并为单条消息：工作流请求时 currentNodeInstance 非空，消息同时携带任务数据和工作流运行态；
+            // 非工作流请求 currentNodeInstance 为 null，消费端按 runtimeContext 是否为空决定是否执行工作流持久化。
+            taskRuntimeDataProducer.sendAsync(taskInstances, taskLogs, localContextMap,
+                    workflowContext, currentNodeInstance)
                     .subscribe(unused -> {}, e -> log.error("运行时数据消息发送失败，不影响响应返回", e));
-            // 根据本次命中的工作流节点构建节点实例并发送运行态持久化消息；短期幂等锁由触发解析过滤器兜底释放。
-            workflowRuntimeBootstrapService.dispatchRuntimeMessageIfNecessary(workflowContext, taskInstances, batchResult, localContextMap);
             return chain.filter(exchange);
         });
     }

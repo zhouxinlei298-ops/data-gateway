@@ -1,12 +1,14 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutionResult;
 import org.apollo.data.gateway.infrastructure.framework.message.TaskRuntimeDataProducer;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeBootstrapService;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeProgressService;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.junit.jupiter.api.Test;
@@ -30,7 +32,7 @@ import static org.mockito.Mockito.when;
 class TransformTaskInstancePersistFilterTest {
 
     @Test
-    void shouldReleaseIdempotentLockAfterWorkflowRuntimeInitMessageSent() {
+    void shouldSendSingleMergedMessageWithWorkflowRuntimeData() {
         TaskRuntimeDataProducer taskRuntimeDataProducer = mock(TaskRuntimeDataProducer.class);
         WorkflowRuntimeBootstrapService bootstrapService = mock(WorkflowRuntimeBootstrapService.class);
         TransformTaskInstancePersistFilter filter = new TransformTaskInstancePersistFilter();
@@ -66,7 +68,12 @@ class TransformTaskInstancePersistFilterTest {
         when(exchange.getAttribute(eq(GatewayConstant.GATEWAY_CURRENT_TASK_LOG_LIST))).thenReturn(List.of());
         when(exchange.getAttribute(eq(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR)))
                 .thenReturn(attributes.get(GatewayConstant.GATEWAY_CURRENT_CLIENT_RESPONSE_ATTR));
-        when(taskRuntimeDataProducer.sendAsync(any(), any(), any())).thenReturn(Mono.empty());
+        WorkflowNodeInstanceDocument nodeInstance = new WorkflowNodeInstanceDocument();
+        nodeInstance.setId(2001L);
+        nodeInstance.setNodeKey("start");
+        nodeInstance.setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);
+        when(bootstrapService.buildCurrentNodeInstance(any(), any(), any())).thenReturn(nodeInstance);
+        when(taskRuntimeDataProducer.sendAsync(any(), any(), any(), any(), any())).thenReturn(Mono.empty());
 
         ApiFilterChain chain = mock(ApiFilterChain.class);
         when(chain.filter(exchange)).thenReturn(Mono.just("ok"));
@@ -75,6 +82,8 @@ class TransformTaskInstancePersistFilterTest {
                 .expectNext("ok")
                 .verifyComplete();
 
-        verify(bootstrapService).dispatchRuntimeMessageIfNecessary(eq(workflowContext), any(), any(), any());
+        // 合并后只发一条消息，携带工作流运行态
+        verify(bootstrapService).buildCurrentNodeInstance(eq(workflowContext), any(), any());
+        verify(taskRuntimeDataProducer).sendAsync(any(), any(), any(), eq(workflowContext), any());
     }
 }

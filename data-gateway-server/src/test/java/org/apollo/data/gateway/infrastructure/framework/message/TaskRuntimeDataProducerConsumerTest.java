@@ -5,6 +5,7 @@ import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstance
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 import org.apollo.data.gateway.infrastructure.framework.service.TaskRuntimeStoreService;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeStoreService;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeProgressService;
 import org.apollo.data.gateway.infrastructure.mapper.TransformTaskDailyStatsMapper;
 import org.junit.jupiter.api.AfterEach;
@@ -71,9 +72,10 @@ class TaskRuntimeDataProducerConsumerTest {
     @Test
     void consumerRestoresContextAndPersistsRuntimeData() {
         TaskRuntimeStoreService storeService = mock(TaskRuntimeStoreService.class);
+        WorkflowRuntimeStoreService runtimeStoreService = mock(WorkflowRuntimeStoreService.class);
         WorkflowRuntimeProgressService progressService = mock(WorkflowRuntimeProgressService.class);
         TaskRuntimeDataConsumer consumer = new TaskRuntimeDataConsumer(
-                storeService, progressService);
+                storeService, progressService, runtimeStoreService);
         List<TransformTaskInstanceDocument> taskInstances = Collections.singletonList(new TransformTaskInstanceDocument());
         List<TransformTaskLogDocument> taskLogs = Collections.singletonList(new TransformTaskLogDocument());
         TaskRuntimeDataMessage message = new TaskRuntimeDataMessage()
@@ -91,11 +93,12 @@ class TaskRuntimeDataProducerConsumerTest {
     @Test
     void consumerWrapsStoreFailureForRabbitRetry() {
         TaskRuntimeStoreService storeService = mock(TaskRuntimeStoreService.class);
+        WorkflowRuntimeStoreService runtimeStoreService = mock(WorkflowRuntimeStoreService.class);
         WorkflowRuntimeProgressService progressService = mock(WorkflowRuntimeProgressService.class);
         RuntimeException failure = new RuntimeException("mongo unavailable");
         doThrow(failure).when(storeService).saveRuntimeData(null, null);
         TaskRuntimeDataConsumer consumer = new TaskRuntimeDataConsumer(
-                storeService, progressService);
+                storeService, progressService, runtimeStoreService);
         TaskRuntimeDataMessage message = new TaskRuntimeDataMessage();
 
         assertThatThrownBy(() -> consumer.consume(message))

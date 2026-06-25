@@ -8,7 +8,6 @@ import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceD
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
-import org.apollo.data.gateway.infrastructure.framework.message.WorkflowRuntimeInitMessage;
 import org.bson.Document;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -74,9 +73,7 @@ class WorkflowRuntimeIntegrationTest {
         WorkflowRuntimeContext context = runtimeContext(definition, startNode);
         WorkflowNodeInstanceDocument startInstance = nodeInstance("start", WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
 
-        storeService.persistRuntime(new WorkflowRuntimeInitMessage()
-                .setRuntimeContext(context)
-                .setCurrentNodeInstance(startInstance));
+        storeService.persistRuntime(context, startInstance);
 
         // Verify all non-START nodes are upserted with READY status
         List<Update> updates = captureUpserts();
@@ -107,9 +104,7 @@ class WorkflowRuntimeIntegrationTest {
         WorkflowRuntimeContext context = runtimeContext(definition, startNode);
         WorkflowNodeInstanceDocument startInstance = nodeInstance("start", WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
 
-        storeService.persistRuntime(new WorkflowRuntimeInitMessage()
-                .setRuntimeContext(context)
-                .setCurrentNodeInstance(startInstance));
+        storeService.persistRuntime(context, startInstance);
 
         List<Update> initUpdates = captureUpserts();
         // After init: b=READY, c=WAITING, d=WAITING
@@ -162,12 +157,8 @@ class WorkflowRuntimeIntegrationTest {
         WorkflowNodeInstanceDocument startInstance = nodeInstance("start", WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
 
         // Call twice
-        storeService.persistRuntime(new WorkflowRuntimeInitMessage()
-                .setRuntimeContext(context)
-                .setCurrentNodeInstance(startInstance));
-        storeService.persistRuntime(new WorkflowRuntimeInitMessage()
-                .setRuntimeContext(context)
-                .setCurrentNodeInstance(startInstance));
+        storeService.persistRuntime(context, startInstance);
+        storeService.persistRuntime(context, startInstance);
 
         // Both calls use upsert, no exception
         verify(mongoTemplate, atLeast(2)).upsert(any(Query.class), any(Update.class), eq(WorkflowNodeInstanceDocument.class));

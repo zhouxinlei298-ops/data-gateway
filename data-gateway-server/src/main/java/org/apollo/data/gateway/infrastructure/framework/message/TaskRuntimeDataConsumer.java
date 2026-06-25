@@ -5,6 +5,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.infrastructure.framework.service.TaskRuntimeStoreService;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeProgressService;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeStoreService;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -31,6 +33,7 @@ public class TaskRuntimeDataConsumer implements Consumer<TaskRuntimeDataMessage>
      */
     private final TaskRuntimeStoreService taskRuntimeStoreService;
     private final WorkflowRuntimeProgressService workflowRuntimeProgressService;
+    private final WorkflowRuntimeStoreService workflowRuntimeStoreService;
 
     private static int size(List<?> list) {
         return list == null ? 0 : list.size();
@@ -60,6 +63,14 @@ public class TaskRuntimeDataConsumer implements Consumer<TaskRuntimeDataMessage>
             taskRuntimeStoreService.saveRuntimeData(
                     message.getTaskInstances(),
                     message.getTaskLogs());
+            // 工作流运行态：upsert 实例/节点实例/节点记录，必须在 progressByTaskInstances 之前执行，
+            // 确保 nodeRecord 按 taskInstanceId 存在，状态推进才能正确找到记录。
+            WorkflowRuntimeContext runtimeContext = message.getRuntimeContext();
+            if (runtimeContext != null) {
+                workflowRuntimeStoreService.persistRuntime(
+                        runtimeContext,
+                        message.getCurrentNodeInstance());
+            }
             workflowRuntimeProgressService.progressByTaskInstances(message.getTaskInstances(), message.getTaskLogs());
             log.info("处理【转换任务数据持久化】保存消息成功，binding=taskRuntimeDataConsumer-in-0, taskInstanceCount={}, taskLogCount={}",
                     size(message.getTaskInstances()),
