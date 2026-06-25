@@ -63,13 +63,13 @@ public class MongoIndexAutoConfig {
         try {
             // 创建各个集合的TTL索引
             // 告警推送日志：20秒后过期，用于临时数据
-            createIndex(AlarmPushLogEntity.class, "alarm_push_log_expireAt_ttl_idx", "expireAt", 30, TimeUnit.DAYS);
+            createIndex(AlarmPushLogEntity.class, "alarm_push_log_expireAt_ttl_idx", "expireAt", 5, TimeUnit.DAYS);
 
             // 转换任务实例：45天后过期，长期数据
-            createIndex(TransformTaskInstanceDocument.class, "transform_task_instance_expireAt_ttl_idx", "expireAt", 45, TimeUnit.DAYS);
+            createIndex(TransformTaskInstanceDocument.class, "transform_task_instance_expireAt_ttl_idx", "expireAt", 60, TimeUnit.DAYS);
 
             // 转换任务日志：45天后过期，长期数据
-            createIndex(TransformTaskLogDocument.class, "transform_task_log_expireAt_ttl_idx", "expireAt", 45, TimeUnit.DAYS);
+            createIndex(TransformTaskLogDocument.class, "transform_task_log_expireAt_ttl_idx", "expireAt", 60, TimeUnit.DAYS);
 
             log.info("MongoDB TTL索引创建成功");
 

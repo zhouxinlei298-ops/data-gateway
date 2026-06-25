@@ -17,14 +17,12 @@ import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyData
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
-import org.springframework.data.mongodb.core.aggregation.AggregationOperation;
-import org.springframework.data.mongodb.core.aggregation.ArrayOperators;
-import org.springframework.data.mongodb.core.aggregation.LookupOperation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
+import java.util.stream.Collectors;
 import java.util.List;
 import java.util.Map;
 
@@ -92,36 +90,39 @@ public class WorkflowRuntimeResolveService {
         }
         ModelRouteCandidate firstValid = candidates.getFirst();
 
-        // 用候选携带的触发规则表达式提取业务标识；候选来自路由缓存，避免再查配置表。
-        ModelRouteCandidate refCandidate = candidates.stream()
-                .filter(c -> StringUtils.isNotBlank(c.businessKeyExpr()))
-                .findFirst()
-                .orElse(null);
-        if (refCandidate == null) {
-            return firstValid;
-        }
-        String businessKeyValue = expressionExtractor.extractAsString(schemaBody, refCandidate.businessKeyExpr());
-        if (StringUtils.isBlank(businessKeyValue)) {
+        // 按 businessKeyCode 分组，同一业务键编码的候选共享同一次提取与实例查询
+        Map<String, List<ModelRouteCandidate>> groupsByBusinessKeyCode = candidates.stream()
+                .filter(c -> StringUtils.isNotBlank(c.businessKeyCode()) && StringUtils.isNotBlank(c.businessKeyExpr()))
+                .collect(Collectors.groupingBy(ModelRouteCandidate::businessKeyCode, LinkedHashMap::new, Collectors.toList()));
+        if (groupsByBusinessKeyCode.isEmpty()) {
             return firstValid;
         }
 
-        // 收集所有候选的 workflowKey 列表，一次 Mongo 查询定位已有实例，减少多工作流候选下的重复查询。
-        List<String> workflowKeys = candidates.stream()
-                .map(ModelRouteCandidate::workflowKey)
-                .filter(StringUtils::isNotBlank)
-                .distinct()
-                .toList();
-        if (workflowKeys.isEmpty()) {
-            return firstValid;
-        }
-        WorkflowInstanceDocument existing = findWorkflowInstanceByKeys(
-                workflowKeys, refCandidate.businessKeyCode(), businessKeyValue);
-        if (existing != null) {
-            // 命中实例，按 workflowKey 反查候选
-            return candidates.stream()
-                    .filter(c -> existing.getWorkflowKey().equals(c.workflowKey()))
-                    .findFirst()
-                    .orElse(firstValid);
+        for (Map.Entry<String, List<ModelRouteCandidate>> entry : groupsByBusinessKeyCode.entrySet()) {
+            List<ModelRouteCandidate> group = entry.getValue();
+            // 同组内取第一个候选的表达式提取业务标识（同一 businessKeyCode 下的表达式应一致）
+            String businessKeyExpr = group.getFirst().businessKeyExpr();
+            String businessKeyValue = expressionExtractor.extractAsString(schemaBody, businessKeyExpr);
+            if (StringUtils.isBlank(businessKeyValue)) {
+                continue;
+            }
+            List<String> workflowKeys = group.stream()
+                    .map(ModelRouteCandidate::workflowKey)
+                    .filter(StringUtils::isNotBlank)
+                    .distinct()
+                    .toList();
+            if (workflowKeys.isEmpty()) {
+                continue;
+            }
+            WorkflowInstanceDocument existing = findWorkflowInstanceByKeys(
+                    workflowKeys, entry.getKey(), businessKeyValue);
+            if (existing != null) {
+                String matchedWorkflowKey = existing.getWorkflowKey();
+                return group.stream()
+                        .filter(c -> matchedWorkflowKey.equals(c.workflowKey()))
+                        .findFirst()
+                        .orElse(firstValid);
+            }
         }
         // 全部未命中已有实例 → 走第一个有效候选
         return firstValid;
