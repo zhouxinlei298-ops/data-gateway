@@ -85,7 +85,7 @@ public class WorkflowReadyNodeExecutor {
                     TaskExecutionResult result = outcome.result();
                     updateNodeExecutionResult(nodeInstance, result);
                     taskRuntimeDataProducer.send(List.of(taskInstance), List.of(outcome.taskLog()),
-                            RequestLocalContextHolder.getLocalMap());
+                            RequestLocalContextHolder.getLocalMap(), null, null);
                 })
                 .doOnError(error -> {
                     log.error("工作流 READY 节点执行异常，workflowInstanceId={}, nodeKey={}",
@@ -93,7 +93,7 @@ public class WorkflowReadyNodeExecutor {
                     markNodeExecuteError(nodeInstance, error);
                     taskInstance.setStatus(TaskStatusEnum.FAILED.getCode());
                     taskRuntimeDataProducer.send(List.of(taskInstance), List.of(),
-                            RequestLocalContextHolder.getLocalMap());
+                            RequestLocalContextHolder.getLocalMap(), null, null);
                 })
                 .block();
     }

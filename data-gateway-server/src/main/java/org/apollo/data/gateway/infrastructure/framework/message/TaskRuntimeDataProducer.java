@@ -1,6 +1,5 @@
 package org.apollo.data.gateway.infrastructure.framework.message;
 
-import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -42,17 +41,6 @@ public class TaskRuntimeDataProducer {
     }
 
     /**
-     * 同步发送任务运行数据，自动从 {@link RequestLocalContextHolder} 获取当前线程上下文
-     *
-     * @param taskInstances 转换任务实例文档列表
-     * @param taskLogs      转换任务日志文档列表
-     */
-    public void send(List<TransformTaskInstanceDocument> taskInstances,
-                     List<TransformTaskLogDocument> taskLogs) {
-        send(taskInstances, taskLogs, RequestLocalContextHolder.getLocalMap());
-    }
-
-    /**
      * 异步发送任务运行数据（含工作流运行态），在 boundedElastic 调度器上执行发送操作。
      * <p>合并后一条消息同时承载任务持久化数据和工作流运行态，消费端按 {@code runtimeContext}
      * 是否为空决定是否执行工作流持久化与状态推进。</p>
@@ -72,19 +60,6 @@ public class TaskRuntimeDataProducer {
         return Mono.fromRunnable(() -> send(taskInstances, taskLogs, localContextMap, runtimeContext, currentNodeInstance))
                 .subscribeOn(Schedulers.boundedElastic())
                 .then();
-    }
-
-    /**
-     * 同步发送任务运行数据，携带指定的上下文信息
-     *
-     * @param taskInstances   转换任务实例文档列表
-     * @param taskLogs        转换任务日志文档列表
-     * @param localContextMap 请求上下文信息（租户ID等），为 null 时使用空 Map
-     */
-    public void send(List<TransformTaskInstanceDocument> taskInstances,
-                     List<TransformTaskLogDocument> taskLogs,
-                     Map<String, Object> localContextMap) {
-        send(taskInstances, taskLogs, localContextMap, null, null);
     }
 
     /**
@@ -110,7 +85,7 @@ public class TaskRuntimeDataProducer {
         boolean hasWorkflow = runtimeContext != null;
         String nodeKey = null;
         Long currentTaskInstanceId = null;
-        if (ObjectUtils.isNotEmpty(currentNodeInstance)){
+        if (ObjectUtils.isNotEmpty(currentNodeInstance)) {
             nodeKey = currentNodeInstance.getNodeKey();
             currentTaskInstanceId = currentNodeInstance.getCurrentTaskInstanceId();
         }
@@ -133,7 +108,7 @@ public class TaskRuntimeDataProducer {
                     size(taskInstances),
                     size(taskLogs),
                     hasWorkflow,
-                    runtimeContext == null ? null : runtimeContext.getWorkflowInstanceId());
+                    workflowInstanceId);
         } catch (Exception e) {
             log.error("发送【转换任务数据持久化】保存消息失败，binding={}, taskInstanceCount={}, taskLogCount={}",
                     TaskRuntimeDataStreamBindings.TASK_RUNTIME_DATA_OUT,

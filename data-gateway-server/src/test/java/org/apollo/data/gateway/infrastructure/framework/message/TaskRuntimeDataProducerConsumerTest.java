@@ -41,9 +41,9 @@ class TaskRuntimeDataProducerConsumerTest {
         TaskRuntimeDataProducer producer = new TaskRuntimeDataProducer(streamBridge);
         List<TransformTaskInstanceDocument> taskInstances = Collections.singletonList(new TransformTaskInstanceDocument());
         List<TransformTaskLogDocument> taskLogs = Collections.singletonList(new TransformTaskLogDocument());
-        RequestLocalContextHolder.setTenantId("tenant-1");
+       RequestLocalContextHolder.setTenantId("tenant-1");
 
-        producer.send(taskInstances, taskLogs);
+        producer.send(taskInstances, taskLogs, RequestLocalContextHolder.getLocalMap(), null, null);
 
         ArgumentCaptor<TaskRuntimeDataMessage> messageCaptor = ArgumentCaptor.forClass(TaskRuntimeDataMessage.class);
         verify(streamBridge).send(
@@ -62,10 +62,10 @@ class TaskRuntimeDataProducerConsumerTest {
         doThrow(failure).when(streamBridge).send(
                 eq(TaskRuntimeDataStreamBindings.TASK_RUNTIME_DATA_OUT),
                 org.mockito.ArgumentMatchers.any(TaskRuntimeDataMessage.class));
-        TaskRuntimeDataProducer producer = new TaskRuntimeDataProducer(streamBridge);
+       TaskRuntimeDataProducer producer = new TaskRuntimeDataProducer(streamBridge);
 
-        assertThatThrownBy(() -> producer.send(null, null))
-                .isSameAs(failure);
+        assertThatThrownBy(() -> producer.send(null, null, null, null, null))
+               .isSameAs(failure);
     }
 
     @SuppressWarnings("unchecked")
