@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.workflow;
 
 import cn.hutool.core.util.IdUtil;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.mongodb.bulk.BulkWriteResult;
 import com.mongodb.client.result.UpdateResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -313,30 +314,9 @@ public class WorkflowRuntimeStoreService {
         }
         BulkOperations bulkOps = mongoTemplate.bulkOps(BulkOperations.BulkMode.UNORDERED, WorkflowNodeInstanceDocument.class);
         for (WorkflowNodeInstanceDocument document : nodeInstances) {
-            Query query = new Query(Criteria.where("workflowInstanceId").is(document.getWorkflowInstanceId())
-                    .and("nodeKey").is(document.getNodeKey()));
-            Update update = new Update()
-                    .setOnInsert("id", document.getId() == null ? IdUtil.getSnowflakeNextId() : document.getId())
-                    .setOnInsert("tenantId", document.getTenantId())
-                    .setOnInsert("workflowInstanceId", document.getWorkflowInstanceId())
-                    .setOnInsert("nodeKey", document.getNodeKey())
-                    .setOnInsert("nodeName", document.getNodeName())
-                    .setOnInsert("nodeType", document.getNodeType())
-                    .setOnInsert("sourceModelCode", document.getSourceModelCode())
-                    .setOnInsert("sourceModelName", document.getSourceModelName())
-                    .setOnInsert("taskId", document.getTaskId())
-                    .setOnInsert("failStrategy", document.getFailStrategy())
-                    .setOnInsert("retryPolicy", document.getRetryPolicy())
-                    .setOnInsert("sort", document.getSort())
-                    .setOnInsert("currentTaskInstanceId", document.getCurrentTaskInstanceId())
-                    .setOnInsert("status", document.getStatus())
-                    .setOnInsert("dependsOnNodeKeys", document.getDependsOnNodeKeys())
-                    .setOnInsert("retryCount", document.getRetryCount())
-                    .setOnInsert("startedAt", document.getStartedAt())
-                    .set("updatedAt", LocalDateTime.now());
-            bulkOps.upsert(query, update);
+            bulkOps.upsert(buildNodeInstanceQuery(document), buildNodeInstanceInsertUpdate(document));
         }
-        com.mongodb.bulk.BulkWriteResult result = bulkOps.execute();
+        BulkWriteResult result = bulkOps.execute();
         log.info("工作流节点实例批量保存 workflowInstanceId={}, count={}, matched={}, modified={}",
                 nodeInstances.getFirst().getWorkflowInstanceId(),
                 nodeInstances.size(),
@@ -353,9 +333,33 @@ public class WorkflowRuntimeStoreService {
         if (document == null) {
             return;
         }
-        Query query = new Query(Criteria.where("workflowInstanceId").is(document.getWorkflowInstanceId())
+        UpdateResult result = mongoTemplate.upsert(
+                buildNodeInstanceQuery(document), buildNodeInstanceInsertUpdate(document),
+                WorkflowNodeInstanceDocument.class);
+        log.info("工作流节点实例保存 workflowInstanceId={}, nodeKey={}, status={}, matched={}, modified={}",
+                document.getWorkflowInstanceId(), document.getNodeKey(),
+                document.getStatus(), result == null ? 0 : result.getMatchedCount(), result == null ? 0 : result.getModifiedCount());
+    }
+
+    /**
+     * 按（工作流实例ID、节点键）构建节点实例的唯一匹配查询。
+     *
+     * @param document: 节点实例文档
+     * @return 匹配查询
+     */
+    private Query buildNodeInstanceQuery(WorkflowNodeInstanceDocument document) {
+        return new Query(Criteria.where("workflowInstanceId").is(document.getWorkflowInstanceId())
                 .and("nodeKey").is(document.getNodeKey()));
-        Update update = new Update()
+    }
+
+    /**
+     * 构建节点实例的 upsert 写入体：仅首次插入时写入创建字段，每次更新 updatedAt。
+     *
+     * @param document: 节点实例文档
+     * @return upsert 更新操作
+     */
+    private Update buildNodeInstanceInsertUpdate(WorkflowNodeInstanceDocument document) {
+        return new Update()
                 .setOnInsert("id", document.getId() == null ? IdUtil.getSnowflakeNextId() : document.getId())
                 .setOnInsert("tenantId", document.getTenantId())
                 .setOnInsert("workflowInstanceId", document.getWorkflowInstanceId())
@@ -374,10 +378,6 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("retryCount", document.getRetryCount())
                 .setOnInsert("startedAt", document.getStartedAt())
                 .set("updatedAt", LocalDateTime.now());
-        UpdateResult result = mongoTemplate.upsert(query, update, WorkflowNodeInstanceDocument.class);
-        log.info("工作流节点实例保存 workflowInstanceId={}, nodeKey={}, status={}, matched={}, modified={}",
-                document.getWorkflowInstanceId(), document.getNodeKey(),
-                document.getStatus(), result == null ? 0 : result.getMatchedCount(), result == null ? 0 : result.getModifiedCount());
     }
 
     /**
