@@ -346,33 +346,17 @@ public class WorkflowRuntimeProgressService {
     }
 
     /**
-     * 更新节点状态并记录原因，无输入回填的重载入口。
-     *
-     * @param nodeInstance: 节点实例
-     * @param status:       目标状态
-     * @param reason:       状态变更原因，用于日志记录
-     */
-    private void updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance,
-                                  String expectedCurrentStatus,
-                                  String status,
-                                  String reason) {
-        updateNodeStatus(nodeInstance, expectedCurrentStatus, status, reason, null);
-    }
-
-    /**
      * 更新节点状态：终态幂等跳过，写状态与更新时间，终态补写完成时间。
      *
      * @param nodeInstance:          节点实例
      * @param expectedCurrentStatus: 期望的当前状态；非空时在 query 中追加 status 条件防止并发覆盖
      * @param status:                目标状态
      * @param reason:                状态变更原因，用于日志记录
-     * @param currentTaskInstanceId  当前执行的任务实例ID；非空时会校验该实例仍是节点最新执行
      */
     private void updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance,
                                   String expectedCurrentStatus,
                                   String status,
-                                  String reason,
-                                  Long currentTaskInstanceId) {
+                                  String reason) {
         if (isImmutableTerminalStatus(nodeInstance.getStatus())) {
             return;
         }
@@ -394,8 +378,8 @@ public class WorkflowRuntimeProgressService {
                 WorkflowNodeInstanceDocument.class);
         boolean updated = result == null || result.getModifiedCount() > 0;
         if (!updated) {
-            log.info("工作流任务节点实例状态推进跳过，任务实例已不是当前执行，workflowInstanceId={}, nodeKey={}, taskInstanceId={}",
-                    nodeInstance.getWorkflowInstanceId(), nodeInstance.getNodeKey(), currentTaskInstanceId);
+            log.info("工作流任务节点实例状态推进跳过，节点状态已变更，workflowInstanceId={}, nodeKey={}, expectedStatus={}",
+                    nodeInstance.getWorkflowInstanceId(), nodeInstance.getNodeKey(), expectedCurrentStatus);
             return;
         }
         log.info("工作流任务节点实例状态推进，workflowInstanceId={}, nodeKey={}, status={}, reason={}",
