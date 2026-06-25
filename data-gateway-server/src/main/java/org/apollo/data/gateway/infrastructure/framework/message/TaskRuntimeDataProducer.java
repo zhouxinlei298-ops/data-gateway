@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.message;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
@@ -49,20 +50,6 @@ public class TaskRuntimeDataProducer {
     public void send(List<TransformTaskInstanceDocument> taskInstances,
                      List<TransformTaskLogDocument> taskLogs) {
         send(taskInstances, taskLogs, RequestLocalContextHolder.getLocalMap());
-    }
-
-    /**
-     * 异步发送任务运行数据，在 boundedElastic 调度器上执行发送操作
-     *
-     * @param taskInstances   转换任务实例文档列表
-     * @param taskLogs        转换任务日志文档列表
-     * @param localContextMap 请求上下文信息（租户ID等），不能为 null
-     * @return {@link Mono}，发送完成时_complete_，发送失败时_onError_
-     */
-    public Mono<Void> sendAsync(List<TransformTaskInstanceDocument> taskInstances,
-                                List<TransformTaskLogDocument> taskLogs,
-                                Map<String, Object> localContextMap) {
-        return sendAsync(taskInstances, taskLogs, localContextMap, null, null);
     }
 
     /**
@@ -120,19 +107,33 @@ public class TaskRuntimeDataProducer {
                 .setLocalContextMap(localContextMap == null ? new HashMap<>() : localContextMap)
                 .setRuntimeContext(runtimeContext)
                 .setCurrentNodeInstance(currentNodeInstance);
-        log.info("发送【转换任务数据持久化】保存消息开始，binding={}, taskInstanceCount={}, taskLogCount={}",
+        boolean hasWorkflow = runtimeContext != null;
+        String nodeKey = null;
+        Long currentTaskInstanceId = null;
+        if (ObjectUtils.isNotEmpty(currentNodeInstance)){
+            nodeKey = currentNodeInstance.getNodeKey();
+            currentTaskInstanceId = currentNodeInstance.getCurrentTaskInstanceId();
+        }
+        String workflowInstanceId = runtimeContext == null ? null : runtimeContext.getWorkflowInstanceId();
+        log.info("发送【转换任务数据持久化】保存消息开始，binding={}, taskInstanceCount={}, taskLogCount={}, hasWorkflow={}, workflowInstanceId={}, nodeKey={}, taskInstanceId={}",
                 TaskRuntimeDataStreamBindings.TASK_RUNTIME_DATA_OUT,
                 size(taskInstances),
-                size(taskLogs));
+                size(taskLogs),
+                hasWorkflow,
+                workflowInstanceId,
+                nodeKey,
+                currentTaskInstanceId);
         try {
             boolean sent = streamBridge.send(TaskRuntimeDataStreamBindings.TASK_RUNTIME_DATA_OUT, message);
             if (!sent) {
                 throw new IllegalStateException("【转换任务数据持久化】保存消息发送失败");
             }
-            log.info("发送【转换任务数据持久化】保存消息成功，binding={}, taskInstanceCount={}, taskLogCount={}",
+            log.info("发送【转换任务数据持久化】保存消息成功，binding={}, taskInstanceCount={}, taskLogCount={}, hasWorkflow={}, workflowInstanceId={}",
                     TaskRuntimeDataStreamBindings.TASK_RUNTIME_DATA_OUT,
                     size(taskInstances),
-                    size(taskLogs));
+                    size(taskLogs),
+                    hasWorkflow,
+                    runtimeContext == null ? null : runtimeContext.getWorkflowInstanceId());
         } catch (Exception e) {
             log.error("发送【转换任务数据持久化】保存消息失败，binding={}, taskInstanceCount={}, taskLogCount={}",
                     TaskRuntimeDataStreamBindings.TASK_RUNTIME_DATA_OUT,

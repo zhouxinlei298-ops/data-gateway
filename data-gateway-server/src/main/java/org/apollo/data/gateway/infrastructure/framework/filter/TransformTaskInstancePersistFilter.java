@@ -68,6 +68,13 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
             // 工作流运行态：同步链路构建节点实例，随任务持久化消息一起异步投递
             WorkflowNodeInstanceDocument currentNodeInstance = workflowRuntimeBootstrapService
                     .buildCurrentNodeInstance(workflowContext, taskInstances, batchResult);
+            if (workflowContext != null) {
+                log.info("工作流运行态消息构建 workflowInstanceId={}, currentNodeKey={}, currentNodeInstanceId={}, taskInstanceId={}",
+                        workflowContext.getWorkflowInstanceId(),
+                        workflowContext.getCurrentNode() == null ? null : workflowContext.getCurrentNode().getNodeKey(),
+                        currentNodeInstance == null ? null : currentNodeInstance.getId(),
+                        currentNodeInstance == null ? null : currentNodeInstance.getCurrentTaskInstanceId());
+            }
 
             // 合并为单条消息：工作流请求时 currentNodeInstance 非空，消息同时携带任务数据和工作流运行态；
             // 非工作流请求 currentNodeInstance 为 null，消费端按 runtimeContext 是否为空决定是否执行工作流持久化。

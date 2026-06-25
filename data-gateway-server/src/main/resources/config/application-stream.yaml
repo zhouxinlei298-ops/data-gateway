@@ -60,5 +60,5 @@ spring:
               dead-letter-queue-name: data-gateway.task-daily-stats.save.dlq
               republish-to-dlq: false
               requeue-rejected: false
-            max-concurrency: 8
-            prefetch: 20
+              max-concurrency: 8
+              prefetch: 20
