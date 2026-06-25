@@ -398,16 +398,15 @@ public class MappingPluginPipeline {
     private void logExecution(MappingFieldStep step,
                               MappingModeEnum mappingMode,
                               MappingPluginResult pluginResult) {
-        if (!log.isInfoEnabled()) {
-            return;
+        if (log.isDebugEnabled()) {
+            log.debug("字段映射插件执行: targetFieldCode={}, sourceFieldPath={}, mappingMode={}, plugins={}, skipped={}, skipReason={}",
+                    step.getTargetFieldCode(),
+                    step.getSourceFieldPath(),
+                    mappingMode,
+                    pluginResult.getPluginNames(),
+                    pluginResult.isSkipped(),
+                    pluginResult.getSkipReason());
         }
-        log.info("字段映射插件执行: targetFieldCode={}, sourceFieldPath={}, mappingMode={}, plugins={}, skipped={}, skipReason={}",
-                step.getTargetFieldCode(),
-                step.getSourceFieldPath(),
-                mappingMode,
-                pluginResult.getPluginNames(),
-                pluginResult.isSkipped(),
-                pluginResult.getSkipReason());
     }
 
     /**
