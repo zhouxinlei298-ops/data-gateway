@@ -185,24 +185,16 @@ class WorkflowTriggerResolveApiFilterTest {
         WorkflowIdempotentService idempotentService = mock(WorkflowIdempotentService.class);
         WorkflowTriggerResolveApiFilter filter = new WorkflowTriggerResolveApiFilter(resolveService, idempotentService);
 
-        ServerApiDataExchange exchange = mockExchange();
-        // Mongo 查到已有实例：isNewInstance=false，不持有 idempotentRedisKey（null）
-        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
-                .setNewInstance(false)
-                .setIdempotentRedisKey(null);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);
-        WorkflowTriggerResult triggerResult = new WorkflowTriggerResult(
-                "wf-existing",
-                "projectCode",
-                "P001",
-                "Project A",
-                "RUNNING",
-                true,
-                "model-start",
-                "项目创建模型",
-                "工作流实例已存在，不允许重复触发开始节点",
-                WorkflowRouteDecision.WORKFLOW_INSTANCE_EXISTS);
-        when(resolveService.resolve(exchange)).thenReturn(triggerResult);
+       ServerApiDataExchange exchange = mockExchange();
+       // Mongo 查到已有实例：isNewInstance=false，不持有 idempotentRedisKey（null）
+       WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+               .setNewInstance(false)
+               .setIdempotentRedisKey(null);
+       exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);
+        // 新模型下已存在实例不再短路：resolve 返回 null，按重推继续走普通任务链路
+        when(resolveService.resolve(exchange)).thenReturn(null);
+        // 已存在实例未持有幂等锁，doFinally 清理调用返回 null，不会真正释放
+        when(idempotentService.releaseHeldLock(context)).thenReturn(null);
 
         ApiFilterChain chain = mock(ApiFilterChain.class);
         when(chain.filter(exchange)).thenReturn(Mono.empty());
@@ -212,6 +204,7 @@ class WorkflowTriggerResolveApiFilterTest {
 
         // Mongo 已有实例不属于并发抢占失败，继续走普通任务链路
         verify(chain).filter(exchange);
+        verify(idempotentService).releaseHeldLock(context);
     }
 
     private ServerApiDataExchange mockExchange() {

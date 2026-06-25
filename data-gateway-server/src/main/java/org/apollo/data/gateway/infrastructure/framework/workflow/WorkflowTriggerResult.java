@@ -16,12 +16,8 @@ public record WorkflowTriggerResult(String workflowInstanceId,
                                     boolean duplicate,
                                     String sourceModelCode,
                                     String sourceModelName,
-                                    String duplicateReason,
-                                    WorkflowRouteDecision decision) {
-
-    public static final String REASON_SHORT_TERM_LOCK_CONFLICT = WorkflowRouteDecision.SHORT_TERM_LOCK_CONFLICT.getReason();
-    public static final String REASON_WORKFLOW_INSTANCE_EXISTS = WorkflowRouteDecision.WORKFLOW_INSTANCE_EXISTS.getReason();
-    public static final String REASON_WORKFLOW_NODE_SUCCESS = WorkflowRouteDecision.WORKFLOW_NODE_SUCCESS.getReason();
+                                   String duplicateReason,
+                                   WorkflowRouteDecision decision) {
 
     public WorkflowTriggerResult(String workflowInstanceId,
                                  String businessKeyCode,
