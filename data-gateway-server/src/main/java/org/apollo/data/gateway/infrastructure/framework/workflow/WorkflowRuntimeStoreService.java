@@ -14,6 +14,7 @@ import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceD
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeRecordDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
+import org.springframework.data.mongodb.core.BulkOperations;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -298,7 +299,49 @@ public class WorkflowRuntimeStoreService {
             document.setRetryCount(0);
             nodeInstances.add(document);
         }
-        nodeInstances.forEach(this::upsertNodeInstance);
+        bulkUpsertNodeInstances(nodeInstances);
+    }
+
+    /**
+     * 批量 upsert 节点实例：使用 BulkOps 一次往返写入全部节点，避免逐条 DB 调用。
+     *
+     * @param nodeInstances: 待写入的节点实例列表
+     */
+    private void bulkUpsertNodeInstances(List<WorkflowNodeInstanceDocument> nodeInstances) {
+        if (CollectionUtils.isEmpty(nodeInstances)) {
+            return;
+        }
+        BulkOperations bulkOps = mongoTemplate.bulkOps(BulkOperations.BulkMode.UNORDERED, WorkflowNodeInstanceDocument.class);
+        for (WorkflowNodeInstanceDocument document : nodeInstances) {
+            Query query = new Query(Criteria.where("workflowInstanceId").is(document.getWorkflowInstanceId())
+                    .and("nodeKey").is(document.getNodeKey()));
+            Update update = new Update()
+                    .setOnInsert("id", document.getId() == null ? IdUtil.getSnowflakeNextId() : document.getId())
+                    .setOnInsert("tenantId", document.getTenantId())
+                    .setOnInsert("workflowInstanceId", document.getWorkflowInstanceId())
+                    .setOnInsert("nodeKey", document.getNodeKey())
+                    .setOnInsert("nodeName", document.getNodeName())
+                    .setOnInsert("nodeType", document.getNodeType())
+                    .setOnInsert("sourceModelCode", document.getSourceModelCode())
+                    .setOnInsert("sourceModelName", document.getSourceModelName())
+                    .setOnInsert("taskId", document.getTaskId())
+                    .setOnInsert("failStrategy", document.getFailStrategy())
+                    .setOnInsert("retryPolicy", document.getRetryPolicy())
+                    .setOnInsert("sort", document.getSort())
+                    .setOnInsert("currentTaskInstanceId", document.getCurrentTaskInstanceId())
+                    .setOnInsert("status", document.getStatus())
+                    .setOnInsert("dependsOnNodeKeys", document.getDependsOnNodeKeys())
+                    .setOnInsert("retryCount", document.getRetryCount())
+                    .setOnInsert("startedAt", document.getStartedAt())
+                    .set("updatedAt", LocalDateTime.now());
+            bulkOps.upsert(query, update);
+        }
+        com.mongodb.bulk.BulkWriteResult result = bulkOps.execute();
+        log.info("工作流节点实例批量保存 workflowInstanceId={}, count={}, matched={}, modified={}",
+                nodeInstances.getFirst().getWorkflowInstanceId(),
+                nodeInstances.size(),
+                result.getMatchedCount(),
+                result.getModifiedCount());
     }
 
     /**

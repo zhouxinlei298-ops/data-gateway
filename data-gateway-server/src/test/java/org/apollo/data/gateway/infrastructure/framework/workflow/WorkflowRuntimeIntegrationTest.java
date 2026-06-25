@@ -12,6 +12,7 @@ import org.bson.Document;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.mongodb.core.BulkOperations;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
@@ -37,6 +38,7 @@ import static org.mockito.Mockito.when;
 class WorkflowRuntimeIntegrationTest {
 
     private MongoTemplate mongoTemplate;
+    private BulkOperations bulkOperations;
     private WorkflowTaskNodeRepository nodeRepository;
     private WorkflowEdgeRepository edgeRepository;
     private WorkflowRuntimeStoreService storeService;
@@ -45,8 +47,12 @@ class WorkflowRuntimeIntegrationTest {
     @BeforeEach
     void setUp() {
         mongoTemplate = mock(MongoTemplate.class);
+        bulkOperations = mock(BulkOperations.class);
         nodeRepository = mock(WorkflowTaskNodeRepository.class);
         edgeRepository = mock(WorkflowEdgeRepository.class);
+        when(mongoTemplate.bulkOps(any(), eq(WorkflowNodeInstanceDocument.class))).thenReturn(bulkOperations);
+        when(bulkOperations.upsert(any(Query.class), any(Update.class))).thenReturn(bulkOperations);
+        when(bulkOperations.execute()).thenReturn(mock(com.mongodb.bulk.BulkWriteResult.class));
         storeService = new WorkflowRuntimeStoreService(nodeRepository, edgeRepository, mongoTemplate);
         progressService = new WorkflowRuntimeProgressService(mongoTemplate, mock(WorkflowMetricsService.class));
         RequestLocalContextHolder.setTenantId("tenant-1");
@@ -170,7 +176,7 @@ class WorkflowRuntimeIntegrationTest {
 
     private List<Update> captureUpserts() {
         org.mockito.ArgumentCaptor<Update> captor = org.mockito.ArgumentCaptor.forClass(Update.class);
-        verify(mongoTemplate, atLeast(0)).upsert(any(Query.class), captor.capture(), eq(WorkflowNodeInstanceDocument.class));
+        verify(bulkOperations, atLeast(0)).upsert(any(Query.class), captor.capture());
         return captor.getAllValues();
     }
 
