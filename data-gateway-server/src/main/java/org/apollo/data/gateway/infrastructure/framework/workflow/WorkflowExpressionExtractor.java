@@ -5,15 +5,24 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 轻量字段路径提取器，支持 $.a.b / a.b / $.items[0].code。
+ * <p>表达式首次使用时预编译为 {@link CompiledSegment} 数组并缓存，后续请求直接按预编译路径逐级取值，
+ * 避免每次请求重复执行字符串 trim / split / bracket 解析。</p>
  *
  * @author zhouxinlei
  * @since 2026-06-19
  */
 @Component
 public class WorkflowExpressionExtractor {
+
+    /**
+     * 表达式编译缓存：expression -> 预编译路径片段数组。
+     * <p>表达式来自工作流触发规则配置，总量有限且不变，无需淘汰。</p>
+     */
+    private final ConcurrentHashMap<String, CompiledSegment[]> compileCache = new ConcurrentHashMap<>();
 
     /**
      * 按字段路径表达式从数据源提取值，支持 {@code $.a.b} / {@code a.b} / {@code $.items[0].code} 形式。
@@ -27,13 +36,13 @@ public class WorkflowExpressionExtractor {
         if (source == null || StringUtils.isBlank(expression)) {
             return null;
         }
-        String normalized = normalize(expression);
-        if (StringUtils.isBlank(normalized)) {
+        CompiledSegment[] segments = compile(expression);
+        if (segments.length == 0) {
             return source;
         }
         Object current = source;
-        for (String segment : normalized.split("\\.")) {
-            current = readSegment(current, segment);
+        for (CompiledSegment segment : segments) {
+            current = segment.read(current);
             if (current == null) {
                 return null;
             }
@@ -51,6 +60,35 @@ public class WorkflowExpressionExtractor {
     public String extractAsString(Map<String, Object> source, String expression) {
         Object value = extract(source, expression);
         return value == null ? null : String.valueOf(value);
+    }
+
+    /**
+     * 编译表达式为路径片段数组，优先读缓存。
+     *
+     * @param expression: 原始表达式
+     * @return 预编译路径片段数组；整根表达式返回空数组
+     */
+    private CompiledSegment[] compile(String expression) {
+        return compileCache.computeIfAbsent(expression, this::doCompile);
+    }
+
+    /**
+     * 归一化表达式并编译为路径片段数组。
+     *
+     * @param expression: 原始表达式
+     * @return 预编译路径片段数组；整根表达式返回空数组
+     */
+    private CompiledSegment[] doCompile(String expression) {
+        String normalized = normalize(expression);
+        if (StringUtils.isBlank(normalized)) {
+            return new CompiledSegment[0];
+        }
+        String[] rawSegments = normalized.split("\\.");
+        CompiledSegment[] compiled = new CompiledSegment[rawSegments.length];
+        for (int i = 0; i < rawSegments.length; i++) {
+            compiled[i] = CompiledSegment.of(rawSegments[i]);
+        }
+        return compiled;
     }
 
     /**
@@ -74,40 +112,60 @@ public class WorkflowExpressionExtractor {
     }
 
     /**
-     * 读取路径中单个片段的值：解析数组下标 {@code field[index]} 并在 Map/List 中逐级取值。
-     *
-     * @param current: 当前游标值
-     * @param segment: 路径片段，可能含数组下标
-     * @return 该片段对应的值；类型不匹配或越界时返回 {@code null}
+     * 预编译的路径片段：字段名 + 可选数组下标，避免每次请求重复解析 bracket。
      */
-    @SuppressWarnings("unchecked")
-    private Object readSegment(Object current, String segment) {
-        if (current == null || StringUtils.isBlank(segment)) {
-            return null;
+    private static final class CompiledSegment {
+
+        private final String field;
+        private final Integer index;
+
+        private CompiledSegment(String field, Integer index) {
+            this.field = field;
+            this.index = index;
         }
-        String field = segment;
-        Integer index = null;
-        int bracketStart = segment.indexOf('[');
-        if (bracketStart >= 0 && segment.endsWith("]")) {
-            field = segment.substring(0, bracketStart);
-            String indexText = segment.substring(bracketStart + 1, segment.length() - 1);
-            if (StringUtils.isNumeric(indexText)) {
-                index = Integer.parseInt(indexText);
+
+        /**
+         * 从原始路径片段（如 {@code items[0]}）编译为预编译片段。
+         *
+         * @param rawSegment: 原始路径片段
+         * @return 预编译片段
+         */
+        static CompiledSegment of(String rawSegment) {
+            if (StringUtils.isBlank(rawSegment)) {
+                return new CompiledSegment(null, null);
             }
+            String field = rawSegment;
+            Integer index = null;
+            int bracketStart = rawSegment.indexOf('[');
+            if (bracketStart >= 0 && rawSegment.endsWith("]")) {
+                field = rawSegment.substring(0, bracketStart);
+                String indexText = rawSegment.substring(bracketStart + 1, rawSegment.length() - 1);
+                if (StringUtils.isNumeric(indexText)) {
+                    index = Integer.parseInt(indexText);
+                }
+            }
+            return new CompiledSegment(field, index);
         }
-        Object value = current;
-        if (StringUtils.isNotBlank(field)) {
-            if (!(current instanceof Map<?, ?> map)) {
+
+        @SuppressWarnings("unchecked")
+        Object read(Object current) {
+            if (current == null) {
                 return null;
             }
-            value = ((Map<String, Object>) map).get(field);
-        }
-        if (index != null) {
-            if (!(value instanceof List<?> list) || index < 0 || index >= list.size()) {
-                return null;
+            Object value = current;
+            if (StringUtils.isNotBlank(field)) {
+                if (!(current instanceof Map<?, ?> map)) {
+                    return null;
+                }
+                value = ((Map<String, Object>) map).get(field);
             }
-            value = list.get(index);
+            if (index != null) {
+                if (!(value instanceof List<?> list) || index < 0 || index >= list.size()) {
+                    return null;
+                }
+                value = list.get(index);
+            }
+            return value;
         }
-        return value;
     }
 }
