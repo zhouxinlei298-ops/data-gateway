@@ -17,8 +17,12 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 工作流运行态补偿对账服务。
@@ -107,63 +111,102 @@ public class WorkflowRuntimeReconcileService {
             return;
         }
         log.info("工作流补偿对账：发现 {} 个超时 RUNNING 节点，阈值={} 分钟", staleNodes.size(), TIMEOUT_MINUTES);
-        int reconciled = 0;
+
+        // 无关联任务实例的节点直接标记失败
+        List<WorkflowNodeInstanceDocument> nodesWithoutTaskId = new ArrayList<>();
+        List<WorkflowNodeInstanceDocument> nodesWithTaskId = new ArrayList<>();
         for (WorkflowNodeInstanceDocument node : staleNodes) {
+            if (node.getCurrentTaskInstanceId() == null) {
+                nodesWithoutTaskId.add(node);
+            } else {
+                nodesWithTaskId.add(node);
+            }
+        }
+
+        int reconciled = 0;
+        for (WorkflowNodeInstanceDocument node : nodesWithoutTaskId) {
             try {
-                if (reconcileNode(node)) {
+                if (markNodeFailed(node, null, "节点长时间处于 RUNNING 且无关联任务实例，补偿标记失败")) {
                     reconciled++;
+                }
+            } catch (Exception e) {
+                log.error("工作流补偿对账异常（无任务实例ID）workflowInstanceId={}, nodeKey={}",
+                        node.getWorkflowInstanceId(), node.getNodeKey(), e);
+            }
+        }
+
+        // 批量查询所有关联任务实例，一次 Mongo 查询替代 N 次 findOne
+        List<Long> taskInstanceIds = nodesWithTaskId.stream()
+                .map(WorkflowNodeInstanceDocument::getCurrentTaskInstanceId)
+                .distinct()
+                .toList();
+        Map<Long, TransformTaskInstanceDocument> taskInstanceMap = mongoTemplate.find(
+                        new Query(Criteria.where("_id").in(taskInstanceIds)),
+                        TransformTaskInstanceDocument.class)
+                .stream()
+                .collect(Collectors.toMap(TransformTaskInstanceDocument::getId, t -> t, (a, b) -> a));
+
+        // 分类：任务实例缺失→标记失败；任务实例终态→批量推进；任务实例运行中→跳过
+        List<WorkflowNodeInstanceDocument> nodesTaskMissing = new ArrayList<>();
+        // 按工作流实例分组收集需推进的任务实例，避免逐节点触发 progressByTaskInstances
+        Map<String, List<TransformTaskInstanceDocument>> advanceByWorkflow = new LinkedHashMap<>();
+        for (WorkflowNodeInstanceDocument node : nodesWithTaskId) {
+            try {
+                TransformTaskInstanceDocument taskInstance = taskInstanceMap.get(node.getCurrentTaskInstanceId());
+                if (taskInstance == null) {
+                    nodesTaskMissing.add(node);
+                    continue;
+                }
+                Integer taskStatus = taskInstance.getStatus();
+                if (taskStatus != null && TASK_TERMINAL_STATUS.contains(taskStatus)) {
+                    log.info("工作流补偿对账：节点任务实例已终态但节点仍 RUNNING，待批量推进 " +
+                                    "workflowInstanceId={}, nodeKey={}, taskInstanceId={}, taskStatus={}",
+                            node.getWorkflowInstanceId(), node.getNodeKey(),
+                            node.getCurrentTaskInstanceId(), taskStatus);
+                    advanceByWorkflow.computeIfAbsent(node.getWorkflowInstanceId(), k -> new ArrayList<>())
+                            .add(taskInstance);
+                } else {
+                    log.debug("工作流补偿对账：节点任务实例仍在执行中，跳过 workflowInstanceId={}, nodeKey={}, taskInstanceId={}, taskStatus={}",
+                            node.getWorkflowInstanceId(), node.getNodeKey(),
+                            node.getCurrentTaskInstanceId(), taskStatus);
                 }
             } catch (Exception e) {
                 log.error("工作流补偿对账异常 workflowInstanceId={}, nodeKey={}, taskInstanceId={}",
                         node.getWorkflowInstanceId(), node.getNodeKey(), node.getCurrentTaskInstanceId(), e);
             }
         }
+
+        for (WorkflowNodeInstanceDocument node : nodesTaskMissing) {
+            try {
+                if (markNodeFailed(node, node.getCurrentTaskInstanceId(),
+                        "节点长时间处于 RUNNING 且关联任务实例不存在，补偿标记失败")) {
+                    reconciled++;
+                }
+            } catch (Exception e) {
+                log.error("工作流补偿对账异常（任务实例不存在）workflowInstanceId={}, nodeKey={}, taskInstanceId={}",
+                        node.getWorkflowInstanceId(), node.getNodeKey(), node.getCurrentTaskInstanceId(), e);
+            }
+        }
+
+        // 按工作流实例批量推进：同一工作流实例下的多个终态任务实例合并为一次 progressByTaskInstances
+        for (Map.Entry<String, List<TransformTaskInstanceDocument>> entry : advanceByWorkflow.entrySet()) {
+            try {
+                progressService.progressByTaskInstances(entry.getValue(), List.of());
+                reconciled += entry.getValue().size();
+            } catch (Exception e) {
+                log.error("工作流补偿对账异常（批量推进）workflowInstanceId={}", entry.getKey(), e);
+            }
+        }
+
         log.info("工作流补偿对账完成：修正 {} / {} 个节点", reconciled, staleNodes.size());
         metricsService.recordReconcile(staleNodes.size(), reconciled);
-    }
-
-    /**
-     * 对账单个节点：按 currentTaskInstanceId 查任务实例。
-     * <p>任务实例已终态但节点仍 RUNNING→消息丢失，推进工作流；
-     * 任务实例仍运行中→跳过；任务实例不存在→标记节点失败。</p>
-     *
-     * @param node 超时 RUNNING 节点实例
-     * @return 是否执行了状态修正
-     */
-    private boolean reconcileNode(WorkflowNodeInstanceDocument node) {
-        Long taskInstanceId = node.getCurrentTaskInstanceId();
-        if (taskInstanceId == null) {
-            markNodeFailed(node, null, "节点长时间处于 RUNNING 且无关联任务实例，补偿标记失败");
-            return true;
-        }
-
-        TransformTaskInstanceDocument taskInstance = mongoTemplate.findOne(
-                new Query(Criteria.where("_id").is(taskInstanceId)),
-                TransformTaskInstanceDocument.class);
-        if (taskInstance == null) {
-            markNodeFailed(node, taskInstanceId, "节点长时间处于 RUNNING 且关联任务实例不存在，补偿标记失败");
-            return true;
-        }
-
-        Integer taskStatus = taskInstance.getStatus();
-        if (taskStatus != null && TASK_TERMINAL_STATUS.contains(taskStatus)) {
-            log.info("工作流补偿对账：节点任务实例已终态但节点仍 RUNNING，触发推进 " +
-                            "workflowInstanceId={}, nodeKey={}, taskInstanceId={}, taskStatus={}",
-                    node.getWorkflowInstanceId(), node.getNodeKey(), taskInstanceId, taskStatus);
-            progressService.progressByTaskInstances(List.of(taskInstance), List.of());
-            return true;
-        }
-
-        log.debug("工作流补偿对账：节点任务实例仍在执行中，跳过 workflowInstanceId={}, nodeKey={}, taskInstanceId={}, taskStatus={}",
-                node.getWorkflowInstanceId(), node.getNodeKey(), taskInstanceId, taskStatus);
-        return false;
     }
 
     /**
      * 标记节点为 FAILED：MQ 消息完全丢失且任务实例不存在时，节点无法通过正常状态机推进，
      * 直接标记为 FAILED 让工作流状态机继续运转。
      */
-    private void markNodeFailed(WorkflowNodeInstanceDocument node, Long taskInstanceId, String reason) {
+    private boolean markNodeFailed(WorkflowNodeInstanceDocument node, Long taskInstanceId, String reason) {
         log.warn("工作流补偿对账：{} workflowInstanceId={}, nodeKey={}, taskInstanceId={}",
                 reason, node.getWorkflowInstanceId(), node.getNodeKey(), taskInstanceId);
         UpdateResult result = mongoTemplate.updateFirst(
@@ -180,9 +223,9 @@ public class WorkflowRuntimeReconcileService {
                 result == null ? 0 : result.getMatchedCount(),
                 result == null ? 0 : result.getModifiedCount());
         if (result == null || result.getMatchedCount() == 0) {
-            // 节点状态或 currentTaskInstanceId 已被其他实例更新，跳过推进
-            return;
+            return false;
         }
         progressService.progressWorkflowInstance(node.getWorkflowInstanceId());
+        return true;
     }
 }

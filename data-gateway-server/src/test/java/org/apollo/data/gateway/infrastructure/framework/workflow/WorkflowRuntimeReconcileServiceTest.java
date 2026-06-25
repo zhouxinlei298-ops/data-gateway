@@ -74,8 +74,8 @@ class WorkflowRuntimeReconcileServiceTest {
 
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
                 .thenReturn(List.of(staleNode));
-        when(mongoTemplate.findOne(any(Query.class), eq(TransformTaskInstanceDocument.class)))
-                .thenReturn(taskInstance);
+        when(mongoTemplate.find(any(Query.class), eq(TransformTaskInstanceDocument.class)))
+                .thenReturn(List.of(taskInstance));
 
         reconcileService.reconcileStaleRunningNodes();
 
@@ -88,8 +88,8 @@ class WorkflowRuntimeReconcileServiceTest {
 
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
                 .thenReturn(List.of(staleNode));
-        when(mongoTemplate.findOne(any(Query.class), eq(TransformTaskInstanceDocument.class)))
-                .thenReturn(null);
+        when(mongoTemplate.find(any(Query.class), eq(TransformTaskInstanceDocument.class)))
+                .thenReturn(List.of());
         when(mongoTemplate.updateFirst(any(Query.class), any(Update.class), eq(WorkflowNodeInstanceDocument.class)))
                 .thenReturn(UpdateResult.acknowledged(1L, 1L, null));
 
@@ -112,8 +112,8 @@ class WorkflowRuntimeReconcileServiceTest {
 
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
                 .thenReturn(List.of(staleNode));
-        when(mongoTemplate.findOne(any(Query.class), eq(TransformTaskInstanceDocument.class)))
-                .thenReturn(taskInstance);
+        when(mongoTemplate.find(any(Query.class), eq(TransformTaskInstanceDocument.class)))
+                .thenReturn(List.of(taskInstance));
 
         reconcileService.reconcileStaleRunningNodes();
 
@@ -145,8 +145,8 @@ class WorkflowRuntimeReconcileServiceTest {
 
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class)))
                 .thenReturn(List.of(badNode, goodNode));
-        when(mongoTemplate.findOne(any(Query.class), eq(TransformTaskInstanceDocument.class)))
-                .thenReturn(taskInstance);
+        when(mongoTemplate.find(any(Query.class), eq(TransformTaskInstanceDocument.class)))
+                .thenReturn(List.of(taskInstance));
         when(mongoTemplate.updateFirst(any(Query.class), any(Update.class), eq(WorkflowNodeInstanceDocument.class)))
                 .thenThrow(new RuntimeException("mongo error"));
 

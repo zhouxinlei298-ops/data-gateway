@@ -59,8 +59,8 @@ public class WorkflowRuntimeProgressService {
 
     /**
      * 根据已持久化的转换任务实例推进绑定工作流实例的状态机。
-     * <p>本方法先通过节点业务记录的当前任务实例ID定位归属记录，同步记录与节点聚合实例状态；
-     * 然后释放满足依赖的下游节点并刷新工作流实例状态。</p>
+     * <p>批量查询节点业务记录后同步记录与节点聚合实例状态，然后按工作流实例分组刷新状态。
+     * 同一批次内同一工作流实例只推进一次，避免 N 个任务实例触发 N 次全量节点扫描。</p>
      * <p>如果同一节点或同一业务记录多次重推，只处理当前任务实例ID匹配的消息，避免旧结果再次推进。</p>
      *
      * @param taskInstances 转换任务实例列表
@@ -71,12 +71,21 @@ public class WorkflowRuntimeProgressService {
         if (CollectionUtils.isEmpty(taskInstances)) {
             return;
         }
-        Set<String> workflowInstanceIds = new HashSet<>();
+        List<Long> taskInstanceIds = taskInstances.stream()
+                .filter(Objects::nonNull)
+                .map(TransformTaskInstanceDocument::getId)
+                .filter(Objects::nonNull)
+                .toList();
+        if (taskInstanceIds.isEmpty()) {
+            return;
+        }
+        Map<Long, WorkflowNodeRecordDocument> nodeRecordMap = findCurrentNodeRecords(taskInstanceIds);
+        Set<String> workflowInstanceIds = new LinkedHashSet<>();
         for (TransformTaskInstanceDocument taskInstance : taskInstances) {
             if (taskInstance == null || taskInstance.getId() == null) {
                 continue;
             }
-            WorkflowNodeRecordDocument nodeRecord = findCurrentNodeRecord(taskInstance.getId());
+            WorkflowNodeRecordDocument nodeRecord = nodeRecordMap.get(taskInstance.getId());
             if (nodeRecord == null) {
                 continue;
             }
@@ -87,10 +96,12 @@ public class WorkflowRuntimeProgressService {
         workflowInstanceIds.forEach(this::progressWorkflowInstance);
     }
 
-    private WorkflowNodeRecordDocument findCurrentNodeRecord(Long taskInstanceId) {
-        return mongoTemplate.findOne(
-                new Query(Criteria.where("taskInstanceId").is(taskInstanceId)),
+    private Map<Long, WorkflowNodeRecordDocument> findCurrentNodeRecords(List<Long> taskInstanceIds) {
+        List<WorkflowNodeRecordDocument> records = mongoTemplate.find(
+                new Query(Criteria.where("taskInstanceId").in(taskInstanceIds)),
                 WorkflowNodeRecordDocument.class);
+        return records.stream()
+                .collect(Collectors.toMap(WorkflowNodeRecordDocument::getTaskInstanceId, r -> r, (a, b) -> a));
     }
 
     private void syncNodeRecordResult(WorkflowNodeRecordDocument nodeRecord,
