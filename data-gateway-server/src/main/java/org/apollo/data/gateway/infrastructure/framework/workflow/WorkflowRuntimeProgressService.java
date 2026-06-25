@@ -10,6 +10,7 @@ import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocum
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeRecordDocument;
 import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowStatusEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTypeEnum;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -214,8 +215,8 @@ public class WorkflowRuntimeProgressService {
     }
 
     /**
-     * 释放依赖已满足的待执行节点：遍历 {@code WAITING} 节点，依赖全部成功或失败可继续时置为 {@code READY}。
-     * <p>依赖满足的判断口径为：上游成功，或上游失败但失败策略允许继续；
+    * 释放依赖已满足的待执行节点：遍历 {@code WAITING} 节点，依赖全部成功或失败可继续时置为 {@code READY}。
+    * <p>依赖满足的判断口径为：上游成功，或上游失败但失败策略允许继续；
      * 非 {@code WAITING} 节点不会在这里被重复改写。</p>
      *
      * @param nodeInstances:    全部节点实例
@@ -247,10 +248,11 @@ public class WorkflowRuntimeProgressService {
     }
 
     /**
-     * 刷新工作流实例状态：存在失败且不继续的节点时置 {@code FAILED}，
-     * 全部节点终态时置 {@code SUCCESS}，否则置 {@code RUNNING}。
-     * <p>优先级为：STOP 失败 > 全部终态成功 > 运行中。
-     * 当前节点键由当前执行链路写入，本方法不会根据节点状态反推 {@code currentNodeKey}。</p>
+     * 刷新工作流实例最终态：存在 STOP 失败节点时置 {@code FAILED}，
+     * 否则以 END 节点终态为准——END 节点完成（SUCCESS/FAILED/SKIPPED）时刷新工作流实例为对应终态，
+     * END 节点未达终态时保持 {@code RUNNING}。
+     * <p>优先级为：STOP 失败 > END 终态 > 运行中。
+     * 工作流实例是否完成由 END 节点驱动，不再要求所有节点都达到终态。</p>
      *
      * @param workflowInstanceId: 工作流实例ID
      * @param nodeInstances:      最新节点实例列表
@@ -268,6 +270,28 @@ public class WorkflowRuntimeProgressService {
             return;
         }
 
+        // 由 END 节点终态决定工作流实例最终态
+        List<WorkflowNodeInstanceDocument> endNodes = nodeInstances.stream()
+                .filter(node -> WorkflowNodeTypeEnum.END.getCode().equals(node.getNodeType()))
+                .toList();
+        if (!endNodes.isEmpty()) {
+            for (WorkflowNodeInstanceDocument endNode : endNodes) {
+                String endStatus = endNode.getStatus();
+                if (NODE_STATUS_FAILED.equals(endStatus)) {
+                    updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_FAILED, now);
+                    return;
+                }
+                if (TERMINAL_NODE_STATUS.contains(endStatus)) {
+                    updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_SUCCESS, now);
+                    return;
+                }
+            }
+            // END 节点尚未达到终态
+            updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_RUNNING, null);
+            return;
+        }
+
+        // 未定义 END 节点时，回退到全部节点终态判断
         boolean allTerminal = nodeInstances.stream()
                 .allMatch(node -> TERMINAL_NODE_STATUS.contains(node.getStatus()));
         if (allTerminal) {
