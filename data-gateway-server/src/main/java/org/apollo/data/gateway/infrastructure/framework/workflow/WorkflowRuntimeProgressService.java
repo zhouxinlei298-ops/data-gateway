@@ -97,11 +97,15 @@ public class WorkflowRuntimeProgressService {
                                       TransformTaskInstanceDocument taskInstance,
                                       List<?> taskLogs) {
         String nodeStatus = resolveNodeStatus(taskInstance);
-        Update update = buildExecutionResultUpdate(nodeStatus, taskInstance, taskLogs, false);
-        mongoTemplate.updateFirst(
+       Update update = buildExecutionResultUpdate(nodeStatus, taskInstance, taskLogs, false);
+        UpdateResult result = mongoTemplate.updateFirst(
                 new Query(Criteria.where("taskInstanceId").is(taskInstance.getId())),
                 update,
                 WorkflowNodeRecordDocument.class);
+        log.info("工作流节点记录结果同步 workflowInstanceId={}, nodeKey={}, taskInstanceId={}, status={}, matched={}, modified={}",
+                nodeRecord.getWorkflowInstanceId(), nodeRecord.getNodeKey(),
+                taskInstance.getId(), nodeStatus,
+                result == null ? 0 : result.getMatchedCount(), result == null ? 0 : result.getModifiedCount());
     }
 
     private void syncNodeInstanceResult(WorkflowNodeRecordDocument nodeRecord,
@@ -116,6 +120,10 @@ public class WorkflowRuntimeProgressService {
         if (result == null || result.getModifiedCount() > 0) {
             metricsService.recordNodeStatusTransition(nodeRecord.getNodeType(), nodeStatus);
         }
+        log.info("工作流节点实例结果同步 workflowInstanceId={}, nodeKey={}, taskInstanceId={}, status={}, matched={}, modified={}",
+                nodeRecord.getWorkflowInstanceId(), nodeRecord.getNodeKey(),
+                taskInstance.getId(), nodeStatus,
+                result == null ? 0 : result.getMatchedCount(), result == null ? 0 : result.getModifiedCount());
     }
 
     private Query buildCurrentNodeInstanceQuery(WorkflowNodeRecordDocument nodeRecord, Long taskInstanceId) {

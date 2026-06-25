@@ -57,6 +57,12 @@ public class WorkflowRuntimeStoreService {
             log.warn("工作流持久化消息缺少运行上下文，忽略处理");
             return;
         }
+        log.info("工作流运行态持久化开始 workflowInstanceId={}, workflowKey={}, nodeKey={}, taskInstanceId={}, status={}",
+                context.getWorkflowInstanceId(),
+                context.getWorkflowDefinition().getWorkflowKey(),
+                currentNodeInstance == null ? null : currentNodeInstance.getNodeKey(),
+                currentNodeInstance == null ? null : currentNodeInstance.getCurrentTaskInstanceId(),
+                currentNodeInstance == null ? null : currentNodeInstance.getStatus());
         if (workflowInstanceExists(context)) {
             updateExistingNodeInstance(context, currentNodeInstance);
             return;
@@ -65,6 +71,9 @@ public class WorkflowRuntimeStoreService {
         upsertNodeInstance(currentNodeInstance);
         upsertNodeRecord(currentNodeInstance);
         upsertRemainingNodeInstances(context, currentNodeInstance);
+        log.info("工作流运行态初始化完成 workflowInstanceId={}, currentNodeKey={}",
+                context.getWorkflowInstanceId(),
+                currentNodeInstance == null ? null : currentNodeInstance.getNodeKey());
     }
 
     private boolean workflowInstanceExists(WorkflowRuntimeContext context) {
@@ -117,9 +126,17 @@ public class WorkflowRuntimeStoreService {
         }
         UpdateResult result = mongoTemplate.updateFirst(query, update, WorkflowNodeInstanceDocument.class);
         if (result == null || result.getMatchedCount() > 0) {
+            log.info("工作流节点实例更新成功（重推）workflowInstanceId={}, nodeKey={}, taskInstanceId={}, status={}, matched={}, modified={}",
+                    nodeInstance.getWorkflowInstanceId(), nodeInstance.getNodeKey(),
+                    nodeInstance.getCurrentTaskInstanceId(), nodeInstance.getStatus(),
+                    result == null ? 0 : result.getMatchedCount(),
+                    result == null ? 0 : result.getModifiedCount());
             // 只有当前节点结果真正匹配写入时，才刷新实例的 currentNodeKey。
             updateWorkflowInstanceCurrentNode(nodeInstance);
             upsertNodeRecord(nodeInstance);
+        } else {
+            log.info("工作流节点实例更新未命中（任务实例已不是当前执行）workflowInstanceId={}, nodeKey={}, taskInstanceId={}",
+                    nodeInstance.getWorkflowInstanceId(), nodeInstance.getNodeKey(), nodeInstance.getCurrentTaskInstanceId());
         }
     }
 
@@ -221,7 +238,10 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("startedAt", LocalDateTime.now())
                 .unset("currentNodeKeys")
                 .set("updatedAt", LocalDateTime.now());
-        mongoTemplate.upsert(query, update, WorkflowInstanceDocument.class);
+        UpdateResult result = mongoTemplate.upsert(query, update, WorkflowInstanceDocument.class);
+        log.info("工作流实例保存 workflowInstanceId={}, workflowKey={}, status={}, matched={}, modified={}",
+                context.getWorkflowInstanceId(), context.getWorkflowDefinition().getWorkflowKey(),
+                workflowStatus, result == null ? 0 : result.getMatchedCount(), result == null ? 0 : result.getModifiedCount());
     }
 
     private String initialCurrentNodeKey(WorkflowRuntimeContext context, WorkflowNodeInstanceDocument currentNodeInstance) {
@@ -311,7 +331,10 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("retryCount", document.getRetryCount())
                 .setOnInsert("startedAt", document.getStartedAt())
                 .set("updatedAt", LocalDateTime.now());
-        mongoTemplate.upsert(query, update, WorkflowNodeInstanceDocument.class);
+        UpdateResult result = mongoTemplate.upsert(query, update, WorkflowNodeInstanceDocument.class);
+        log.info("工作流节点实例保存 workflowInstanceId={}, nodeKey={}, status={}, matched={}, modified={}",
+                document.getWorkflowInstanceId(), document.getNodeKey(),
+                document.getStatus(), result == null ? 0 : result.getMatchedCount(), result == null ? 0 : result.getModifiedCount());
     }
 
     /**
@@ -345,7 +368,11 @@ public class WorkflowRuntimeStoreService {
                 .set("errorMessage", nodeInstance.getErrorMessage())
                 .set("finishedAt", nodeInstance.getFinishedAt())
                 .set("updatedAt", LocalDateTime.now());
-        mongoTemplate.upsert(query, update, WorkflowNodeRecordDocument.class);
+        UpdateResult result = mongoTemplate.upsert(query, update, WorkflowNodeRecordDocument.class);
+        log.info("工作流节点记录保存 workflowInstanceId={}, nodeKey={}, taskInstanceId={}, status={}, matched={}, modified={}",
+                nodeInstance.getWorkflowInstanceId(), nodeInstance.getNodeKey(),
+                taskInstanceId, nodeInstance.getStatus(),
+                result == null ? 0 : result.getMatchedCount(), result == null ? 0 : result.getModifiedCount());
     }
 
     /**
