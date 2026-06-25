@@ -89,8 +89,10 @@ public class WorkflowRuntimeProgressService {
             if (nodeRecord == null) {
                 continue;
             }
-            syncNodeRecordResult(nodeRecord, taskInstance, taskLogs);
-            syncNodeInstanceResult(nodeRecord, taskInstance, taskLogs);
+            String nodeStatus = resolveNodeStatus(taskInstance);
+            TransformTaskLogDocument taskLog = findTaskLog(taskInstance.getId(), taskLogs);
+            syncNodeRecordResult(nodeRecord, taskInstance, nodeStatus, taskLog);
+            syncNodeInstanceResult(nodeRecord, taskInstance, nodeStatus, taskLog);
             workflowInstanceIds.add(nodeRecord.getWorkflowInstanceId());
         }
         workflowInstanceIds.forEach(this::progressWorkflowInstance);
@@ -106,9 +108,9 @@ public class WorkflowRuntimeProgressService {
 
     private void syncNodeRecordResult(WorkflowNodeRecordDocument nodeRecord,
                                       TransformTaskInstanceDocument taskInstance,
-                                      List<?> taskLogs) {
-        String nodeStatus = resolveNodeStatus(taskInstance);
-       Update update = buildExecutionResultUpdate(nodeStatus, taskInstance, taskLogs, false);
+                                      String nodeStatus,
+                                      TransformTaskLogDocument taskLog) {
+        Update update = buildExecutionResultUpdate(nodeStatus, taskInstance, taskLog, false);
         UpdateResult result = mongoTemplate.updateFirst(
                 new Query(Criteria.where("taskInstanceId").is(taskInstance.getId())),
                 update,
@@ -121,9 +123,9 @@ public class WorkflowRuntimeProgressService {
 
     private void syncNodeInstanceResult(WorkflowNodeRecordDocument nodeRecord,
                                         TransformTaskInstanceDocument taskInstance,
-                                        List<?> taskLogs) {
-        String nodeStatus = resolveNodeStatus(taskInstance);
-        Update update = buildExecutionResultUpdate(nodeStatus, taskInstance, taskLogs, true);
+                                        String nodeStatus,
+                                        TransformTaskLogDocument taskLog) {
+        Update update = buildExecutionResultUpdate(nodeStatus, taskInstance, taskLog, true);
         UpdateResult result = mongoTemplate.updateFirst(
                 buildCurrentNodeInstanceQuery(nodeRecord, taskInstance.getId()),
                 update,
@@ -152,7 +154,7 @@ public class WorkflowRuntimeProgressService {
 
     private Update buildExecutionResultUpdate(String nodeStatus,
                                               TransformTaskInstanceDocument taskInstance,
-                                              List<?> taskLogs,
+                                              TransformTaskLogDocument taskLog,
                                               boolean includeCurrentTaskInstanceId) {
         Update update = new Update()
                 .set("status", nodeStatus)
@@ -165,7 +167,6 @@ public class WorkflowRuntimeProgressService {
         } else {
             update.unset("finishedAt");
         }
-        TransformTaskLogDocument taskLog = findTaskLog(taskInstance.getId(), taskLogs);
         if (NODE_STATUS_FAILED.equals(nodeStatus)) {
             update.set("errorCode", taskLog == null ? null : taskLog.getErrorCode());
             update.set("errorMessage", taskLog == null ? null : taskLog.getErrorMessage());

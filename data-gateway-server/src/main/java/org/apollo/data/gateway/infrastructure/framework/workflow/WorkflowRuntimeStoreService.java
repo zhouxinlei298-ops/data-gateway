@@ -91,7 +91,7 @@ public class WorkflowRuntimeStoreService {
                     .and("businessKeyCode").is(context.getBusinessKeyCode())
                     .and("businessKeyValue").is(context.getBusinessKeyValue()));
         }
-        return mongoTemplate.findOne(query, WorkflowInstanceDocument.class) != null;
+        return mongoTemplate.exists(query, WorkflowInstanceDocument.class);
     }
 
     /**
