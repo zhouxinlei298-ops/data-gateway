@@ -16,6 +16,10 @@ import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTypeEn
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
+import org.springframework.data.mongodb.core.aggregation.AggregationOperation;
+import org.springframework.data.mongodb.core.aggregation.ArrayOperators;
+import org.springframework.data.mongodb.core.aggregation.LookupOperation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
@@ -178,10 +182,10 @@ public class WorkflowRuntimeResolveService {
         ArgumentAssert.isTrue(currentNode.getNodeKey().equals(trigger.getTriggerNodeKey()), "工作流入口节点与触发规则不一致");
         ArgumentAssert.isTrue(currentNode.getSourceModelCode().equals(trigger.getStartModelCode()), "工作流入口模型与开始节点API模型不一致");
         String businessKeyValue = extractBusinessKey(trigger, schemaBody);
-        WorkflowInstanceDocument existedInstance = findWorkflowInstance(definition, trigger, businessKeyValue);
-        if (existedInstance != null) {
-            WorkflowNodeInstanceDocument currentNodeInstance = findNodeInstance(
-                    existedInstance.getWorkflowInstanceId(), currentNode.getNodeKey());
+        ResolvedInstance resolved = findResolvedInstance(definition, trigger, businessKeyValue, currentNode.getNodeKey());
+        if (resolved != null && resolved.instance() != null) {
+            WorkflowInstanceDocument existedInstance = resolved.instance();
+            WorkflowNodeInstanceDocument currentNodeInstance = resolved.nodeInstance();
             ArgumentAssert.notNull(currentNodeInstance, "工作流入口节点实例不存在");
             WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, existedInstance.getContextData())
                     .setWorkflowInstanceId(existedInstance.getWorkflowInstanceId())
@@ -239,14 +243,15 @@ public class WorkflowRuntimeResolveService {
                                                   Map<String, Object> schemaBody) {
         WorkflowTrigger trigger = route.getWorkflowTrigger();
         String businessKeyValue = extractBusinessKey(trigger, schemaBody);
-        WorkflowInstanceDocument workflowInstance = findWorkflowInstance(route.getWorkflowDefinition(), trigger, businessKeyValue);
-        if (workflowInstance == null) {
+        ResolvedInstance resolved = findResolvedInstance(route.getWorkflowDefinition(), trigger, businessKeyValue, currentNode.getNodeKey());
+        if (resolved == null || resolved.instance() == null) {
             // 历史数据或未先触发 START 的场景：没有实例就不强行创建，按普通任务执行并保持旧数据兼容。
             log.info("工作流实例不存在，跳过工作流处理，按普通任务执行 workflowKey={}, businessKeyCode={}, businessKeyValue={}",
                     route.getWorkflowDefinition().getWorkflowKey(), trigger.getBusinessKeyCode(), businessKeyValue);
             return null;
         }
-        WorkflowNodeInstanceDocument nodeInstance = findNodeInstance(workflowInstance.getWorkflowInstanceId(), currentNode.getNodeKey());
+        WorkflowInstanceDocument workflowInstance = resolved.instance();
+        WorkflowNodeInstanceDocument nodeInstance = resolved.nodeInstance();
         ArgumentAssert.notNull(nodeInstance, "工作流任务节点实例不存在");
 
         WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue, workflowInstance.getContextData())
@@ -325,37 +330,57 @@ public class WorkflowRuntimeResolveService {
     }
 
     /**
-     * 按工作流定义与业务标识查询已存在的工作流实例。
+     * 按工作流定义、业务标识与节点键一次性查询实例及节点实例。
+     * <p>使用 {@code $lookup} 聚合将两次 Mongo 查询合并为一次往返：
+     * 先匹配 workflow_instance，再按 workflowInstanceId + nodeKey 关联 workflow_node_instance。</p>
      *
-     * @param definition:      工作流定义，提供工作流键与版本
-     * @param trigger:         工作流触发规则，提供业务键编码
+     * @param definition:       工作流定义
+     * @param trigger:          工作流触发规则
      * @param businessKeyValue: 业务标识值
-     * @return 命中的工作流实例；不存在时返回 {@code null}
+     * @param nodeKey:          当前命中的节点键
+     * @return 实例与节点实例的组合；实例不存在时返回 {@code null}
      */
-    private WorkflowInstanceDocument findWorkflowInstance(WorkflowDefinition definition,
-                                                          WorkflowTrigger trigger,
-                                                          String businessKeyValue) {
-        return mongoTemplate.findOne(
-                new Query(Criteria.where("tenantId").is(RequestLocalContextHolder.getTenantId())
-                        .and("workflowKey").is(definition.getWorkflowKey())
-                        .and("workflowVersion").is(definition.getVersion())
-                        .and("businessKeyCode").is(trigger.getBusinessKeyCode())
-                        .and("businessKeyValue").is(businessKeyValue)),
-                WorkflowInstanceDocument.class);
+    private ResolvedInstance findResolvedInstance(WorkflowDefinition definition,
+                                                   WorkflowTrigger trigger,
+                                                   String businessKeyValue,
+                                                   String nodeKey) {
+        Criteria instanceCriteria = Criteria.where("tenantId").is(RequestLocalContextHolder.getTenantId())
+                .and("workflowKey").is(definition.getWorkflowKey())
+                .and("workflowVersion").is(definition.getVersion())
+                .and("businessKeyCode").is(trigger.getBusinessKeyCode())
+                .and("businessKeyValue").is(businessKeyValue);
+        Aggregation aggregation = Aggregation.newAggregation(
+                Aggregation.match(instanceCriteria),
+                Aggregation.lookup("workflow_node_instance", "workflowInstanceId", "workflowInstanceId", "_nodeInstances"),
+                Aggregation.unwind("_nodeInstances", true),
+                Aggregation.match(Criteria.where("_nodeInstances.nodeKey").is(nodeKey))
+        );
+        org.springframework.data.mongodb.core.aggregation.AggregationResults<ResolvedInstanceDoc> results =
+                mongoTemplate.aggregate(aggregation, "workflow_instance", ResolvedInstanceDoc.class);
+        ResolvedInstanceDoc doc = results.getUniqueMappedResult();
+        if (doc == null) {
+            return null;
+        }
+        return new ResolvedInstance(doc, doc.getNodeInstance());
     }
 
     /**
-     * 按工作流实例ID与节点键查询节点实例。
-     *
-     * @param workflowInstanceId: 工作流实例ID
-     * @param nodeKey:            节点键
-     * @return 命中的节点实例；不存在时返回 {@code null}
+     * 已解析实例的聚合结果：工作流实例 + 当前节点实例。
      */
-    private WorkflowNodeInstanceDocument findNodeInstance(String workflowInstanceId, String nodeKey) {
-        return mongoTemplate.findOne(
-                new Query(Criteria.where("workflowInstanceId").is(workflowInstanceId)
-                        .and("nodeKey").is(nodeKey)),
-                WorkflowNodeInstanceDocument.class);
+    record ResolvedInstance(WorkflowInstanceDocument instance, WorkflowNodeInstanceDocument nodeInstance) {
+    }
+
+    /**
+     * MongoDB 聚合投影文档：workflow_instance 文档内嵌一个 _nodeInstances 字段。
+     * <p>字段名与 WorkflowInstanceDocument 对齐，额外字段 _nodeInstances 通过 lookup 注入。</p>
+     */
+    private static class ResolvedInstanceDoc extends WorkflowInstanceDocument {
+        @org.springframework.data.mongodb.core.mapping.Field("_nodeInstances")
+        private WorkflowNodeInstanceDocument nodeInstance;
+
+        WorkflowNodeInstanceDocument getNodeInstance() {
+            return nodeInstance;
+        }
     }
 
     /**
