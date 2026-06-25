@@ -377,6 +377,7 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("dependsOnNodeKeys", document.getDependsOnNodeKeys())
                 .setOnInsert("retryCount", document.getRetryCount())
                 .setOnInsert("startedAt", document.getStartedAt())
+                .setOnInsert("createdAt", LocalDateTime.now())
                 .set("updatedAt", LocalDateTime.now());
     }
 
@@ -406,6 +407,7 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("workflowNodeInstanceId", nodeInstance.getId())
                 .setOnInsert("taskInstanceId", taskInstanceId)
                 .setOnInsert("startedAt", nodeInstance.getStartedAt())
+                .setOnInsert("createdAt", LocalDateTime.now())
                 .set("status", nodeInstance.getStatus())
                 .set("errorCode", nodeInstance.getErrorCode())
                 .set("errorMessage", nodeInstance.getErrorMessage())

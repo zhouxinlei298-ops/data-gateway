@@ -1,10 +1,9 @@
 package org.apollo.data.gateway.infrastructure.entity.mongo;
 
-import com.github.sparkzxl.mongodb.entity.Entity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
+import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
@@ -20,13 +19,15 @@ import java.util.List;
  * @since 2026-06-19
  */
 @Data
-@EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @Document(collection = "workflow_node_instance")
 @Schema(description = "工作流任务节点实例")
-public class WorkflowNodeInstanceDocument extends Entity<Long> implements Serializable {
+public class WorkflowNodeInstanceDocument implements Serializable {
 
-    private static final long serialVersionUID = 5994236992536161738L;
+    private static final long serialVersionUID = 563222654915519945L;
+    @Schema(description = "主键ID")
+    @Id
+    private Long id;
 
     @Schema(description = "租户ID")
     @Indexed
@@ -108,4 +109,12 @@ public class WorkflowNodeInstanceDocument extends Entity<Long> implements Serial
     @Schema(description = "结束时间")
     @Field("finishedAt")
     private LocalDateTime finishedAt;
+
+    @Schema(description = "创建时间")
+    @Field("createdAt")
+    private LocalDateTime createdAt;
+
+    @Schema(description = "更新时间")
+    @Field("updatedAt")
+    private LocalDateTime updatedAt;
 }

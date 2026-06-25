@@ -1,14 +1,14 @@
 package org.apollo.data.gateway.infrastructure.entity.mongo;
 
-import com.github.sparkzxl.mongodb.entity.Entity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
+import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
@@ -19,13 +19,16 @@ import java.time.LocalDateTime;
  * @since 2026-06-24
  */
 @Data
-@EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @Document(collection = "workflow_node_record")
 @Schema(description = "工作流节点业务记录")
-public class WorkflowNodeRecordDocument extends Entity<Long> implements Serializable {
+public class WorkflowNodeRecordDocument implements Serializable {
 
-    private static final long serialVersionUID = 8387366764050145672L;
+    @Serial
+    private static final long serialVersionUID = -1474544723388296368L;
+    @Schema(description = "主键ID")
+    @Id
+    private Long id;
 
     @Schema(description = "租户ID")
     @Indexed
@@ -80,4 +83,12 @@ public class WorkflowNodeRecordDocument extends Entity<Long> implements Serializ
     @Schema(description = "结束时间")
     @Field("finishedAt")
     private LocalDateTime finishedAt;
+
+    @Schema(description = "创建时间")
+    @Field("createdAt")
+    private LocalDateTime createdAt;
+
+    @Schema(description = "更新时间")
+    @Field("updatedAt")
+    private LocalDateTime updatedAt;
 }

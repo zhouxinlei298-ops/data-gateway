@@ -230,7 +230,7 @@ public class WorkflowRuntimeProgressService {
     private List<WorkflowNodeInstanceDocument> listNodeInstances(String workflowInstanceId) {
         return mongoTemplate.find(
                 new Query(Criteria.where("workflowInstanceId").is(workflowInstanceId))
-                        .with(Sort.by(Sort.Direction.ASC, "createdAt")),
+                        .with(Sort.by(Sort.Direction.ASC, "sort")),
                 WorkflowNodeInstanceDocument.class);
     }
 
