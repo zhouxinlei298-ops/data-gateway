@@ -260,7 +260,7 @@ public class WorkflowRuntimeProgressService {
             if (!dependencyAllSuccess) {
                 continue;
             }
-            updateNodeStatus(nodeInstance, NODE_STATUS_READY, "依赖节点已全部成功，节点进入待执行状态");
+            updateNodeStatus(nodeInstance, NODE_STATUS_WAITING, NODE_STATUS_READY, "依赖节点已全部成功，节点进入待执行状态");
             readyNodeKeys.add(nodeInstance.getNodeKey());
         }
         return readyNodeKeys;
@@ -352,29 +352,34 @@ public class WorkflowRuntimeProgressService {
      * @param status:       目标状态
      * @param reason:       状态变更原因，用于日志记录
      */
-    private boolean updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance, String status, String reason) {
-        return updateNodeStatus(nodeInstance, status, reason, null);
+    private void updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance,
+                                  String expectedCurrentStatus,
+                                  String status,
+                                  String reason) {
+        updateNodeStatus(nodeInstance, expectedCurrentStatus, status, reason, null);
     }
 
     /**
      * 更新节点状态：终态幂等跳过，写状态与更新时间，终态补写完成时间。
      *
-     * @param nodeInstance: 节点实例
-     * @param status:       目标状态
-     * @param reason:       状态变更原因，用于日志记录
-     * @param currentTaskInstanceId 当前执行的任务实例ID；非空时会校验该实例仍是节点最新执行
+     * @param nodeInstance:          节点实例
+     * @param expectedCurrentStatus: 期望的当前状态；非空时在 query 中追加 status 条件防止并发覆盖
+     * @param status:                目标状态
+     * @param reason:                状态变更原因，用于日志记录
+     * @param currentTaskInstanceId  当前执行的任务实例ID；非空时会校验该实例仍是节点最新执行
      */
-    private boolean updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance,
-                                     String status,
-                                     String reason,
-                                     Long currentTaskInstanceId) {
+    private void updateNodeStatus(WorkflowNodeInstanceDocument nodeInstance,
+                                  String expectedCurrentStatus,
+                                  String status,
+                                  String reason,
+                                  Long currentTaskInstanceId) {
         if (isImmutableTerminalStatus(nodeInstance.getStatus())) {
-            return false;
+            return;
         }
         if (TERMINAL_NODE_STATUS.contains(nodeInstance.getStatus())
                 && TERMINAL_NODE_STATUS.contains(status)
                 && nodeInstance.getStatus().equals(status)) {
-            return false;
+            return;
         }
         Update update = new Update()
                 .set("status", status)
@@ -384,29 +389,28 @@ public class WorkflowRuntimeProgressService {
         }
         metricsService.recordNodeStatusTransition(nodeInstance.getNodeType(), status);
         UpdateResult result = mongoTemplate.updateFirst(
-                buildNodeStatusUpdateQuery(nodeInstance, currentTaskInstanceId),
+                buildNodeStatusUpdateQuery(nodeInstance, expectedCurrentStatus),
                 update,
                 WorkflowNodeInstanceDocument.class);
         boolean updated = result == null || result.getModifiedCount() > 0;
         if (!updated) {
             log.info("工作流任务节点实例状态推进跳过，任务实例已不是当前执行，workflowInstanceId={}, nodeKey={}, taskInstanceId={}",
                     nodeInstance.getWorkflowInstanceId(), nodeInstance.getNodeKey(), currentTaskInstanceId);
-            return false;
+            return;
         }
         log.info("工作流任务节点实例状态推进，workflowInstanceId={}, nodeKey={}, status={}, reason={}",
                 nodeInstance.getWorkflowInstanceId(), nodeInstance.getNodeKey(), status, reason);
-        return true;
     }
 
-    private Query buildNodeStatusUpdateQuery(WorkflowNodeInstanceDocument nodeInstance, Long currentTaskInstanceId) {
-        Criteria workflowNodeCriteria = Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId())
-                .and("nodeKey").is(nodeInstance.getNodeKey());
-        if (currentTaskInstanceId == null) {
-            return new Query(workflowNodeCriteria);
+    private Query buildNodeStatusUpdateQuery(WorkflowNodeInstanceDocument nodeInstance,
+                                            String expectedCurrentStatus) {
+        List<Criteria> criteria = new ArrayList<>();
+        criteria.add(Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId()));
+        criteria.add(Criteria.where("nodeKey").is(nodeInstance.getNodeKey()));
+        if (expectedCurrentStatus != null) {
+            criteria.add(Criteria.where("status").is(expectedCurrentStatus));
         }
-        return new Query(new Criteria().andOperator(
-                workflowNodeCriteria,
-                Criteria.where("currentTaskInstanceId").is(currentTaskInstanceId)));
+        return new Query(new Criteria().andOperator(criteria));
     }
 
     private boolean isImmutableTerminalStatus(String status) {
@@ -426,7 +430,6 @@ public class WorkflowRuntimeProgressService {
                                         LocalDateTime finishedAt) {
         Update update = new Update()
                 .set("status", status)
-                .unset("currentNodeKeys")
                 .set("updatedAt", LocalDateTime.now());
         if (finishedAt != null) {
             update.set("finishedAt", finishedAt);
