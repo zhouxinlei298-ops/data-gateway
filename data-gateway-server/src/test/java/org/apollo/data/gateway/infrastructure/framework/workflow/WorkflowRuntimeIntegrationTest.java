@@ -3,8 +3,10 @@ package org.apollo.data.gateway.infrastructure.framework.workflow;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
+import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeRecordDocument;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
@@ -12,6 +14,7 @@ import org.bson.Document;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.data.mongodb.core.BulkOperations;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
@@ -90,6 +93,56 @@ class WorkflowRuntimeIntegrationTest {
         verify(edgeRepository, org.mockito.Mockito.never()).listByWorkflowId(any());
     }
 
+    @Test
+    void persistRuntimeScopesExistingInstanceAndNodeUpsertsByTenant() {
+        WorkflowDefinition definition = definition(false);
+        WorkflowTaskNode startNode = node("start", "START", "model-start");
+        WorkflowTaskNode taskB = node("task_b", "TASK", "model-b");
+        when(nodeRepository.listByWorkflowId(10L)).thenReturn(List.of(startNode, taskB));
+
+        WorkflowRuntimeContext context = runtimeContext(definition, startNode);
+        WorkflowNodeInstanceDocument startInstance = nodeInstance("start", WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS);
+
+        storeService.persistRuntime(context, startInstance);
+
+        ArgumentCaptor<Query> existsQueryCaptor = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).exists(existsQueryCaptor.capture(), eq(WorkflowInstanceDocument.class));
+        assertThat(existsQueryCaptor.getValue().getQueryObject().toJson())
+                .contains("\"tenantId\": \"tenant-1\"")
+                .contains("\"workflowInstanceId\": \"wf-1\"");
+
+        ArgumentCaptor<Query> nodeUpsertQueryCaptor = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).upsert(nodeUpsertQueryCaptor.capture(), any(Update.class), eq(WorkflowNodeInstanceDocument.class));
+        assertThat(nodeUpsertQueryCaptor.getValue().getQueryObject().toJson())
+                .contains("\"tenantId\": \"tenant-1\"")
+                .contains("\"workflowInstanceId\": \"wf-1\"")
+                .contains("\"nodeKey\": \"start\"");
+
+        ArgumentCaptor<Query> bulkQueryCaptor = ArgumentCaptor.forClass(Query.class);
+        verify(bulkOperations).upsert(bulkQueryCaptor.capture(), any(Update.class));
+        assertThat(bulkQueryCaptor.getValue().getQueryObject().toJson())
+                .contains("\"tenantId\": \"tenant-1\"")
+                .contains("\"workflowInstanceId\": \"wf-1\"")
+                .contains("\"nodeKey\": \"task_b\"");
+    }
+
+    @Test
+    void progressByTaskInstancesFindsNodeRecordsByTenantAndTaskInstance() {
+        TransformTaskInstanceDocument taskInstance = new TransformTaskInstanceDocument()
+                .setTenantId("tenant-2");
+        taskInstance.setId(1002L);
+        when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeRecordDocument.class)))
+                .thenReturn(List.of());
+
+        progressService.progressByTaskInstances(List.of(taskInstance), List.of());
+
+        ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).find(queryCaptor.capture(), eq(WorkflowNodeRecordDocument.class));
+        assertThat(queryCaptor.getValue().getQueryObject().toJson())
+                .contains("\"tenantId\": \"tenant-2\"")
+                .contains("\"taskInstanceId\": 1002");
+    }
+
     /**
      * 场景二：开启编排连线 b -> c -> d。
      * 初始化后 b=READY, c=WAITING(dependsOn=b), d=WAITING(dependsOn=c)。
@@ -135,8 +188,14 @@ class WorkflowRuntimeIntegrationTest {
         progressService.progressWorkflowInstance("wf-1");
 
         // Verify c was updated to READY via updateFirst
+        org.mockito.ArgumentCaptor<Query> progressQueryCaptor = org.mockito.ArgumentCaptor.forClass(Query.class);
         org.mockito.ArgumentCaptor<Update> progressCaptor = org.mockito.ArgumentCaptor.forClass(Update.class);
-        verify(mongoTemplate, atLeast(1)).updateFirst(any(Query.class), progressCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
+        verify(mongoTemplate, atLeast(1)).updateFirst(progressQueryCaptor.capture(), progressCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
+        assertThat(progressQueryCaptor.getAllValues())
+                .anySatisfy(query -> assertThat(query.getQueryObject().toJson())
+                        .contains("\"tenantId\": \"tenant-1\"")
+                        .contains("\"workflowInstanceId\": \"wf-1\"")
+                        .contains("\"nodeKey\": \"task_c\""));
         boolean cBecameReady = progressCaptor.getAllValues().stream()
                 .anyMatch(u -> {
                     Object set = u.getUpdateObject().get("$set");
@@ -228,6 +287,7 @@ class WorkflowRuntimeIntegrationTest {
 
     private WorkflowRuntimeContext runtimeContext(WorkflowDefinition definition, WorkflowTaskNode triggerNode) {
         return new WorkflowRuntimeContext()
+                .setTenantId("tenant-1")
                 .setWorkflowDefinition(definition)
                 .setWorkflowInstanceId("wf-1")
                 .setNewInstance(true)
@@ -260,6 +320,7 @@ class WorkflowRuntimeIntegrationTest {
 
         WorkflowNodeInstanceDocument toDocument() {
             return new WorkflowNodeInstanceDocument()
+                    .setTenantId("tenant-1")
                     .setNodeKey(nodeKey)
                     .setStatus(status)
                     .setDependsOnNodeKeys(dependsOn)

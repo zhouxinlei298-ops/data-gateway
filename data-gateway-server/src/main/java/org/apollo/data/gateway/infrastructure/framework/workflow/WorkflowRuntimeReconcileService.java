@@ -135,16 +135,8 @@ public class WorkflowRuntimeReconcileService {
             }
         }
 
-        // 批量查询所有关联任务实例，一次 Mongo 查询替代 N 次 findOne
-        List<Long> taskInstanceIds = nodesWithTaskId.stream()
-                .map(WorkflowNodeInstanceDocument::getCurrentTaskInstanceId)
-                .distinct()
-                .toList();
-        Map<Long, TransformTaskInstanceDocument> taskInstanceMap = mongoTemplate.find(
-                        new Query(Criteria.where("_id").in(taskInstanceIds)),
-                        TransformTaskInstanceDocument.class)
-                .stream()
-                .collect(Collectors.toMap(TransformTaskInstanceDocument::getId, t -> t, (a, b) -> a));
+        // 批量查询所有关联任务实例，一次 Mongo 查询替代 N 次 findOne，并按租户隔离匹配。
+        Map<String, TransformTaskInstanceDocument> taskInstanceMap = findTaskInstancesByTenant(nodesWithTaskId);
 
         // 分类：任务实例缺失→标记失败；任务实例终态→批量推进；任务实例运行中→跳过
         List<WorkflowNodeInstanceDocument> nodesTaskMissing = new ArrayList<>();
@@ -152,7 +144,8 @@ public class WorkflowRuntimeReconcileService {
         Map<String, List<TransformTaskInstanceDocument>> advanceByWorkflow = new LinkedHashMap<>();
         for (WorkflowNodeInstanceDocument node : nodesWithTaskId) {
             try {
-                TransformTaskInstanceDocument taskInstance = taskInstanceMap.get(node.getCurrentTaskInstanceId());
+                TransformTaskInstanceDocument taskInstance = taskInstanceMap.get(
+                        taskInstanceKey(node.getTenantId(), node.getCurrentTaskInstanceId()));
                 if (taskInstance == null) {
                     nodesTaskMissing.add(node);
                     continue;
@@ -202,6 +195,25 @@ public class WorkflowRuntimeReconcileService {
         metricsService.recordReconcile(staleNodes.size(), reconciled);
     }
 
+    private Map<String, TransformTaskInstanceDocument> findTaskInstancesByTenant(List<WorkflowNodeInstanceDocument> nodesWithTaskId) {
+        List<Criteria> taskCriteria = nodesWithTaskId.stream()
+                .filter(node -> node.getCurrentTaskInstanceId() != null)
+                .map(node -> Criteria.where("tenantId").is(node.getTenantId())
+                        .and("_id").is(node.getCurrentTaskInstanceId()))
+                .toList();
+        if (taskCriteria.isEmpty()) {
+            return Map.of();
+        }
+        return mongoTemplate.find(
+                        new Query(new Criteria().orOperator(taskCriteria)),
+                        TransformTaskInstanceDocument.class)
+                .stream()
+                .collect(Collectors.toMap(
+                        taskInstance -> taskInstanceKey(taskInstance.getTenantId(), taskInstance.getId()),
+                        taskInstance -> taskInstance,
+                        (a, b) -> a));
+    }
+
     /**
      * 标记节点为 FAILED：MQ 消息完全丢失且任务实例不存在时，节点无法通过正常状态机推进，
      * 直接标记为 FAILED 让工作流状态机继续运转。
@@ -211,6 +223,7 @@ public class WorkflowRuntimeReconcileService {
                 reason, node.getWorkflowInstanceId(), node.getNodeKey(), taskInstanceId);
         UpdateResult result = mongoTemplate.updateFirst(
                 new Query(Criteria.where("_id").is(node.getId())
+                        .and("tenantId").is(node.getTenantId())
                         .and("currentTaskInstanceId").is(taskInstanceId)),
                 new Update()
                         .set("status", WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
@@ -225,7 +238,11 @@ public class WorkflowRuntimeReconcileService {
         if (result == null || result.getMatchedCount() == 0) {
             return false;
         }
-        progressService.progressWorkflowInstance(node.getWorkflowInstanceId());
+        progressService.progressWorkflowInstance(node.getWorkflowInstanceId(), node.getTenantId());
         return true;
+    }
+
+    private String taskInstanceKey(String tenantId, Long taskInstanceId) {
+        return tenantId + ":" + taskInstanceId;
     }
 }

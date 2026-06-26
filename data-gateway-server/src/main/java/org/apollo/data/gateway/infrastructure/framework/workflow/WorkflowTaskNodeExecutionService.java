@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.workflow;
 
 import lombok.extern.slf4j.Slf4j;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.mongodb.client.result.UpdateResult;
 import lombok.RequiredArgsConstructor;
@@ -47,7 +48,8 @@ public class WorkflowTaskNodeExecutionService {
         ArgumentAssert.notNull(taskInstance, "工作流当前节点未生成可绑定的任务实例");
 
         UpdateResult result = mongoTemplate.updateFirst(
-                new Query(Criteria.where("workflowInstanceId").is(context.getWorkflowInstanceId())
+                new Query(Criteria.where("tenantId").is(StringUtils.defaultIfBlank(context.getTenantId(), RequestLocalContextHolder.getTenantId()))
+                        .and("workflowInstanceId").is(context.getWorkflowInstanceId())
                         .and("nodeKey").is(currentNodeKey(context))),
                 new Update()
                         .set("status", WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)

@@ -69,6 +69,7 @@ class WorkflowRuntimeReconcileServiceTest {
     void shouldAdvanceWorkflowWhenTaskInstanceIsTerminal() {
         TransformTaskInstanceDocument taskInstance = new TransformTaskInstanceDocument();
         taskInstance.setId(1001L);
+        taskInstance.setTenantId("tenant-1");
         taskInstance.setStatus(TaskStatusEnum.SUCCESS.getCode());
         WorkflowNodeInstanceDocument staleNode = staleRunningNode(1001L);
 
@@ -79,6 +80,11 @@ class WorkflowRuntimeReconcileServiceTest {
 
         reconcileService.reconcileStaleRunningNodes();
 
+        ArgumentCaptor<Query> taskQueryCaptor = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).find(taskQueryCaptor.capture(), eq(TransformTaskInstanceDocument.class));
+        assertThat(taskQueryCaptor.getValue().getQueryObject().toJson())
+                .contains("\"tenantId\": \"tenant-1\"")
+                .contains("\"_id\": 1001");
         verify(progressService).progressByTaskInstances(anyList(), anyList());
     }
 
@@ -95,11 +101,15 @@ class WorkflowRuntimeReconcileServiceTest {
 
         reconcileService.reconcileStaleRunningNodes();
 
+        ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
         ArgumentCaptor<Update> updateCaptor = ArgumentCaptor.forClass(Update.class);
-        verify(mongoTemplate).updateFirst(any(Query.class), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
+        verify(mongoTemplate).updateFirst(queryCaptor.capture(), updateCaptor.capture(), eq(WorkflowNodeInstanceDocument.class));
+        assertThat(queryCaptor.getValue().getQueryObject().toJson())
+                .contains("\"tenantId\": \"tenant-1\"")
+                .contains("\"_id\": 2002");
         assertThat(updateCaptor.getValue().getUpdateObject().get("$set").toString()).contains("FAILED");
 
-        verify(progressService).progressWorkflowInstance(anyString());
+        verify(progressService).progressWorkflowInstance("wf-test", "tenant-1");
         verify(progressService, never()).progressByTaskInstances(anyList(), anyList());
     }
 
@@ -107,6 +117,7 @@ class WorkflowRuntimeReconcileServiceTest {
     void shouldSkipWhenTaskInstanceStillRunning() {
         TransformTaskInstanceDocument taskInstance = new TransformTaskInstanceDocument();
         taskInstance.setId(3003L);
+        taskInstance.setTenantId("tenant-1");
         taskInstance.setStatus(TaskStatusEnum.HANDING.getCode());
         WorkflowNodeInstanceDocument staleNode = staleRunningNode(3003L);
 
@@ -135,6 +146,7 @@ class WorkflowRuntimeReconcileServiceTest {
     void shouldContinueOnExceptionPerNode() {
         TransformTaskInstanceDocument taskInstance = new TransformTaskInstanceDocument();
         taskInstance.setId(5005L);
+        taskInstance.setTenantId("tenant-1");
         taskInstance.setStatus(TaskStatusEnum.SUCCESS.getCode());
         WorkflowNodeInstanceDocument badNode = new WorkflowNodeInstanceDocument();
         badNode.setId(1L);
@@ -169,6 +181,7 @@ class WorkflowRuntimeReconcileServiceTest {
     private WorkflowNodeInstanceDocument staleRunningNode(Long taskInstanceId) {
         WorkflowNodeInstanceDocument node = new WorkflowNodeInstanceDocument();
         node.setId(taskInstanceId);
+        node.setTenantId("tenant-1");
         node.setWorkflowInstanceId("wf-test");
         node.setNodeKey("node-test");
         node.setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING);

@@ -29,6 +29,11 @@ public class WorkflowRuntimeContext implements Serializable {
     private String workflowInstanceId;
 
     /**
+     * 本次请求所属租户。工作流定义与路由是全局配置，运行态实例、节点、记录按租户隔离。
+     */
+    private String tenantId;
+
+    /**
      * 解析阶段判断是否倾向于创建新实例。消费端仍以 Mongo 实际存在性为准，避免重推或并发场景误判。
      */
     private boolean newInstance;

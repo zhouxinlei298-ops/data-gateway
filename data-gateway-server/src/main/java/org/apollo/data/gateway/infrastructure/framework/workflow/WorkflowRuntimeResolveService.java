@@ -305,6 +305,7 @@ public class WorkflowRuntimeResolveService {
         WorkflowTaskNode triggerNode = route.getNodesByNodeKey().get(trigger.getTriggerNodeKey());
         String businessObjectName = resolveBusinessObjectName(trigger, schemaBody, businessKeyValue);
         return new WorkflowRuntimeContext()
+                .setTenantId(RequestLocalContextHolder.getTenantId())
                 .setWorkflowDefinition(route.getWorkflowDefinition())
                 .setWorkflowTrigger(trigger)
                 .setTriggerNode(triggerNode)

@@ -10,6 +10,7 @@ import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
+import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeRecordDocument;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.datasource.DataSourceFactory;
 import org.apollo.data.gateway.infrastructure.framework.datasource.RpcExecutor;
@@ -65,6 +66,7 @@ class TaskInstanceExecuteServiceImplTest {
         DataSchemaDefinitionResolver dataSchemaDefinitionResolver = mock(DataSchemaDefinitionResolver.class);
 
         TransformTaskInstanceDocument taskInstance = new TransformTaskInstanceDocument()
+                .setTenantId("tenant-1")
                 .setTaskId("task-1")
                 .setRequestMethod("POST")
                 .setRetryCount(0);
@@ -85,18 +87,28 @@ class TaskInstanceExecuteServiceImplTest {
                 .thenReturn(R.success(Boolean.TRUE));
 
         WorkflowNodeInstanceDocument runningNode = new WorkflowNodeInstanceDocument()
+                .setTenantId("tenant-1")
                 .setWorkflowInstanceId("wf-001")
                 .setNodeKey("project_confirm")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
                 .setCurrentTaskInstanceId(1002L);
         WorkflowNodeInstanceDocument successNode = new WorkflowNodeInstanceDocument()
+                .setTenantId("tenant-1")
                 .setWorkflowInstanceId("wf-001")
                 .setNodeKey("project_confirm")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_SUCCESS)
                 .setCurrentTaskInstanceId(1002L);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(runningNode);
+        WorkflowNodeRecordDocument nodeRecord = new WorkflowNodeRecordDocument()
+                .setTenantId("tenant-1")
+                .setWorkflowInstanceId("wf-001")
+                .setNodeKey("project_confirm")
+                .setNodeType("TASK")
+                .setWorkflowNodeInstanceId(2001L)
+                .setTaskInstanceId(1002L);
+        when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeRecordDocument.class))).thenReturn(List.of(nodeRecord));
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(List.of(successNode));
         when(mongoTemplate.updateFirst(any(Query.class), any(Update.class), eq(TransformTaskInstanceDocument.class)))
                 .thenReturn(UpdateResult.acknowledged(1, 1L, null));
@@ -147,6 +159,7 @@ class TaskInstanceExecuteServiceImplTest {
         DataSchemaDefinitionResolver dataSchemaDefinitionResolver = mock(DataSchemaDefinitionResolver.class);
 
         TransformTaskInstanceDocument taskInstance = new TransformTaskInstanceDocument()
+                .setTenantId("tenant-1")
                 .setTaskId("task-1")
                 .setRequestMethod("POST")
                 .setRetryCount(0);
@@ -167,18 +180,28 @@ class TaskInstanceExecuteServiceImplTest {
                 .thenReturn(R.failDetail("A0415", "缺少必填字段"));
 
         WorkflowNodeInstanceDocument runningNode = new WorkflowNodeInstanceDocument()
+                .setTenantId("tenant-1")
                 .setWorkflowInstanceId("wf-001")
                 .setNodeKey("project_confirm")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_RUNNING)
                 .setCurrentTaskInstanceId(1002L);
         WorkflowNodeInstanceDocument failedNode = new WorkflowNodeInstanceDocument()
+                .setTenantId("tenant-1")
                 .setWorkflowInstanceId("wf-001")
                 .setNodeKey("project_confirm")
                 .setNodeType("TASK")
                 .setStatus(WorkflowRuntimeProgressService.NODE_STATUS_FAILED)
                 .setCurrentTaskInstanceId(1002L);
         when(mongoTemplate.findOne(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(runningNode);
+        WorkflowNodeRecordDocument nodeRecord = new WorkflowNodeRecordDocument()
+                .setTenantId("tenant-1")
+                .setWorkflowInstanceId("wf-001")
+                .setNodeKey("project_confirm")
+                .setNodeType("TASK")
+                .setWorkflowNodeInstanceId(2001L)
+                .setTaskInstanceId(1002L);
+        when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeRecordDocument.class))).thenReturn(List.of(nodeRecord));
         when(mongoTemplate.find(any(Query.class), eq(WorkflowNodeInstanceDocument.class))).thenReturn(List.of(failedNode));
         when(mongoTemplate.updateFirst(any(Query.class), any(Update.class), eq(TransformTaskInstanceDocument.class)))
                 .thenReturn(UpdateResult.acknowledged(1, 1L, null));
@@ -211,8 +234,8 @@ class TaskInstanceExecuteServiceImplTest {
                 .map(query -> query.getQueryObject().toJson())
                 .noneSatisfy(queryJson -> assertThat(queryJson).contains("\"nodeKey\": \"project_confirm\""));
         assertThat(updateCaptor.getAllValues())
-                .noneSatisfy(update -> assertThat(errorCodeOf(update)).isEqualTo("A0415"))
-                .noneSatisfy(update -> assertThat(errorMessageOf(update)).isEqualTo("缺少必填字段"));
+                .anySatisfy(update -> assertThat(errorCodeOf(update)).isEqualTo("A0415"))
+                .anySatisfy(update -> assertThat(errorMessageOf(update)).isEqualTo("缺少必填字段"));
     }
 
     private String statusOf(Update update) {

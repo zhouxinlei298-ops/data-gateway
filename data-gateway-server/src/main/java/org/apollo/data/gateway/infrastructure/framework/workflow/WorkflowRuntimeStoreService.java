@@ -80,12 +80,14 @@ public class WorkflowRuntimeStoreService {
 
     private boolean workflowInstanceExists(WorkflowRuntimeContext context) {
         Query query;
+        String tenantId = tenantId(context);
         if (StringUtils.isNotBlank(context.getWorkflowInstanceId())) {
             // 已有实例重推时上下文会带 workflowInstanceId，优先用精确实例ID判断。
-            query = new Query(Criteria.where("workflowInstanceId").is(context.getWorkflowInstanceId()));
+            query = new Query(Criteria.where("tenantId").is(tenantId)
+                    .and("workflowInstanceId").is(context.getWorkflowInstanceId()));
         } else {
             // 首次创建阶段还没有稳定实例ID时，用工作流版本 + 业务标识唯一元组判断。
-            query = new Query(Criteria.where("tenantId").is(RequestLocalContextHolder.getTenantId())
+            query = new Query(Criteria.where("tenantId").is(tenantId)
                     .and("workflowKey").is(context.getWorkflowDefinition().getWorkflowKey())
                     .and("workflowVersion").is(context.getWorkflowDefinition().getVersion())
                     .and("businessKeyCode").is(context.getBusinessKeyCode())
@@ -149,6 +151,7 @@ public class WorkflowRuntimeStoreService {
      */
     private void updateWorkflowInstanceCurrentNode(WorkflowNodeInstanceDocument nodeInstance) {
         if (nodeInstance == null
+                || StringUtils.isBlank(nodeInstance.getTenantId())
                 || StringUtils.isBlank(nodeInstance.getWorkflowInstanceId())
                 || StringUtils.isBlank(nodeInstance.getNodeKey())) {
             return;
@@ -158,7 +161,8 @@ public class WorkflowRuntimeStoreService {
                 .unset("currentNodeKeys")
                 .set("updatedAt", LocalDateTime.now());
         mongoTemplate.updateFirst(
-                new Query(Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId())),
+                new Query(Criteria.where("tenantId").is(nodeInstance.getTenantId())
+                        .and("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId())),
                 update,
                 WorkflowInstanceDocument.class);
     }
@@ -167,6 +171,7 @@ public class WorkflowRuntimeStoreService {
                                                WorkflowNodeInstanceDocument nodeInstance) {
         Criteria workflowNodeCriteria = Criteria.where("workflowInstanceId")
                 .is(nodeInstance.getWorkflowInstanceId())
+                .and("tenantId").is(tenantId(context, nodeInstance))
                 .and("nodeKey").is(nodeInstance.getNodeKey());
         if (!canGuardCurrentExecutionResult(context, nodeInstance)) {
             // 旧数据或无前置节点历史时无法做重推顺序保护，只按实例 + 节点键更新。
@@ -216,7 +221,7 @@ public class WorkflowRuntimeStoreService {
      */
     private void upsertWorkflowInstance(WorkflowRuntimeContext context, WorkflowNodeInstanceDocument currentNodeInstance) {
         String workflowStatus = "FAILED".equals(getNodeStatus(currentNodeInstance)) ? "FAILED" : "RUNNING";
-        String tenantId = RequestLocalContextHolder.getTenantId();
+        String tenantId = tenantId(context);
         Query query = new Query(Criteria.where("tenantId").is(tenantId)
                 .and("workflowKey").is(context.getWorkflowDefinition().getWorkflowKey())
                 .and("workflowVersion").is(context.getWorkflowDefinition().getVersion())
@@ -275,7 +280,7 @@ public class WorkflowRuntimeStoreService {
                         WorkflowEdge::getToNodeKey,
                         Collectors.mapping(WorkflowEdge::getFromNodeKey, Collectors.toList())));
         String entryNodeKey = context.getTriggerNode().getNodeKey();
-        String tenantId = RequestLocalContextHolder.getTenantId();
+        String tenantId = tenantId(context);
         boolean entryNodeSuccess = "SUCCESS".equals(getNodeStatus(currentNodeInstance));
         List<WorkflowNodeInstanceDocument> nodeInstances = new ArrayList<>();
         for (WorkflowTaskNode node : nodes) {
@@ -349,6 +354,7 @@ public class WorkflowRuntimeStoreService {
      */
     private Query buildNodeInstanceQuery(WorkflowNodeInstanceDocument document) {
         return new Query(Criteria.where("workflowInstanceId").is(document.getWorkflowInstanceId())
+                .and("tenantId").is(document.getTenantId())
                 .and("nodeKey").is(document.getNodeKey()));
     }
 
@@ -396,7 +402,8 @@ public class WorkflowRuntimeStoreService {
         if (taskInstanceId == null) {
             return;
         }
-        Query query = new Query(Criteria.where("taskInstanceId").is(taskInstanceId));
+        Query query = new Query(Criteria.where("tenantId").is(nodeInstance.getTenantId())
+                .and("taskInstanceId").is(taskInstanceId));
         Update update = new Update()
                 .setOnInsert("id", IdUtil.getSnowflakeNextId())
                 .setOnInsert("tenantId", nodeInstance.getTenantId())
@@ -428,6 +435,14 @@ public class WorkflowRuntimeStoreService {
      */
     private String getNodeStatus(WorkflowNodeInstanceDocument nodeInstance) {
         return nodeInstance == null ? null : nodeInstance.getStatus();
+    }
+
+    private String tenantId(WorkflowRuntimeContext context) {
+        return StringUtils.defaultIfBlank(context.getTenantId(), RequestLocalContextHolder.getTenantId());
+    }
+
+    private String tenantId(WorkflowRuntimeContext context, WorkflowNodeInstanceDocument nodeInstance) {
+        return StringUtils.defaultIfBlank(nodeInstance.getTenantId(), tenantId(context));
     }
 
     /**

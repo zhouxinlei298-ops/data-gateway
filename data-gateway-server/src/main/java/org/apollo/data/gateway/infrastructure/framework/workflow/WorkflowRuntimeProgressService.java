@@ -1,9 +1,11 @@
 package org.apollo.data.gateway.infrastructure.framework.workflow;
 
 import com.mongodb.client.result.UpdateResult;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
@@ -79,13 +81,13 @@ public class WorkflowRuntimeProgressService {
         if (taskInstanceIds.isEmpty()) {
             return;
         }
-        Map<Long, WorkflowNodeRecordDocument> nodeRecordMap = findCurrentNodeRecords(taskInstanceIds);
-        Set<String> workflowInstanceIds = new LinkedHashSet<>();
+        Map<String, WorkflowNodeRecordDocument> nodeRecordMap = findCurrentNodeRecords(taskInstances);
+        Map<String, String> workflowInstanceTenants = new LinkedHashMap<>();
         for (TransformTaskInstanceDocument taskInstance : taskInstances) {
             if (taskInstance == null || taskInstance.getId() == null) {
                 continue;
             }
-            WorkflowNodeRecordDocument nodeRecord = nodeRecordMap.get(taskInstance.getId());
+            WorkflowNodeRecordDocument nodeRecord = nodeRecordMap.get(taskRecordKey(taskInstance.getTenantId(), taskInstance.getId()));
             if (nodeRecord == null) {
                 continue;
             }
@@ -93,17 +95,29 @@ public class WorkflowRuntimeProgressService {
             TransformTaskLogDocument taskLog = findTaskLog(taskInstance.getId(), taskLogs);
             syncNodeRecordResult(nodeRecord, taskInstance, nodeStatus, taskLog);
             syncNodeInstanceResult(nodeRecord, taskInstance, nodeStatus, taskLog);
-            workflowInstanceIds.add(nodeRecord.getWorkflowInstanceId());
+            workflowInstanceTenants.putIfAbsent(nodeRecord.getWorkflowInstanceId(), tenantId(nodeRecord.getTenantId()));
         }
-        workflowInstanceIds.forEach(this::progressWorkflowInstance);
+        workflowInstanceTenants.forEach(this::progressWorkflowInstance);
     }
 
-    private Map<Long, WorkflowNodeRecordDocument> findCurrentNodeRecords(List<Long> taskInstanceIds) {
+    private Map<String, WorkflowNodeRecordDocument> findCurrentNodeRecords(List<TransformTaskInstanceDocument> taskInstances) {
+        List<Criteria> recordCriteria = taskInstances.stream()
+                .filter(Objects::nonNull)
+                .filter(taskInstance -> taskInstance.getId() != null)
+                .map(taskInstance -> Criteria.where("tenantId").is(tenantId(taskInstance.getTenantId()))
+                        .and("taskInstanceId").is(taskInstance.getId()))
+                .toList();
+        if (recordCriteria.isEmpty()) {
+            return Map.of();
+        }
         List<WorkflowNodeRecordDocument> records = mongoTemplate.find(
-                new Query(Criteria.where("taskInstanceId").in(taskInstanceIds)),
+                new Query(new Criteria().orOperator(recordCriteria)),
                 WorkflowNodeRecordDocument.class);
         return records.stream()
-                .collect(Collectors.toMap(WorkflowNodeRecordDocument::getTaskInstanceId, r -> r, (a, b) -> a));
+                .collect(Collectors.toMap(
+                        record -> taskRecordKey(record.getTenantId(), record.getTaskInstanceId()),
+                        record -> record,
+                        (a, b) -> a));
     }
 
     private void syncNodeRecordResult(WorkflowNodeRecordDocument nodeRecord,
@@ -112,7 +126,8 @@ public class WorkflowRuntimeProgressService {
                                       TransformTaskLogDocument taskLog) {
         Update update = buildExecutionResultUpdate(nodeStatus, taskInstance, taskLog, false);
         UpdateResult result = mongoTemplate.updateFirst(
-                new Query(Criteria.where("taskInstanceId").is(taskInstance.getId())),
+                new Query(Criteria.where("tenantId").is(tenantId(nodeRecord.getTenantId()))
+                        .and("taskInstanceId").is(taskInstance.getId())),
                 update,
                 WorkflowNodeRecordDocument.class);
         log.info("工作流节点记录结果同步 workflowInstanceId={}, nodeKey={}, taskInstanceId={}, status={}, matched={}, modified={}",
@@ -141,12 +156,15 @@ public class WorkflowRuntimeProgressService {
 
     private Query buildCurrentNodeInstanceQuery(WorkflowNodeRecordDocument nodeRecord, Long taskInstanceId) {
         Criteria currentTaskCriteria = Criteria.where("currentTaskInstanceId").is(taskInstanceId);
+        Criteria tenantCriteria = Criteria.where("tenantId").is(tenantId(nodeRecord.getTenantId()));
         if (nodeRecord.getWorkflowNodeInstanceId() != null) {
             return new Query(new Criteria().andOperator(
+                    tenantCriteria,
                     Criteria.where("id").is(nodeRecord.getWorkflowNodeInstanceId()),
                     currentTaskCriteria));
         }
         return new Query(new Criteria().andOperator(
+                tenantCriteria,
                 Criteria.where("workflowInstanceId").is(nodeRecord.getWorkflowInstanceId())
                         .and("nodeKey").is(nodeRecord.getNodeKey()),
                 currentTaskCriteria));
@@ -206,7 +224,11 @@ public class WorkflowRuntimeProgressService {
      * @param workflowInstanceId 工作流实例ID
      */
     public void progressWorkflowInstance(String workflowInstanceId) {
-        List<WorkflowNodeInstanceDocument> nodeInstances = listNodeInstances(workflowInstanceId);
+        progressWorkflowInstance(workflowInstanceId, RequestLocalContextHolder.getTenantId());
+    }
+
+    public void progressWorkflowInstance(String workflowInstanceId, String tenantId) {
+        List<WorkflowNodeInstanceDocument> nodeInstances = listNodeInstances(workflowInstanceId, tenantId);
         if (CollectionUtils.isEmpty(nodeInstances)) {
             return;
         }
@@ -216,9 +238,9 @@ public class WorkflowRuntimeProgressService {
         List<String> newReadyNodeKeys = releaseReadyNodes(nodeInstances, nodeMap);
 
         if (CollectionUtils.isNotEmpty(newReadyNodeKeys)) {
-            nodeInstances = listNodeInstances(workflowInstanceId);
+            nodeInstances = listNodeInstances(workflowInstanceId, tenantId);
         }
-        refreshWorkflowInstanceStatus(workflowInstanceId, nodeInstances);
+        refreshWorkflowInstanceStatus(workflowInstanceId, tenantId, nodeInstances);
     }
 
     /**
@@ -227,9 +249,10 @@ public class WorkflowRuntimeProgressService {
      * @param workflowInstanceId: 工作流实例ID
      * @return 节点实例列表
      */
-    private List<WorkflowNodeInstanceDocument> listNodeInstances(String workflowInstanceId) {
+    private List<WorkflowNodeInstanceDocument> listNodeInstances(String workflowInstanceId, String tenantId) {
         return mongoTemplate.find(
-                new Query(Criteria.where("workflowInstanceId").is(workflowInstanceId))
+                new Query(Criteria.where("tenantId").is(tenantId(tenantId))
+                        .and("workflowInstanceId").is(workflowInstanceId))
                         .with(Sort.by(Sort.Direction.ASC, "sort")),
                 WorkflowNodeInstanceDocument.class);
     }
@@ -278,6 +301,7 @@ public class WorkflowRuntimeProgressService {
      * @param nodeInstances:      最新节点实例列表
      */
     private void refreshWorkflowInstanceStatus(String workflowInstanceId,
+                                               String tenantId,
                                                List<WorkflowNodeInstanceDocument> nodeInstances) {
         LocalDateTime now = LocalDateTime.now();
         List<String> failedNodeKeys = nodeInstances.stream()
@@ -286,7 +310,7 @@ public class WorkflowRuntimeProgressService {
                 .map(WorkflowNodeInstanceDocument::getNodeKey)
                 .toList();
         if (CollectionUtils.isNotEmpty(failedNodeKeys)) {
-            updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_FAILED, now);
+            updateWorkflowInstance(workflowInstanceId, tenantId, INSTANCE_STATUS_FAILED, now);
             return;
         }
 
@@ -298,16 +322,16 @@ public class WorkflowRuntimeProgressService {
             for (WorkflowNodeInstanceDocument endNode : endNodes) {
                 String endStatus = endNode.getStatus();
                 if (NODE_STATUS_FAILED.equals(endStatus)) {
-                    updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_FAILED, now);
+                    updateWorkflowInstance(workflowInstanceId, tenantId, INSTANCE_STATUS_FAILED, now);
                     return;
                 }
                 if (TERMINAL_NODE_STATUS.contains(endStatus)) {
-                    updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_SUCCESS, now);
+                    updateWorkflowInstance(workflowInstanceId, tenantId, INSTANCE_STATUS_SUCCESS, now);
                     return;
                 }
             }
             // END 节点尚未达到终态
-            updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_RUNNING, null);
+            updateWorkflowInstance(workflowInstanceId, tenantId, INSTANCE_STATUS_RUNNING, null);
             return;
         }
 
@@ -315,11 +339,11 @@ public class WorkflowRuntimeProgressService {
         boolean allTerminal = nodeInstances.stream()
                 .allMatch(node -> TERMINAL_NODE_STATUS.contains(node.getStatus()));
         if (allTerminal) {
-            updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_SUCCESS, now);
+            updateWorkflowInstance(workflowInstanceId, tenantId, INSTANCE_STATUS_SUCCESS, now);
             return;
         }
 
-        updateWorkflowInstance(workflowInstanceId, INSTANCE_STATUS_RUNNING, null);
+        updateWorkflowInstance(workflowInstanceId, tenantId, INSTANCE_STATUS_RUNNING, null);
     }
 
     /**
@@ -390,6 +414,7 @@ public class WorkflowRuntimeProgressService {
     private Query buildNodeStatusUpdateQuery(WorkflowNodeInstanceDocument nodeInstance,
                                             String expectedCurrentStatus) {
         List<Criteria> criteria = new ArrayList<>();
+        criteria.add(Criteria.where("tenantId").is(tenantId(nodeInstance.getTenantId())));
         criteria.add(Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId()));
         criteria.add(Criteria.where("nodeKey").is(nodeInstance.getNodeKey()));
         if (expectedCurrentStatus != null) {
@@ -411,6 +436,7 @@ public class WorkflowRuntimeProgressService {
      * @param finishedAt:         终态完成时间；非终态时传 {@code null}
      */
     private void updateWorkflowInstance(String workflowInstanceId,
+                                        String tenantId,
                                         String status,
                                         LocalDateTime finishedAt) {
         Update update = new Update()
@@ -420,11 +446,20 @@ public class WorkflowRuntimeProgressService {
             update.set("finishedAt", finishedAt);
         }
         mongoTemplate.updateFirst(
-                new Query(Criteria.where("workflowInstanceId").is(workflowInstanceId)),
+                new Query(Criteria.where("tenantId").is(tenantId(tenantId))
+                        .and("workflowInstanceId").is(workflowInstanceId)),
                 update,
                 WorkflowInstanceDocument.class);
         log.info("工作流实例状态刷新，workflowInstanceId={}, status={}",
                 workflowInstanceId, status);
+    }
+
+    private String tenantId(String tenantId) {
+        return StringUtils.defaultIfBlank(tenantId, RequestLocalContextHolder.getTenantId());
+    }
+
+    private String taskRecordKey(String tenantId, Long taskInstanceId) {
+        return tenantId(tenantId) + ":" + taskInstanceId;
     }
 
 }
