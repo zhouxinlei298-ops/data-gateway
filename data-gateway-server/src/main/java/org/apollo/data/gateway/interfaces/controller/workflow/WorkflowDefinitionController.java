@@ -48,7 +48,7 @@ public class WorkflowDefinitionController {
     public Page<WorkflowDefinitionVO> page(@RequestParam(value = "current") Integer current,
                                            @RequestParam(value = "size") Integer size,
                                            @RequestBody WorkflowDefinitionDTO dto) {
-        return workflowDefinitionService.page(new Page<WorkflowDefinition>(current, size), dto);
+        return workflowDefinitionService.page(new Page<>(current, size), dto);
     }
 
     @Operation(summary = "工作流定义列表查询", method = "POST")
@@ -100,11 +100,11 @@ public class WorkflowDefinitionController {
         return workflowDefinitionService.createNewVersion(id);
     }
 
-    @Operation(summary = "清除当前租户工作流路由缓存", method = "DELETE")
+    @Operation(summary = "清除全部工作流路由缓存", method = "DELETE")
     @HttpRequestLog(value = "清除工作流路由缓存")
     @DeleteMapping("/clearRouteCache")
     public boolean clearRouteCache() {
-        workflowRuntimeRouteService.clearTenantRouteCache();
+        workflowRuntimeRouteService.clearAllRouteCache();
         return true;
     }
 

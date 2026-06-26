@@ -309,7 +309,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
      * @since 2026-06-19
      */
     private void afterSave(WorkflowDefinition entity) {
-        workflowRuntimeRouteService.clearTenantRouteCache();
+        workflowRuntimeRouteService.clearAllRouteCache();
     }
 
     /**
@@ -388,7 +388,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
      * @since 2026-06-19
      */
     private void afterUpdate(WorkflowDefinition entity) {
-        workflowRuntimeRouteService.clearTenantRouteCache();
+        workflowRuntimeRouteService.clearAllRouteCache();
     }
 
     /**
@@ -433,7 +433,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
      * @since 2026-06-19
      */
     private void afterDelete(WorkflowDefinition entity) {
-        workflowRuntimeRouteService.clearTenantRouteCache();
+        workflowRuntimeRouteService.clearAllRouteCache();
     }
 
     /**
@@ -568,7 +568,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
                     definition.setStatus(Boolean.TRUE);
                     workflowDefinitionRepository.updateById(definition);
                 }
-                workflowRuntimeRouteService.clearTenantRouteCache();
+                workflowRuntimeRouteService.clearAllRouteCache();
                 workflowRuntimeRouteService.warmUpWorkflowRoute(workflowId);
             } catch (Exception e) {
                 log.error("工作流配置校验通过后预热运行期路由失败，workflowId={}", workflowId, e);

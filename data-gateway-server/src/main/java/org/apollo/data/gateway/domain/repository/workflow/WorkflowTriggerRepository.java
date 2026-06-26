@@ -30,7 +30,7 @@ public interface WorkflowTriggerRepository extends IService<WorkflowTrigger> {
     WorkflowTrigger getByWorkflowId(Long workflowId);
 
     /**
-     * 清除当前租户的触发规则列表缓存
+     * 清除全部触发规则列表缓存
      */
     void clearTriggerListCache();
 }

@@ -14,6 +14,7 @@ import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.time.Duration;
 import java.util.List;
@@ -217,13 +218,13 @@ class WorkflowRuntimeRouteServiceTest {
     }
 
     @Test
-    void clearTenantRouteCacheDeletesAllKeysForTenant() {
+    void clearAllRouteCacheDeletesAllRouteKeys() {
         String modelPattern = CacheKeyDefinition.WORKFLOW_ROUTE_MODEL_ALL;
         String defPattern = CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION_ALL;
         when(cacheService.keys(modelPattern)).thenReturn(Set.of("k1", "k2"));
         when(cacheService.keys(defPattern)).thenReturn(Set.of("k3"));
 
-        service.clearTenantRouteCache();
+        service.clearAllRouteCache();
 
         verify(cacheService).del("k1");
         verify(cacheService).del("k2");
@@ -231,13 +232,13 @@ class WorkflowRuntimeRouteServiceTest {
     }
 
     @Test
-    void clearTenantRouteCacheDoesNothingWhenNoKeys() {
+    void clearAllRouteCacheDoesNothingWhenNoKeys() {
         String modelPattern = CacheKeyDefinition.WORKFLOW_ROUTE_MODEL_ALL;
         String defPattern = CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION_ALL;
         when(cacheService.keys(modelPattern)).thenReturn(Set.of());
         when(cacheService.keys(defPattern)).thenReturn(null);
 
-        service.clearTenantRouteCache();
+        service.clearAllRouteCache();
 
         verify(cacheService, never()).del(any(String.class));
     }
@@ -258,6 +259,32 @@ class WorkflowRuntimeRouteServiceTest {
         verify(cacheService).set(eq(workflowRouteKey(10L)), any(WorkflowRuntimeRoute.class), eq(Duration.ofHours(12)));
         verify(cacheService).set(eq(modelRouteKey("model-start")), any(WorkflowRuntimeModelRoute.class), eq(Duration.ofHours(12)));
         verify(cacheService).set(eq(modelRouteKey("model-task")), any(WorkflowRuntimeModelRoute.class), eq(Duration.ofHours(12)));
+    }
+
+    @Test
+    void warmUpWorkflowRoutePreservesOtherWorkflowCandidatesWhenRefreshingDuplicateNode() {
+        WorkflowDefinition definition = enabledDefinition(10L);
+        WorkflowTrigger trigger = enabledTrigger(10L, "start", "model-shared");
+        WorkflowTaskNode startNode = node(10L, "start", "START", "model-shared");
+        ModelRouteCandidate otherWorkflowCandidate = new ModelRouteCandidate(
+                20L, "wf-20", 1, "task", "TASK", "model-shared", "projectCode", "/projectCode");
+        ModelRouteCandidate oldCurrentWorkflowCandidate = new ModelRouteCandidate(
+                10L, "wf-10", 1, "start", "START", "model-shared", "projectCode", "/projectCode");
+        WorkflowRuntimeModelRoute existing = new WorkflowRuntimeModelRoute()
+                .setMatched(true)
+                .setCandidates(List.of(otherWorkflowCandidate, oldCurrentWorkflowCandidate));
+        when(definitionRepository.getById(10L)).thenReturn(definition);
+        when(triggerRepository.getByWorkflowId(10L)).thenReturn(trigger);
+        when(nodeRepository.listByWorkflowId(10L)).thenReturn(List.of(startNode));
+        when(cacheService.get(modelRouteKey("model-shared"))).thenReturn(existing);
+
+        service.warmUpWorkflowRoute(10L);
+
+        ArgumentCaptor<WorkflowRuntimeModelRoute> routeCaptor = ArgumentCaptor.forClass(WorkflowRuntimeModelRoute.class);
+        verify(cacheService).set(eq(modelRouteKey("model-shared")), routeCaptor.capture(), eq(Duration.ofHours(12)));
+        assertThat(routeCaptor.getValue().getCandidates())
+                .extracting(ModelRouteCandidate::workflowId)
+                .containsExactly(20L, 10L);
     }
 
     @Test

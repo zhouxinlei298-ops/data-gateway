@@ -18,6 +18,7 @@
 - **多租户**：所有表含 `tenant_id`；`@InterceptorIgnore(tenantLine = "true")` 跳过过滤；自动填充 `tenantId`、`createdAt`、`createdBy`、`updateTime`、`updateUser`。
 - **命名约定**：表名 `sys_` 前缀；`{Name}Mapper extends BaseMapper<Entity>`；Repository 接口/实现成对；Controller 用 `@RestController` + `@RequestMapping`。
 - **SQL 脚本**：独立存放于 `data-gateway/sql/`（不放 docs）；命名 `{分支名}-{mysql}-{ddl|dml}.sql`，按 ddl/dml 拆分；详见 [`CLAUDE.md → SQL 脚本约定`](./CLAUDE.md)。
+- **代码生成**：新增或变更数据库表后，必须先让用户执行对应 SQL；确认表结构已落库后，再使用 `code-generator` 模块的 `MybatisPlusGenerator` 从数据库生成代码，不要手写替代生成产物。
 - **资源过滤**：Maven 分隔符用 `@`（非 `${}`）；证书文件（`.pem` / `.pfx` / `.p12` / `.jks` / `.key`）不被过滤。
 
 ## 常用命令

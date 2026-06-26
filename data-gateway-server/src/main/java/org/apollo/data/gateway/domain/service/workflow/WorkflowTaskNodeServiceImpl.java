@@ -301,7 +301,7 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
      */
     private void afterSave(WorkflowTaskNode entity) {
         workflowTaskNodeRepository.clearListCache(entity.getWorkflowId());
-        workflowRuntimeRouteService.clearTenantRouteCache();
+        workflowRuntimeRouteService.clearAllRouteCache();
     }
 
     /**
@@ -378,7 +378,7 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
             workflowTaskNodeRepository.clearListCache(oldEntity.getWorkflowId());
         }
         workflowTaskNodeRepository.clearListCache(entity.getWorkflowId());
-        workflowRuntimeRouteService.clearTenantRouteCache();
+        workflowRuntimeRouteService.clearAllRouteCache();
     }
 
     /**
@@ -422,7 +422,7 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
      */
     private void afterDelete(WorkflowTaskNode entity) {
         workflowTaskNodeRepository.clearListCache(entity.getWorkflowId());
-        workflowRuntimeRouteService.clearTenantRouteCache();
+        workflowRuntimeRouteService.clearAllRouteCache();
     }
 
     /**

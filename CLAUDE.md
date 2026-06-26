@@ -134,6 +134,8 @@ org.apollo.data.gateway/
 
 项目使用自定义 MyBatis Plus 生成器（`code-generator` 模块），可生成：
 
+涉及新增或变更数据库表时，必须先让用户执行 `data-gateway/sql/` 下对应的 DDL/DML SQL；确认目标数据库表结构已落库后，再运行 `code-generator` 模块的 `MybatisPlusGenerator` 从数据库生成代码，不要手写替代生成产物。
+
 1. **Entity** → `infrastructure/entity/{module}/`
 2. **Mapper** → `infrastructure/mapper/`
 3. **Repository 接口** → `domain/repository/{module}/`

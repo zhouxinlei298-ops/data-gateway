@@ -286,7 +286,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
      */
     private void afterSave(WorkflowEdge entity) {
         workflowEdgeRepository.clearListCache(entity.getWorkflowId());
-        workflowRuntimeRouteService.clearTenantRouteCache();
+        workflowRuntimeRouteService.clearAllRouteCache();
     }
 
     /**
@@ -362,7 +362,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
             workflowEdgeRepository.clearListCache(oldEntity.getWorkflowId());
         }
         workflowEdgeRepository.clearListCache(entity.getWorkflowId());
-        workflowRuntimeRouteService.clearTenantRouteCache();
+        workflowRuntimeRouteService.clearAllRouteCache();
     }
 
     /**
@@ -406,7 +406,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
      */
     private void afterDelete(WorkflowEdge entity) {
         workflowEdgeRepository.clearListCache(entity.getWorkflowId());
-        workflowRuntimeRouteService.clearTenantRouteCache();
+        workflowRuntimeRouteService.clearAllRouteCache();
     }
 
     /**

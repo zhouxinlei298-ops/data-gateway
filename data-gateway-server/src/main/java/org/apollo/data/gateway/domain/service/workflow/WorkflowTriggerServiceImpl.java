@@ -434,7 +434,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
     private void afterClear(WorkflowTrigger entity) {
         workflowTriggerRepository.clearTriggerListCache();
         workflowTaskNodeRepository.clearListCache(entity.getWorkflowId());
-        workflowRuntimeRouteService.clearTenantRouteCache();
+        workflowRuntimeRouteService.clearAllRouteCache();
     }
 
     /**

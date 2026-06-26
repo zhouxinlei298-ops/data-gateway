@@ -105,12 +105,9 @@ public class WorkflowRuntimeRouteService {
                     trigger != null ? trigger.getBusinessKeyExpr() : null);
             List<ModelRouteCandidate> merged = new java.util.ArrayList<>();
             if (existing != null && existing.isMatched() && existing.getCandidates() != null) {
-                // 去重：避免同一 workflowId + nodeKey 重复
-                boolean duplicate = existing.getCandidates().stream()
-                        .anyMatch(c -> c.workflowId().equals(workflowId) && c.nodeKey().equals(node.getNodeKey()));
-                if (!duplicate) {
-                    merged.addAll(existing.getCandidates());
-                }
+                existing.getCandidates().stream()
+                        .filter(c -> !(c.workflowId().equals(workflowId) && c.nodeKey().equals(node.getNodeKey())))
+                        .forEach(merged::add);
             }
             merged.add(newCandidate);
             WorkflowRuntimeModelRoute modelRoute = new WorkflowRuntimeModelRoute()
@@ -122,9 +119,9 @@ public class WorkflowRuntimeRouteService {
     }
 
     /**
-     * 清理全部工作流路由缓存（模型路由与工作流路由），供工作流配置变更后失效缓存。
+     * 清理全部工作流路由缓存（模型路由与工作流路由），供全局工作流配置变更后失效缓存。
      */
-    public void clearTenantRouteCache() {
+    public void clearAllRouteCache() {
         deleteByPattern(CacheKeyDefinition.WORKFLOW_ROUTE_MODEL_ALL);
         deleteByPattern(CacheKeyDefinition.WORKFLOW_ROUTE_DEFINITION_ALL);
     }
