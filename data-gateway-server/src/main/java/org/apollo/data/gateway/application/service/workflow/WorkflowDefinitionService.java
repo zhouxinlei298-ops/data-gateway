@@ -60,6 +60,15 @@ public interface WorkflowDefinitionService {
     boolean updateById(WorkflowDefinitionUpdateDTO updateDTO);
 
     /**
+     * 更新工作流定义启用状态。启用时执行配置校验并刷新路由缓存，禁用时清理路由缓存。
+     *
+     * @param id     工作流定义ID
+     * @param status 目标状态
+     * @return WorkflowConfigValidateVO 状态更新结果
+     */
+    WorkflowConfigValidateVO updateStatus(Long id, Boolean status);
+
+    /**
      * 删除工作流定义
      *
      * @param id id

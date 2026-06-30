@@ -392,6 +392,60 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
     }
 
     /**
+     * 更新工作流定义状态：启用走完整配置校验并预热路由，禁用直接关闭并清理路由缓存
+     *
+     * @param id:     工作流ID
+     * @param status: 目标状态
+     * @return WorkflowConfigValidateVO 状态更新结果
+     * @author zhouxinlei
+     * @since 2026-06-30
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public WorkflowConfigValidateVO updateStatus(Long id, Boolean status) {
+        ArgumentAssert.notNull(id, "工作流ID不能为空");
+        ArgumentAssert.notNull(status, "工作流状态不能为空");
+        if (Boolean.TRUE.equals(status)) {
+            return validateConfig(id);
+        }
+        return disableWorkflowDefinition(id);
+    }
+
+    /**
+     * 禁用工作流定义并清理运行期路由缓存
+     *
+     * @param id: 工作流ID
+     * @return WorkflowConfigValidateVO 禁用结果
+     * @author zhouxinlei
+     * @since 2026-06-30
+     */
+    private WorkflowConfigValidateVO disableWorkflowDefinition(Long id) {
+        WorkflowDefinition definition = workflowDefinitionRepository.getById(id);
+        ArgumentAssert.notNull(definition, "工作流定义不存在");
+        WorkflowConfigValidateVO result = new WorkflowConfigValidateVO()
+                .setPassed(Boolean.TRUE)
+                .setSummary("工作流已禁用");
+        if (!Boolean.TRUE.equals(definition.getStatus())) {
+            workflowRuntimeRouteService.clearAllRouteCache();
+            return result;
+        }
+        WorkflowDefinition updateEntity = new WorkflowDefinition()
+                .setId(id)
+                .setStatus(Boolean.FALSE);
+        boolean updated = workflowDefinitionRepository.updateById(updateEntity);
+        if (updated) {
+            workflowRuntimeRouteService.clearAllRouteCache();
+            log.info("禁用工作流定义成功，workflowKey={}, version={}, workflowId={}",
+                    definition.getWorkflowKey(), definition.getVersion(), id);
+        } else {
+            result.setPassed(Boolean.FALSE)
+                    .setSummary("工作流禁用失败")
+                    .addError("工作流状态更新失败");
+        }
+        return result;
+    }
+
+    /**
      * 删除
      *
      * @param id: id

@@ -79,6 +79,14 @@ public class WorkflowDefinitionController {
         return workflowDefinitionService.updateById(updateDTO);
     }
 
+    @Operation(summary = "更新工作流定义状态", method = "POST")
+    @HttpRequestLog(value = "更新工作流定义状态")
+    @PostMapping("/updateStatus")
+    public WorkflowConfigValidateVO updateStatus(@RequestParam(value = "id") Long id,
+                                                 @RequestParam(value = "status") Boolean status) {
+        return workflowDefinitionService.updateStatus(id, status);
+    }
+
     @Operation(summary = "工作流定义删除", method = "DELETE")
     @HttpRequestLog(value = "工作流定义删除")
     @DeleteMapping("/delete")
