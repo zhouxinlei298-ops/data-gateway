@@ -853,7 +853,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         fieldMapping.setCreatedAt(null);
         fieldMapping.setUpdatedBy("admin");
         fieldMapping.setUpdatedAt(null);
-        inlineImportedReusableRuleSnapshots(fieldMapping);
     }
 
     private Long resolveRequestFieldId(Api api, ApiRequestField exportedField, String errorMessage) {
@@ -874,30 +873,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 .eq(ApiResponseField::getFieldPath, exportedField.getFieldPath()));
         ArgumentAssert.notNull(field, errorMessage);
         return field.getId();
-    }
-
-    /**
-     * 导出 JSON 中如果带有可复用映射规则对象，导入时转成字段内联规则快照。
-     * 这样跨环境导入不会继续引用源环境的规则 ID。
-     */
-    private void inlineImportedReusableRuleSnapshots(FieldMapping fieldMapping) {
-        MappingRuleConfig ruleConfig = mappingRuleConfigParser.parse(fieldMapping.getTransformExpr());
-        boolean snapshotChanged = false;
-        for (MappingRuleBindingSlot slot : MappingRuleBindingSlot.list()) {
-            MappingRule rule = slot.rule(fieldMapping);
-            boolean hasInlineRule = mappingRuleSkeletonProvider.hasRuleConfig(slot.ruleType(), ruleConfig);
-            if (rule != null) {
-                mappingRuleConfigParser.mergeRuleIfAbsent(ruleConfig, rule, slot.ruleType());
-                snapshotChanged = true;
-            }
-            if (rule != null || hasInlineRule) {
-                slot.setRuleId(fieldMapping, null);
-                slot.setRule(fieldMapping, null);
-            }
-        }
-        if (snapshotChanged) {
-            fieldMapping.setTransformExpr(writeRuleConfig(ruleConfig));
-        }
     }
 
     /**

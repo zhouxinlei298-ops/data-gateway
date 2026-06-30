@@ -13,7 +13,10 @@ import org.apollo.data.gateway.domain.repository.mapping.DataMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.MappingRuleRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
+import org.apollo.data.gateway.domain.model.vo.task.TransformTaskExportVO;
+import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
@@ -27,10 +30,14 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.mode.MappingMode
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.mock.web.MockMultipartFile;
 
+import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.support.ArgumentException;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.List;
 
@@ -39,6 +46,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -188,6 +196,98 @@ class TransformTaskServiceImplFieldMappingTest {
                     assertThat(fieldMapping.getComposeRuleId()).isEqualTo(103L);
                     assertThat(fieldMapping.getTypeConversionRuleId()).isEqualTo(104L);
                 });
+    }
+
+    @Test
+    void importExcelRebuildsResponseFieldIdsAndKeepsGlobalRuleIds() throws Exception {
+        ServiceFixture fixture = fixture();
+        RequestLocalContextHolder.setTenantId("tenant-import");
+        try {
+            when(fixture.applicationRepository.listByAppTypeList(List.of("source-type", "target-type")))
+                    .thenReturn(List.of(
+                            new Application()
+                                    .setAppId("source-app")
+                                    .setAppType("source-type")
+                                    .setAppName("Source"),
+                            new Application()
+                                    .setAppId("target-app")
+                                    .setAppType("target-type")
+                                    .setAppName("Target")
+                    ));
+            when(fixture.apiRepository.getApiByModelCode("source-app", "USER"))
+                    .thenReturn(new Api().setId(100L).setAppId("source-app").setModelCode("USER"));
+            when(fixture.apiRepository.getApiByModelCode("target-app", "USER"))
+                    .thenReturn(new Api().setId(200L).setAppId("target-app").setModelCode("USER"));
+            when(fixture.apiResponseFieldRepository.getOne(any()))
+                    .thenReturn(new ApiResponseField().setId(1001L).setApiId(100L).setFieldPath("/result/code"))
+                    .thenReturn(new ApiResponseField().setId(2001L).setApiId(200L).setFieldPath("/data/status"));
+
+            FieldMapping exportedResponseFieldMapping = new FieldMapping()
+                    .setId(9001L)
+                    .setMappingId(900L)
+                    .setSourceFieldId(901L)
+                    .setTargetFieldId(902L)
+                    .setSourceField(new ApiRequestField().setFieldPath("/result/code"))
+                    .setTargetField(new ApiRequestField().setFieldPath("/data/status"))
+                    .setMappingMode("VALUE_MAPPING")
+                    .setValueMappingId(99L)
+                    .setDefaultRuleId(101L)
+                    .setConditionRuleId(102L)
+                    .setComposeRuleId(103L)
+                    .setTypeConversionRuleId(104L)
+                    .setTransformExpr("{\"typeConversionRule\":{\"type\":\"STRING\"}}");
+            TransformTaskExportVO exportVO = new TransformTaskExportVO()
+                    .setTaskName("用户同步")
+                    .setSourceAppType("source-type")
+                    .setSourceModelCode("USER")
+                    .setSourceModelName("用户")
+                    .setTargetAppType("target-type")
+                    .setTargetModelCode("USER")
+                    .setTargetModelName("用户")
+                    .setRequestTransform(false)
+                    .setRequestShouldReEncrypt(false)
+                    .setResponseShouldReEncrypt(false)
+                    .setResponseTransform(true)
+                    .setResponseDataMapping(new DataMapping()
+                            .setId(900L)
+                            .setMappingType(MappingTypeEnum.RESPONSE.getCode())
+                            .setMappingName("响应映射")
+                            .setModelCode("USER")
+                            .setStatus(true))
+                    .setResponseFieldMappingList(List.of(exportedResponseFieldMapping))
+                    .setStatus(true)
+                    .setMaxRetries(3);
+            MockMultipartFile multipartFile = new MockMultipartFile(
+                    "file",
+                    "transform-task.json",
+                    "application/json",
+                    JSON.toJSONString(List.of(exportVO)).getBytes(StandardCharsets.UTF_8)
+            );
+
+            fixture.service.importExcel(multipartFile);
+
+            ArgumentCaptor<Collection<FieldMapping>> captor = ArgumentCaptor.forClass(Collection.class);
+            verify(fixture.fieldMappingRepository).saveBatch(captor.capture());
+            assertThat(captor.getValue())
+                    .singleElement()
+                    .satisfies(fieldMapping -> {
+                        assertThat(fieldMapping.getId()).isNull();
+                        assertThat(fieldMapping.getMappingId()).isNotNull();
+                        assertThat(fieldMapping.getTenantId()).isEqualTo("tenant-import");
+                        assertThat(fieldMapping.getSourceFieldId()).isEqualTo(1001L);
+                        assertThat(fieldMapping.getTargetFieldId()).isEqualTo(2001L);
+                        assertThat(fieldMapping.getValueMappingId()).isEqualTo(99L);
+                        assertThat(fieldMapping.getDefaultRuleId()).isEqualTo(101L);
+                        assertThat(fieldMapping.getConditionRuleId()).isEqualTo(102L);
+                        assertThat(fieldMapping.getComposeRuleId()).isEqualTo(103L);
+                        assertThat(fieldMapping.getTypeConversionRuleId()).isEqualTo(104L);
+                        assertThat(fieldMapping.getTransformExpr()).isEqualTo("{\"typeConversionRule\":{\"type\":\"STRING\"}}");
+                    });
+            verify(fixture.apiResponseFieldRepository, times(2)).getOne(any());
+            verify(fixture.apiRequestFieldRepository, never()).getOne(any());
+        } finally {
+            RequestLocalContextHolder.remove();
+        }
     }
 
     @Test
@@ -976,7 +1076,16 @@ class TransformTaskServiceImplFieldMappingTest {
         when(dataMappingRepository.saveBatch(any(Collection.class))).thenReturn(true);
         when(fieldMappingRepository.saveBatch(any(Collection.class))).thenReturn(true);
         when(transformTaskRepository.save(any())).thenReturn(true);
-        return new ServiceFixture(service, transformTaskRepository, dataMappingRepository, fieldMappingRepository);
+        return new ServiceFixture(
+                service,
+                transformTaskRepository,
+                dataMappingRepository,
+                fieldMappingRepository,
+                apiRequestFieldRepository,
+                apiResponseFieldRepository,
+                apiRepository,
+                applicationRepository
+        );
     }
 
     private static TaskFieldMappingDTO fieldMappingDTO() {
@@ -1161,6 +1270,10 @@ class TransformTaskServiceImplFieldMappingTest {
     private record ServiceFixture(TransformTaskServiceImpl service,
                                   TransformTaskRepository transformTaskRepository,
                                   DataMappingRepository dataMappingRepository,
-                                  FieldMappingRepository fieldMappingRepository) {
+                                  FieldMappingRepository fieldMappingRepository,
+                                  ApiRequestFieldRepository apiRequestFieldRepository,
+                                  ApiResponseFieldRepository apiResponseFieldRepository,
+                                  ApiRepository apiRepository,
+                                  ApplicationRepository applicationRepository) {
     }
 }
