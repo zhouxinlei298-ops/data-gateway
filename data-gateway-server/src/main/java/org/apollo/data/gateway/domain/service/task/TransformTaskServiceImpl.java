@@ -34,6 +34,7 @@ import org.apollo.data.gateway.domain.model.vo.task.TransformTaskVO;
 import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
+import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.mapping.DataMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
@@ -42,6 +43,7 @@ import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
@@ -87,6 +89,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     private final DataMappingRepository dataMappingRepository;
     private final FieldMappingRepository fieldMappingRepository;
     private final ApiRequestFieldRepository apiRequestFieldRepository;
+    private final ApiResponseFieldRepository apiResponseFieldRepository;
     private final ApiRepository apiRepository;
     private final ApplicationRepository applicationRepository;
     private final ApiModelRepository apiModelRepository;
@@ -817,6 +820,87 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     }
 
     /**
+     * 重建导入的请求字段映射，按目标环境中的 API 与字段路径重新定位字段 ID。
+     */
+    private void prepareImportedRequestFieldMapping(FieldMapping fieldMapping,
+                                                    Long mappingId,
+                                                    String tenantId,
+                                                    Api sourceApi,
+                                                    Api targetApi) {
+        resetImportedFieldMapping(fieldMapping, mappingId, tenantId);
+        fieldMapping.setSourceFieldId(resolveRequestFieldId(sourceApi, fieldMapping.getSourceField(), "源API请求字段定义不存在"));
+        fieldMapping.setTargetFieldId(resolveRequestFieldId(targetApi, fieldMapping.getTargetField(), "目标API请求字段定义不存在"));
+    }
+
+    /**
+     * 重建导入的响应字段映射，响应映射字段来自响应字段定义表。
+     */
+    private void prepareImportedResponseFieldMapping(FieldMapping fieldMapping,
+                                                     Long mappingId,
+                                                     String tenantId,
+                                                     Api sourceApi,
+                                                     Api targetApi) {
+        resetImportedFieldMapping(fieldMapping, mappingId, tenantId);
+        fieldMapping.setSourceFieldId(resolveResponseFieldId(sourceApi, fieldMapping.getSourceField(), "源API响应字段定义不存在"));
+        fieldMapping.setTargetFieldId(resolveResponseFieldId(targetApi, fieldMapping.getTargetField(), "目标API响应字段定义不存在"));
+    }
+
+    private void resetImportedFieldMapping(FieldMapping fieldMapping, Long mappingId, String tenantId) {
+        fieldMapping.setId(null);
+        fieldMapping.setMappingId(mappingId);
+        fieldMapping.setTenantId(tenantId);
+        fieldMapping.setCreatedBy("admin");
+        fieldMapping.setCreatedAt(null);
+        fieldMapping.setUpdatedBy("admin");
+        fieldMapping.setUpdatedAt(null);
+        inlineImportedReusableRuleSnapshots(fieldMapping);
+    }
+
+    private Long resolveRequestFieldId(Api api, ApiRequestField exportedField, String errorMessage) {
+        ArgumentAssert.notNull(api, "API接口不存在");
+        ArgumentAssert.notNull(exportedField, errorMessage);
+        ApiRequestField field = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>()
+                .eq(ApiRequestField::getApiId, api.getId())
+                .eq(ApiRequestField::getFieldPath, exportedField.getFieldPath()));
+        ArgumentAssert.notNull(field, errorMessage);
+        return field.getId();
+    }
+
+    private Long resolveResponseFieldId(Api api, ApiRequestField exportedField, String errorMessage) {
+        ArgumentAssert.notNull(api, "API接口不存在");
+        ArgumentAssert.notNull(exportedField, errorMessage);
+        ApiResponseField field = apiResponseFieldRepository.getOne(new LambdaQueryWrapper<ApiResponseField>()
+                .eq(ApiResponseField::getApiId, api.getId())
+                .eq(ApiResponseField::getFieldPath, exportedField.getFieldPath()));
+        ArgumentAssert.notNull(field, errorMessage);
+        return field.getId();
+    }
+
+    /**
+     * 导出 JSON 中如果带有可复用映射规则对象，导入时转成字段内联规则快照。
+     * 这样跨环境导入不会继续引用源环境的规则 ID。
+     */
+    private void inlineImportedReusableRuleSnapshots(FieldMapping fieldMapping) {
+        MappingRuleConfig ruleConfig = mappingRuleConfigParser.parse(fieldMapping.getTransformExpr());
+        boolean snapshotChanged = false;
+        for (MappingRuleBindingSlot slot : MappingRuleBindingSlot.list()) {
+            MappingRule rule = slot.rule(fieldMapping);
+            boolean hasInlineRule = mappingRuleSkeletonProvider.hasRuleConfig(slot.ruleType(), ruleConfig);
+            if (rule != null) {
+                mappingRuleConfigParser.mergeRuleIfAbsent(ruleConfig, rule, slot.ruleType());
+                snapshotChanged = true;
+            }
+            if (rule != null || hasInlineRule) {
+                slot.setRuleId(fieldMapping, null);
+                slot.setRule(fieldMapping, null);
+            }
+        }
+        if (snapshotChanged) {
+            fieldMapping.setTransformExpr(writeRuleConfig(ruleConfig));
+        }
+    }
+
+    /**
      * Excel导入
      *
      * @param multipartFile: 文件
@@ -881,31 +965,12 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 requestDataMapping.setUpdatedAt(null);
                 List<FieldMapping> requestFieldMappingList = taskExportVo.getRequestFieldMappingList();
                 if (CollectionUtils.isNotEmpty(requestFieldMappingList)) {
+                    Api sourceApi = apiRepository.getApiByModelCode(sourceApplication.getAppId(), taskExportVo.getSourceModelCode());
+                    ArgumentAssert.notNull(sourceApi, "源API接口不存在");
+                    Api targetApi = apiRepository.getApiByModelCode(targetApplication.getAppId(), taskExportVo.getTargetModelCode());
+                    ArgumentAssert.notNull(targetApi, "目标API接口不存在");
                     for (FieldMapping fieldMapping : requestFieldMappingList) {
-                        fieldMapping.setId(null);
-                        fieldMapping.setMappingId(requestDataMappingId);
-                        fieldMapping.setTenantId(tenantId);
-                        fieldMapping.setCreatedBy("admin");
-                        fieldMapping.setCreatedAt(null);
-                        fieldMapping.setUpdatedBy("admin");
-                        fieldMapping.setUpdatedAt(null);
-                        Api sourceApi = apiRepository.getApiByModelCode(sourceApplication.getAppId(), taskExportVo.getSourceModelCode());
-                        ApiRequestField sourceField = fieldMapping.getSourceField();
-                        String fieldPath = sourceField.getFieldPath();
-                        ApiRequestField source = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>()
-                                .eq(ApiRequestField::getApiId, sourceApi.getId())
-                                .eq(ApiRequestField::getFieldPath, fieldPath));
-                        ArgumentAssert.notNull(source, "源API请求字段定义不存在");
-                        fieldMapping.setSourceFieldId(source.getId());
-                        Api targetApi = apiRepository.getApiByModelCode(targetApplication.getAppId(), taskExportVo.getTargetModelCode());
-
-                        ApiRequestField targetField = fieldMapping.getTargetField();
-                        String targetFieldPath = targetField.getFieldPath();
-                        ApiRequestField target = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>()
-                                .eq(ApiRequestField::getApiId, targetApi.getId())
-                                .eq(ApiRequestField::getFieldPath, targetFieldPath));
-                        ArgumentAssert.notNull(target, "目标API请求字段定义不存在");
-                        fieldMapping.setTargetFieldId(target.getId());
+                        prepareImportedRequestFieldMapping(fieldMapping, requestDataMappingId, tenantId, sourceApi, targetApi);
                         finalFieldMappingList.add(fieldMapping);
                     }
                 }
@@ -924,24 +989,12 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 responseDataMapping.setUpdatedAt(null);
                 List<FieldMapping> responseFieldMappingList = taskExportVo.getResponseFieldMappingList();
                 if (CollectionUtils.isNotEmpty(responseFieldMappingList)) {
+                    Api sourceApi = apiRepository.getApiByModelCode(sourceApplication.getAppId(), taskExportVo.getSourceModelCode());
+                    ArgumentAssert.notNull(sourceApi, "源API接口不存在");
+                    Api targetApi = apiRepository.getApiByModelCode(targetApplication.getAppId(), taskExportVo.getTargetModelCode());
+                    ArgumentAssert.notNull(targetApi, "目标API接口不存在");
                     for (FieldMapping fieldMapping : responseFieldMappingList) {
-                        fieldMapping.setId(null);
-                        fieldMapping.setMappingId(responseDataMappingId);
-                        fieldMapping.setTenantId(tenantId);
-                        fieldMapping.setCreatedBy("admin");
-                        fieldMapping.setCreatedAt(null);
-                        fieldMapping.setUpdatedBy("admin");
-                        fieldMapping.setUpdatedAt(null);
-                        ApiRequestField sourceField = fieldMapping.getSourceField();
-                        String fieldPath = sourceField.getFieldPath();
-                        ApiRequestField source = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>().eq(ApiRequestField::getFieldPath, fieldPath));
-                        ArgumentAssert.notNull(source, "源API请求字段定义不存在");
-                        fieldMapping.setSourceFieldId(source.getId());
-                        ApiRequestField targetField = fieldMapping.getTargetField();
-                        String targetFieldPath = targetField.getFieldPath();
-                        ApiRequestField target = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>().eq(ApiRequestField::getFieldPath, targetFieldPath));
-                        ArgumentAssert.notNull(target, "目标API请求字段定义不存在");
-                        fieldMapping.setTargetFieldId(target.getId());
+                        prepareImportedResponseFieldMapping(fieldMapping, responseDataMappingId, tenantId, sourceApi, targetApi);
                         finalFieldMappingList.add(fieldMapping);
                     }
                 }

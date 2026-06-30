@@ -7,6 +7,7 @@ import org.apollo.data.gateway.domain.model.vo.task.TransformTaskVO;
 import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
+import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.mapping.DataMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
@@ -893,6 +894,7 @@ class TransformTaskServiceImplFieldMappingTest {
         DataMappingRepository dataMappingRepository = mock(DataMappingRepository.class);
         FieldMappingRepository fieldMappingRepository = mock(FieldMappingRepository.class);
         ApiRequestFieldRepository apiRequestFieldRepository = mock(ApiRequestFieldRepository.class);
+        ApiResponseFieldRepository apiResponseFieldRepository = mock(ApiResponseFieldRepository.class);
         ApiRepository apiRepository = mock(ApiRepository.class);
         ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
         ApiModelRepository apiModelRepository = mock(ApiModelRepository.class);
@@ -902,6 +904,7 @@ class TransformTaskServiceImplFieldMappingTest {
                 dataMappingRepository,
                 fieldMappingRepository,
                 apiRequestFieldRepository,
+                apiResponseFieldRepository,
                 apiRepository,
                 applicationRepository,
                 apiModelRepository,
