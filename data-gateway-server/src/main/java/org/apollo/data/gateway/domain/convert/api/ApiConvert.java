@@ -40,8 +40,6 @@ public interface ApiConvert {
      * @param apiSaveDto API接口定义保存对象
      * @return Api
      */
-    @Mapping(target = "requestIsEncrypted", expression = "java(apiSaveDto.getRequestIsEncrypted() != null && apiSaveDto.getRequestIsEncrypted() == 1)")
-    @Mapping(target = "responseIsEncrypted", expression = "java(apiSaveDto.getResponseIsEncrypted() != null && apiSaveDto.getResponseIsEncrypted() == 1)")
     Api convertApi(ApiSaveDTO apiSaveDto);
 
     /**
@@ -50,8 +48,6 @@ public interface ApiConvert {
      * @param apiUpdateDto API接口定义更新对象
      * @return Api
      */
-    @Mapping(target = "requestIsEncrypted", expression = "java(apiUpdateDto.getRequestIsEncrypted() != null && apiUpdateDto.getRequestIsEncrypted() == 1)")
-    @Mapping(target = "responseIsEncrypted", expression = "java(apiUpdateDto.getResponseIsEncrypted() != null && apiUpdateDto.getResponseIsEncrypted() == 1)")
     Api convertApi(ApiUpdateDTO apiUpdateDto);
 
     /**

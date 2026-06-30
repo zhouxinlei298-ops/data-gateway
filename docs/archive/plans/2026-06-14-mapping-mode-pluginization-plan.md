@@ -1,10 +1,10 @@
 # 映射模式与规则插件化实施计划
 
-> 类型：实施计划 · 状态：进行中 · 真相源：代码（冲突时以代码为准）
+> 类型：实施计划 · 状态：已完成 · 真相源：代码（冲突时以代码为准）
 >
 > 关联文档：
-> - [`../contract/mapping-field-save-contract.md`](../contract/mapping-field-save-contract.md)
-> - [`../archive/plans/2026-06-09-mapping-plan-extension.md`](../archive/plans/2026-06-09-mapping-plan-extension.md)
+> - [`../../contract/mapping-field-save-contract.md`](../../contract/mapping-field-save-contract.md)
+> - [`2026-06-09-mapping-plan-extension.md`](2026-06-09-mapping-plan-extension.md)
 
 ## 背景
 

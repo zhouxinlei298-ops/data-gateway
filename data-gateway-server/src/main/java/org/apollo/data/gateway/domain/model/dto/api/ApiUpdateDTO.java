@@ -56,13 +56,13 @@ public class ApiUpdateDTO implements Serializable {
     @NotEmpty(message = "API请求类型不能为空")
     private String apiType;
 
-    @Schema(description = "请求数据类型（0=明文，1=密文）")
+    @Schema(description = "请求数据是否加密（false=明文，true=密文）")
     @NotNull(message = "请求数据加密标记不能为空")
-    private Integer requestIsEncrypted;
+    private Boolean requestIsEncrypted;
 
-    @Schema(description = "响应数据类型（0=明文，1=密文）")
+    @Schema(description = "响应数据是否加密（false=明文，true=密文）")
     @NotNull(message = "响应数据加密标记不能为空")
-    private Integer responseIsEncrypted;
+    private Boolean responseIsEncrypted;
 
     @Schema(description = "RPC类型：http,dubbo,websocket")
     @NotEmpty(message = "RPC类型不能为空")
