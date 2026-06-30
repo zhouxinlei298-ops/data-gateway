@@ -84,6 +84,15 @@ public interface TransformTaskService {
      */
     Boolean importExcel(MultipartFile multipartFile) throws IOException;
 
+    /**
+     * Excel导入，覆盖更新导入文件中的任务。
+     *
+     * @param multipartFile 文件
+     * @return Boolean
+     * @throws IOException IOException
+     */
+    Boolean importExcelCoverTask(MultipartFile multipartFile) throws IOException;
+
 
     /**
      * Excel导出

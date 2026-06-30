@@ -142,6 +142,19 @@ public class TransformTaskController {
     }
 
     /**
+     * Excel导入，覆盖更新
+     *
+     * @param multipartFile 文件
+     * @return Boolean
+     */
+    @Operation(summary = "Excel导入，覆盖更新", method = "POST")
+    @HttpRequestLog(value = "Excel导入，覆盖更新")
+    @PostMapping("/import/task-cover")
+    public Boolean importDataCoverTask(@RequestParam("file") MultipartFile multipartFile) throws IOException {
+        return transformTaskService.importExcelCoverTask(multipartFile);
+    }
+
+    /**
      * Excel导出
      *
      * @param transformTaskDto 数据转换任务表导出DTO

@@ -875,17 +875,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         return field.getId();
     }
 
-    /**
-     * Excel导入
-     *
-     * @param multipartFile: 文件
-     * @return Integer
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public Boolean importExcel(MultipartFile multipartFile) throws IOException {
+    private ImportedTransformTaskData buildImportedTransformTaskData(MultipartFile multipartFile) throws IOException {
         String originalFilename = multipartFile.getOriginalFilename();
         String extension = FileNameUtils.getExtension(originalFilename);
         ArgumentAssert.isTrue("json".equals(extension), "不是json文件,校验失败");
@@ -978,20 +968,86 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             }
             finalTransformTaskList.add(transformTask);
         }
+        return new ImportedTransformTaskData(tenantId, finalTransformTaskList, finalDataMappingList, finalFieldMappingList);
+    }
 
-        transformTaskRepository.deleteByTenantId(tenantId);
-        dataMappingRepository.deleteByTenantId(tenantId);
-        fieldMappingRepository.deleteByTenantId(tenantId);
-        if (CollectionUtils.isNotEmpty(finalTransformTaskList)) {
-            transformTaskRepository.saveBatch(finalTransformTaskList);
+    private void saveImportedTransformTaskData(ImportedTransformTaskData importedData) {
+        if (CollectionUtils.isNotEmpty(importedData.transformTaskList())) {
+            transformTaskRepository.saveBatch(importedData.transformTaskList());
         }
-        if (CollectionUtils.isNotEmpty(finalDataMappingList)) {
-            dataMappingRepository.saveBatch(finalDataMappingList);
+        if (CollectionUtils.isNotEmpty(importedData.dataMappingList())) {
+            dataMappingRepository.saveBatch(importedData.dataMappingList());
         }
-        if (CollectionUtils.isNotEmpty(finalFieldMappingList)) {
-            fieldMappingRepository.saveBatch(finalFieldMappingList);
+        if (CollectionUtils.isNotEmpty(importedData.fieldMappingList())) {
+            fieldMappingRepository.saveBatch(importedData.fieldMappingList());
         }
+    }
+
+    private void clearImportedTaskMatches(List<TransformTask> transformTaskList) {
+        for (TransformTask importedTask : transformTaskList) {
+            List<TransformTask> matchedTaskList = transformTaskRepository.list(new LambdaQueryWrapper<TransformTask>()
+                    .eq(TransformTask::getTenantId, importedTask.getTenantId())
+                    .eq(TransformTask::getSourceAppId, importedTask.getSourceAppId())
+                    .eq(TransformTask::getTargetAppId, importedTask.getTargetAppId())
+                    .eq(TransformTask::getSourceModelCode, importedTask.getSourceModelCode())
+                    .eq(TransformTask::getTargetModelCode, importedTask.getTargetModelCode()));
+            if (CollectionUtils.isEmpty(matchedTaskList)) {
+                continue;
+            }
+            for (TransformTask matchedTask : matchedTaskList) {
+                clearFieldMappingData(matchedTask);
+                transformTaskRepository.clearTransformTaskListCache(matchedTask.getSourceAppId(), matchedTask.getSourceModelCode());
+                transformTaskRepository.removeById(matchedTask.getId());
+            }
+        }
+    }
+
+    private void clearImportedTaskCaches(List<TransformTask> transformTaskList) {
+        for (TransformTask transformTask : transformTaskList) {
+            transformTaskRepository.clearTransformTaskListCache(transformTask.getSourceAppId(), transformTask.getSourceModelCode());
+        }
+    }
+
+    /**
+     * Excel导入
+     *
+     * @param multipartFile: 文件
+     * @return Integer
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public Boolean importExcel(MultipartFile multipartFile) throws IOException {
+        ImportedTransformTaskData importedData = buildImportedTransformTaskData(multipartFile);
+        transformTaskRepository.deleteByTenantId(importedData.tenantId());
+        dataMappingRepository.deleteByTenantId(importedData.tenantId());
+        fieldMappingRepository.deleteByTenantId(importedData.tenantId());
+        saveImportedTransformTaskData(importedData);
         return Boolean.TRUE;
+    }
+
+    /**
+     * Excel导入，覆盖更新导入文件中的任务。
+     *
+     * @param multipartFile 文件
+     * @return Boolean
+     * @throws IOException IOException
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public Boolean importExcelCoverTask(MultipartFile multipartFile) throws IOException {
+        ImportedTransformTaskData importedData = buildImportedTransformTaskData(multipartFile);
+        clearImportedTaskMatches(importedData.transformTaskList());
+        saveImportedTransformTaskData(importedData);
+        clearImportedTaskCaches(importedData.transformTaskList());
+        return Boolean.TRUE;
+    }
+
+    private record ImportedTransformTaskData(String tenantId,
+                                             List<TransformTask> transformTaskList,
+                                             List<DataMapping> dataMappingList,
+                                             List<FieldMapping> fieldMappingList) {
     }
 
     /**
