@@ -162,7 +162,7 @@ public class HttpRpcExecutor implements RpcExecutor {
         } catch (URISyntaxException e) {
             log.debug("目标应用URI解析失败，使用原始URI作为WebClient名称: {}", baseUri, e);
         }
-        int queryIndex = baseUri == null ? -1 : baseUri.indexOf('?');
+        int queryIndex = baseUri.indexOf('?');
         return queryIndex > -1 ? baseUri.substring(0, queryIndex) : baseUri;
     }
 

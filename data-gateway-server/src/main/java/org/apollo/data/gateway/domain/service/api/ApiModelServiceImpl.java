@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.domain.service.api;
 
 import cn.hutool.core.io.IoUtil;
+import cn.hutool.core.util.IdUtil;
 import com.alibaba.fastjson.JSONArray;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -20,7 +21,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.http.entity.ContentType;
 import org.apollo.data.gateway.application.service.api.ApiModelService;
 import org.apollo.data.gateway.domain.convert.api.ApiModelConvert;
-import org.apollo.data.gateway.domain.convert.api.ApiModelDataConvert;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelInfoDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelUpdateDTO;
@@ -58,6 +58,10 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class ApiModelServiceImpl implements ApiModelService {
+
+    private static final String IMPORT_MODE_FULL_COVER = "FULL_COVER";
+
+    private static final String IMPORT_MODE_UPDATE_COVER = "UPDATE_COVER";
 
     private final ApiModelRepository apiModelRepository;
     private final ApiModelDataRepository apiModelDataRepository;
@@ -399,30 +403,171 @@ public class ApiModelServiceImpl implements ApiModelService {
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public Integer importExcel(MultipartFile multipartFile) throws IOException {
+    public Integer importExcel(MultipartFile multipartFile, String importMode) throws IOException {
+        if (StringUtils.isBlank(importMode)) {
+            importMode = IMPORT_MODE_FULL_COVER;
+        }
+        ArgumentAssert.isTrue(IMPORT_MODE_FULL_COVER.equals(importMode) || IMPORT_MODE_UPDATE_COVER.equals(importMode), "导入方式不正确");
         String originalFilename = multipartFile.getOriginalFilename();
         String extension = FileNameUtils.getExtension(originalFilename);
         ArgumentAssert.isTrue("json".equals(extension), "不是json文件,校验失败");
         String apiModelJson = IoUtil.read(multipartFile.getInputStream(), StandardCharsets.UTF_8);
         List<ApiModelExportVO> apiModelExportList = JSONArray.parseArray(apiModelJson, ApiModelExportVO.class);
-        List<ApiModelInfo> finalApiModelInfoList = Lists.newArrayList();
-        List<ApiModelData> finalApiModelDataList = Lists.newArrayList();
+        ImportedApiModelData importedData = buildImportedApiModelData(apiModelExportList, IMPORT_MODE_UPDATE_COVER.equals(importMode));
+        if (IMPORT_MODE_FULL_COVER.equals(importMode)) {
+            clearAllApiModelData();
+        }
+        if (IMPORT_MODE_UPDATE_COVER.equals(importMode)) {
+            clearCoveredApiModelData(importedData.apiModelInfoList());
+        }
+        if (CollectionUtils.isNotEmpty(importedData.apiModelInfoList())) {
+            apiModelRepository.saveOrUpdateBatch(importedData.apiModelInfoList());
+        }
+        if (CollectionUtils.isNotEmpty(importedData.apiModelDataList())) {
+            apiModelDataRepository.saveBatch(importedData.apiModelDataList());
+        }
+        return importedData.apiModelInfoList().size();
+    }
+
+    private ImportedApiModelData buildImportedApiModelData(List<ApiModelExportVO> apiModelExportList, boolean coverImport) {
+        List<ApiModelInfo> apiModelInfoList = Lists.newArrayList();
+        List<ApiModelData> apiModelDataList = Lists.newArrayList();
         for (ApiModelExportVO modelExportVo : apiModelExportList) {
-            Long modelId = modelExportVo.getId();
-            ArgumentAssert.notNull(modelId, "模型ID不能为空");
-            ApiModelInfo apiModelInfo = ApiModelConvert.INSTANCE.convertApiModel(modelExportVo);
-            finalApiModelInfoList.add(apiModelInfo);
+            ArgumentAssert.notEmpty(modelExportVo.getType(), "模型类型不能为空");
+            ArgumentAssert.notEmpty(modelExportVo.getCode(), "模型编码不能为空");
+            Long modelId = resolveImportModelId(modelExportVo, coverImport);
+            ApiModelInfo apiModelInfo = toImportedApiModelInfo(modelExportVo, modelId);
+            apiModelInfoList.add(apiModelInfo);
             List<ApiModelDataExportVO> dataList = modelExportVo.getDataList();
-            List<ApiModelData> apiModelDataList = ApiModelDataConvert.INSTANCE.convertApiModelDataList(dataList);
-            finalApiModelDataList.addAll(apiModelDataList);
+            if (CollectionUtils.isEmpty(dataList)) {
+                continue;
+            }
+            for (ApiModelDataExportVO dataExportVo : dataList) {
+                apiModelDataList.add(toImportedApiModelData(dataExportVo, modelId));
+            }
         }
-        if (CollectionUtils.isNotEmpty(finalApiModelInfoList)) {
-            apiModelRepository.saveOrUpdateBatch(finalApiModelInfoList);
+        return new ImportedApiModelData(apiModelInfoList, apiModelDataList);
+    }
+
+    private Long resolveImportModelId(ApiModelExportVO modelExportVo, boolean coverImport) {
+        if (modelExportVo.getId() != null) {
+            return modelExportVo.getId();
         }
-        if (CollectionUtils.isNotEmpty(finalApiModelDataList)) {
-            apiModelDataRepository.saveOrUpdateBatch(finalApiModelDataList);
+        if (CollectionUtils.isNotEmpty(modelExportVo.getDataList())) {
+            Long dataModelId = modelExportVo.getDataList().stream()
+                    .map(ApiModelDataExportVO::getModelId)
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .orElse(null);
+            if (dataModelId != null) {
+                return dataModelId;
+            }
         }
-        return finalApiModelInfoList.size();
+        if (coverImport) {
+            ApiModelInfo matchedModel = apiModelRepository.getByCode(modelExportVo.getType(), modelExportVo.getCode());
+            if (matchedModel != null) {
+                return matchedModel.getId();
+            }
+        }
+        return IdUtil.getSnowflakeNextId();
+    }
+
+    private ApiModelInfo toImportedApiModelInfo(ApiModelExportVO exportVo, Long modelId) {
+        ApiModelInfo apiModelInfo = new ApiModelInfo();
+        apiModelInfo.setId(modelId);
+        apiModelInfo.setType(exportVo.getType());
+        apiModelInfo.setCode(exportVo.getCode());
+        apiModelInfo.setName(exportVo.getName());
+        apiModelInfo.setDescription(exportVo.getDescription());
+        apiModelInfo.setVersion(exportVo.getVersion());
+        apiModelInfo.setStatus(exportVo.getStatus());
+        return apiModelInfo;
+    }
+
+    private ApiModelData toImportedApiModelData(ApiModelDataExportVO exportVo, Long modelId) {
+        ApiModelData apiModelData = new ApiModelData();
+        apiModelData.setId(exportVo.getId() == null ? IdUtil.getSnowflakeNextId() : exportVo.getId());
+        apiModelData.setModelId(modelId);
+        apiModelData.setTags(exportVo.getTags());
+        apiModelData.setDataType(exportVo.getDataType());
+        apiModelData.setFieldCode(exportVo.getFieldCode());
+        apiModelData.setFieldName(exportVo.getFieldName());
+        apiModelData.setFieldType(exportVo.getFieldType());
+        apiModelData.setFieldPath(exportVo.getFieldPath());
+        apiModelData.setDefaultValue(exportVo.getDefaultValue());
+        apiModelData.setDataFormat(exportVo.getDataFormat());
+        apiModelData.setRequired(exportVo.getRequired());
+        apiModelData.setMinimum(exportVo.getMinimum());
+        apiModelData.setMinLength(exportVo.getMinLength());
+        apiModelData.setMaximum(exportVo.getMaximum());
+        apiModelData.setMaxLength(exportVo.getMaxLength());
+        apiModelData.setEnumValues(exportVo.getEnumValues());
+        apiModelData.setVersion(exportVo.getVersion());
+        apiModelData.setStatus(exportVo.getStatus());
+        return apiModelData;
+    }
+
+    private List<ApiModelDataExportVO> toApiModelDataExportVoList(List<ApiModelData> apiModelDataList) {
+        if (CollectionUtils.isEmpty(apiModelDataList)) {
+            return Lists.newArrayList();
+        }
+        return apiModelDataList.stream()
+                .map(this::toApiModelDataExportVo)
+                .collect(Collectors.toList());
+    }
+
+    private ApiModelDataExportVO toApiModelDataExportVo(ApiModelData apiModelData) {
+        ApiModelDataExportVO exportVo = new ApiModelDataExportVO();
+        exportVo.setId(apiModelData.getId());
+        exportVo.setModelId(apiModelData.getModelId());
+        exportVo.setTags(apiModelData.getTags());
+        exportVo.setDataType(apiModelData.getDataType());
+        exportVo.setFieldCode(apiModelData.getFieldCode());
+        exportVo.setFieldName(apiModelData.getFieldName());
+        exportVo.setFieldType(apiModelData.getFieldType());
+        exportVo.setFieldPath(apiModelData.getFieldPath());
+        exportVo.setDefaultValue(apiModelData.getDefaultValue());
+        exportVo.setDataFormat(apiModelData.getDataFormat());
+        exportVo.setRequired(apiModelData.getRequired());
+        exportVo.setMinimum(apiModelData.getMinimum());
+        exportVo.setMinLength(apiModelData.getMinLength());
+        exportVo.setMaximum(apiModelData.getMaximum());
+        exportVo.setMaxLength(apiModelData.getMaxLength());
+        exportVo.setEnumValues(apiModelData.getEnumValues());
+        exportVo.setVersion(apiModelData.getVersion());
+        exportVo.setStatus(apiModelData.getStatus());
+        return exportVo;
+    }
+
+    private void clearAllApiModelData() {
+        apiModelDataRepository.remove(new LambdaQueryWrapper<ApiModelData>().isNotNull(ApiModelData::getId));
+        apiModelRepository.remove(new LambdaQueryWrapper<ApiModelInfo>().isNotNull(ApiModelInfo::getId));
+    }
+
+    private void clearCoveredApiModelData(List<ApiModelInfo> apiModelInfoList) {
+        if (CollectionUtils.isEmpty(apiModelInfoList)) {
+            return;
+        }
+        List<Long> modelIdList = apiModelInfoList.stream()
+                .map(ApiModelInfo::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+        List<Long> matchedModelIdList = apiModelInfoList.stream()
+                .map(apiModelInfo -> apiModelRepository.getByCode(apiModelInfo.getType(), apiModelInfo.getCode()))
+                .filter(Objects::nonNull)
+                .map(ApiModelInfo::getId)
+                .toList();
+        modelIdList.addAll(matchedModelIdList);
+        modelIdList = modelIdList.stream().distinct().collect(Collectors.toList());
+        if (CollectionUtils.isEmpty(modelIdList)) {
+            return;
+        }
+        apiModelDataRepository.remove(new LambdaQueryWrapper<ApiModelData>().in(ApiModelData::getModelId, modelIdList));
+        apiModelRepository.remove(new LambdaQueryWrapper<ApiModelInfo>().in(ApiModelInfo::getId, modelIdList));
+    }
+
+    private record ImportedApiModelData(List<ApiModelInfo> apiModelInfoList,
+                                        List<ApiModelData> apiModelDataList) {
     }
 
     /**
@@ -443,14 +588,14 @@ public class ApiModelServiceImpl implements ApiModelService {
         List<ApiModelInfo> apiModelInfoList = apiModelRepository.list(queryWrapper);
         // 查询模型数据列表
         List<Long> modelIdList = apiModelInfoList.stream().map(ApiModelInfo::getId).collect(Collectors.toList());
-        List<ApiModelData> apiModelDataList = apiModelDataRepository.list(new LambdaQueryWrapper<ApiModelData>().in(ApiModelData::getModelId, modelIdList));
-        List<ApiModelDataExportVO> apiModelDataExportVoList = ApiModelDataConvert.INSTANCE.convertApiModelDataExportVoList(apiModelDataList);
-        Map<Long, List<ApiModelDataExportVO>> apiModelDataMap = apiModelDataExportVoList.stream().collect(Collectors.groupingBy(ApiModelDataExportVO::getModelId));
-
+        Map<Long, List<ApiModelData>> apiModelDataMap = Map.of();
+        if (CollectionUtils.isNotEmpty(modelIdList)) {
+            List<ApiModelData> apiModelDataList = apiModelDataRepository.list(new LambdaQueryWrapper<ApiModelData>().in(ApiModelData::getModelId, modelIdList));
+            apiModelDataMap = apiModelDataList.stream().collect(Collectors.groupingBy(ApiModelData::getModelId));
+        }
         List<ApiModelExportVO> apiModelExportVoList = ApiModelConvert.INSTANCE.convertApiModelExportVoList(apiModelInfoList);
         for (ApiModelExportVO apiModelExportVo : apiModelExportVoList) {
-            Long modelId = apiModelExportVo.getId();
-            List<ApiModelDataExportVO> dataExportVoList = apiModelDataMap.getOrDefault(modelId, Lists.newArrayList());
+            List<ApiModelDataExportVO> dataExportVoList = toApiModelDataExportVoList(apiModelDataMap.get(apiModelExportVo.getId()));
             apiModelExportVo.setDataList(dataExportVoList);
         }
         String json = JsonUtils.getJson().toJsonPretty(apiModelExportVoList);
@@ -481,4 +626,3 @@ public class ApiModelServiceImpl implements ApiModelService {
         }
     }
 }
-

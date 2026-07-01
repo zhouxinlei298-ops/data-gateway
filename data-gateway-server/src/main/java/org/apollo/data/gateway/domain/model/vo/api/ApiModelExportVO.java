@@ -25,14 +25,12 @@ import java.util.List;
 public class ApiModelExportVO implements Serializable {
 
     private static final long serialVersionUID = 6852043691082771016L;
-    @Schema(description = "主键ID", example = "1")
+
+    @Schema(description = "模型ID", example = "1")
     private Long id;
 
     @Schema(description = "模型类型")
     private String type;
-
-    @Schema(description = "模型类型名称")
-    private String typeName;
 
     @Schema(description = "API模型ID")
     private String code;

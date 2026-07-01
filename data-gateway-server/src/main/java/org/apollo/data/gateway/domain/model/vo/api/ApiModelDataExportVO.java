@@ -27,7 +27,8 @@ import java.math.BigDecimal;
 public class ApiModelDataExportVO implements Serializable {
 
     private static final long serialVersionUID = 3766242236302659106L;
-    @Schema(description = "主键ID", example = "1")
+
+    @Schema(description = "模型字段ID", example = "1")
     private Long id;
 
     @Schema(description = "API模型ID")
@@ -39,9 +40,6 @@ public class ApiModelDataExportVO implements Serializable {
     @Schema(description = "数据类型：request-请求参数，response-响应参数")
     private String dataType;
 
-    @Schema(description = "数据类型名称")
-    private String dataTypeName;
-
     @Schema(description = "字段编码")
     private String fieldCode;
 
@@ -50,9 +48,6 @@ public class ApiModelDataExportVO implements Serializable {
 
     @Schema(description = "字段类型：STRING、NUMBER、BOOLEAN、ARRAY、OBJECT等")
     private String fieldType;
-
-    @Schema(description = "字段类型名称")
-    private String fieldTypeName;
 
     @Schema(description = "字段路径（JSONPath格式）")
     private String fieldPath;
@@ -63,14 +58,8 @@ public class ApiModelDataExportVO implements Serializable {
     @Schema(description = "数据格式：date、date-time、email等")
     private String dataFormat;
 
-    @Schema(description = "数据格式名称")
-    private String dataFormatName;
-
     @Schema(description = "是否必填")
     private Boolean required;
-
-    @Schema(description = "是否必填名称")
-    private String requiredName;
 
     @Schema(description = "最小值", example = "1.00")
     private BigDecimal minimum;

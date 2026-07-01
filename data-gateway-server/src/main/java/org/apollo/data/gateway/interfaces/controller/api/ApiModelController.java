@@ -150,8 +150,9 @@ public class ApiModelController {
     @Operation(summary = "Excel导入", method = "POST")
     @HttpRequestLog(value = "Excel导入")
     @PostMapping("/import")
-    public Integer importData(@RequestParam("file") MultipartFile multipartFile) throws IOException {
-        return apiModelService.importExcel(multipartFile);
+    public Integer importData(@RequestParam("file") MultipartFile multipartFile,
+                              @RequestParam(value = "importMode", required = false) String importMode) throws IOException {
+        return apiModelService.importExcel(multipartFile, importMode);
     }
 
     /**

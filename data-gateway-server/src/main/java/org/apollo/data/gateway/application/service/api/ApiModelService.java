@@ -91,7 +91,7 @@ public interface ApiModelService {
      * @param multipartFile 文件
      * @return Integer
      */
-    Integer importExcel(MultipartFile multipartFile) throws IOException;
+    Integer importExcel(MultipartFile multipartFile, String importMode) throws IOException;
 
 
     /**
