@@ -101,4 +101,12 @@ public interface ApiModelService {
      * @param response        http response
      */
     void exportData(ApiModelInfoDTO apiModelInfoDto, HttpServletResponse response);
+
+    /**
+     * 刷新模型相关缓存：先清理缓存，再重建最新缓存。
+     *
+     * @param apiModelInfoDto API模型查询DTO
+     * @return boolean
+     */
+    boolean refreshCache(ApiModelInfoDTO apiModelInfoDto);
 }

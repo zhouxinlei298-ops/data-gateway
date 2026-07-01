@@ -167,4 +167,17 @@ public class TransformTaskController {
         transformTaskService.exportData(transformTaskDto, response);
     }
 
+    /**
+     * 刷新任务缓存
+     *
+     * @param transformTaskDto 数据转换任务查询DTO
+     * @return Boolean
+     */
+    @Operation(summary = "刷新任务缓存", method = "POST")
+    @HttpRequestLog(value = "刷新任务缓存")
+    @PostMapping("/refreshCache")
+    public boolean refreshCache(@RequestBody TransformTaskDTO transformTaskDto) {
+        return transformTaskService.refreshCache(transformTaskDto);
+    }
+
 }

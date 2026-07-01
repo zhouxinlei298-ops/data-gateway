@@ -180,12 +180,30 @@ public class ApplicationCacheServiceImpl implements ApplicationCacheService {
     }
 
     @Override
-    public boolean flushDb() {
-        try {
-            return redisOps.flushDb();
-        } catch (Exception e) {
-            log.error("清空Redis数据库失败", e);
+    public boolean clearByKey(String key) {
+        if (StringUtils.isBlank(key)) {
+            log.warn("缓存key为空，拒绝执行缓存清理");
             return false;
         }
+        String pattern = "*" + escapeRedisPattern(key.trim()) + "*";
+        try {
+            List<String> keys = scanKeys(pattern);
+            if (ObjectUtils.isEmpty(keys)) {
+                return true;
+            }
+            keys.forEach(redisOps::del);
+            return true;
+        } catch (Exception e) {
+            log.error("按缓存key清理Redis缓存失败, key: {}", key, e);
+            return false;
+        }
+    }
+
+    private String escapeRedisPattern(String value) {
+        return value.replace("\\", "\\\\")
+                .replace("*", "\\*")
+                .replace("?", "\\?")
+                .replace("[", "\\[")
+                .replace("]", "\\]");
     }
 }

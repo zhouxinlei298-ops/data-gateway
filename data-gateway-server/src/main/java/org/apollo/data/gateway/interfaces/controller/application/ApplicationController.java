@@ -162,4 +162,17 @@ public class ApplicationController {
         applicationService.exportData(applicationDto, response);
     }
 
+    /**
+     * 刷新应用缓存
+     *
+     * @param applicationDto 应用信息查询DTO
+     * @return Boolean
+     */
+    @Operation(summary = "刷新应用缓存", method = "POST")
+    @HttpRequestLog(value = "刷新应用缓存")
+    @PostMapping("/refreshCache")
+    public boolean refreshCache(@RequestBody ApplicationDTO applicationDto) {
+        return applicationService.refreshCache(applicationDto);
+    }
+
 }

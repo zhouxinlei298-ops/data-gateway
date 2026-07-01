@@ -572,5 +572,19 @@ public class ApiServiceImpl implements ApiService {
             }
         }
     }
-}
 
+    @Override
+    public boolean refreshCache(ApiDTO apiDto) {
+        Api api = ApiConvert.INSTANCE.convertApi(apiDto);
+        List<Api> apiList = apiRepository.list(new QueryWrapper<>(api));
+        if (CollectionUtils.isEmpty(apiList)) {
+            return Boolean.TRUE;
+        }
+        for (Api data : apiList) {
+            apiRepository.clearApiDataCache(data.getId());
+            apiRepository.getApiByModelCode(data.getAppId(), data.getModelCode());
+            apiRepository.getApiDataByModelCode(data.getAppId(), data.getModelCode());
+        }
+        return Boolean.TRUE;
+    }
+}

@@ -101,4 +101,12 @@ public interface TransformTaskService {
      * @param response         http response
      */
     void exportData(TransformTaskDTO transformTaskDto, HttpServletResponse response);
+
+    /**
+     * 刷新任务缓存：先清理缓存，再重建最新缓存。
+     *
+     * @param transformTaskDto 数据转换任务查询DTO
+     * @return boolean
+     */
+    boolean refreshCache(TransformTaskDTO transformTaskDto);
 }

@@ -46,10 +46,10 @@ public class ApplicationCacheController {
         return applicationCacheService.delKey(key);
     }
 
-    @Operation(summary = "删除所有缓存")
-    @HttpRequestLog(value = "删除所有缓存")
-    @DeleteMapping("/flushDb")
-    public boolean flushDb() {
-        return applicationCacheService.flushDb();
+    @Operation(summary = "按缓存key模糊清理缓存")
+    @HttpRequestLog(value = "按缓存key模糊清理缓存")
+    @DeleteMapping("/clearByKey")
+    public boolean clearByKey(@RequestParam(value = "key") String key) {
+        return applicationCacheService.clearByKey(key);
     }
 }

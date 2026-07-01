@@ -1143,6 +1143,27 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         }
     }
 
+    @Override
+    public boolean refreshCache(TransformTaskDTO transformTaskDto) {
+        TransformTask transformTask = TransformTaskConvert.INSTANCE.convertTransformTask(transformTaskDto);
+        List<TransformTask> transformTaskList = transformTaskRepository.list(new QueryWrapper<>(transformTask));
+        if (CollectionUtils.isEmpty(transformTaskList)) {
+            return Boolean.TRUE;
+        }
+        Set<TransformTaskCacheKey> cacheKeys = transformTaskList.stream()
+                .filter(task -> ObjectUtils.isNotEmpty(task.getSourceAppId()) && ObjectUtils.isNotEmpty(task.getSourceModelCode()))
+                .map(task -> new TransformTaskCacheKey(task.getSourceAppId(), task.getSourceModelCode()))
+                .collect(Collectors.toSet());
+        for (TransformTaskCacheKey cacheKey : cacheKeys) {
+            transformTaskRepository.clearTransformTaskListCache(cacheKey.appId(), cacheKey.modelCode());
+            transformTaskRepository.listByAppIdAndModelCode(cacheKey.appId(), cacheKey.modelCode());
+        }
+        return Boolean.TRUE;
+    }
+
+    private record TransformTaskCacheKey(String appId, String modelCode) {
+    }
+
     private TaskDataMappingExportVO toTaskDataMappingExportVo(DataMapping dataMapping) {
         if (ObjectUtils.isEmpty(dataMapping)) {
             return null;

@@ -167,4 +167,17 @@ public class ApiModelController {
         apiModelService.exportData(apiModelInfoDto, response);
     }
 
+    /**
+     * 刷新模型缓存
+     *
+     * @param apiModelInfoDto API模型查询DTO
+     * @return Boolean
+     */
+    @Operation(summary = "刷新模型缓存", method = "POST")
+    @HttpRequestLog(value = "刷新模型缓存")
+    @PostMapping("/refreshCache")
+    public boolean refreshCache(@RequestBody ApiModelInfoDTO apiModelInfoDto) {
+        return apiModelService.refreshCache(apiModelInfoDto);
+    }
+
 }

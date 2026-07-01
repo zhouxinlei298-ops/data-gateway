@@ -27,10 +27,14 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiModelUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelDataExportVO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelExportVO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelInfoVO;
+import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiModelDataRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
+import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
+import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelData;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
+import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -65,6 +69,8 @@ public class ApiModelServiceImpl implements ApiModelService {
 
     private final ApiModelRepository apiModelRepository;
     private final ApiModelDataRepository apiModelDataRepository;
+    private final ApiRepository apiRepository;
+    private final TransformTaskRepository transformTaskRepository;
 
     /**
      * 分页条件查询
@@ -624,5 +630,37 @@ public class ApiModelServiceImpl implements ApiModelService {
                 inputStream.close();
             }
         }
+    }
+
+    @Override
+    public boolean refreshCache(ApiModelInfoDTO apiModelInfoDto) {
+        queryListCheck(apiModelInfoDto);
+        ApiModelInfo apiModelInfo = convertApiModelListQuery(apiModelInfoDto);
+        QueryWrapper<ApiModelInfo> queryWrapper = new QueryWrapper<>(apiModelInfo);
+        buildListQueryWrapper(apiModelInfo, queryWrapper);
+        List<ApiModelInfo> apiModelInfoList = apiModelRepository.list(queryWrapper);
+        if (CollectionUtils.isEmpty(apiModelInfoList)) {
+            return Boolean.TRUE;
+        }
+        List<String> modelCodes = apiModelInfoList.stream()
+                .map(ApiModelInfo::getCode)
+                .filter(StringUtils::isNotBlank)
+                .distinct()
+                .collect(Collectors.toList());
+        if (CollectionUtils.isEmpty(modelCodes)) {
+            return Boolean.TRUE;
+        }
+        List<Api> apiList = apiRepository.list(new LambdaQueryWrapper<Api>().in(Api::getModelCode, modelCodes));
+        for (Api api : apiList) {
+            apiRepository.clearApiDataCache(api.getId());
+            apiRepository.getApiByModelCode(api.getAppId(), api.getModelCode());
+            apiRepository.getApiDataByModelCode(api.getAppId(), api.getModelCode());
+        }
+        List<TransformTask> taskList = transformTaskRepository.list(new LambdaQueryWrapper<TransformTask>().in(TransformTask::getSourceModelCode, modelCodes));
+        for (TransformTask task : taskList) {
+            transformTaskRepository.clearTransformTaskListCache(task.getSourceAppId(), task.getSourceModelCode());
+            transformTaskRepository.listByAppIdAndModelCode(task.getSourceAppId(), task.getSourceModelCode());
+        }
+        return Boolean.TRUE;
     }
 }

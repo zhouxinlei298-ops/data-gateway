@@ -161,4 +161,17 @@ public class ApiController {
         apiService.exportData(apiDto, response);
     }
 
+    /**
+     * 刷新接口缓存
+     *
+     * @param apiDto API接口定义查询DTO
+     * @return Boolean
+     */
+    @Operation(summary = "刷新接口缓存", method = "POST")
+    @HttpRequestLog(value = "刷新接口缓存")
+    @PostMapping("/refreshCache")
+    public boolean refreshCache(@RequestBody ApiDTO apiDto) {
+        return apiService.refreshCache(apiDto);
+    }
+
 }

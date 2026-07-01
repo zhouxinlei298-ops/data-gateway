@@ -103,4 +103,12 @@ public interface ApiService {
      * @param response http response
      */
     void exportData(ApiDTO apiDto, HttpServletResponse response);
+
+    /**
+     * 刷新接口缓存：先清理缓存，再重建最新缓存。
+     *
+     * @param apiDto API接口定义查询DTO
+     * @return boolean
+     */
+    boolean refreshCache(ApiDTO apiDto);
 }

@@ -103,4 +103,12 @@ public interface ApplicationService {
      * @param response       http response
      */
     void exportData(ApplicationDTO applicationDto, HttpServletResponse response);
+
+    /**
+     * 刷新应用缓存：先清理缓存，再重建最新缓存。
+     *
+     * @param applicationDto 应用信息查询DTO
+     * @return boolean
+     */
+    boolean refreshCache(ApplicationDTO applicationDto);
 }

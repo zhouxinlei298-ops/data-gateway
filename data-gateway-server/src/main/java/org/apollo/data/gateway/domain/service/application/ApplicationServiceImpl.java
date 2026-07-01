@@ -696,4 +696,25 @@ public class ApplicationServiceImpl implements ApplicationService {
             }
         }
     }
+
+    @Override
+    public boolean refreshCache(ApplicationDTO applicationDto) {
+        Application application = ApplicationConvert.INSTANCE.convertApplication(applicationDto);
+        List<Application> applicationList = applicationRepository.list(new QueryWrapper<>(application));
+        if (CollectionUtils.isEmpty(applicationList)) {
+            return Boolean.TRUE;
+        }
+        String tenantId = RequestLocalContextHolder.getTenantId();
+        for (Application data : applicationList) {
+            String appId = data.getAppId();
+            applicationRepository.clearApplicationCache(tenantId, appId);
+            environmentVariableRepository.clearEnvironmentVariableCache(appId);
+            ipAccessRuleRepository.clearIpAccessRuleCache(appId);
+            applicationRepository.getByAppId(appId);
+            applicationRepository.getApplicationDataByAppId(appId);
+            environmentVariableRepository.listByAppId(appId);
+            ipAccessRuleRepository.listByAppId(appId);
+        }
+        return Boolean.TRUE;
+    }
 }

@@ -15,6 +15,6 @@ public interface ApplicationCacheService {
 
     boolean delKey(String key);
 
-    boolean flushDb();
+    boolean clearByKey(String key);
 
 }
