@@ -49,7 +49,7 @@ public class ApplicationCacheController {
     @Operation(summary = "按缓存key模糊清理缓存")
     @HttpRequestLog(value = "按缓存key模糊清理缓存")
     @DeleteMapping("/clearByKey")
-    public boolean clearByKey(@RequestParam(value = "key") String key) {
+    public long clearByKey(@RequestParam(value = "key") String key) {
         return applicationCacheService.clearByKey(key);
     }
 }

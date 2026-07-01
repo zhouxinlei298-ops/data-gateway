@@ -180,22 +180,29 @@ public class ApplicationCacheServiceImpl implements ApplicationCacheService {
     }
 
     @Override
-    public boolean clearByKey(String key) {
+    public long clearByKey(String key) {
         if (StringUtils.isBlank(key)) {
             log.warn("缓存key为空，拒绝执行缓存清理");
-            return false;
+            return 0;
         }
         String pattern = "*" + escapeRedisPattern(key.trim()) + "*";
         try {
             List<String> keys = scanKeys(pattern);
             if (ObjectUtils.isEmpty(keys)) {
-                return true;
+                return 0;
             }
-            keys.forEach(redisOps::del);
-            return true;
+            long count = 0;
+            for (String cacheKey : keys) {
+                try {
+                    count += redisOps.del(cacheKey);
+                } catch (Exception e) {
+                    log.warn("删除Redis键失败, key: {}", cacheKey, e);
+                }
+            }
+            return count;
         } catch (Exception e) {
             log.error("按缓存key清理Redis缓存失败, key: {}", key, e);
-            return false;
+            return 0;
         }
     }
 
