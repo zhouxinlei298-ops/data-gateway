@@ -27,9 +27,6 @@ import java.util.List;
 public class ApplicationExportVO implements Serializable {
 
     private static final long serialVersionUID = 3093462132176076542L;
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Schema(description = "应用ID")
     private String appId;
 
@@ -38,9 +35,6 @@ public class ApplicationExportVO implements Serializable {
 
     @Schema(description = "应用名称")
     private String appName;
-
-    @Schema(description = "应用类型名称")
-    private String appTypeName;
 
     @Schema(description = "应用描述")
     private String description;
@@ -59,5 +53,8 @@ public class ApplicationExportVO implements Serializable {
 
     @Schema(description = "应用环境变量列表")
     private List<EnvironmentVariableExportVO> environmentVariableList;
+
+    @Schema(description = "应用IP访问规则列表")
+    private List<IpAccessRuleExportVO> ipAccessRuleList;
 
 }

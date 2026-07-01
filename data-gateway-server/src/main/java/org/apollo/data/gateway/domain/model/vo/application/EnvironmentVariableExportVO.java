@@ -26,15 +26,6 @@ import java.io.Serializable;
 public class EnvironmentVariableExportVO implements Serializable {
 
     private static final long serialVersionUID = 1581032239883013357L;
-    @Schema(description = "所属应用ID")
-    private String appId;
-
-    @Schema(description = "所属应用类型")
-    private String appType;
-
-    @Schema(description = "所属应用名称")
-    private String appName;
-
     @Schema(description = "变量键名")
     private String variableKey;
 
@@ -47,17 +38,11 @@ public class EnvironmentVariableExportVO implements Serializable {
     @Schema(description = "值类型：1-固定值，2-动态生成，3-用户传入")
     private Integer valueType;
 
-    @Schema(description = "值类型名称")
-    private String valueTypeName;
-
     @Schema(description = "动态生成表达式")
     private String generatorExpr;
 
     @Schema(description = "是否必填")
     private Boolean required;
-
-    @Schema(description = "是否必填名称")
-    private String requiredName;
 
     @Schema(description = "描述")
     private String description;

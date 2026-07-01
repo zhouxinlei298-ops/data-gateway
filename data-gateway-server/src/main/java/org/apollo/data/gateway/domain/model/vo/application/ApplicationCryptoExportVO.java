@@ -31,9 +31,6 @@ import java.time.LocalDateTime;
 public class ApplicationCryptoExportVO implements Serializable {
 
     private static final long serialVersionUID = 2386036116603713818L;
-    @Schema(description = "应用ID")
-    private String appId;
-
     @Schema(description = "加密类型（RSA,SM4,AES）")
     private String cryptoType;
 

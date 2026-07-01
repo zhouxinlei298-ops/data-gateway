@@ -24,6 +24,7 @@ import org.apollo.data.gateway.domain.convert.application.ApplicationConvert;
 import org.apollo.data.gateway.domain.convert.application.ApplicationCryptoConvert;
 import org.apollo.data.gateway.domain.convert.application.ApplicationSignatureConvert;
 import org.apollo.data.gateway.domain.convert.application.EnvironmentVariableConvert;
+import org.apollo.data.gateway.domain.convert.system.IpAccessRuleConvert;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationUpdateDTO;
@@ -32,11 +33,13 @@ import org.apollo.data.gateway.domain.repository.application.ApplicationCryptoRe
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureRepository;
 import org.apollo.data.gateway.domain.repository.application.EnvironmentVariableRepository;
+import org.apollo.data.gateway.domain.repository.system.IpAccessRuleRepository;
 import org.apollo.data.gateway.domain.repository.system.SegmentSequenceRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationCrypto;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
 import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
+import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -64,10 +67,15 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class ApplicationServiceImpl implements ApplicationService {
 
+    private static final String IMPORT_MODE_FULL_COVER = "FULL_COVER";
+    private static final String IMPORT_MODE_COVER = "COVER";
+    private static final String IMPORT_MODE_UPDATE_COVER = "UPDATE_COVER";
+
     private final ApplicationRepository applicationRepository;
     private final ApplicationCryptoRepository applicationCryptoRepository;
     private final ApplicationSignatureRepository applicationSignatureRepository;
     private final EnvironmentVariableRepository environmentVariableRepository;
+    private final IpAccessRuleRepository ipAccessRuleRepository;
     private final SegmentSequenceRepository segmentSequenceRepository;
 
     /**
@@ -406,26 +414,29 @@ public class ApplicationServiceImpl implements ApplicationService {
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public Integer importExcel(MultipartFile multipartFile, Boolean generateAppId) throws IOException {
+    public Integer importExcel(MultipartFile multipartFile, String importMode, Boolean generateAppId) throws IOException {
         RequestLocalContextHolder.setName("system");
         String originalFilename = multipartFile.getOriginalFilename();
         String extension = FileNameUtils.getExtension(originalFilename);
         ArgumentAssert.isTrue("json".equals(extension), "不是json文件,校验失败");
+        boolean fullImport = isFullImport(importMode, generateAppId);
+        boolean coverImport = isCoverImport(importMode, generateAppId);
+        ArgumentAssert.isTrue(fullImport || coverImport, "导入方式不正确");
         String applicationJson = IoUtil.read(multipartFile.getInputStream(), StandardCharsets.UTF_8);
         List<ApplicationExportVO> applicationExportVoList = JSONArray.parseArray(applicationJson, ApplicationExportVO.class);
         List<Application> finalApplicationList = Lists.newArrayList();
         List<ApplicationCrypto> finalApplicationCryptoList = Lists.newArrayList();
         List<ApplicationSignature> finalApplicationSignatureList = Lists.newArrayList();
         List<EnvironmentVariable> finalEnvironmentVariableList = Lists.newArrayList();
+        List<IpAccessRule> finalIpAccessRuleList = Lists.newArrayList();
         for (ApplicationExportVO applicationExportVo : applicationExportVoList) {
             String appId;
-            if (ObjectUtils.isNotEmpty(generateAppId) && generateAppId) {
+            if (fullImport) {
                 BigDecimal segmentSequenceId = segmentSequenceRepository.getSegmentSequenceId("application");
                 appId = "AP".concat(String.valueOf(segmentSequenceId));
             } else {
                 appId = applicationExportVo.getAppId();
-                Application application = applicationRepository.getDbByAppId(appId);
-                ArgumentAssert.isNull(application, "应用Id【{}】已存在，不允许导入", appId);
+                ArgumentAssert.notEmpty(appId, "应用Id不能为空");
             }
             Application application = new Application();
             application.setAppId(appId);
@@ -467,8 +478,8 @@ public class ApplicationServiceImpl implements ApplicationService {
                 for (EnvironmentVariableExportVO environmentVariableExportVo : environmentVariableList) {
                     EnvironmentVariable environmentVariable = new EnvironmentVariable();
                     environmentVariable.setAppId(appId);
-                    environmentVariable.setAppType(environmentVariableExportVo.getAppType());
-                    environmentVariable.setAppName(environmentVariableExportVo.getAppName());
+                    environmentVariable.setAppType(applicationExportVo.getAppType());
+                    environmentVariable.setAppName(applicationExportVo.getAppName());
                     environmentVariable.setVariableKey(environmentVariableExportVo.getVariableKey());
                     environmentVariable.setVariableName(environmentVariableExportVo.getVariableName());
                     environmentVariable.setVariableValue(environmentVariableExportVo.getVariableValue());
@@ -482,20 +493,147 @@ public class ApplicationServiceImpl implements ApplicationService {
                 }
 
             }
+            List<IpAccessRuleExportVO> ipAccessRuleList = applicationExportVo.getIpAccessRuleList();
+            if (CollectionUtils.isNotEmpty(ipAccessRuleList)) {
+                for (IpAccessRuleExportVO ipAccessRuleExportVo : ipAccessRuleList) {
+                    IpAccessRule ipAccessRule = new IpAccessRule();
+                    ipAccessRule.setAppId(appId);
+                    ipAccessRule.setAppName(applicationExportVo.getAppName());
+                    ipAccessRule.setProtocol(ipAccessRuleExportVo.getProtocol());
+                    ipAccessRule.setCidrIp(ipAccessRuleExportVo.getCidrIp());
+                    ipAccessRule.setPort(ipAccessRuleExportVo.getPort());
+                    ipAccessRule.setDescription(ipAccessRuleExportVo.getDescription());
+                    ipAccessRule.setStatus(ObjectUtils.defaultIfNull(ipAccessRuleExportVo.getStatus(), Boolean.TRUE));
+                    finalIpAccessRuleList.add(ipAccessRule);
+                }
+            }
         }
-        if (CollectionUtils.isNotEmpty(finalApplicationList)) {
-            applicationRepository.saveBatch(finalApplicationList);
-        }
-        if (CollectionUtils.isNotEmpty(finalApplicationCryptoList)) {
-            applicationCryptoRepository.saveBatch(finalApplicationCryptoList);
-        }
-        if (CollectionUtils.isNotEmpty(finalApplicationSignatureList)) {
-            applicationSignatureRepository.saveBatch(finalApplicationSignatureList);
-        }
-        if (CollectionUtils.isNotEmpty(finalEnvironmentVariableList)) {
-            environmentVariableRepository.saveBatch(finalEnvironmentVariableList);
-        }
+        saveImportedApplicationData(fullImport,
+                finalApplicationList,
+                finalApplicationCryptoList,
+                finalApplicationSignatureList,
+                finalEnvironmentVariableList,
+                finalIpAccessRuleList);
         return finalApplicationList.size();
+    }
+
+    private boolean isFullImport(String importMode, Boolean generateAppId) {
+        if (ObjectUtils.isEmpty(importMode)) {
+            return ObjectUtils.isEmpty(generateAppId) || Boolean.TRUE.equals(generateAppId);
+        }
+        return IMPORT_MODE_FULL_COVER.equals(importMode);
+    }
+
+    private boolean isCoverImport(String importMode, Boolean generateAppId) {
+        if (ObjectUtils.isEmpty(importMode)) {
+            return Boolean.FALSE.equals(generateAppId);
+        }
+        return IMPORT_MODE_UPDATE_COVER.equals(importMode) || IMPORT_MODE_COVER.equals(importMode);
+    }
+
+    private void saveImportedApplicationData(boolean fullImport,
+                                             List<Application> applicationList,
+                                             List<ApplicationCrypto> applicationCryptoList,
+                                             List<ApplicationSignature> applicationSignatureList,
+                                             List<EnvironmentVariable> environmentVariableList,
+                                             List<IpAccessRule> ipAccessRuleList) {
+        if (fullImport) {
+            clearAllImportedApplications();
+            saveNewImportedApplicationData(applicationList, applicationCryptoList, applicationSignatureList, environmentVariableList, ipAccessRuleList);
+            return;
+        }
+        coverImportedApplicationData(applicationList, applicationCryptoList, applicationSignatureList, environmentVariableList, ipAccessRuleList);
+    }
+
+    private void clearAllImportedApplications() {
+        String tenantId = RequestLocalContextHolder.getTenantId();
+        applicationRepository.deleteByTenantId(tenantId);
+        applicationCryptoRepository.deleteByTenantId(tenantId);
+        applicationSignatureRepository.deleteByTenantId(tenantId);
+        environmentVariableRepository.deleteByTenantId(tenantId);
+        ipAccessRuleRepository.deleteByTenantId(tenantId);
+    }
+
+    private void coverImportedApplicationData(List<Application> applicationList,
+                                              List<ApplicationCrypto> applicationCryptoList,
+                                              List<ApplicationSignature> applicationSignatureList,
+                                              List<EnvironmentVariable> environmentVariableList,
+                                              List<IpAccessRule> ipAccessRuleList) {
+        List<Application> finalSaveApplicationList = Lists.newArrayList();
+        List<Application> finalUpdateApplicationList = Lists.newArrayList();
+        for (Application importedApplication : applicationList) {
+            Application matchedApplication = applicationRepository.getOne(new LambdaQueryWrapper<Application>()
+                    .eq(Application::getTenantId, RequestLocalContextHolder.getTenantId())
+                    .eq(Application::getAppId, importedApplication.getAppId())
+                    .last("limit 1"));
+            if (ObjectUtils.isEmpty(matchedApplication)) {
+                finalSaveApplicationList.add(importedApplication);
+                continue;
+            }
+            importedApplication.setId(matchedApplication.getId());
+            finalUpdateApplicationList.add(importedApplication);
+        }
+        clearImportedApplicationConfigs(applicationList.stream().map(Application::getAppId).distinct().toList());
+        if (CollectionUtils.isNotEmpty(finalSaveApplicationList)) {
+            applicationRepository.saveBatch(finalSaveApplicationList);
+        }
+        if (CollectionUtils.isNotEmpty(finalUpdateApplicationList)) {
+            applicationRepository.updateBatchById(finalUpdateApplicationList);
+        }
+        saveImportedApplicationConfigs(applicationCryptoList, applicationSignatureList, environmentVariableList, ipAccessRuleList);
+    }
+
+    private void clearImportedApplicationConfigs(List<String> appIds) {
+        if (CollectionUtils.isEmpty(appIds)) {
+            return;
+        }
+        String tenantId = RequestLocalContextHolder.getTenantId();
+        applicationCryptoRepository.remove(new LambdaQueryWrapper<ApplicationCrypto>()
+                .eq(ApplicationCrypto::getTenantId, tenantId)
+                .in(ApplicationCrypto::getAppId, appIds));
+        applicationSignatureRepository.remove(new LambdaQueryWrapper<ApplicationSignature>()
+                .eq(ApplicationSignature::getTenantId, tenantId)
+                .in(ApplicationSignature::getAppId, appIds));
+        environmentVariableRepository.remove(new LambdaQueryWrapper<EnvironmentVariable>()
+                .eq(EnvironmentVariable::getTenantId, tenantId)
+                .in(EnvironmentVariable::getAppId, appIds));
+        ipAccessRuleRepository.remove(new LambdaQueryWrapper<IpAccessRule>()
+                .eq(IpAccessRule::getTenantId, tenantId)
+                .in(IpAccessRule::getAppId, appIds));
+        appIds.forEach(appId -> {
+            applicationRepository.clearApplicationCache(tenantId, appId);
+            environmentVariableRepository.clearEnvironmentVariableCache(appId);
+            ipAccessRuleRepository.clearIpAccessRuleCache(appId);
+        });
+    }
+
+    private void saveNewImportedApplicationData(List<Application> applicationList,
+                                                List<ApplicationCrypto> applicationCryptoList,
+                                                List<ApplicationSignature> applicationSignatureList,
+                                                List<EnvironmentVariable> environmentVariableList,
+                                                List<IpAccessRule> ipAccessRuleList) {
+        if (CollectionUtils.isNotEmpty(applicationList)) {
+            applicationRepository.saveBatch(applicationList);
+        }
+        saveImportedApplicationConfigs(applicationCryptoList, applicationSignatureList, environmentVariableList, ipAccessRuleList);
+    }
+
+    private void saveImportedApplicationConfigs(List<ApplicationCrypto> applicationCryptoList,
+                                                List<ApplicationSignature> applicationSignatureList,
+                                                List<EnvironmentVariable> environmentVariableList,
+                                                List<IpAccessRule> ipAccessRuleList) {
+        if (CollectionUtils.isNotEmpty(applicationCryptoList)) {
+            applicationCryptoRepository.saveBatch(applicationCryptoList);
+        }
+        if (CollectionUtils.isNotEmpty(applicationSignatureList)) {
+            applicationSignatureRepository.saveBatch(applicationSignatureList);
+        }
+        if (CollectionUtils.isNotEmpty(environmentVariableList)) {
+            environmentVariableRepository.saveBatch(environmentVariableList);
+        }
+        if (CollectionUtils.isNotEmpty(ipAccessRuleList)) {
+            ipAccessRuleRepository.saveBatch(ipAccessRuleList);
+        }
     }
 
     /**
@@ -525,6 +663,9 @@ public class ApplicationServiceImpl implements ApplicationService {
                 List<EnvironmentVariable> environmentVariableList = environmentVariableRepository.listByAppId(appId);
                 List<EnvironmentVariableExportVO> environmentVariableExportList = EnvironmentVariableConvert.INSTANCE.convertEnvironmentVariableExportVoList(environmentVariableList);
                 applicationExportVo.setEnvironmentVariableList(environmentVariableExportList);
+                List<IpAccessRule> ipAccessRuleList = ipAccessRuleRepository.listByAppId(appId);
+                List<IpAccessRuleExportVO> ipAccessRuleExportList = IpAccessRuleConvert.INSTANCE.convertIpAccessRuleExportVoList(ipAccessRuleList);
+                applicationExportVo.setIpAccessRuleList(ipAccessRuleExportList);
                 applicationExportVoList.add(applicationExportVo);
             }
         }
@@ -556,4 +697,3 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
     }
 }
-

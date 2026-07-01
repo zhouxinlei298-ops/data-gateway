@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleDTO;
 import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.IpAccessRuleUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.application.IpAccessRuleExportVO;
 import org.apollo.data.gateway.domain.model.vo.system.IpAccessRuleVO;
 import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
 import org.mapstruct.Mapper;
@@ -71,4 +72,12 @@ public interface IpAccessRuleConvert {
      * @return Page<IpAccessRuleVO>
      */
     Page<IpAccessRuleVO> convertIpAccessRuleVoPage(Page<IpAccessRule> ipAccessRulePage);
+
+    /**
+     * ipAccessRule列表转换为IpAccessRuleExportVO列表
+     *
+     * @param ipAccessRuleList IP访问规则列表
+     * @return List<IpAccessRuleExportVO>
+     */
+    List<IpAccessRuleExportVO> convertIpAccessRuleExportVoList(List<IpAccessRule> ipAccessRuleList);
 }

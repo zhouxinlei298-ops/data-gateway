@@ -24,9 +24,6 @@ import java.io.Serializable;
 public class ApplicationSignatureExportVO implements Serializable {
 
     private static final long serialVersionUID = -8292047088107755355L;
-    @Schema(description = "应用ID")
-    private String appId;
-
     @Schema(description = "签名模式:STANDARD_SIGNATURE,PARAMETER_ENCRYPTION,CUSTOM_ENCRYPTION")
     private String signType;
 
