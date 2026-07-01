@@ -82,7 +82,7 @@ public interface TransformTaskService {
      * @return Boolean
      * @throws IOException IOException
      */
-    Boolean importExcel(MultipartFile multipartFile) throws IOException;
+    Boolean importExcel(MultipartFile multipartFile, String importMode) throws IOException;
 
     /**
      * Excel导入，覆盖更新导入文件中的任务。

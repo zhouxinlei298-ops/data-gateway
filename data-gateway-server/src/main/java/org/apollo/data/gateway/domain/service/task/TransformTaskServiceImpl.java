@@ -28,6 +28,8 @@ import org.apollo.data.gateway.domain.model.dto.task.TaskFieldMappingDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.task.TaskDataMappingExportVO;
+import org.apollo.data.gateway.domain.model.vo.task.TaskFieldMappingExportVO;
 import org.apollo.data.gateway.domain.model.vo.task.TaskFieldMappingVO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskExportVO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskVO;
@@ -84,6 +86,10 @@ import java.util.stream.Stream;
 @Service
 @RequiredArgsConstructor
 public class TransformTaskServiceImpl implements TransformTaskService {
+
+    private static final String IMPORT_MODE_FULL_COVER = "FULL_COVER";
+
+    private static final String IMPORT_MODE_UPDATE_COVER = "UPDATE_COVER";
 
     private final TransformTaskRepository transformTaskRepository;
     private final DataMappingRepository dataMappingRepository;
@@ -919,22 +925,18 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             transformTask.setRequestShouldReEncrypt(taskExportVo.getRequestShouldReEncrypt());
             transformTask.setResponseShouldReEncrypt(taskExportVo.getResponseShouldReEncrypt());
             transformTask.setResponseTransform(taskExportVo.getResponseTransform());
-            DataMapping requestDataMapping = taskExportVo.getRequestDataMapping();
+            DataMapping requestDataMapping = toImportedDataMapping(taskExportVo.getRequestDataMapping(), IdUtil.getSnowflakeNextId(), tenantId);
             long requestDataMappingId = IdUtil.getSnowflakeNextId();
             if (ObjectUtils.isNotEmpty(requestDataMapping)) {
-                requestDataMapping.setId(requestDataMappingId);
-                requestDataMapping.setTenantId(tenantId);
-                requestDataMapping.setCreatedBy("admin");
-                requestDataMapping.setCreatedAt(null);
-                requestDataMapping.setUpdatedBy("admin");
-                requestDataMapping.setUpdatedAt(null);
-                List<FieldMapping> requestFieldMappingList = taskExportVo.getRequestFieldMappingList();
+                requestDataMappingId = requestDataMapping.getId();
+                List<TaskFieldMappingExportVO> requestFieldMappingList = taskExportVo.getRequestFieldMappingList();
                 if (CollectionUtils.isNotEmpty(requestFieldMappingList)) {
                     Api sourceApi = apiRepository.getApiByModelCode(sourceApplication.getAppId(), taskExportVo.getSourceModelCode());
                     ArgumentAssert.notNull(sourceApi, "源API接口不存在");
                     Api targetApi = apiRepository.getApiByModelCode(targetApplication.getAppId(), taskExportVo.getTargetModelCode());
                     ArgumentAssert.notNull(targetApi, "目标API接口不存在");
-                    for (FieldMapping fieldMapping : requestFieldMappingList) {
+                    for (TaskFieldMappingExportVO fieldMappingExportVo : requestFieldMappingList) {
+                        FieldMapping fieldMapping = toImportedFieldMapping(fieldMappingExportVo);
                         prepareImportedRequestFieldMapping(fieldMapping, requestDataMappingId, tenantId, sourceApi, targetApi);
                         finalFieldMappingList.add(fieldMapping);
                     }
@@ -943,22 +945,18 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 finalDataMappingList.add(requestDataMapping);
             }
 
-            DataMapping responseDataMapping = taskExportVo.getResponseDataMapping();
+            DataMapping responseDataMapping = toImportedDataMapping(taskExportVo.getResponseDataMapping(), IdUtil.getSnowflakeNextId(), tenantId);
             long responseDataMappingId = IdUtil.getSnowflakeNextId();
             if (ObjectUtils.isNotEmpty(responseDataMapping)) {
-                responseDataMapping.setId(responseDataMappingId);
-                responseDataMapping.setTenantId(tenantId);
-                responseDataMapping.setCreatedBy("admin");
-                responseDataMapping.setCreatedAt(null);
-                responseDataMapping.setUpdatedBy("admin");
-                responseDataMapping.setUpdatedAt(null);
-                List<FieldMapping> responseFieldMappingList = taskExportVo.getResponseFieldMappingList();
+                responseDataMappingId = responseDataMapping.getId();
+                List<TaskFieldMappingExportVO> responseFieldMappingList = taskExportVo.getResponseFieldMappingList();
                 if (CollectionUtils.isNotEmpty(responseFieldMappingList)) {
                     Api sourceApi = apiRepository.getApiByModelCode(sourceApplication.getAppId(), taskExportVo.getSourceModelCode());
                     ArgumentAssert.notNull(sourceApi, "源API接口不存在");
                     Api targetApi = apiRepository.getApiByModelCode(targetApplication.getAppId(), taskExportVo.getTargetModelCode());
                     ArgumentAssert.notNull(targetApi, "目标API接口不存在");
-                    for (FieldMapping fieldMapping : responseFieldMappingList) {
+                    for (TaskFieldMappingExportVO fieldMappingExportVo : responseFieldMappingList) {
+                        FieldMapping fieldMapping = toImportedFieldMapping(fieldMappingExportVo);
                         prepareImportedResponseFieldMapping(fieldMapping, responseDataMappingId, tenantId, sourceApi, targetApi);
                         finalFieldMappingList.add(fieldMapping);
                     }
@@ -969,6 +967,37 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             finalTransformTaskList.add(transformTask);
         }
         return new ImportedTransformTaskData(tenantId, finalTransformTaskList, finalDataMappingList, finalFieldMappingList);
+    }
+
+    private DataMapping toImportedDataMapping(TaskDataMappingExportVO exportVo, Long mappingId, String tenantId) {
+        if (ObjectUtils.isEmpty(exportVo)) {
+            return null;
+        }
+        DataMapping dataMapping = new DataMapping();
+        dataMapping.setId(mappingId);
+        dataMapping.setTenantId(tenantId);
+        dataMapping.setModelCode(exportVo.getModelCode());
+        dataMapping.setMappingName(exportVo.getMappingName());
+        dataMapping.setMappingType(exportVo.getMappingType());
+        dataMapping.setStatus(exportVo.getStatus());
+        dataMapping.setCreatedBy("admin");
+        dataMapping.setUpdatedBy("admin");
+        return dataMapping;
+    }
+
+    private FieldMapping toImportedFieldMapping(TaskFieldMappingExportVO exportVo) {
+        FieldMapping fieldMapping = new FieldMapping();
+        fieldMapping.setSourceField(new ApiRequestField().setFieldPath(exportVo.getSourceFieldPath()));
+        fieldMapping.setTargetField(new ApiRequestField().setFieldPath(exportVo.getTargetFieldPath()));
+        fieldMapping.setMappingMode(exportVo.getMappingMode());
+        fieldMapping.setStaticValue(exportVo.getStaticValue());
+        fieldMapping.setValueMappingId(exportVo.getValueMappingId());
+        fieldMapping.setDefaultRuleId(exportVo.getDefaultRuleId());
+        fieldMapping.setConditionRuleId(exportVo.getConditionRuleId());
+        fieldMapping.setComposeRuleId(exportVo.getComposeRuleId());
+        fieldMapping.setTypeConversionRuleId(exportVo.getTypeConversionRuleId());
+        fieldMapping.setTransformExpr(exportVo.getTransformExpr());
+        return fieldMapping;
     }
 
     private void saveImportedTransformTaskData(ImportedTransformTaskData importedData) {
@@ -1018,7 +1047,13 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public Boolean importExcel(MultipartFile multipartFile) throws IOException {
+    public Boolean importExcel(MultipartFile multipartFile, String importMode) throws IOException {
+        if (ObjectUtils.isNotEmpty(importMode)) {
+            ArgumentAssert.isTrue(IMPORT_MODE_FULL_COVER.equals(importMode) || IMPORT_MODE_UPDATE_COVER.equals(importMode), "导入方式不正确");
+        }
+        if (IMPORT_MODE_UPDATE_COVER.equals(importMode)) {
+            return importExcelCoverTask(multipartFile);
+        }
         ImportedTransformTaskData importedData = buildImportedTransformTaskData(multipartFile);
         transformTaskRepository.deleteByTenantId(importedData.tenantId());
         dataMappingRepository.deleteByTenantId(importedData.tenantId());
@@ -1069,14 +1104,14 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 TransformTaskExportVO taskExportVo = TransformTaskConvert.INSTANCE.convertTransformTaskExportVo(task);
                 Long requestMappingId = task.getRequestMappingId();
                 DataMapping requestDataMapping = dataMappingRepository.getById(requestMappingId);
-                taskExportVo.setRequestDataMapping(requestDataMapping);
+                taskExportVo.setRequestDataMapping(toTaskDataMappingExportVo(requestDataMapping));
                 List<FieldMapping> requestFieldMappingList = fieldMappingRepository.listByMappingId(requestMappingId);
-                taskExportVo.setRequestFieldMappingList(requestFieldMappingList);
+                taskExportVo.setRequestFieldMappingList(toTaskFieldMappingExportVoList(requestFieldMappingList));
                 Long responseMappingId = task.getResponseMappingId();
                 DataMapping responseDataMapping = dataMappingRepository.getById(responseMappingId);
-                taskExportVo.setResponseDataMapping(responseDataMapping);
+                taskExportVo.setResponseDataMapping(toTaskDataMappingExportVo(responseDataMapping));
                 List<FieldMapping> responseFieldMappingList = fieldMappingRepository.listByMappingId(responseMappingId);
-                taskExportVo.setResponseFieldMappingList(responseFieldMappingList);
+                taskExportVo.setResponseFieldMappingList(toTaskFieldMappingExportVoList(responseFieldMappingList));
                 transformTaskExportVoList.add(taskExportVo);
             }
         }
@@ -1106,5 +1141,45 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 inputStream.close();
             }
         }
+    }
+
+    private TaskDataMappingExportVO toTaskDataMappingExportVo(DataMapping dataMapping) {
+        if (ObjectUtils.isEmpty(dataMapping)) {
+            return null;
+        }
+        TaskDataMappingExportVO exportVo = new TaskDataMappingExportVO();
+        exportVo.setModelCode(dataMapping.getModelCode());
+        exportVo.setMappingName(dataMapping.getMappingName());
+        exportVo.setMappingType(dataMapping.getMappingType());
+        exportVo.setStatus(dataMapping.getStatus());
+        return exportVo;
+    }
+
+    private List<TaskFieldMappingExportVO> toTaskFieldMappingExportVoList(List<FieldMapping> fieldMappingList) {
+        if (CollectionUtils.isEmpty(fieldMappingList)) {
+            return Lists.newArrayList();
+        }
+        return fieldMappingList.stream()
+                .map(this::toTaskFieldMappingExportVo)
+                .collect(Collectors.toList());
+    }
+
+    private TaskFieldMappingExportVO toTaskFieldMappingExportVo(FieldMapping fieldMapping) {
+        TaskFieldMappingExportVO exportVo = new TaskFieldMappingExportVO();
+        exportVo.setSourceFieldPath(fieldPath(fieldMapping.getSourceField()));
+        exportVo.setTargetFieldPath(fieldPath(fieldMapping.getTargetField()));
+        exportVo.setMappingMode(fieldMapping.getMappingMode());
+        exportVo.setStaticValue(fieldMapping.getStaticValue());
+        exportVo.setValueMappingId(fieldMapping.getValueMappingId());
+        exportVo.setDefaultRuleId(fieldMapping.getDefaultRuleId());
+        exportVo.setConditionRuleId(fieldMapping.getConditionRuleId());
+        exportVo.setComposeRuleId(fieldMapping.getComposeRuleId());
+        exportVo.setTypeConversionRuleId(fieldMapping.getTypeConversionRuleId());
+        exportVo.setTransformExpr(fieldMapping.getTransformExpr());
+        return exportVo;
+    }
+
+    private String fieldPath(ApiRequestField field) {
+        return field == null ? null : field.getFieldPath();
     }
 }
