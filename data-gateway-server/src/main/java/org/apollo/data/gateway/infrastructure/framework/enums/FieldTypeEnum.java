@@ -1,6 +1,5 @@
 package org.apollo.data.gateway.infrastructure.framework.enums;
 
-import cn.hutool.core.util.IdUtil;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -39,9 +38,4 @@ public enum FieldTypeEnum {
         }
         return null;
     }
-
-    public static void main(String[] args) {
-        System.out.println(IdUtil.getSnowflakeNextId());
-    }
-
 }
