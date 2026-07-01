@@ -36,7 +36,7 @@ class FieldDefinitionValidatorTest {
                 .isThrownBy(() -> validator.validate(
                         "organizationList.id",
                         "/organizationList/objectId",
-                        FieldTypeEnum.ARRAY_STRING.getCode()));
+                        FieldTypeEnum.STRING.getCode()));
     }
 
     @Test
@@ -60,7 +60,7 @@ class FieldDefinitionValidatorTest {
         assertThatThrownBy(() -> validator.validate(
                         "files.meta.name",
                         "/files/meta/name",
-                        FieldTypeEnum.ARRAY_STRING.getCode()))
+                        FieldTypeEnum.STRING.getCode()))
                 .isInstanceOf(ArgumentException.class)
                 .hasMessageContaining("仅支持普通字段 /userCode 或一层对象/集合子字段");
     }
@@ -70,7 +70,7 @@ class FieldDefinitionValidatorTest {
         assertThatThrownBy(() -> validator.validate(
                         "id",
                         "/organizationList/objectId",
-                        FieldTypeEnum.ARRAY_STRING.getCode()))
+                        FieldTypeEnum.STRING.getCode()))
                 .isInstanceOf(ArgumentException.class)
                 .hasMessageContaining("字段编码必须使用点号格式");
     }

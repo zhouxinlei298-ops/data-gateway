@@ -87,8 +87,8 @@ class DataMappingRequestResolverStructuredInputTest {
                 field("userName", "/name", "STRING"),
                 field("enabled", "/status", "BOOLEAN"),
                 field("organizations", "/organizations", "ARRAY"),
-                field("organizations.id", "/organizations/id", "ARRAY_STRING"),
-                field("organizations.name", "/organizations/name", "ARRAY_STRING"));
+                field("organizations.id", "/organizations/id", "STRING"),
+                field("organizations.name", "/organizations/name", "STRING"));
     }
 
     private static DataFieldMapping field(String code, String path, String type) {

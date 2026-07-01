@@ -50,9 +50,9 @@ class MappingResolverCompatibilityTest {
                 field("id", "/id", FieldTypeEnum.NUMBER),
                 field("socialCreditCode", "/socialCreditCode", FieldTypeEnum.STRING),
                 field("files", "/files", FieldTypeEnum.ARRAY),
-                field("files.fileId", "/files/fileId", FieldTypeEnum.ARRAY_STRING),
-                field("files.fileName", "/files/fileName", FieldTypeEnum.ARRAY_STRING),
-                field("files.fileUrl", "/files/fileUrl", FieldTypeEnum.ARRAY_STRING));
+                field("files.fileId", "/files/fileId", FieldTypeEnum.STRING),
+                field("files.fileName", "/files/fileName", FieldTypeEnum.STRING),
+                field("files.fileUrl", "/files/fileUrl", FieldTypeEnum.STRING));
         Map<String, Object> sourceBody = Map.of(
                 "id", 1001,
                 "socialCreditCode", "91330000MA",
@@ -67,11 +67,11 @@ class MappingResolverCompatibilityTest {
     void pluginMappingMatchesResolverForCollectionChildDefaultAndMissingItemIndexes() {
         List<DataFieldMapping> mappings = List.of(
                 field("files", "/files", FieldTypeEnum.ARRAY),
-                field("files.fileId", "/files/fileId", FieldTypeEnum.ARRAY_STRING),
+                field("files.fileId", "/files/fileId", FieldTypeEnum.STRING),
                 DataFieldMapping.builder()
                         .paramCode("files.fileName")
                         .paramPath("/files/fileName")
-                        .paramType(FieldTypeEnum.ARRAY_STRING.getCode())
+                        .paramType(FieldTypeEnum.STRING.getCode())
                         .required(false)
                         .defaultValue("UNKNOWN")
                         .build());
@@ -89,7 +89,7 @@ class MappingResolverCompatibilityTest {
                 DataFieldMapping.builder()
                         .paramCode("files.fileName")
                         .paramPath("/files/fileName")
-                        .paramType(FieldTypeEnum.ARRAY_STRING.getCode())
+                        .paramType(FieldTypeEnum.STRING.getCode())
                         .required(false)
                         .defaultValue("UNKNOWN")
                         .build());
@@ -101,8 +101,8 @@ class MappingResolverCompatibilityTest {
     void pluginMappingMatchesResolverForCollectionIdChildOverride() {
         List<DataFieldMapping> mappings = List.of(
                 field("files", "/files", FieldTypeEnum.ARRAY),
-                field("files.fileName", "/files/fileName", FieldTypeEnum.ARRAY_STRING),
-                field("files.id", "/files/id", FieldTypeEnum.ARRAY_STRING));
+                field("files.fileName", "/files/fileName", FieldTypeEnum.STRING),
+                field("files.id", "/files/id", FieldTypeEnum.STRING));
         Map<String, Object> sourceBody = Map.of("files", List.of(
                 Map.of("id", "f-1", "fileName", "license.pdf")));
 
@@ -113,10 +113,10 @@ class MappingResolverCompatibilityTest {
     void pluginMappingMatchesResolverWhenCollectionObjectIdMapsToTargetId() {
         List<DataFieldMapping> mappings = List.of(
                 field("organizationList", "/organizationList", FieldTypeEnum.ARRAY),
-                field("organizationList.id", "/organizationList/objectId", FieldTypeEnum.ARRAY_STRING),
-                field("organizationList.type", "/organizationList/type", FieldTypeEnum.ARRAY_STRING),
-                field("organizationList.typeName", "/organizationList/typeName", FieldTypeEnum.ARRAY_STRING),
-                field("organizationList.name", "/organizationList/name", FieldTypeEnum.ARRAY_STRING));
+                field("organizationList.id", "/organizationList/objectId", FieldTypeEnum.STRING),
+                field("organizationList.type", "/organizationList/type", FieldTypeEnum.STRING),
+                field("organizationList.typeName", "/organizationList/typeName", FieldTypeEnum.STRING),
+                field("organizationList.name", "/organizationList/name", FieldTypeEnum.STRING));
         Map<String, Object> sourceBody = Map.of(
                 "id", "2061388366171742209",
                 "userCode", "62a7a9c42d5f4d9fa562cba4ebefc12a",
@@ -157,7 +157,7 @@ class MappingResolverCompatibilityTest {
     void pluginMappingMatchesResolverForRequiredCollectionChildItemIndexes() {
         List<DataFieldMapping> mappings = List.of(
                 field("files", "/files", FieldTypeEnum.ARRAY),
-                requiredField("files.fileName", "/files/fileName", FieldTypeEnum.ARRAY_STRING));
+                requiredField("files.fileName", "/files/fileName", FieldTypeEnum.STRING));
         Map<String, Object> sourceBody = Map.of("files", List.of(
                 Map.of("fileId", "f-1"),
                 Map.of("fileId", "f-2")));
@@ -209,8 +209,8 @@ class MappingResolverCompatibilityTest {
         List<DataFieldMapping> mappings = List.of(
                 field("id", "/id", FieldTypeEnum.NUMBER),
                 field("files", "/files", FieldTypeEnum.ARRAY),
-                field("files.fileId", "/files/fileId", FieldTypeEnum.ARRAY_STRING),
-                field("files.fileName", "/files/fileName", FieldTypeEnum.ARRAY_STRING));
+                field("files.fileId", "/files/fileId", FieldTypeEnum.STRING),
+                field("files.fileName", "/files/fileName", FieldTypeEnum.STRING));
         List<Map<String, Object>> sourceBody = List.of(
                 Map.of("id", 1001, "files", List.of(
                         Map.of("fileId", "f-1", "fileName", "license.pdf"),

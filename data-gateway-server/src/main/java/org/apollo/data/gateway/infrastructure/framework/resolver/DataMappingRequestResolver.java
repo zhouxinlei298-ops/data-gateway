@@ -212,16 +212,24 @@ public class DataMappingRequestResolver {
         CollectionData data = new CollectionData();
 
         for (DataFieldMapping field : requestFields) {
-            if (isCollectionField(field)) {
-                String[] pathParts = field.getParamPath().replaceFirst("^/", "").split("/");
-                if (pathParts.length >= 2) {
-                    String collectionName = pathParts[0];
+            if (isArrayContainerField(field)) {
+                String collectionName = pathFirstPart(field.getParamPath());
+                if (collectionName != null) {
+                    data.collectionItems.computeIfAbsent(collectionName, key -> new ArrayList<>());
+                    data.collectionNames.add(collectionName);
+                }
+            }
+        }
 
-                    // 初始化集合数据结构
-                    data.collectionItems.computeIfAbsent(collectionName, k -> new ArrayList<>());
+        for (DataFieldMapping field : requestFields) {
+            String[] pathParts = normalizePathParts(field.getParamPath());
+            if (pathParts.length >= 2 && data.collectionNames.contains(pathParts[0])) {
+                String collectionName = pathParts[0];
+                data.collectionItems.computeIfAbsent(collectionName, key -> new ArrayList<>());
 
-                    // 收集参数代码
-                    String paramCode = field.getParamCode();
+                // 收集参数代码
+                String paramCode = field.getParamCode();
+                if (paramCode != null && !paramCode.isBlank()) {
                     if (paramCode.contains(".")) {
                         String collectionPrefix = paramCode.substring(0, paramCode.indexOf("."));
                         data.collectionParamCodes.computeIfAbsent(collectionPrefix, k -> new HashSet<>())
@@ -249,7 +257,24 @@ public class DataMappingRequestResolver {
      * @return boolean
      */
     private static boolean isCollectionField(DataFieldMapping fieldMapping) {
-        return fieldMapping.getParamPath() != null && fieldMapping.getParamType() != null && fieldMapping.getParamType().contains("ARRAY");
+        return isArrayContainerField(fieldMapping);
+    }
+
+    private static boolean isArrayContainerField(DataFieldMapping fieldMapping) {
+        return fieldMapping.getParamPath() != null
+                && FieldTypeEnum.ARRAY.getCode().equals(fieldMapping.getParamType());
+    }
+
+    private static String pathFirstPart(String path) {
+        String[] pathParts = normalizePathParts(path);
+        return pathParts.length > 0 ? pathParts[0] : null;
+    }
+
+    private static String[] normalizePathParts(String path) {
+        if (path == null || path.isBlank()) {
+            return new String[0];
+        }
+        return path.replaceFirst("^/", "").split("/");
     }
 
     /**
@@ -275,7 +300,7 @@ public class DataMappingRequestResolver {
         String[] pathParts = paramPath.replaceFirst("^/", "").split("/");
 
         // 处理集合类型字段
-        if (pathParts.length > 1 && isCollectionField(fieldMapping)) {
+        if (pathParts.length > 1 && collectionData.collectionNames.contains(pathParts[0])) {
             processCollectionField(rootNode, fieldMapping, pathParts, collectionData, missingRequiredFields);
         }
         // 处理普通字段
@@ -542,10 +567,8 @@ public class DataMappingRequestResolver {
         try {
             switch (fieldTypeEnum) {
                 case BOOLEAN:
-                case ARRAY_BOOLEAN:
                     return Boolean.parseBoolean(defaultValue);
                 case NUMBER:
-                case ARRAY_NUMBER:
                     try {
                         return Integer.valueOf(defaultValue);
                     } catch (NumberFormatException e) {
@@ -556,21 +579,18 @@ public class DataMappingRequestResolver {
                         }
                     }
                 case BIG_DECIMAL:
-                case ARRAY_BIG_DECIMAL:
                     try {
                         return new BigDecimal(defaultValue);
                     } catch (Exception ex) {
                         throw new ArgumentException("浮点数默认值[" + defaultValue + "]无法解析");
                     }
                 case LOCAL_DATE:
-                case ARRAY_LOCAL_DATE:
                     try {
                         return LocalDate.parse(defaultValue, DateTimeFormatter.ofPattern("yyyy-MM-dd"));
                     } catch (Exception ex) {
                         throw new ArgumentException("日期默认值[" + defaultValue + "]无法解析");
                     }
                 case LOCAL_DATE_TIME:
-                case ARRAY_LOCAL_DATE_TIME:
                     try {
                         return LocalDateTime.parse(defaultValue, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
                     } catch (Exception ex) {
@@ -589,7 +609,6 @@ public class DataMappingRequestResolver {
                         return defaultValue;
                     }
                 case STRING:
-                case ARRAY_STRING:
                 default:
                     return defaultValue;
             }
@@ -679,6 +698,10 @@ public class DataMappingRequestResolver {
          * 集合名称到集合数据项列表的映射
          */
         Map<String, List<Map<String, Object>>> collectionItems = new HashMap<>();
+        /**
+         * 集合字段路径名称集合。
+         */
+        Set<String> collectionNames = new HashSet<>();
         /**
          * 集合前缀到该集合下所有参数代码集合的映射
          */

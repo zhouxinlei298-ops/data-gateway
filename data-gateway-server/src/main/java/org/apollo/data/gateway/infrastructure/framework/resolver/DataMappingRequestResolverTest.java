@@ -59,17 +59,17 @@ public class DataMappingRequestResolverTest {
 
         // 创建组织列表字段（新格式）
         addField(fields, "organizationList", "/organizationList", "ARRAY", null);
-        addField(fields, "organizationList.id", "/organizationList/id", "ARRAY_STRING", null);
-        addField(fields, "organizationList.type", "/organizationList/type", "ARRAY_STRING", null);
-        addField(fields, "organizationList.typeName", "/organizationList/typeName", "ARRAY_STRING", null);
-        addField(fields, "organizationList.name", "/organizationList/name", "ARRAY_STRING", null);
+        addField(fields, "organizationList.id", "/organizationList/id", "STRING", null);
+        addField(fields, "organizationList.type", "/organizationList/type", "STRING", null);
+        addField(fields, "organizationList.typeName", "/organizationList/typeName", "STRING", null);
+        addField(fields, "organizationList.name", "/organizationList/name", "STRING", null);
 
         // 创建组织列表字段（新格式）
         addField(fields, "organizations", "/organizationList", "ARRAY", null);
-        addField(fields, "organizations.id", "/organizationList/id", "ARRAY_STRING", null);
-        addField(fields, "organizations.type", "/organizationList/type", "ARRAY_STRING", null);
-        addField(fields, "organizations.typeName", "/organizationList/typeName", "ARRAY_STRING", null);
-        addField(fields, "organizations.name", "/organizationList/name", "ARRAY_STRING", null);
+        addField(fields, "organizations.id", "/organizationList/id", "STRING", null);
+        addField(fields, "organizations.type", "/organizationList/type", "STRING", null);
+        addField(fields, "organizations.typeName", "/organizationList/typeName", "STRING", null);
+        addField(fields, "organizations.name", "/organizationList/name", "STRING", null);
         return fields;
     }
 

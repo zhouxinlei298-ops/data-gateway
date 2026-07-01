@@ -38,7 +38,7 @@ public class MappingFieldStep implements Serializable {
     private final String targetFieldCode;
 
     /**
-     * 目标字段类型，来自目标字段定义，用于目标结构组装和数组子字段判断。
+     * 目标字段类型，来自目标字段定义，用于目标结构组装和默认值解析。
      * 取值范围为 {@link FieldTypeEnum#getCode()}。
      */
     private final String targetFieldType;

@@ -61,9 +61,9 @@ class MappingPlanExecutorTest {
                         step("/id", "id", FieldTypeEnum.NUMBER),
                         step("/socialCreditCode", "socialCreditCode", FieldTypeEnum.STRING),
                         step("/files", "files", FieldTypeEnum.ARRAY),
-                        step("/files/fileId", "files.fileId", FieldTypeEnum.ARRAY_STRING),
-                        step("/files/fileName", "files.fileName", FieldTypeEnum.ARRAY_STRING),
-                        step("/files/fileUrl", "files.fileUrl", FieldTypeEnum.ARRAY_STRING)))
+                        step("/files/fileId", "files.fileId", FieldTypeEnum.STRING),
+                        step("/files/fileName", "files.fileName", FieldTypeEnum.STRING),
+                        step("/files/fileUrl", "files.fileUrl", FieldTypeEnum.STRING)))
                 .build();
 
         Object result = executor.execute(
@@ -195,7 +195,7 @@ class MappingPlanExecutorTest {
                                 .defaultValueRule(DefaultValueRule.staticValue("UNKNOWN"))
                                 .build(),
                         step("/files", "files", FieldTypeEnum.ARRAY),
-                        step("/files/fileId", "files.fileId", FieldTypeEnum.ARRAY_STRING)))
+                        step("/files/fileId", "files.fileId", FieldTypeEnum.STRING)))
                 .build();
 
         MappingExecutionResult result = executor.executeWithTrace(
@@ -554,8 +554,8 @@ class MappingPlanExecutorTest {
                 .steps(List.of(
                         step("/id", "id", FieldTypeEnum.NUMBER),
                         step("/files", "files", FieldTypeEnum.ARRAY),
-                        step("/files/fileId", "files.fileId", FieldTypeEnum.ARRAY_STRING),
-                        step("/files/fileName", "files.fileName", FieldTypeEnum.ARRAY_STRING)))
+                        step("/files/fileId", "files.fileId", FieldTypeEnum.STRING),
+                        step("/files/fileName", "files.fileName", FieldTypeEnum.STRING)))
                 .build();
 
         Object result = executor.execute(
@@ -580,8 +580,8 @@ class MappingPlanExecutorTest {
                 .mappingId(10L)
                 .pluginMappingEnabled(true)
                 .steps(List.of(
-                        step("/files/fileId", "files.fileId", FieldTypeEnum.ARRAY_STRING),
-                        step("/files/fileName", "files.fileName", FieldTypeEnum.ARRAY_STRING)))
+                        step("/files/fileId", "files.fileId", FieldTypeEnum.STRING),
+                        step("/files/fileName", "files.fileName", FieldTypeEnum.STRING)))
                 .build();
 
         Object result = executor.execute(
@@ -603,11 +603,11 @@ class MappingPlanExecutorTest {
                 .mappingId(10L)
                 .pluginMappingEnabled(true)
                 .steps(List.of(
-                        step("/files/fileId", "files.fileId", FieldTypeEnum.ARRAY_STRING),
+                        step("/files/fileId", "files.fileId", FieldTypeEnum.STRING),
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/files/fileName")
                                 .targetFieldCode("files.fileName")
-                                .targetFieldType(FieldTypeEnum.ARRAY_STRING.getCode())
+                                .targetFieldType(FieldTypeEnum.STRING.getCode())
                                 .required(false)
                                 .defaultValueRule(DefaultValueRule.staticValue("UNKNOWN"))
                                 .build()))
@@ -711,7 +711,7 @@ class MappingPlanExecutorTest {
                 .steps(List.of(MappingFieldStep.builder()
                         .sourceFieldPath("/files/fileName")
                         .targetFieldCode("files.fileName")
-                        .targetFieldType(FieldTypeEnum.ARRAY_STRING.getCode())
+                        .targetFieldType(FieldTypeEnum.STRING.getCode())
                         .required(true)
                         .build()))
                 .build();
@@ -733,7 +733,7 @@ class MappingPlanExecutorTest {
                 .steps(List.of(MappingFieldStep.builder()
                         .sourceFieldPath("/files/fileName")
                         .targetFieldCode("files.fileName")
-                        .targetFieldType(FieldTypeEnum.ARRAY_STRING.getCode())
+                        .targetFieldType(FieldTypeEnum.STRING.getCode())
                         .required(true)
                         .build()))
                 .build();
@@ -769,7 +769,7 @@ class MappingPlanExecutorTest {
                         MappingFieldStep.builder()
                                 .sourceFieldPath("/files/fileName")
                                 .targetFieldCode("files.fileName")
-                                .targetFieldType(FieldTypeEnum.ARRAY_STRING.getCode())
+                                .targetFieldType(FieldTypeEnum.STRING.getCode())
                                 .required(false)
                                 .defaultValueRule(DefaultValueRule.staticValue("UNKNOWN"))
                                 .build()))
@@ -787,8 +787,8 @@ class MappingPlanExecutorTest {
                 .mappingId(10L)
                 .pluginMappingEnabled(true)
                 .steps(List.of(
-                        step("/files/fileName", "files.fileName", FieldTypeEnum.ARRAY_STRING),
-                        step("/files/id", "files.id", FieldTypeEnum.ARRAY_STRING)))
+                        step("/files/fileName", "files.fileName", FieldTypeEnum.STRING),
+                        step("/files/id", "files.id", FieldTypeEnum.STRING)))
                 .build();
 
         Object result = executor.execute(
@@ -836,8 +836,8 @@ class MappingPlanExecutorTest {
                 .steps(List.of(
                         step("/id", "id", FieldTypeEnum.NUMBER),
                         step("/files", "files", FieldTypeEnum.ARRAY),
-                        step("/files/fileId", "files.fileId", FieldTypeEnum.ARRAY_STRING),
-                        step("/files/fileName", "files.fileName", FieldTypeEnum.ARRAY_STRING)))
+                        step("/files/fileId", "files.fileId", FieldTypeEnum.STRING),
+                        step("/files/fileName", "files.fileName", FieldTypeEnum.STRING)))
                 .build();
 
         Object result = executor.execute(

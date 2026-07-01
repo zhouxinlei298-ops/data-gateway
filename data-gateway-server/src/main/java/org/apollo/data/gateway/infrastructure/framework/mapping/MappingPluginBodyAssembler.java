@@ -42,7 +42,8 @@ public class MappingPluginBodyAssembler {
         Map<String, Object> body = new LinkedHashMap<>();
         Map<String, List<Map<String, Object>>> arrayBodies = new LinkedHashMap<>();
         Map<String, Map<String, Object>> objectBodies = new LinkedHashMap<>();
-        Set<String> arrayParentsWithChildren = resolveArrayParentsWithChildren(steps);
+        Set<String> arrayContainerCodes = resolveArrayContainerCodes(steps);
+        Set<String> arrayParentsWithChildren = resolveArrayParentsWithChildren(steps, arrayContainerCodes);
         for (int index = 0; index < steps.size(); index++) {
             MappingFieldStep step = steps.get(index);
             MappingPluginResult result = pluginResults.get(index);
@@ -53,8 +54,8 @@ public class MappingPluginBodyAssembler {
             Object finalValue = result.getFinalValue();
             String[] targetParts = splitOneLevelTarget(targetCode);
             if (targetParts.length == 2) {
-                if (isArrayChildType(step)) {
-                    mergeArrayChild(arrayBodies, targetParts[0], targetParts[1], step, finalValue);
+                if (arrayContainerCodes.contains(targetParts[0])) {
+                    mergeArrayChild(arrayBodies, targetParts[0], targetParts[1], finalValue);
                 } else {
                     mergeObjectChild(objectBodies, targetParts[0], targetParts[1], finalValue);
                 }
@@ -98,11 +99,21 @@ public class MappingPluginBodyAssembler {
                 .toList();
     }
 
-    private Set<String> resolveArrayParentsWithChildren(List<MappingFieldStep> steps) {
+    private Set<String> resolveArrayContainerCodes(List<MappingFieldStep> steps) {
+        Set<String> containers = new LinkedHashSet<>();
+        for (MappingFieldStep step : steps) {
+            if (isArrayContainerType(step) && step.getTargetFieldCode() != null && !step.getTargetFieldCode().isBlank()) {
+                containers.add(step.getTargetFieldCode());
+            }
+        }
+        return containers;
+    }
+
+    private Set<String> resolveArrayParentsWithChildren(List<MappingFieldStep> steps, Set<String> arrayContainerCodes) {
         Set<String> parents = new LinkedHashSet<>();
         for (MappingFieldStep step : steps) {
             String[] targetParts = splitOneLevelTarget(step.getTargetFieldCode());
-            if (targetParts.length == 2 && isArrayChildType(step)) {
+            if (targetParts.length == 2 && arrayContainerCodes.contains(targetParts[0])) {
                 parents.add(targetParts[0]);
             }
         }
@@ -112,9 +123,8 @@ public class MappingPluginBodyAssembler {
     private void mergeArrayChild(Map<String, List<Map<String, Object>>> arrayBodies,
                                  String parentCode,
                                  String childCode,
-                                 MappingFieldStep step,
                                  Object finalValue) {
-        List<?> values = resolveArrayChildValues(step, finalValue);
+        List<?> values = resolveArrayChildValues(finalValue);
         if (values == null) {
             return;
         }
@@ -139,14 +149,11 @@ public class MappingPluginBodyAssembler {
         objectBody.put(childCode, finalValue);
     }
 
-    private List<?> resolveArrayChildValues(MappingFieldStep step, Object finalValue) {
+    private List<?> resolveArrayChildValues(Object finalValue) {
         if (finalValue instanceof List<?> values) {
             return values;
         }
-        if (isArrayChildType(step)) {
-            return List.of(finalValue);
-        }
-        return null;
+        return List.of(finalValue);
     }
 
     private void ensureRows(List<Map<String, Object>> rows, int size) {
@@ -186,8 +193,4 @@ public class MappingPluginBodyAssembler {
         return FieldTypeEnum.ARRAY == fieldType;
     }
 
-    private boolean isArrayChildType(MappingFieldStep step) {
-        FieldTypeEnum fieldType = FieldTypeEnum.get(step.getTargetFieldType());
-        return fieldType != null && fieldType.name().startsWith("ARRAY_");
-    }
 }

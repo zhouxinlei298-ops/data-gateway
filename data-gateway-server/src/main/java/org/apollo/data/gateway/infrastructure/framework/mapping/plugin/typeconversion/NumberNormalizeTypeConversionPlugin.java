@@ -48,8 +48,7 @@ public class NumberNormalizeTypeConversionPlugin extends AbstractTypeConversionP
         if (rule.getNumberType() != null && !rule.getNumberType().isBlank()) {
             return MappingRuleNumberType.fromName(rule.getNumberType());
         }
-        if (FieldTypeEnum.BIG_DECIMAL.getCode().equals(step.getTargetFieldType())
-                || FieldTypeEnum.ARRAY_BIG_DECIMAL.getCode().equals(step.getTargetFieldType())) {
+        if (FieldTypeEnum.BIG_DECIMAL.getCode().equals(step.getTargetFieldType())) {
             return MappingRuleNumberType.BIG_DECIMAL;
         }
         return MappingRuleNumberType.INTEGER;

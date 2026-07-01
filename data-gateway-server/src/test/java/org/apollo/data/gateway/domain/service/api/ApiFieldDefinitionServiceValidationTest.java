@@ -49,7 +49,7 @@ class ApiFieldDefinitionServiceValidationTest {
         assertThatThrownBy(() -> service.updateById(requestUpdateDto(
                         "id",
                         "/organizationList/objectId",
-                        FieldTypeEnum.ARRAY_STRING.getCode())))
+                        FieldTypeEnum.STRING.getCode())))
                 .isInstanceOf(ArgumentException.class)
                 .hasMessageContaining("字段编码必须使用点号格式");
 
@@ -68,7 +68,7 @@ class ApiFieldDefinitionServiceValidationTest {
         assertThatThrownBy(() -> service.save(responseSaveDto(
                         "files.meta.name",
                         "/files/meta/name",
-                        FieldTypeEnum.ARRAY_STRING.getCode())))
+                        FieldTypeEnum.STRING.getCode())))
                 .isInstanceOf(ArgumentException.class)
                 .hasMessageContaining("仅支持普通字段 /userCode 或一层对象/集合子字段");
 
