@@ -185,7 +185,11 @@ public class ApplicationCacheServiceImpl implements ApplicationCacheService {
             log.warn("缓存key为空，拒绝执行缓存清理");
             return 0;
         }
-        String pattern = "*" + escapeRedisPattern(key.trim()) + "*";
+        String pattern = buildClearPattern(key.trim());
+        if (isOnlyWildcardPattern(pattern)) {
+            log.warn("缓存key仅包含通配符，拒绝执行缓存清理, key: {}", key);
+            return 0;
+        }
         try {
             List<String> keys = scanKeys(pattern);
             if (ObjectUtils.isEmpty(keys)) {
@@ -204,6 +208,22 @@ public class ApplicationCacheServiceImpl implements ApplicationCacheService {
             log.error("按缓存key清理Redis缓存失败, key: {}", key, e);
             return 0;
         }
+    }
+
+    private String buildClearPattern(String key) {
+        if (StringUtils.containsAny(key, '*', '?', '[', ']')) {
+            return key;
+        }
+        return "*" + escapeRedisPattern(key) + "*";
+    }
+
+    private boolean isOnlyWildcardPattern(String pattern) {
+        String literal = pattern.replace("*", "")
+                .replace("?", "")
+                .replace("[", "")
+                .replace("]", "")
+                .trim();
+        return StringUtils.isBlank(literal);
     }
 
     private String escapeRedisPattern(String value) {
