@@ -2,6 +2,11 @@
 -- 执行目的：
 --   1. 将历史 ARRAY_* 字段类型刷新为对应的真实标量类型；
 --   2. 清理 fieldType 字典中的 ARRAY_* 选项。
+-- 缓存清理标识：
+--   1. 字段表直接更新绕过 ApiRepository.clearApiDataCache，需要清理 API 定义缓存：
+--      data-gateway:api_data:*、data-gateway:api:*
+--   2. 字典表直接更新绕过 DictRepository.delCache，需要清理字段类型字典缓存：
+--      data-gateway:dict_data_type:fieldType、data-gateway:dict:*
 
 BEGIN;
 
