@@ -19,6 +19,18 @@ class FieldDefinitionValidatorTest {
     }
 
     @Test
+    void validatesObjectFieldShape() {
+        assertThatNoException()
+                .isThrownBy(() -> validator.validate("user", "/user", FieldTypeEnum.OBJECT.getCode()));
+    }
+
+    @Test
+    void validatesObjectChildFieldShape() {
+        assertThatNoException()
+                .isThrownBy(() -> validator.validate("user.name", "/user/name", FieldTypeEnum.STRING.getCode()));
+    }
+
+    @Test
     void validatesCollectionChildFieldShape() {
         assertThatNoException()
                 .isThrownBy(() -> validator.validate(
@@ -50,11 +62,11 @@ class FieldDefinitionValidatorTest {
                         "/files/meta/name",
                         FieldTypeEnum.ARRAY_STRING.getCode()))
                 .isInstanceOf(ArgumentException.class)
-                .hasMessageContaining("仅支持普通字段 /userCode 或一层集合子字段");
+                .hasMessageContaining("仅支持普通字段 /userCode 或一层对象/集合子字段");
     }
 
     @Test
-    void rejectsCollectionChildCodeWithoutDot() {
+    void rejectsNestedChildCodeWithoutDot() {
         assertThatThrownBy(() -> validator.validate(
                         "id",
                         "/organizationList/objectId",
@@ -64,12 +76,11 @@ class FieldDefinitionValidatorTest {
     }
 
     @Test
-    void rejectsCollectionChildWithArrayParentType() {
-        assertThatThrownBy(() -> validator.validate(
-                        "organizationList.id",
-                        "/organizationList/objectId",
-                        FieldTypeEnum.ARRAY.getCode()))
-                .isInstanceOf(ArgumentException.class)
-                .hasMessageContaining("集合子字段类型必须使用 ARRAY_STRING");
+    void allowsArrayContainerFieldShape() {
+        assertThatNoException()
+                .isThrownBy(() -> validator.validate(
+                        "organizationList",
+                        "/organizationList",
+                        FieldTypeEnum.ARRAY.getCode()));
     }
 }

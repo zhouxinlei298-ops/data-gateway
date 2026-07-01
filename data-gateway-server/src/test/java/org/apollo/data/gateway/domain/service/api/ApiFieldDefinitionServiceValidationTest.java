@@ -70,13 +70,13 @@ class ApiFieldDefinitionServiceValidationTest {
                         "/files/meta/name",
                         FieldTypeEnum.ARRAY_STRING.getCode())))
                 .isInstanceOf(ArgumentException.class)
-                .hasMessageContaining("仅支持普通字段 /userCode 或一层集合子字段");
+                .hasMessageContaining("仅支持普通字段 /userCode 或一层对象/集合子字段");
 
         verify(responseFieldRepository, never()).save(org.mockito.ArgumentMatchers.any());
     }
 
     @Test
-    void responseFieldUpdateValidatesCollectionChildType() {
+    void responseFieldUpdateValidatesInvalidFieldType() {
         ApiResponseFieldRepository responseFieldRepository = mock(ApiResponseFieldRepository.class);
         ApiResponseFieldServiceImpl service = new ApiResponseFieldServiceImpl(
                 responseFieldRepository,
@@ -85,9 +85,9 @@ class ApiFieldDefinitionServiceValidationTest {
         assertThatThrownBy(() -> service.updateById(responseUpdateDto(
                         "organizationList.id",
                         "/organizationList/objectId",
-                        FieldTypeEnum.ARRAY.getCode())))
+                        "UNKNOWN")))
                 .isInstanceOf(ArgumentException.class)
-                .hasMessageContaining("集合子字段类型必须使用 ARRAY_STRING");
+                .hasMessageContaining("字段类型【UNKNOWN】无法解析");
 
         verify(responseFieldRepository, never()).update(
                 org.mockito.ArgumentMatchers.any(),
@@ -123,7 +123,7 @@ class ApiFieldDefinitionServiceValidationTest {
                         "/dataInfo",
                         FieldTypeEnum.STRING.getCode())))
                 .isInstanceOf(ArgumentException.class)
-                .hasMessageContaining("字段编码不能使用集合点号格式");
+                .hasMessageContaining("字段编码不能使用对象/集合点号格式");
 
         verify(modelDataRepository, never()).update(
                 org.mockito.ArgumentMatchers.any(),

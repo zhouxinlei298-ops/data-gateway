@@ -9,7 +9,7 @@ import java.util.*;
 /**
  * <p>
  * 将字段插件管线结果组装为目标请求体。
- * 仅支持当前字段映射结构：平铺字段、JSON_ARRAY 平铺聚合、一层数组对象子字段（如 files.fileId）。
+ * 仅支持当前字段映射结构：平铺字段、JSON_ARRAY 平铺聚合、一层对象/数组对象子字段（如 user.name、files.fileId）。
  * </p>
  *
  * @author zhouxinlei
@@ -41,6 +41,7 @@ public class MappingPluginBodyAssembler {
                                                    List<MappingPluginResult> pluginResults) {
         Map<String, Object> body = new LinkedHashMap<>();
         Map<String, List<Map<String, Object>>> arrayBodies = new LinkedHashMap<>();
+        Map<String, Map<String, Object>> objectBodies = new LinkedHashMap<>();
         Set<String> arrayParentsWithChildren = resolveArrayParentsWithChildren(steps);
         for (int index = 0; index < steps.size(); index++) {
             MappingFieldStep step = steps.get(index);
@@ -52,14 +53,19 @@ public class MappingPluginBodyAssembler {
             Object finalValue = result.getFinalValue();
             String[] targetParts = splitOneLevelTarget(targetCode);
             if (targetParts.length == 2) {
-                mergeArrayChild(arrayBodies, targetParts[0], targetParts[1], step, finalValue);
+                if (isArrayChildType(step)) {
+                    mergeArrayChild(arrayBodies, targetParts[0], targetParts[1], step, finalValue);
+                } else {
+                    mergeObjectChild(objectBodies, targetParts[0], targetParts[1], finalValue);
+                }
                 continue;
             }
-            if (arrayParentsWithChildren.contains(targetCode) && isArrayType(step)) {
+            if (arrayParentsWithChildren.contains(targetCode) && isArrayContainerType(step)) {
                 continue;
             }
             body.put(targetCode, finalValue);
         }
+        body.putAll(objectBodies);
         body.putAll(arrayBodies);
         return body;
     }
@@ -96,7 +102,7 @@ public class MappingPluginBodyAssembler {
         Set<String> parents = new LinkedHashSet<>();
         for (MappingFieldStep step : steps) {
             String[] targetParts = splitOneLevelTarget(step.getTargetFieldCode());
-            if (targetParts.length == 2) {
+            if (targetParts.length == 2 && isArrayChildType(step)) {
                 parents.add(targetParts[0]);
             }
         }
@@ -125,11 +131,19 @@ public class MappingPluginBodyAssembler {
         }
     }
 
+    private void mergeObjectChild(Map<String, Map<String, Object>> objectBodies,
+                                  String parentCode,
+                                  String childCode,
+                                  Object finalValue) {
+        Map<String, Object> objectBody = objectBodies.computeIfAbsent(parentCode, key -> new LinkedHashMap<>());
+        objectBody.put(childCode, finalValue);
+    }
+
     private List<?> resolveArrayChildValues(MappingFieldStep step, Object finalValue) {
         if (finalValue instanceof List<?> values) {
             return values;
         }
-        if (isArrayType(step)) {
+        if (isArrayChildType(step)) {
             return List.of(finalValue);
         }
         return null;
@@ -167,8 +181,13 @@ public class MappingPluginBodyAssembler {
         return parts;
     }
 
-    private boolean isArrayType(MappingFieldStep step) {
+    private boolean isArrayContainerType(MappingFieldStep step) {
         FieldTypeEnum fieldType = FieldTypeEnum.get(step.getTargetFieldType());
-        return fieldType != null && fieldType.name().startsWith("ARRAY");
+        return FieldTypeEnum.ARRAY == fieldType;
+    }
+
+    private boolean isArrayChildType(MappingFieldStep step) {
+        FieldTypeEnum fieldType = FieldTypeEnum.get(step.getTargetFieldType());
+        return fieldType != null && fieldType.name().startsWith("ARRAY_");
     }
 }

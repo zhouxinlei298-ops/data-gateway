@@ -87,6 +87,49 @@ class MappingPlanExecutorTest {
     }
 
     @Test
+    void executeRebuildsOneLevelObjectMappingShape() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(
+                        step("/id", "id", FieldTypeEnum.NUMBER),
+                        step("/user", "user", FieldTypeEnum.OBJECT),
+                        step("/user/name", "user.name", FieldTypeEnum.STRING),
+                        step("/user/age", "user.age", FieldTypeEnum.NUMBER)))
+                .build();
+
+        Object result = executor.execute(
+                Map.of(
+                        "id", 1001,
+                        "user", Map.of("name", "Ada", "age", 28)),
+                SchemaFieldTypeEnum.JSON,
+                plan);
+
+        assertThat(result).isEqualTo(Map.of(
+                "id", 1001,
+                "user", Map.of("name", "Ada", "age", 28)));
+    }
+
+    @Test
+    void executeParsesObjectStaticDefaultValue() {
+        CompiledMappingPlan plan = CompiledMappingPlan.builder()
+                .mappingId(10L)
+                .pluginMappingEnabled(true)
+                .steps(List.of(MappingFieldStep.builder()
+                        .sourceFieldPath("/user")
+                        .targetFieldCode("user")
+                        .targetFieldType(FieldTypeEnum.OBJECT.getCode())
+                        .required(false)
+                        .defaultValueRule(DefaultValueRule.staticValue("{\"name\":\"Ada\"}"))
+                        .build()))
+                .build();
+
+        Object result = executor.execute(Map.of(), SchemaFieldTypeEnum.JSON, plan);
+
+        assertThat(result).isEqualTo(Map.of("user", Map.of("name", "Ada")));
+    }
+
+    @Test
     void executeRejectsUnsupportedBodyTypeLikeExistingTransformRequestBody() {
         CompiledMappingPlan plan = CompiledMappingPlan.builder()
                 .mappingId(10L)

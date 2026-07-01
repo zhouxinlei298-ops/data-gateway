@@ -582,6 +582,12 @@ public class DataMappingRequestResolver {
                     } catch (Exception e) {
                         return Collections.singletonList(defaultValue);
                     }
+                case OBJECT:
+                    try {
+                        return OBJECT_MAPPER.readValue(defaultValue, Map.class);
+                    } catch (Exception e) {
+                        return defaultValue;
+                    }
                 case STRING:
                 case ARRAY_STRING:
                 default:

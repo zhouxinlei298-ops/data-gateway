@@ -21,6 +21,7 @@ public enum FieldTypeEnum {
     BIG_DECIMAL("BIG_DECIMAL", "浮点数"),
     LOCAL_DATE("LOCAL_DATE", "日期"),
     LOCAL_DATE_TIME("LOCAL_DATE_TIME", "时间"),
+    OBJECT("OBJECT", "对象"),
 
     ARRAY("ARRAY", "数组"),
     ARRAY_STRING("ARRAY_STRING", "数组-字符"),
