@@ -1,12 +1,15 @@
 package org.apollo.data.gateway.infrastructure.framework.resolver;
 
+import com.github.sparkzxl.core.json.JsonUtils;
 import org.apollo.data.gateway.domain.repository.application.EnvironmentVariableRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestSchemaDefinition;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
+import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.junit.jupiter.api.Test;
@@ -34,6 +37,33 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
         @SuppressWarnings("unchecked")
         Map<String, Object> body = (Map<String, Object>) result.getBody();
         assertThat(body).containsEntry("id", "u-1");
+    }
+
+    @Test
+    void resolver2RequestDataSupportsFlatRootRequestDataSchema() {
+        GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
+        RequestSchemaDefinition flatSchema = RequestSchemaDefinition.builder()
+                .type(SchemaFieldTypeEnum.OBJECT)
+                .description("平铺请求参数")
+                .xRole(RequestSchemaRoleEnum.REQUEST_DATA.getCode())
+                .property("id", RequestSchemaDefinition.builder()
+                        .type(SchemaFieldTypeEnum.STRING)
+                        .description("用户ID")
+                        .required(true)
+                        .build())
+                .property("name", RequestSchemaDefinition.builder()
+                        .type(SchemaFieldTypeEnum.STRING)
+                        .description("用户名")
+                        .required(true)
+                        .build())
+                .build();
+
+        RequestBodyData result = resolver.resolver2RequestData(
+                JsonUtils.getJson().toJson(flatSchema),
+                Map.of("id", "u-1", "name", "张三"));
+
+        assertThat(result.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
+        assertThat(result.getBody()).isEqualTo(Map.of("id", "u-1", "name", "张三"));
     }
 
     @Test

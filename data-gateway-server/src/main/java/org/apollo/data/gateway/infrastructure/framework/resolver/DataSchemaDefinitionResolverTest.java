@@ -49,6 +49,31 @@ public class DataSchemaDefinitionResolverTest {
         RequestBodyData builderRequestData = resolverExecutor.resolver2RequestData(builderJson, body);
         System.out.println("Builder schema 解析结果: " + JsonUtils.getJson().toJson(builderRequestData));
 
+        // ---- 完全平铺结构：根对象本身就是 REQUEST_DATA，不再包 dataInfo ----
+        RequestSchemaDefinition flatBuilderSchema = RequestSchemaDefinition.builder()
+                .type(SchemaFieldTypeEnum.OBJECT)
+                .description("平铺请求参数")
+                .xRole(RequestSchemaRoleEnum.REQUEST_DATA.getCode())
+                .property("id", RequestSchemaDefinition.builder()
+                        .type(SchemaFieldTypeEnum.STRING)
+                        .description("用户ID")
+                        .required(true)
+                        .build())
+                .property("name", RequestSchemaDefinition.builder()
+                        .type(SchemaFieldTypeEnum.STRING)
+                        .description("用户名")
+                        .required(true)
+                        .build())
+                .build();
+        String flatBuilderJson = JsonUtils.getJson().toJson(flatBuilderSchema);
+        Map<String, Object> flatBody = Maps.newHashMap();
+        flatBody.put("id", "u-1");
+        flatBody.put("name", "张三");
+        RequestBodyData flatRequestData = resolverExecutor.resolver2RequestData(flatBuilderJson, flatBody);
+        System.out.println("平铺 Builder 模式输出: " + flatBuilderJson);
+        System.out.println("平铺原始数据: " + JsonUtils.getJson().toJson(flatBody));
+        System.out.println("平铺 schema 解析结果: " + JsonUtils.getJson().toJson(flatRequestData));
+
         System.out.println(IdUtil.getSnowflakeNextId());
     }
 }

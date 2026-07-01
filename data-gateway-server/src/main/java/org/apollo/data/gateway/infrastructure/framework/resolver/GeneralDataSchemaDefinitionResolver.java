@@ -216,6 +216,10 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
         }
         // 解析请求数据定义
         RequestSchemaDefinition schema = parseRequestSchema(requestDataDefinition);
+        if (RequestSchemaRoleEnum.REQUEST_DATA.getCode().equals(schema.getXRole())) {
+            validateRequiredRequestFields(schema, data);
+            return RequestBodyDataResolver.normalizeBody(data, schema.getType());
+        }
 
         // 查找并处理REQUEST_DATA角色的字段（实际请求体数据）
         for (Map.Entry<String, RequestSchemaDefinition> entry : schema.getProperties().entrySet()) {
@@ -235,6 +239,19 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
         }
 
         return RequestBodyDataResolver.of(null, null);
+    }
+
+    private void validateRequiredRequestFields(RequestSchemaDefinition schema, Map<String, Object> data) {
+        if (schema.getProperties() == null || schema.getProperties().isEmpty()) {
+            return;
+        }
+        for (Map.Entry<String, RequestSchemaDefinition> entry : schema.getProperties().entrySet()) {
+            String fieldName = entry.getKey();
+            RequestSchemaDefinition fieldDef = entry.getValue();
+            if (fieldDef.isRequired()) {
+                ArgumentAssert.notNull(data.get(fieldName), "请求数据字段【{}】不能为空", fieldName);
+            }
+        }
     }
 
     /**
