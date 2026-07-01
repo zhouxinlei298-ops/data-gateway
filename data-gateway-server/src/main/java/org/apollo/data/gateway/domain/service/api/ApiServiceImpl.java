@@ -575,8 +575,7 @@ public class ApiServiceImpl implements ApiService {
 
     @Override
     public boolean refreshCache(ApiDTO apiDto) {
-        Api api = ApiConvert.INSTANCE.convertApi(apiDto);
-        List<Api> apiList = apiRepository.list(new QueryWrapper<>(api));
+        List<Api> apiList = apiRepository.list();
         if (CollectionUtils.isEmpty(apiList)) {
             return Boolean.TRUE;
         }

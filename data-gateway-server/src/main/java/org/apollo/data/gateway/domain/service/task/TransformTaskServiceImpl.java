@@ -1145,8 +1145,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
 
     @Override
     public boolean refreshCache(TransformTaskDTO transformTaskDto) {
-        TransformTask transformTask = TransformTaskConvert.INSTANCE.convertTransformTask(transformTaskDto);
-        List<TransformTask> transformTaskList = transformTaskRepository.list(new QueryWrapper<>(transformTask));
+        List<TransformTask> transformTaskList = transformTaskRepository.list();
         if (CollectionUtils.isEmpty(transformTaskList)) {
             return Boolean.TRUE;
         }

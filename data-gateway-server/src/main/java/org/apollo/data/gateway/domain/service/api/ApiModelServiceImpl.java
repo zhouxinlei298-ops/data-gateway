@@ -634,11 +634,7 @@ public class ApiModelServiceImpl implements ApiModelService {
 
     @Override
     public boolean refreshCache(ApiModelInfoDTO apiModelInfoDto) {
-        queryListCheck(apiModelInfoDto);
-        ApiModelInfo apiModelInfo = convertApiModelListQuery(apiModelInfoDto);
-        QueryWrapper<ApiModelInfo> queryWrapper = new QueryWrapper<>(apiModelInfo);
-        buildListQueryWrapper(apiModelInfo, queryWrapper);
-        List<ApiModelInfo> apiModelInfoList = apiModelRepository.list(queryWrapper);
+        List<ApiModelInfo> apiModelInfoList = apiModelRepository.list();
         if (CollectionUtils.isEmpty(apiModelInfoList)) {
             return Boolean.TRUE;
         }
