@@ -275,6 +275,12 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
                 .eq(ApiResponseField::getApiId, apiId)
                 .eq(ApiResponseField::getFieldCode, apiResponseFieldSaveDto.getFieldCode()));
         ArgumentAssert.isTrue(count == 0, "响应字段【{}】重复", apiResponseFieldSaveDto.getFieldCode());
+        validateFieldHierarchy(
+                null,
+                apiId,
+                apiResponseFieldSaveDto.getFieldCode(),
+                apiResponseFieldSaveDto.getFieldPath(),
+                apiResponseFieldSaveDto.getFieldType());
     }
 
     /**
@@ -326,6 +332,40 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
                 .eq(ApiResponseField::getApiId, apiId)
                 .eq(ApiResponseField::getFieldCode, apiResponseFieldUpdateDto.getFieldCode()));
         ArgumentAssert.isTrue(count == 0, "响应字段【{}】重复", apiResponseFieldUpdateDto.getFieldCode());
+        validateFieldHierarchy(
+                apiResponseFieldUpdateDto.getId(),
+                apiId,
+                apiResponseFieldUpdateDto.getFieldCode(),
+                apiResponseFieldUpdateDto.getFieldPath(),
+                apiResponseFieldUpdateDto.getFieldType());
+    }
+
+    private void validateFieldHierarchy(Long id,
+                                        Long apiId,
+                                        String fieldCode,
+                                        String fieldPath,
+                                        String fieldType) {
+        FieldDefinitionValidator.ParentField parentField = FieldDefinitionValidator.resolveParentField(fieldCode, fieldPath);
+        if (parentField != null) {
+            ArgumentAssert.isTrue(!FieldDefinitionValidator.isContainerFieldType(fieldType), "对象/集合子字段不能再配置为对象或数组");
+            ApiResponseField parent = apiResponseFieldRepository.getOne(new LambdaQueryWrapper<ApiResponseField>()
+                    .ne(id != null, ApiResponseField::getId, id)
+                    .eq(ApiResponseField::getApiId, apiId)
+                    .eq(ApiResponseField::getFieldCode, parentField.code())
+                    .eq(ApiResponseField::getFieldPath, parentField.path())
+                    .last("limit 1"));
+            ArgumentAssert.notNull(parent, "响应字段【{}】的父字段【{}】不存在", fieldCode, parentField.code());
+            ArgumentAssert.isTrue(FieldDefinitionValidator.isContainerFieldType(parent.getFieldType()),
+                    "响应字段【{}】的父字段【{}】必须是对象或数组", fieldCode, parentField.code());
+            return;
+        }
+        long childCount = apiResponseFieldRepository.count(new LambdaQueryWrapper<ApiResponseField>()
+                .ne(id != null, ApiResponseField::getId, id)
+                .eq(ApiResponseField::getApiId, apiId)
+                .likeRight(ApiResponseField::getFieldCode, fieldCode + ".")
+                .likeRight(ApiResponseField::getFieldPath, fieldPath + "/"));
+        ArgumentAssert.isTrue(childCount == 0 || FieldDefinitionValidator.isContainerFieldType(fieldType),
+                "响应字段【{}】已有子字段，字段类型必须是对象或数组", fieldCode);
     }
 
     /**

@@ -330,9 +330,18 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
                 apiModelDataSaveDto.getFieldPath(),
                 apiModelDataSaveDto.getFieldType());
         Long modelId = apiModelDataSaveDto.getModelId();
-        long count = apiModelDataRepository.count(new LambdaQueryWrapper<ApiModelData>().eq(ApiModelData::getModelId, modelId).eq(ApiModelData::getFieldCode, apiModelDataSaveDto.getFieldCode()));
+        long count = apiModelDataRepository.count(new LambdaQueryWrapper<ApiModelData>()
+                .eq(ApiModelData::getModelId, modelId)
+                .eq(ApiModelData::getDataType, apiModelDataSaveDto.getDataType())
+                .eq(ApiModelData::getFieldCode, apiModelDataSaveDto.getFieldCode()));
         ArgumentAssert.isTrue(count == 0, "API模型字段重复");
-
+        validateFieldHierarchy(
+                null,
+                modelId,
+                apiModelDataSaveDto.getDataType(),
+                apiModelDataSaveDto.getFieldCode(),
+                apiModelDataSaveDto.getFieldPath(),
+                apiModelDataSaveDto.getFieldType());
     }
 
     /**
@@ -378,8 +387,50 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
                 apiModelDataUpdateDto.getFieldPath(),
                 apiModelDataUpdateDto.getFieldType());
         Long modelId = apiModelDataUpdateDto.getModelId();
-        long count = apiModelDataRepository.count(new LambdaQueryWrapper<ApiModelData>().ne(ApiModelData::getId, apiModelDataUpdateDto.getId()).eq(ApiModelData::getModelId, modelId).eq(ApiModelData::getFieldCode, apiModelDataUpdateDto.getFieldCode()));
+        long count = apiModelDataRepository.count(new LambdaQueryWrapper<ApiModelData>()
+                .ne(ApiModelData::getId, apiModelDataUpdateDto.getId())
+                .eq(ApiModelData::getModelId, modelId)
+                .eq(ApiModelData::getDataType, apiModelDataUpdateDto.getDataType())
+                .eq(ApiModelData::getFieldCode, apiModelDataUpdateDto.getFieldCode()));
         ArgumentAssert.isTrue(count == 0, "API模型字段重复");
+        validateFieldHierarchy(
+                apiModelDataUpdateDto.getId(),
+                modelId,
+                apiModelDataUpdateDto.getDataType(),
+                apiModelDataUpdateDto.getFieldCode(),
+                apiModelDataUpdateDto.getFieldPath(),
+                apiModelDataUpdateDto.getFieldType());
+    }
+
+    private void validateFieldHierarchy(Long id,
+                                        Long modelId,
+                                        String dataType,
+                                        String fieldCode,
+                                        String fieldPath,
+                                        String fieldType) {
+        FieldDefinitionValidator.ParentField parentField = FieldDefinitionValidator.resolveParentField(fieldCode, fieldPath);
+        if (parentField != null) {
+            ArgumentAssert.isTrue(!FieldDefinitionValidator.isContainerFieldType(fieldType), "对象/集合子字段不能再配置为对象或数组");
+            ApiModelData parent = apiModelDataRepository.getOne(new LambdaQueryWrapper<ApiModelData>()
+                    .ne(id != null, ApiModelData::getId, id)
+                    .eq(ApiModelData::getModelId, modelId)
+                    .eq(ApiModelData::getDataType, dataType)
+                    .eq(ApiModelData::getFieldCode, parentField.code())
+                    .eq(ApiModelData::getFieldPath, parentField.path())
+                    .last("limit 1"));
+            ArgumentAssert.notNull(parent, "API模型字段【{}】的父字段【{}】不存在", fieldCode, parentField.code());
+            ArgumentAssert.isTrue(FieldDefinitionValidator.isContainerFieldType(parent.getFieldType()),
+                    "API模型字段【{}】的父字段【{}】必须是对象或数组", fieldCode, parentField.code());
+            return;
+        }
+        long childCount = apiModelDataRepository.count(new LambdaQueryWrapper<ApiModelData>()
+                .ne(id != null, ApiModelData::getId, id)
+                .eq(ApiModelData::getModelId, modelId)
+                .eq(ApiModelData::getDataType, dataType)
+                .likeRight(ApiModelData::getFieldCode, fieldCode + ".")
+                .likeRight(ApiModelData::getFieldPath, fieldPath + "/"));
+        ArgumentAssert.isTrue(childCount == 0 || FieldDefinitionValidator.isContainerFieldType(fieldType),
+                "API模型字段【{}】已有子字段，字段类型必须是对象或数组", fieldCode);
     }
 
     /**

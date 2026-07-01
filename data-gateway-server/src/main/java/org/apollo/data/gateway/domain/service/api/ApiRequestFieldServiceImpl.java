@@ -275,6 +275,13 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
                 .eq(ApiRequestField::getFieldCode, apiRequestFieldSaveDto.getFieldCode())
                 .eq(ApiRequestField::getLocation, apiRequestFieldSaveDto.getLocation()));
         ArgumentAssert.isTrue(count == 0, "请求字段【{}】重复", apiRequestFieldSaveDto.getFieldCode());
+        validateFieldHierarchy(
+                null,
+                apiRequestFieldSaveDto.getApiId(),
+                apiRequestFieldSaveDto.getLocation(),
+                apiRequestFieldSaveDto.getFieldCode(),
+                apiRequestFieldSaveDto.getFieldPath(),
+                apiRequestFieldSaveDto.getFieldType());
     }
 
     /**
@@ -331,6 +338,44 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
                 .eq(ApiRequestField::getFieldCode, apiRequestFieldUpdateDto.getFieldCode())
                 .eq(ApiRequestField::getLocation, apiRequestFieldUpdateDto.getLocation()));
         ArgumentAssert.isTrue(count == 0, "请求字段【{}】重复", apiRequestFieldUpdateDto.getFieldCode());
+        validateFieldHierarchy(
+                apiRequestFieldUpdateDto.getId(),
+                apiId,
+                apiRequestFieldUpdateDto.getLocation(),
+                apiRequestFieldUpdateDto.getFieldCode(),
+                apiRequestFieldUpdateDto.getFieldPath(),
+                apiRequestFieldUpdateDto.getFieldType());
+    }
+
+    private void validateFieldHierarchy(Long id,
+                                        Long apiId,
+                                        Integer location,
+                                        String fieldCode,
+                                        String fieldPath,
+                                        String fieldType) {
+        FieldDefinitionValidator.ParentField parentField = FieldDefinitionValidator.resolveParentField(fieldCode, fieldPath);
+        if (parentField != null) {
+            ArgumentAssert.isTrue(!FieldDefinitionValidator.isContainerFieldType(fieldType), "对象/集合子字段不能再配置为对象或数组");
+            ApiRequestField parent = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>()
+                    .ne(id != null, ApiRequestField::getId, id)
+                    .eq(ApiRequestField::getApiId, apiId)
+                    .eq(ApiRequestField::getLocation, location)
+                    .eq(ApiRequestField::getFieldCode, parentField.code())
+                    .eq(ApiRequestField::getFieldPath, parentField.path())
+                    .last("limit 1"));
+            ArgumentAssert.notNull(parent, "请求字段【{}】的父字段【{}】不存在", fieldCode, parentField.code());
+            ArgumentAssert.isTrue(FieldDefinitionValidator.isContainerFieldType(parent.getFieldType()),
+                    "请求字段【{}】的父字段【{}】必须是对象或数组", fieldCode, parentField.code());
+            return;
+        }
+        long childCount = apiRequestFieldRepository.count(new LambdaQueryWrapper<ApiRequestField>()
+                .ne(id != null, ApiRequestField::getId, id)
+                .eq(ApiRequestField::getApiId, apiId)
+                .eq(ApiRequestField::getLocation, location)
+                .likeRight(ApiRequestField::getFieldCode, fieldCode + ".")
+                .likeRight(ApiRequestField::getFieldPath, fieldPath + "/"));
+        ArgumentAssert.isTrue(childCount == 0 || FieldDefinitionValidator.isContainerFieldType(fieldType),
+                "请求字段【{}】已有子字段，字段类型必须是对象或数组", fieldCode);
     }
 
     /**

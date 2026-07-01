@@ -12,14 +12,17 @@ import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
-import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiModelData;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class ApiFieldDefinitionServiceValidationTest {
 
@@ -128,6 +131,103 @@ class ApiFieldDefinitionServiceValidationTest {
         verify(modelDataRepository, never()).update(
                 org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void requestFieldSaveRejectsMissingParentField() {
+        ApiRequestFieldRepository requestFieldRepository = mock(ApiRequestFieldRepository.class);
+        ApiRequestFieldServiceImpl service = new ApiRequestFieldServiceImpl(
+                requestFieldRepository,
+                mock(ApiRepository.class));
+
+        assertThatThrownBy(() -> service.save(requestSaveDto(
+                        "organizationList.id",
+                        "/organizationList/id",
+                        FieldTypeEnum.STRING.getCode())))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("父字段【organizationList】不存在");
+
+        verify(requestFieldRepository, never()).save(any());
+    }
+
+    @Test
+    void responseFieldSaveRejectsNonContainerParentField() {
+        ApiResponseFieldRepository responseFieldRepository = mock(ApiResponseFieldRepository.class);
+        when(responseFieldRepository.getOne(any())).thenReturn(new ApiResponseField()
+                .setFieldCode("user")
+                .setFieldPath("/user")
+                .setFieldType(FieldTypeEnum.STRING.getCode()));
+        ApiResponseFieldServiceImpl service = new ApiResponseFieldServiceImpl(
+                responseFieldRepository,
+                mock(ApiRepository.class));
+
+        assertThatThrownBy(() -> service.save(responseSaveDto(
+                        "user.name",
+                        "/user/name",
+                        FieldTypeEnum.STRING.getCode())))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("父字段【user】必须是对象或数组");
+
+        verify(responseFieldRepository, never()).save(any());
+    }
+
+    @Test
+    void modelDataSaveRejectsNestedContainerField() {
+        ApiModelDataRepository modelDataRepository = mock(ApiModelDataRepository.class);
+        when(modelDataRepository.getOne(any())).thenReturn(new ApiModelData()
+                .setFieldCode("items")
+                .setFieldPath("/items")
+                .setFieldType(FieldTypeEnum.ARRAY.getCode()));
+        ApiModelDataServiceImpl service = new ApiModelDataServiceImpl(
+                modelDataRepository,
+                mock(ApiModelRepository.class));
+
+        assertThatThrownBy(() -> service.save(modelDataSaveDto(
+                        "items.detail",
+                        "/items/detail",
+                        FieldTypeEnum.OBJECT.getCode())))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("对象/集合子字段不能再配置为对象或数组");
+
+        verify(modelDataRepository, never()).save(any());
+    }
+
+    @Test
+    void requestFieldSaveRejectsScalarParentWhenChildrenExist() {
+        ApiRequestFieldRepository requestFieldRepository = mock(ApiRequestFieldRepository.class);
+        when(requestFieldRepository.count(any())).thenReturn(0L, 1L);
+        ApiRequestFieldServiceImpl service = new ApiRequestFieldServiceImpl(
+                requestFieldRepository,
+                mock(ApiRepository.class));
+
+        assertThatThrownBy(() -> service.save(requestSaveDto(
+                        "organizationList",
+                        "/organizationList",
+                        FieldTypeEnum.STRING.getCode())))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("已有子字段，字段类型必须是对象或数组");
+
+        verify(requestFieldRepository, never()).save(any());
+    }
+
+    @Test
+    void modelDataSaveAllowsChildFieldWhenParentIsObject() {
+        ApiModelDataRepository modelDataRepository = mock(ApiModelDataRepository.class);
+        when(modelDataRepository.getOne(any())).thenReturn(new ApiModelData()
+                .setFieldCode("user")
+                .setFieldPath("/user")
+                .setFieldType(FieldTypeEnum.OBJECT.getCode()));
+        when(modelDataRepository.save(any())).thenReturn(true);
+        ApiModelDataServiceImpl service = new ApiModelDataServiceImpl(
+                modelDataRepository,
+                mock(ApiModelRepository.class));
+
+        service.save(modelDataSaveDto(
+                "user.name",
+                "/user/name",
+                FieldTypeEnum.STRING.getCode()));
+
+        verify(modelDataRepository).save(any());
     }
 
     private static ApiRequestFieldSaveDTO requestSaveDto(String fieldCode, String fieldPath, String fieldType) {

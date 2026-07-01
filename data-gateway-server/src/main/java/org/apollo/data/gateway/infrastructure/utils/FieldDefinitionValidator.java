@@ -14,11 +14,29 @@ import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
  */
 public class FieldDefinitionValidator {
 
+    public record ParentField(String code, String path) {
+    }
+
     public static void validate(String fieldCode, String fieldPath, String fieldType) {
         String[] pathParts = validateFieldPath(fieldPath);
         String[] codeParts = validateFieldCode(fieldCode);
         validateFieldType(fieldType);
         validateNestedShape(fieldPath, pathParts, fieldCode, codeParts);
+    }
+
+    public static ParentField resolveParentField(String fieldCode, String fieldPath) {
+        String[] pathParts = validateFieldPath(fieldPath);
+        String[] codeParts = validateFieldCode(fieldCode);
+        validateNestedShape(fieldPath, pathParts, fieldCode, codeParts);
+        if (pathParts.length != 2) {
+            return null;
+        }
+        return new ParentField(codeParts[0], "/" + pathParts[0]);
+    }
+
+    public static boolean isContainerFieldType(String fieldType) {
+        FieldTypeEnum fieldTypeEnum = FieldTypeEnum.get(fieldType);
+        return FieldTypeEnum.ARRAY == fieldTypeEnum || FieldTypeEnum.OBJECT == fieldTypeEnum;
     }
 
     private static String[] validateFieldPath(String fieldPath) {
