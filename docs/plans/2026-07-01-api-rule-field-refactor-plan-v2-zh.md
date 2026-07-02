@@ -845,10 +845,10 @@ API 导出：
 
 ### 工作流配置
 
-- `WorkflowTriggerForm` 的入口模型候选必须按 `apiRole = SOURCE` 过滤。
-- `WorkflowConfigModal` 中 START 节点和入口模型候选必须按 `apiRole = SOURCE` 过滤。
-- 其他节点绑定 API 模型的页面如果表达“源请求入口”，候选 API 必须按 `apiRole = SOURCE` 过滤。
-- 工作流运行时仍可继续使用 `sourceModelCode` 匹配当前节点，但配置阶段不得允许选择 `TARGET` API 作为入口模型。
+- 工作流配置保持现有全局 API 模型匹配模式。
+- `WorkflowTriggerForm` 的入口模型候选继续来自 `/admin/api-model/filterList`，不按租户、应用、API 实例或 `apiRole` 过滤。
+- `WorkflowConfigModal` 中 START 节点和普通节点的 API 模型候选继续来自 `/admin/api-model/filterList`。
+- 工作流运行时继续使用 `sourceModelCode` 匹配当前节点；工作流模型选择不参与本次 SOURCE/TARGET 接口实例角色拆分。
 
 ### 关联计划同步
 
@@ -936,8 +936,7 @@ API 导出：
 - 任务页源模型候选列表只包含 `SOURCE` API，目标模型候选列表只包含 `TARGET` API。
 - API 表单按 `apiRole` 动态展示 `请求数据来源` 或 `响应结果规则`，并不再提交旧字段。
 - 任务导入时忽略跨环境 `sourceApiId` / `targetApiId`，按应用映射和模型编码重新解析 API。
-- `WorkflowTriggerForm` 入口模型候选列表只包含 `SOURCE` API。
-- `WorkflowConfigModal` START 节点和入口模型候选列表只包含 `SOURCE` API。
+- 工作流配置继续使用全局 API 模型候选，不按 `apiRole` 过滤。
 - 历史 Mongo 任务实例文档已存在 `targetData` 时继续按实例数据执行，新实例只由 `TransformTask.targetParamRuleSchema` 生成目标请求。
 
 ### 回归测试
@@ -990,7 +989,7 @@ API 导出：
 - 前端 API 页面按 `apiRole` 动态展示和提交规则字段，编辑时锁定 `apiRole`。
 - 前端 API 页面同步更新 `ApiConfig.vue`、`ApiFormModel.ts`、`pageconfig/api.json`、`views/interface-management/api-list/module/data-config.json`，移除旧字段引用。
 - 前端任务页面拆分源模型和目标模型，改用按 `appId + apiRole` 过滤的 API 候选接口，并同步更新 `TaskEdit.vue`、`FieldMappingConfig.vue`。
-- 工作流入口模型和 START 节点模型按 `SOURCE` API 过滤。
+- 工作流入口模型和 START 节点模型保持全局 API 模型候选，不接入 API 实例角色过滤。
 - 导入导出切换为新字段结构，不额外增加版本包装。
 
 ### 5. 缓存重建
@@ -1030,7 +1029,7 @@ API 导出：
 | API 字段被映射引用后被删除或改路径 | 字段映射悬空，任务运行失败 | 删除或修改请求字段、响应字段前，分别检查请求映射和响应映射里的 `source_field_id`、`target_field_id` 引用 |
 | 历史 Mongo 待执行实例缺少有效 targetData | 切换后无法回退旧 API 字段生成目标请求 | 停写窗口内输出待执行实例清单，按运维策略暂停、失败重试或人工补偿 |
 | 跨环境导入直接使用 API ID | `sourceApiId`、`targetApiId` 指向错误接口 | 导入时按应用映射和模型编码重新解析 API ID，导入文件 ID 仅作参考 |
-| 工作流入口误选 TARGET API | 工作流无法从目标接口作为入口稳定触发 | 工作流入口和 START 节点模型候选只展示 SOURCE API |
+| 工作流配置与任务配置候选来源混淆 | 工作流是全局模型编排，若误改为 API 实例候选会丢失跨租户/跨应用模型匹配能力 | 工作流配置继续使用 `/admin/api-model/filterList`，不按 `apiRole` 过滤；SOURCE/TARGET 过滤仅适用于任务配置 |
 | 前端仍提交旧字段 | 保存后配置丢失 | 发布前接口契约联调，后端拒绝未知旧字段或忽略并记录告警 |
 | 缓存未刷新 | 运行时读到旧规则或缺少新字段的旧对象 | API/任务保存、导入后清理并重建缓存；发布窗口清理 `api_data`、`api`、`transform_task_list` 等旧缓存 key |
 | 迁移后发现严重问题 | 新旧字段无法同时运行 | 使用发布前备份回滚数据库，并回退应用版本 |
@@ -1166,8 +1165,8 @@ API 导出：
 - 历史任务迁移后，`targetParamRuleSchema` 已由目标 API 的 `request_structure_definition` 回填且非空。
 - 目标 API 缺失旧 `request_structure_definition` 时，迁移校验失败并输出任务/API 清单。
 - 任务保存和编辑页面使用 `sourceModelCode`、`targetModelCode` 两个模型字段，不再使用单个 `modelCode` 代表源/目标。
-- `WorkflowTriggerForm` 入口模型候选只展示 `SOURCE` API。
-- `WorkflowConfigModal` START 节点和入口模型候选只展示 `SOURCE` API。
+- `WorkflowTriggerForm` 入口模型候选继续来自全局 API 模型列表，不按 `apiRole` 过滤。
+- `WorkflowConfigModal` START 节点和普通节点模型候选继续来自全局 API 模型列表，不按 `apiRole` 过滤。
 - 任务导入时，`sourceApiId`、`targetApiId` 按当前环境重新解析，跨环境导入不直接使用文件中的 API ID。
 - 非法 `apiRole` 枚举值在 API 保存、任务保存和导入时均被拒绝。
 - 历史任务完成迁移后仍能执行。
