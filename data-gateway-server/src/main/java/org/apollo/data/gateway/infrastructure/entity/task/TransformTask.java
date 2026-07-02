@@ -60,6 +60,10 @@ public class TransformTask implements Serializable {
     @TableField("source_app_name")
     private String sourceAppName;
 
+    @Schema(description = "源API ID")
+    @TableField("source_api_id")
+    private Long sourceApiId;
+
     @Schema(description = "目标应用ID")
     @TableField("target_app_id")
     private String targetAppId;
@@ -77,6 +81,10 @@ public class TransformTask implements Serializable {
     @TableField("target_app_name")
     private String targetAppName;
 
+    @Schema(description = "目标API ID")
+    @TableField("target_api_id")
+    private Long targetApiId;
+
     @Schema(description = "源API模型编码")
     @TableField("source_model_code")
     private String sourceModelCode;
@@ -92,6 +100,10 @@ public class TransformTask implements Serializable {
     @Schema(description = "目标API模型名称")
     @TableField("target_model_name")
     private String targetModelName;
+
+    @Schema(description = "目标入参规则")
+    @TableField("target_param_rule_schema")
+    private String targetParamRuleSchema;
 
     @Schema(description = "请求数据转换：0-禁用（直接透传），1-启用（映射转换）")
     @TableField("request_transform")

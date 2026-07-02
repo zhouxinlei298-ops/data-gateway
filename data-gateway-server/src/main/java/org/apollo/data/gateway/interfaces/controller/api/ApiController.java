@@ -75,6 +75,19 @@ public class ApiController {
     }
 
     /**
+     * 任务配置 API 候选列表查询
+     *
+     * @param apiDto API接口定义DTO列表查询对象
+     * @return List<ApiVO>
+     */
+    @Operation(summary = "任务配置API候选列表查询", method = "POST")
+    @HttpRequestLog(value = "任务配置API候选列表查询")
+    @PostMapping("/filterList")
+    public List<ApiVO> apiFilterList(@RequestBody ApiDTO apiDto) {
+        return apiService.filterList(apiDto);
+    }
+
+    /**
      * API接口定义详情查询
      *
      * @param id id

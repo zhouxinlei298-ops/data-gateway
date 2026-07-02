@@ -24,6 +24,7 @@ import org.apollo.data.gateway.infrastructure.framework.resolver.GeneralDataSche
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowTaskNodeExecutionService;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.ApplicationData;
 import org.junit.jupiter.api.Test;
@@ -60,7 +61,7 @@ class RpcRequestDataSchemaMappingApiFilterTest {
         RequestBodyData sourceDecryptBody = RequestBodyDataResolver.normalizeBody(bodyData);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, sourceDecryptBody);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA,
-                new ApplicationAPIData().setApi(new Api().setRequestDataDefinition(requestDataDefinition())));
+                new ApplicationAPIData().setApi(new Api().setRequestDataSourceSchema(requestDataDefinition())));
 
         StepVerifier.create(filter.filter(exchange, currentExchange -> Mono.just("done")))
                 .expectNext("done")
@@ -86,7 +87,7 @@ class RpcRequestDataSchemaMappingApiFilterTest {
         ServerApiDataExchange exchange = new DefaultServerApiDataExchange(null, null, null);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, bodyData);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA,
-                new ApplicationAPIData().setApi(new Api().setRequestDataDefinition(requestDataDefinition())));
+                new ApplicationAPIData().setApi(new Api().setRequestDataSourceSchema(requestDataDefinition())));
 
         StepVerifier.create(filter.filter(exchange, currentExchange -> Mono.just("done")))
                 .expectNext("done")
@@ -116,7 +117,7 @@ class RpcRequestDataSchemaMappingApiFilterTest {
         CountingExchange exchange = new CountingExchange();
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, decryptBody);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA,
-                new ApplicationAPIData().setApi(new Api().setRequestDataDefinition(requestDataDefinition())));
+                new ApplicationAPIData().setApi(new Api().setRequestDataSourceSchema(requestDataDefinition())));
 
         StepVerifier.create(filter.filter(exchange, currentExchange -> Mono.just("done")))
                 .expectNext("done")
@@ -139,6 +140,8 @@ class RpcRequestDataSchemaMappingApiFilterTest {
         ReflectionTestUtils.setField(transformTaskFilter, "dataTransformExecutorFactory",
                 new DataTransformExecutorFactory(List.of(fieldMappingExecutor)));
         ReflectionTestUtils.setField(transformTaskFilter, "dataSchemaDefinitionResolver", resolver);
+        ReflectionTestUtils.setField(transformTaskFilter, "workflowTaskNodeExecutionService",
+                mock(WorkflowTaskNodeExecutionService.class));
 
         ServerApiDataExchange exchange = exchangeWithFullDataInfoBody();
 
@@ -154,12 +157,11 @@ class RpcRequestDataSchemaMappingApiFilterTest {
         assertThat(invocations).hasSize(1);
         assertThat(invocations.get(0).getRpcRequest().getBody(TaskBodyRoleEnum.BODY).getBody())
                 .isEqualTo(Map.of(
-                        "dataInfo", Map.of(
-                                "organizationList", List.of(Map.of(
-                                        "id", "2061388105713852418",
-                                        "type", "proprietor_unit",
-                                        "typeName", "业主单位",
-                                        "name", "乐清经济开发区投资发展有限公司")))));
+                        "organizationList", List.of(Map.of(
+                                "id", "2061388105713852418",
+                                "type", "proprietor_unit",
+                                "typeName", "业主单位",
+                                "name", "乐清经济开发区投资发展有限公司"))));
     }
 
     private static String requestDataDefinition() {
@@ -190,7 +192,7 @@ class RpcRequestDataSchemaMappingApiFilterTest {
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA,
                 new ApplicationAPIData()
                         .setApplicationData(new ApplicationData().setAppId("source-app"))
-                        .setApi(new Api().setRequestDataDefinition(requestDataDefinition())));
+                        .setApi(new Api().setRequestDataSourceSchema(requestDataDefinition())));
         return exchange;
     }
 
@@ -234,9 +236,8 @@ class RpcRequestDataSchemaMappingApiFilterTest {
                         .setApiName("target-user-sync")
                         .setApiPath("/users")
                         .setRequestMethod("POST")
-                        .setRequestDataDefinition(requestDataDefinition())
-                        .setRequestStructureDefinition(requestStructureDefinition())
-                        .setResponseStructureDefinition(responseStructureDefinition()));
+                        .setRequestDataSourceSchema(requestDataDefinition())
+                        .setResponseResultRuleSchema(responseStructureDefinition()));
         when(fieldMappingRepository.listByMappingId(10L))
                 .thenReturn(List.of(
                         fieldMapping("/organizationList", "organizationList", SchemaFieldTypeEnum.ARRAY),
@@ -265,6 +266,7 @@ class RpcRequestDataSchemaMappingApiFilterTest {
                         .setSourceModelCode("user.sync")
                         .setTargetAppId("target-app")
                         .setTargetModelCode("target-model")
+                        .setTargetParamRuleSchema(requestStructureDefinition())
                         .setRequestTransform(true)
                         .setRequestMappingId(10L)
                         .setRequestShouldReEncrypt(false)

@@ -34,11 +34,14 @@ import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
+import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
+import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.apollo.data.gateway.infrastructure.framework.enums.ApiRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.HeaderData;
@@ -78,6 +81,7 @@ public class ApiServiceImpl implements ApiService {
     private final ApiRequestFieldRepository apiRequestFieldRepository;
     private final ApiResponseFieldRepository apiResponseFieldRepository;
     private final ApplicationRepository applicationRepository;
+    private final TransformTaskRepository transformTaskRepository;
 
     /**
      * 分页条件查询
@@ -96,6 +100,7 @@ public class ApiServiceImpl implements ApiService {
         queryWrapper.lambda().like(StringUtils.isNotBlank(apiDto.getApiName()), Api::getApiName, apiDto.getApiName());
         queryWrapper.lambda().eq(StringUtils.isNotBlank(apiDto.getModelCode()), Api::getModelCode, apiDto.getModelCode());
         queryWrapper.lambda().eq(StringUtils.isNotBlank(apiDto.getAppId()), Api::getAppId, apiDto.getAppId());
+        queryWrapper.lambda().eq(StringUtils.isNotBlank(apiDto.getApiRole()), Api::getApiRole, apiDto.getApiRole());
         buildPageQueryWrapper(api, queryWrapper);
         Page<Api> apiPage = apiRepository.page(page, queryWrapper);
         return assignment(convertApiVoPage(apiPage));
@@ -179,6 +184,17 @@ public class ApiServiceImpl implements ApiService {
         List<Api> apiList = apiRepository.list(queryWrapper);
         List<ApiVO> apiVoList = convertApiVoList(apiList);
         return assignment(apiVoList);
+    }
+
+    @Override
+    public List<ApiVO> filterList(ApiDTO apiDto) {
+        ArgumentAssert.notEmpty(apiDto.getAppId(), "应用ID不能为空");
+        validateApiRole(apiDto.getApiRole());
+        Api api = convertApiListQuery(apiDto);
+        QueryWrapper<Api> queryWrapper = new QueryWrapper<>(api);
+        buildListQueryWrapper(api, queryWrapper);
+        List<Api> apiList = apiRepository.list(queryWrapper);
+        return assignment(convertApiVoList(apiList));
     }
 
     /**
@@ -320,6 +336,8 @@ public class ApiServiceImpl implements ApiService {
         if (RpcTypeEnum.HTTP.getCode().equals(rpcType)) {
             ArgumentAssert.notEmpty(apiSaveDto.getRequestMethod(), "HTTP方法不能为空");
         }
+        validateApiRole(apiSaveDto.getApiRole());
+        validateRoleSchema(apiSaveDto.getApiRole(), apiSaveDto.getRequestDataSourceSchema(), apiSaveDto.getResponseResultRuleSchema());
         long count = apiRepository.count(new LambdaQueryWrapper<Api>().eq(Api::getAppId, apiSaveDto.getAppId())
                 .eq(Api::getModelCode, apiSaveDto.getModelCode()));
         ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个API模型接口");
@@ -368,6 +386,14 @@ public class ApiServiceImpl implements ApiService {
         if (RpcTypeEnum.HTTP.getCode().equals(rpcType)) {
             ArgumentAssert.notEmpty(apiUpdateDto.getRequestMethod(), "HTTP方法不能为空");
         }
+        validateApiRole(apiUpdateDto.getApiRole());
+        validateRoleSchema(apiUpdateDto.getApiRole(), apiUpdateDto.getRequestDataSourceSchema(), apiUpdateDto.getResponseResultRuleSchema());
+        Api originalApi = apiRepository.getById(apiUpdateDto.getId());
+        ArgumentAssert.notNull(originalApi, "API接口定义不存在");
+        ArgumentAssert.isTrue(StringUtils.equals(originalApi.getApiRole(), apiUpdateDto.getApiRole()), "接口用途角色不允许修改");
+        if (isApiReferenced(originalApi)) {
+            ArgumentAssert.isTrue(StringUtils.equals(originalApi.getModelCode(), apiUpdateDto.getModelCode()), "API已被任务引用，不允许修改模型编码");
+        }
         long count = apiRepository.count(new LambdaQueryWrapper<Api>()
                 .ne(Api::getId, apiUpdateDto.getId())
                 .eq(Api::getAppId, apiUpdateDto.getAppId())
@@ -403,6 +429,34 @@ public class ApiServiceImpl implements ApiService {
         api.setAppType(null);
         api.setAppName(null);
         return api;
+    }
+
+    private void validateApiRole(String apiRole) {
+        ArgumentAssert.notEmpty(apiRole, "接口用途角色不能为空");
+        ArgumentAssert.notNull(ApiRoleEnum.get(apiRole), "接口用途角色非法");
+    }
+
+    private void validateRoleSchema(String apiRole, String requestDataSourceSchema, String responseResultRuleSchema) {
+        if (ApiRoleEnum.SOURCE.getCode().equals(apiRole)) {
+            ArgumentAssert.notEmpty(requestDataSourceSchema, "请求数据来源不能为空");
+            return;
+        }
+        if (ApiRoleEnum.TARGET.getCode().equals(apiRole)) {
+            ArgumentAssert.notEmpty(responseResultRuleSchema, "响应结果规则不能为空");
+        }
+    }
+
+    private boolean isApiReferenced(Api api) {
+        long sourceCount = transformTaskRepository.count(new LambdaQueryWrapper<TransformTask>()
+                .eq(TransformTask::getSourceAppId, api.getAppId())
+                .eq(TransformTask::getSourceModelCode, api.getModelCode()));
+        if (sourceCount > 0) {
+            return true;
+        }
+        long targetCount = transformTaskRepository.count(new LambdaQueryWrapper<TransformTask>()
+                .eq(TransformTask::getTargetAppId, api.getAppId())
+                .eq(TransformTask::getTargetModelCode, api.getModelCode()));
+        return targetCount > 0;
     }
 
     /**
@@ -458,14 +512,16 @@ public class ApiServiceImpl implements ApiService {
             api.setApiName(apiData.getApiName());
             api.setApiPath(apiData.getApiPath());
             api.setApiType(apiData.getApiType());
+            validateApiRole(apiData.getApiRole());
+            validateRoleSchema(apiData.getApiRole(), apiData.getRequestDataSourceSchema(), apiData.getResponseResultRuleSchema());
+            api.setApiRole(apiData.getApiRole());
             api.setRequestIsEncrypted(apiData.getRequestIsEncrypted());
             api.setResponseIsEncrypted(apiData.getResponseIsEncrypted());
             api.setRpcType(apiData.getRpcType());
             api.setRequestMethod(apiData.getRequestMethod());
             api.setRequestFormat(apiData.getRequestFormat());
-            api.setRequestStructureDefinition(apiData.getRequestStructureDefinition());
-            api.setRequestDataDefinition(apiData.getRequestDataDefinition());
-            api.setResponseStructureDefinition(apiData.getResponseStructureDefinition());
+            api.setRequestDataSourceSchema(apiData.getRequestDataSourceSchema());
+            api.setResponseResultRuleSchema(apiData.getResponseResultRuleSchema());
             api.setAuthType(apiData.getAuthType());
             api.setRateLimit(apiData.getRateLimit());
             finalApiList.add(api);

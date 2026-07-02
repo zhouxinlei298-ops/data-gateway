@@ -45,9 +45,17 @@ public class TransformTaskUpdateDTO implements Serializable {
     @NotEmpty(message = "目标应用不能为空")
     private String targetAppId;
 
-    @Schema(description = "API模型编码")
-    @NotEmpty(message = "API模型不能为空")
-    private String modelCode;
+    @Schema(description = "源API模型编码")
+    @NotEmpty(message = "源API模型不能为空")
+    private String sourceModelCode;
+
+    @Schema(description = "目标API模型编码")
+    @NotEmpty(message = "目标API模型不能为空")
+    private String targetModelCode;
+
+    @Schema(description = "目标入参规则")
+    @NotEmpty(message = "目标入参规则不能为空")
+    private String targetParamRuleSchema;
 
     @Schema(description = "请求数据转换：0-禁用（直接透传），1-启用（映射转换）")
     @NotNull(message = "请求数据转换不能为空")

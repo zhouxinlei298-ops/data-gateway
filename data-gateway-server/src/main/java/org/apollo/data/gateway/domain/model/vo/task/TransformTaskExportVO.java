@@ -28,11 +28,20 @@ public class TransformTaskExportVO implements Serializable {
     @Schema(description = "任务名称")
     private String taskName;
 
+    @Schema(description = "源应用ID")
+    private String sourceAppId;
+
     @Schema(description = "源应用类型")
     private String sourceAppType;
 
+    @Schema(description = "目标应用ID")
+    private String targetAppId;
+
     @Schema(description = "目标应用类型")
     private String targetAppType;
+
+    @Schema(description = "源API ID")
+    private Long sourceApiId;
 
     @Schema(description = "源API模型编码")
     private String sourceModelCode;
@@ -40,11 +49,17 @@ public class TransformTaskExportVO implements Serializable {
     @Schema(description = "源API模型名称")
     private String sourceModelName;
 
+    @Schema(description = "目标API ID")
+    private Long targetApiId;
+
     @Schema(description = "目标API模型编码")
     private String targetModelCode;
 
     @Schema(description = "目标API模型名称")
     private String targetModelName;
+
+    @Schema(description = "目标入参规则")
+    private String targetParamRuleSchema;
 
     @Schema(description = "请求数据转换：0-禁用（直接透传），1-启用（映射转换）")
     private Boolean requestTransform;

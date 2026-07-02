@@ -44,6 +44,9 @@ public class TransformTaskDTO implements Serializable {
     @Schema(description = "源应用名称")
     private String sourceAppName;
 
+    @Schema(description = "源API ID")
+    private Long sourceApiId;
+
     @Schema(description = "目标应用ID", example = "1")
     private String targetAppId;
 
@@ -52,6 +55,9 @@ public class TransformTaskDTO implements Serializable {
 
     @Schema(description = "目标应用名称")
     private String targetAppName;
+
+    @Schema(description = "目标API ID")
+    private Long targetApiId;
 
     @Schema(description = "源API模型编码")
     private String sourceModelCode;
@@ -64,6 +70,9 @@ public class TransformTaskDTO implements Serializable {
 
     @Schema(description = "目标API模型名称")
     private String targetModelName;
+
+    @Schema(description = "目标入参规则")
+    private String targetParamRuleSchema;
 
     @Schema(description = "请求数据转换：0-禁用（直接透传），1-启用（映射转换）")
     private Boolean requestTransform;

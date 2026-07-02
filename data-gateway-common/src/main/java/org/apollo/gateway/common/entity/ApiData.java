@@ -50,6 +50,9 @@ public class ApiData implements Serializable {
     @Schema(description = "API请求类型：CREATE-新增，UPDATE-修改，VIEW-查看，PAGE-分页，LIST-列表，DELETE-删除")
     private String apiType;
 
+    @Schema(description = "API角色：SOURCE-入站源接口，TARGET-出站目标接口")
+    private String apiRole;
+
     @Schema(description = "请求数据类型（0=明文，1=密文）")
     private Boolean requestIsEncrypted;
 
@@ -65,14 +68,11 @@ public class ApiData implements Serializable {
     @Schema(description = "请求格式：JSON、XML、FORM等")
     private String requestFormat;
 
-    @Schema(description = "请求结构定义（JSON Schema）")
-    private String requestStructureDefinition;
+    @Schema(description = "请求数据来源")
+    private String requestDataSourceSchema;
 
-    @Schema(description = "请求数据定义（JSON Schema）")
-    private String requestDataDefinition;
-
-    @Schema(description = "响应结构定义（JSON Schema）")
-    private String responseStructureDefinition;
+    @Schema(description = "响应结果规则")
+    private String responseResultRuleSchema;
 
     @Schema(description = "认证类型：0-无认证，1-API Key，2-OAuth2，3-JWT")
     private Integer authType;

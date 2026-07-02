@@ -63,6 +63,15 @@ public class Api implements Serializable {
     @TableField("api_type")
     private String apiType;
 
+    @Schema(description = "API角色：SOURCE-入站源接口，TARGET-出站目标接口")
+    @TableField("api_role")
+    @EchoField(ref = "apiRoleName", api = EchoConstant.DICT_BEAN_NAME, dictType = "apiRole")
+    private String apiRole;
+
+    @Schema(description = "API角色名称")
+    @TableField(exist = false)
+    private String apiRoleName;
+
     @Schema(description = "请求数据类型（0=明文，1=密文）")
     @TableField("request_is_encrypted")
     private Boolean requestIsEncrypted;
@@ -98,17 +107,13 @@ public class Api implements Serializable {
     @TableField(exist = false)
     private String requestFormatName;
 
-    @Schema(description = "请求结构定义（JSON Schema）")
-    @TableField("request_structure_definition")
-    private String requestStructureDefinition;
+    @Schema(description = "请求数据来源")
+    @TableField("request_data_source_schema")
+    private String requestDataSourceSchema;
 
-    @Schema(description = "请求数据定义（JSON Schema）")
-    @TableField("request_data_definition")
-    private String requestDataDefinition;
-
-    @Schema(description = "响应结构定义（JSON Schema）")
-    @TableField("response_structure_definition")
-    private String responseStructureDefinition;
+    @Schema(description = "响应结果规则")
+    @TableField("response_result_rule_schema")
+    private String responseResultRuleSchema;
 
     @Schema(description = "认证类型：0-无认证，1-API Key，2-OAuth2，3-JWT")
     @TableField("auth_type")

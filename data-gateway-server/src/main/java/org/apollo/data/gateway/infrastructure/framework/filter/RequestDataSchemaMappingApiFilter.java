@@ -82,7 +82,7 @@ public class RequestDataSchemaMappingApiFilter implements ApiFilter, Ordered {
 
         String requestDataSchemaDefinition = Opt.ofNullable(applicationApiData)
                 .map(ApplicationAPIData::getApi)
-                .map(Api::getRequestDataDefinition)
+                .map(Api::getRequestDataSourceSchema)
                 .orElse("");
 
         // 解析JSON，保留解密过滤器中写入的 RequestBodyData 快照，避免丢失已推断出的 bodyType。

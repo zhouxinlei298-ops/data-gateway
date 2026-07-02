@@ -51,6 +51,7 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.apollo.data.gateway.infrastructure.framework.enums.ApiRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.*;
 import org.apollo.data.gateway.infrastructure.framework.mapping.mode.MappingModePluginRegistry;
@@ -373,16 +374,19 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         ArgumentAssert.notNull(targetApplication, "目标应用不存在");
         transformTask.setTargetAppType(targetApplication.getAppType());
         transformTask.setTargetAppName(targetApplication.getAppName());
-        String modelCode = transformTaskSaveDto.getModelCode();
-        Long sourceApiCount = apiRepository.countApiByModelCode(sourceAppId, modelCode);
-        ArgumentAssert.isFalse(sourceApiCount == 0, "源API接口不存在");
-        Long targetApiCount = apiRepository.countApiByModelCode(targetAppId, modelCode);
-        ArgumentAssert.isFalse(targetApiCount == 0, "目标API接口不存在");
-        ApiModelInfo apiModelInfo = apiModelRepository.getByCode(sourceApplication.getAppType(), modelCode);
-        transformTask.setSourceModelCode(apiModelInfo.getCode());
-        transformTask.setSourceModelName(apiModelInfo.getName());
-        transformTask.setTargetModelCode(apiModelInfo.getCode());
-        transformTask.setTargetModelName(apiModelInfo.getName());
+        ApiBindingPair apiBindingPair = resolveTaskApis(
+                sourceAppId,
+                transformTaskSaveDto.getSourceModelCode(),
+                targetAppId,
+                transformTaskSaveDto.getTargetModelCode());
+        transformTask.setSourceApiId(apiBindingPair.sourceApi().getId());
+        transformTask.setTargetApiId(apiBindingPair.targetApi().getId());
+        ApiModelInfo sourceApiModelInfo = resolveApiModel(sourceApplication.getAppType(), transformTaskSaveDto.getSourceModelCode(), "源API模型不存在");
+        ApiModelInfo targetApiModelInfo = resolveApiModel(targetApplication.getAppType(), transformTaskSaveDto.getTargetModelCode(), "目标API模型不存在");
+        transformTask.setSourceModelCode(sourceApiModelInfo.getCode());
+        transformTask.setSourceModelName(sourceApiModelInfo.getName());
+        transformTask.setTargetModelCode(targetApiModelInfo.getCode());
+        transformTask.setTargetModelName(targetApiModelInfo.getName());
 
         List<DataMapping> dataMappingList = Lists.newArrayList();
         List<FieldMapping> fieldMappingList = Lists.newArrayList();
@@ -391,8 +395,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             long requestMappingId = IdUtil.getSnowflakeNextId();
             DataMapping dataMapping = new DataMapping();
             dataMapping.setId(requestMappingId);
-            dataMapping.setModelCode(apiModelInfo.getCode());
-            dataMapping.setMappingName(apiModelInfo.getName() + "-请求字段映射");
+            dataMapping.setModelCode(sourceApiModelInfo.getCode());
+            dataMapping.setMappingName(sourceApiModelInfo.getName() + "-请求字段映射");
             dataMapping.setMappingType(MappingTypeEnum.REQUEST.getCode());
             dataMappingList.add(dataMapping);
             transformTask.setRequestMappingId(requestMappingId);
@@ -411,8 +415,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             long responseMappingId = IdUtil.getSnowflakeNextId();
             DataMapping dataMapping = new DataMapping();
             dataMapping.setId(responseMappingId);
-            dataMapping.setModelCode(apiModelInfo.getCode());
-            dataMapping.setMappingName(apiModelInfo.getName() + "-响应字段映射");
+            dataMapping.setModelCode(targetApiModelInfo.getCode());
+            dataMapping.setMappingName(targetApiModelInfo.getName() + "-响应字段映射");
             dataMapping.setMappingType(MappingTypeEnum.RESPONSE.getCode());
             dataMappingList.add(dataMapping);
             transformTask.setResponseMappingId(responseMappingId);
@@ -450,6 +454,28 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      */
     private void saveCheck(TransformTaskSaveDTO transformTaskSaveDto) {
 
+    }
+
+    private ApiBindingPair resolveTaskApis(String sourceAppId,
+                                           String sourceModelCode,
+                                           String targetAppId,
+                                           String targetModelCode) {
+        Api sourceApi = apiRepository.getApiByModelCode(sourceAppId, sourceModelCode);
+        ArgumentAssert.notNull(sourceApi, "源API接口不存在");
+        ArgumentAssert.isTrue(ApiRoleEnum.SOURCE.getCode().equals(sourceApi.getApiRole()), "源API接口用途角色必须为SOURCE");
+        Api targetApi = apiRepository.getApiByModelCode(targetAppId, targetModelCode);
+        ArgumentAssert.notNull(targetApi, "目标API接口不存在");
+        ArgumentAssert.isTrue(ApiRoleEnum.TARGET.getCode().equals(targetApi.getApiRole()), "目标API接口用途角色必须为TARGET");
+        return new ApiBindingPair(sourceApi, targetApi);
+    }
+
+    private ApiModelInfo resolveApiModel(String appType, String modelCode, String errorMessage) {
+        ApiModelInfo apiModelInfo = apiModelRepository.getByCode(appType, modelCode);
+        ArgumentAssert.notNull(apiModelInfo, errorMessage);
+        return apiModelInfo;
+    }
+
+    private record ApiBindingPair(Api sourceApi, Api targetApi) {
     }
 
     /**
@@ -491,16 +517,19 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         ArgumentAssert.notNull(targetApplication, "目标应用不存在");
         transformTask.setTargetAppType(targetApplication.getAppType());
         transformTask.setTargetAppName(targetApplication.getAppName());
-        String modelCode = transformTaskUpdateDto.getModelCode();
-        Long sourceApiCount = apiRepository.countApiByModelCode(sourceAppId, modelCode);
-        ArgumentAssert.isFalse(sourceApiCount == 0, "源API接口不存在");
-        Long targetApiCount = apiRepository.countApiByModelCode(targetAppId, modelCode);
-        ArgumentAssert.isFalse(targetApiCount == 0, "目标API接口不存在");
-        ApiModelInfo apiModelInfo = apiModelRepository.getByCode(sourceApplication.getAppType(), modelCode);
-        transformTask.setSourceModelCode(apiModelInfo.getCode());
-        transformTask.setSourceModelName(apiModelInfo.getName());
-        transformTask.setTargetModelCode(apiModelInfo.getCode());
-        transformTask.setTargetModelName(apiModelInfo.getName());
+        ApiBindingPair apiBindingPair = resolveTaskApis(
+                sourceAppId,
+                transformTaskUpdateDto.getSourceModelCode(),
+                targetAppId,
+                transformTaskUpdateDto.getTargetModelCode());
+        transformTask.setSourceApiId(apiBindingPair.sourceApi().getId());
+        transformTask.setTargetApiId(apiBindingPair.targetApi().getId());
+        ApiModelInfo sourceApiModelInfo = resolveApiModel(sourceApplication.getAppType(), transformTaskUpdateDto.getSourceModelCode(), "源API模型不存在");
+        ApiModelInfo targetApiModelInfo = resolveApiModel(targetApplication.getAppType(), transformTaskUpdateDto.getTargetModelCode(), "目标API模型不存在");
+        transformTask.setSourceModelCode(sourceApiModelInfo.getCode());
+        transformTask.setSourceModelName(sourceApiModelInfo.getName());
+        transformTask.setTargetModelCode(targetApiModelInfo.getCode());
+        transformTask.setTargetModelName(targetApiModelInfo.getName());
 
         List<DataMapping> dataMappingList = Lists.newArrayList();
         List<FieldMapping> fieldMappingList = Lists.newArrayList();
@@ -509,8 +538,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             long requestMappingId = IdUtil.getSnowflakeNextId();
             DataMapping dataMapping = new DataMapping();
             dataMapping.setId(requestMappingId);
-            dataMapping.setModelCode(apiModelInfo.getCode());
-            dataMapping.setMappingName(apiModelInfo.getName() + "-请求字段映射");
+            dataMapping.setModelCode(sourceApiModelInfo.getCode());
+            dataMapping.setMappingName(sourceApiModelInfo.getName() + "-请求字段映射");
             dataMapping.setMappingType(MappingTypeEnum.REQUEST.getCode());
             dataMappingList.add(dataMapping);
             transformTask.setRequestMappingId(requestMappingId);
@@ -529,8 +558,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             long responseMappingId = IdUtil.getSnowflakeNextId();
             DataMapping dataMapping = new DataMapping();
             dataMapping.setId(responseMappingId);
-            dataMapping.setModelCode(apiModelInfo.getCode());
-            dataMapping.setMappingName(apiModelInfo.getName() + "-响应字段映射");
+            dataMapping.setModelCode(targetApiModelInfo.getCode());
+            dataMapping.setMappingName(targetApiModelInfo.getName() + "-响应字段映射");
             dataMapping.setMappingType(MappingTypeEnum.RESPONSE.getCode());
             dataMappingList.add(dataMapping);
             transformTask.setResponseMappingId(responseMappingId);
@@ -921,6 +950,15 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             transformTask.setTargetAppName(targetApplication.getAppName());
             transformTask.setTargetModelCode(taskExportVo.getTargetModelCode());
             transformTask.setTargetModelName(taskExportVo.getTargetModelName());
+            ApiBindingPair apiBindingPair = resolveTaskApis(
+                    sourceApplication.getAppId(),
+                    taskExportVo.getSourceModelCode(),
+                    targetApplication.getAppId(),
+                    taskExportVo.getTargetModelCode());
+            transformTask.setSourceApiId(apiBindingPair.sourceApi().getId());
+            transformTask.setTargetApiId(apiBindingPair.targetApi().getId());
+            transformTask.setTargetParamRuleSchema(taskExportVo.getTargetParamRuleSchema());
+            ArgumentAssert.notEmpty(transformTask.getTargetParamRuleSchema(), "目标入参规则不能为空");
             transformTask.setRequestTransform(taskExportVo.getRequestTransform());
             transformTask.setRequestShouldReEncrypt(taskExportVo.getRequestShouldReEncrypt());
             transformTask.setResponseShouldReEncrypt(taskExportVo.getResponseShouldReEncrypt());
@@ -931,13 +969,9 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 requestDataMappingId = requestDataMapping.getId();
                 List<TaskFieldMappingExportVO> requestFieldMappingList = taskExportVo.getRequestFieldMappingList();
                 if (CollectionUtils.isNotEmpty(requestFieldMappingList)) {
-                    Api sourceApi = apiRepository.getApiByModelCode(sourceApplication.getAppId(), taskExportVo.getSourceModelCode());
-                    ArgumentAssert.notNull(sourceApi, "源API接口不存在");
-                    Api targetApi = apiRepository.getApiByModelCode(targetApplication.getAppId(), taskExportVo.getTargetModelCode());
-                    ArgumentAssert.notNull(targetApi, "目标API接口不存在");
                     for (TaskFieldMappingExportVO fieldMappingExportVo : requestFieldMappingList) {
                         FieldMapping fieldMapping = toImportedFieldMapping(fieldMappingExportVo);
-                        prepareImportedRequestFieldMapping(fieldMapping, requestDataMappingId, tenantId, sourceApi, targetApi);
+                        prepareImportedRequestFieldMapping(fieldMapping, requestDataMappingId, tenantId, apiBindingPair.sourceApi(), apiBindingPair.targetApi());
                         finalFieldMappingList.add(fieldMapping);
                     }
                 }
@@ -951,13 +985,9 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 responseDataMappingId = responseDataMapping.getId();
                 List<TaskFieldMappingExportVO> responseFieldMappingList = taskExportVo.getResponseFieldMappingList();
                 if (CollectionUtils.isNotEmpty(responseFieldMappingList)) {
-                    Api sourceApi = apiRepository.getApiByModelCode(sourceApplication.getAppId(), taskExportVo.getSourceModelCode());
-                    ArgumentAssert.notNull(sourceApi, "源API接口不存在");
-                    Api targetApi = apiRepository.getApiByModelCode(targetApplication.getAppId(), taskExportVo.getTargetModelCode());
-                    ArgumentAssert.notNull(targetApi, "目标API接口不存在");
                     for (TaskFieldMappingExportVO fieldMappingExportVo : responseFieldMappingList) {
                         FieldMapping fieldMapping = toImportedFieldMapping(fieldMappingExportVo);
-                        prepareImportedResponseFieldMapping(fieldMapping, responseDataMappingId, tenantId, sourceApi, targetApi);
+                        prepareImportedResponseFieldMapping(fieldMapping, responseDataMappingId, tenantId, apiBindingPair.sourceApi(), apiBindingPair.targetApi());
                         finalFieldMappingList.add(fieldMapping);
                     }
                 }

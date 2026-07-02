@@ -10,6 +10,7 @@ import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant
 import org.apollo.data.gateway.infrastructure.framework.context.ReactorRequestContextHolder;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
+import org.apollo.data.gateway.infrastructure.framework.enums.ApiRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApplicationData;
@@ -82,6 +83,7 @@ public class RequestApplicationApiFilter implements ApiFilter, Ordered {
 
             Api api = apiRepository.getApiByModelCode(appId, modelCode);
             ArgumentAssert.notNull(api, "API接口信息不存在，appId: {}, code: {}", appId, modelCode);
+            ArgumentAssert.isTrue(ApiRoleEnum.SOURCE.getCode().equals(api.getApiRole()), "该API不能作为开放网关入站源接口");
             ArgumentAssert.isTrue(api.getStatus(), "抱歉，该功能暂时还不能使用。请联系管理员了解详情，谢谢！");
             // 构建并存储应用API数据
             ApplicationAPIData applicationApiData = new ApplicationAPIData();

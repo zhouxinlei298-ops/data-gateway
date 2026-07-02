@@ -96,7 +96,7 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
             transformTaskLog.setRequestBody(requestBody);
 
             String rpcResult = executeRpcCall(executeDto, instance, headerMap, paramMap, transformTask.getTargetAppName());
-            R rpcResponse = processRpcResponse(rpcResult, api.getResponseStructureDefinition(), transformTaskLog, instance);
+            R rpcResponse = processRpcResponse(rpcResult, api.getResponseResultRuleSchema(), transformTaskLog, instance);
             executeSuccess = rpcResponse.isSuccess();
             if (!executeSuccess) {
                 errorCode = rpcResponse.getErrorCode();

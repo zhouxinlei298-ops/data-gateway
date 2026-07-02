@@ -1,6 +1,5 @@
 package org.apollo.data.gateway.infrastructure.framework.executor;
 
-import cn.hutool.core.lang.Opt;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.apache.commons.lang3.ObjectUtils;
@@ -90,14 +89,11 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
         SchemaFieldTypeEnum schemaBodyType = requestSchemaBodyData.getBodyType();
         Object requestSchemaBody = requestSchemaBodyData.getBody();
 
-        ApiData targetApiData = invocation.getTargetApiData();
-        String requestDataDefinition = Opt.ofNullable(targetApiData).map(ApiData::getRequestDataDefinition).orElse("");
         CompiledMappingPlan mappingPlan = getOrCompileMappingPlan(
                 exchange,
                 transformTask.getRequestMappingId(),
                 fieldMappingList);
-        Object mappedBody = mappingPlanExecutor.execute(requestSchemaBody, schemaBodyType, mappingPlan);
-        Object transformBodyData = applyRequestDataDefinition(requestDataDefinition, mappedBody);
+        Object transformBodyData = mappingPlanExecutor.execute(requestSchemaBody, schemaBodyType, mappingPlan);
 
         // 步骤5: 设置各种格式的请求体
         String encryptedParam = exchange.getRequestDataParam().getParam();
@@ -140,11 +136,7 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
 
         List<FieldMapping> fieldMappingList = getOrLoadFieldMappingList(exchange, transformTask.getResponseMappingId());
         ArgumentAssert.notEmpty(fieldMappingList, "{}响应数据转换已开启，缺失字段映射关系，请检查配置", transformTask.getTaskName());
-        CompiledMappingPlan mappingPlan = getOrCompileMappingPlan(
-                exchange,
-                transformTask.getResponseMappingId(),
-                fieldMappingList);
-        return mappingPlanExecutor.execute(data, resolveResponseBodyType(data), mappingPlan);
+        return transformResponseBody(exchange, transformTask, data, fieldMappingList);
     }
 
     /**
@@ -183,6 +175,19 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
             return SchemaFieldTypeEnum.JSON_ARRAY;
         }
         return SchemaFieldTypeEnum.JSON;
+    }
+
+    private Object transformResponseBody(ServerApiDataExchange exchange,
+                                         TransformTask transformTask,
+                                         Object data,
+                                         List<FieldMapping> fieldMappingList) {
+        // Keep structured Map/List response bodies on the direct mapping path that replaced
+        // DataMappingRequestResolver.parseJsonToMap((Map<String, Object>) map, dataFieldMappingList).
+        CompiledMappingPlan mappingPlan = getOrCompileMappingPlan(
+                exchange,
+                transformTask.getResponseMappingId(),
+                fieldMappingList);
+        return mappingPlanExecutor.execute(data, resolveResponseBodyType(data), mappingPlan);
     }
 
 }

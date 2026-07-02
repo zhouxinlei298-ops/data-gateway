@@ -85,7 +85,7 @@ class DataTransformFieldMappingExecutorTest {
     }
 
     @Test
-    void transformRequestMapsCollectionObjectIdToTargetIdAndWrapsTargetSchema() {
+    void transformRequestMapsCollectionObjectIdToTargetIdWithoutTargetSchemaWrapping() {
         DataTransformFieldMappingExecutor executor = new DataTransformFieldMappingExecutor();
         mockRepositories(
                 executor,
@@ -112,12 +112,11 @@ class DataTransformFieldMappingExecutorTest {
 
         assertThat(taskRequest.getBody(TaskBodyRoleEnum.BODY).getBody())
                 .isEqualTo(Map.of(
-                        "dataInfo", Map.of(
-                                "organizationList", List.of(Map.of(
-                                        "id", "2061388105713852418",
-                                        "type", "proprietor_unit",
-                                        "typeName", "业主单位",
-                                        "name", "乐清经济开发区投资发展有限公司")))));
+                        "organizationList", List.of(Map.of(
+                                "id", "2061388105713852418",
+                                "type", "proprietor_unit",
+                                "typeName", "业主单位",
+                                "name", "乐清经济开发区投资发展有限公司"))));
         assertThat(taskRequest.getBody(TaskBodyRoleEnum.ORIGINAL_DECRYPT).getBody())
                 .isEqualTo(fullUserDataInfoBody());
     }
@@ -235,7 +234,7 @@ class DataTransformFieldMappingExecutorTest {
                 .thenReturn(new ApiData()
                         .setApiPath("/users")
                         .setRequestMethod("POST")
-                        .setRequestDataDefinition(requestDataDefinition));
+                        .setRequestDataSourceSchema(requestDataDefinition));
         when(fieldMappingRepository.listByMappingId(10L))
                 .thenReturn(fieldMappings);
 

@@ -381,7 +381,7 @@ where a.request_structure_definition is null
 
 ```sql
 alter table sys_api
-  add column api_role varchar(32) comment '接口用途角色：SOURCE-入站源接口，TARGET-出站目标接口';
+  add column api_role varchar(32) comment 'API角色：SOURCE-入站源接口，TARGET-出站目标接口';
 
 alter table sys_api
   add column request_data_source_schema text comment '请求数据来源';

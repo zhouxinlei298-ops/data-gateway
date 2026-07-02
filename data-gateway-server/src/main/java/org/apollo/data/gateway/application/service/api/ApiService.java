@@ -41,6 +41,14 @@ public interface ApiService {
      */
     List<ApiVO> list(ApiDTO apiDto);
 
+    /**
+     * 任务配置 API 候选集合查询。
+     *
+     * @param apiDto API接口定义DTO查询对象
+     * @return List<ApiVO>
+     */
+    List<ApiVO> filterList(ApiDTO apiDto);
+
 
     /**
      * 根据id查询API接口定义

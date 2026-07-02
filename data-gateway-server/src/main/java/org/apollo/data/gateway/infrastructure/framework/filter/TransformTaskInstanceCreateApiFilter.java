@@ -235,9 +235,9 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
      * @param apiData  目标API数据
      */
     private void setResponseDefinition(TransformTaskInstanceDocument instance, ApiData apiData) {
-        String targetResponseStructureDefinition = apiData.getResponseStructureDefinition();
-        ArgumentAssert.notEmpty(targetResponseStructureDefinition, "响应结构定义未设置");
-        instance.setTargetResponseStructureDefinition(targetResponseStructureDefinition);
+        String responseResultRuleSchema = apiData.getResponseResultRuleSchema();
+        ArgumentAssert.notEmpty(responseResultRuleSchema, "响应结果规则未设置");
+        instance.setTargetResponseStructureDefinition(responseResultRuleSchema);
     }
 
     /**
@@ -265,9 +265,10 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
         // 设置目标解密数据（转换后请求体的数据）
         instance.setTargetDecryptData(RequestBodyDataResolver.convertBodyToString(taskRpcRequest.getBody()));
 
-        // 解析并设置目标数据（根据目标API的请求结构定义解析）
-        String requestStructureDefinition = apiData.getRequestStructureDefinition();
-        ArgumentAssert.notEmpty(requestStructureDefinition, "API接口【{}】请求结构定义不能为空", apiData.getApiName());
+        // 解析并设置目标数据（根据任务侧目标入参规则解析）
+        TransformTask transformTask = invocation.getTransformTask();
+        String requestStructureDefinition = transformTask.getTargetParamRuleSchema();
+        ArgumentAssert.notEmpty(requestStructureDefinition, "任务【{}】目标入参规则不能为空", transformTask.getTaskName());
         Map<String, Object> requestStructureData = dataSchemaDefinitionResolver.resolver2RequestStructureData(
                 requestStructureDefinition, requestDataParam, invocation, exchange);
         instance.setTargetData(JsonUtils.getJson().toJson(requestStructureData));
