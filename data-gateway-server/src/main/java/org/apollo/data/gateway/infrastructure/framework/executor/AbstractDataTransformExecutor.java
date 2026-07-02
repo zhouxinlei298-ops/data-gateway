@@ -23,6 +23,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.DataFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
+import org.apollo.data.gateway.infrastructure.framework.enums.ApiRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
@@ -155,7 +156,10 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
                 exchange,
                 GatewayConstant.GATEWAY_TARGET_API_DATA_CACHE);
         String cacheKey = targetAppId + ":" + targetModelCode;
-        return cache.computeIfAbsent(cacheKey, key -> apiRepository.getApiDataByModelCode(targetAppId, targetModelCode));
+        ApiData targetApiData = cache.computeIfAbsent(cacheKey, key -> apiRepository.getApiDataByModelCode(targetAppId, targetModelCode));
+        ArgumentAssert.notNull(targetApiData, "目标API接口不存在，appId: {}, code: {}", targetAppId, targetModelCode);
+        ArgumentAssert.isTrue(ApiRoleEnum.TARGET.getCode().equals(targetApiData.getApiRole()), "目标API接口用途角色必须为TARGET");
+        return targetApiData;
     }
 
     /**

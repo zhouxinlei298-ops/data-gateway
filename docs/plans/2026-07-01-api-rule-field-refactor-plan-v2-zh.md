@@ -899,9 +899,9 @@ API 导出：
 
 导入导出策略：
 
-- 导出只包含新字段，标记 `schemaVersion=2`。
+- 导出只包含新字段，不额外增加版本包装。
 - 导入只接受新字段。
-- 历史文件需要通过迁移转换器先转成 `schemaVersion=2`。
+- 历史文件需要通过迁移转换器先转成新字段结构。
 
 ## 测试计划
 
@@ -955,7 +955,7 @@ API 导出：
 - 完成数据库备份。
 - 执行迁移前 API 唯一性、缺失 API、目标 API 缺失 `request_structure_definition` 检查。
 - 准备 `data-gateway/sql/` 下的 DDL Part 1、DML、DDL Part 2 脚本，并确认唯一索引只在重复 API 清理完成后创建。
-- 准备历史导入文件转换器，将旧字段转换为 `schemaVersion=2`。
+- 准备历史导入文件转换器，将旧字段转换为新字段结构。
 - 准备缓存清理和重建脚本。
 - 准备回滚脚本和备份恢复方案。
 - 同步参数位置分组关联计划中的旧字段术语，避免实施时继续引用 `requestStructureDefinition`。
@@ -991,7 +991,7 @@ API 导出：
 - 前端 API 页面同步更新 `ApiConfig.vue`、`ApiFormModel.ts`、`pageconfig/api.json`、`views/interface-management/api-list/module/data-config.json`，移除旧字段引用。
 - 前端任务页面拆分源模型和目标模型，改用按 `appId + apiRole` 过滤的 API 候选接口，并同步更新 `TaskEdit.vue`、`FieldMappingConfig.vue`。
 - 工作流入口模型和 START 节点模型按 `SOURCE` API 过滤。
-- 导入导出切换为 `schemaVersion=2`。
+- 导入导出切换为新字段结构，不额外增加版本包装。
 
 ### 5. 缓存重建
 
