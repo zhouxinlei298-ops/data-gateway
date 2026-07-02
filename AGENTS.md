@@ -60,29 +60,4 @@ data-gateway/
 
 ## 技能调度约定
 
-> **每次回答用户前，必须在开头明确标注本次调度了哪个技能**，格式如下：
-
-```
-本次调度技能
-- 主技能：xxx
-- 底层方法论：xxx
-```
-
-后端常见任务与技能匹配（识别后自动调度）：
-
-| 任务场景 | 主技能 |
-| --- | --- |
-| Spring Boot 3.x + WebFlux 响应式开发 | `spring-boot-engineer` |
-| 工作流引擎设计、触发机制、节点编排 | `architecture-designer` |
-| 微服务、消息驱动、缓存路由 | `microservices-architect` |
-| API 设计、ApiFilter 责任链、OpenAPI 推送 | `api-designer` |
-| MongoDB + MySQL + Redis 三库协同 | `database-optimizer` |
-| DDL 设计、SQL 优化 | `sql-pro` |
-| Java 21 多模块、MapStruct、对象转换 | `java-architect` |
-| 单元测试、Mockito、ArchUnit | `test-master` |
-| Docker + Jenkins CI/CD | `devops-engineer` |
-| 监控、Prometheus、告警 | `monitoring-expert` |
-| 安全审查、JWT、加解密、脱敏 | `security-reviewer` / `secure-code-guardian` |
-| 代码审查、Bug 排查、回归风险 | `code-reviewer` |
-
-底层方法论（superpower，几乎每次伴随触发）：`writing-plans` / `executing-plans` / `brainstorming` / `systematic-debugging` / `test-driven-development` / `verification-before-completion` / `requesting-code-review` / `dispatching-parallel-agents`。
+技能调度总约定统一维护在根目录 [`../AGENTS.md`](../AGENTS.md)。本文件只维护后端工程上下文与开发约定，避免重复维护技能表。

@@ -291,9 +291,17 @@ flowchart LR
 本次发布要求一次性完成历史数据迁移和运行时代码切换。数据库迁移分为同一发布窗口内的四个步骤：
 
 1. 迁移前校验与备份。
-2. 新增新字段并回填历史数据。
+2. 新增新字段和唯一索引，并回填历史数据。
 3. 校验新字段数据完整性。
 4. 应用发布切换成功后下线旧字段。
+
+SQL 脚本必须按仓库约定独立放在 `data-gateway/sql/`，不放在 `docs/` 下；同一分支按 DDL/DML 拆分：
+
+- DDL Part 1：新增字段、在重复数据清理后新增 `sys_api(tenant_id, app_id, model_code)` 唯一索引。
+- DML：回填 `apiRole`、新规则字段、`sourceApiId`、`targetApiId`、`targetParamRuleSchema`。
+- DDL Part 2：应用发布并验证通过后删除旧列。
+
+涉及表结构变更时，必须先执行 DDL Part 1 并确认数据库结构已落库，再使用 `code-generator` 模块的 `MybatisPlusGenerator` 重新生成相关实体、DTO、VO、Mapper/Repository 等产物；不要手写替代生成产物。
 
 ### 1. 迁移前校验与备份
 
@@ -317,7 +325,12 @@ having count(*) > 1;
 
 如果存在重复数据，需要先清洗，否则无法稳定回填 `source_api_id` 和 `target_api_id`。本次改造不允许通过 `apiRole` 区分同一应用和模型编码下的多条 API。
 
-当前表上已有 `idx_sys_api_app_id`、`idx_sys_api_tenant_id`、`idx_sys_api_tenant_app`、`idx_sys_api_model_code` 等普通索引；本计划不假设已有数据库唯一索引。唯一性通过迁移前查重、后端保存校验和停写窗口控制，避免在存量数据未清洗前直接增加强约束导致发布失败。
+当前表上已有 `idx_sys_api_app_id`、`idx_sys_api_tenant_id`、`idx_sys_api_tenant_app`、`idx_sys_api_model_code` 等普通索引。迁移前查重和清洗完成后，需要新增 `sys_api(tenant_id, app_id, model_code)` 唯一索引，把“同一租户下应用 + 模型唯一”这一任务解析前提落实到数据库层。唯一索引必须在重复数据清理完成后创建，避免因存量脏数据导致发布失败。
+
+```sql
+alter table sys_api
+  add unique key uk_sys_api_tenant_app_model (tenant_id, app_id, model_code);
+```
 
 迁移前检查任务是否能匹配源/目标 API：
 
@@ -355,10 +368,12 @@ join sys_api a
  and a.app_id = t.target_app_id
  and a.model_code = t.target_model_code
 where a.request_structure_definition is null
-   or a.request_structure_definition = '';
+   or trim(a.request_structure_definition) = '';
 ```
 
 `request_structure_definition` 是旧目标入参规则的必填项。以上检查存在结果时，说明历史目标 API 配置不完整，必须人工补齐或修正后才能执行正式迁移。
+
+业务已确认不存在同一条 API 既被作为源接口又被作为目标接口引用的历史数据，因此本计划不增加双向引用 API 的阻塞校验，也不提供双向引用拆分脚本。
 
 ### 2. 新增字段
 
@@ -493,7 +508,7 @@ where source_api_id is null
 select id, app_id, model_code
 from sys_api
 where api_role = 'SOURCE'
-  and (request_data_source_schema is null or request_data_source_schema = '');
+  and (request_data_source_schema is null or trim(request_data_source_schema) = '');
 ```
 
 校验 TARGET 接口是否具备响应结果规则：
@@ -502,7 +517,7 @@ where api_role = 'SOURCE'
 select id, app_id, model_code
 from sys_api
 where api_role = 'TARGET'
-  and (response_result_rule_schema is null or response_result_rule_schema = '');
+  and (response_result_rule_schema is null or trim(response_result_rule_schema) = '');
 ```
 
 校验任务目标入参规则是否完整：
@@ -511,7 +526,7 @@ where api_role = 'TARGET'
 select id, task_id
 from sys_transform_task
 where target_param_rule_schema is null
-   or target_param_rule_schema = '';
+   or trim(target_param_rule_schema) = '';
 ```
 
 以上结果需要结合业务判断：
@@ -560,7 +575,7 @@ alter table sys_api drop column response_structure_definition;
 - 新增 `targetParamRuleSchema`
 - `TransformTaskSaveDTO` / `TransformTaskUpdateDTO` 将当前单个 `modelCode` 拆分为 `sourceModelCode`、`targetModelCode`
 
-`sourceAppId`、`targetAppId`、`sourceModelCode`、`targetModelCode` 仍是任务的主输入字段，由前端提交。后端按 `(appId, modelCode)` 解析唯一 API，再校验 `apiRole`，回填 `sourceApiId`、`targetApiId`。`sourceApiId`、`targetApiId` 作为存储字段存在，用于运行时引用和缓存查询。
+`sourceAppId`、`targetAppId`、`sourceModelCode`、`targetModelCode` 仍是任务的主输入字段，由前端提交。后端分别按 `(sourceAppId, sourceModelCode)` 解析唯一源 API、按 `(targetAppId, targetModelCode)` 解析唯一目标 API，再校验 `apiRole`，回填 `sourceApiId`、`targetApiId`。`sourceApiId`、`targetApiId` 作为存储字段存在，用于运行时引用和缓存查询。
 
 当前任务保存接口只有单个 `modelCode`，并将源、目标模型都写为同一个编码；本次改造必须同步调整任务保存、更新、编辑回显和字段映射组件契约，不能继续使用单 `modelCode` 表达 A -> B。
 
@@ -622,17 +637,18 @@ API 保存：
 - API 保存/更新后清理 API 资产缓存。
 - 任务保存/更新后清理任务缓存、字段映射计划缓存和目标入参规则相关缓存。
 - 导入 API 或任务后，先清理相关缓存，再重建新缓存。
-
-新增缓存键版本：
-
-```text
-api-data:v2:{tenantId}:{appId}:{modelCode}
-transform-task:v2:{tenantId}:{taskId}
-```
+- 本次不升级缓存 key 版本，继续使用现有 `api_data`、`api`、`transform_task_list` 等缓存 key。
+- 发布/迁移窗口必须清理旧缓存，避免旧缓存对象缺少新字段；应用切换后按新字段重新加载并重建缓存。
 
 ### 4. 运行链路
 
 #### 源请求阶段
+
+`RequestApplicationApiFilter`：
+
+- 当前按 `appId + modelCode` 读取源 API。
+- 改造后读取源 API 后必须校验 `sourceApi.apiRole = SOURCE`。
+- 如果请求命中 `TARGET` API，应直接拒绝并提示该 API 不能作为开放网关入站源接口，避免后续链路因缺少请求数据来源才失败。
 
 `RequestDataSchemaMappingApiFilter`：
 
@@ -744,6 +760,7 @@ transform-task:v2:{tenantId}:{taskId}
 - `SOURCE` 接口用于 A 入站源接口，只展示 `请求数据来源`。
 - `TARGET` 接口用于 B 出站目标接口，只展示 `响应结果规则`。
 - 编辑已有 API 时，接口用途角色不可修改；如需改变方向，请新建 API。
+- 前端实现需要同步更新 `ApiConfig.vue`、`ApiFormModel.ts`、`pageconfig/api.json`、`views/interface-management/api-list/module/data-config.json`，移除 `requestStructureDefinition`、`requestDataDefinition`、`responseStructureDefinition` 旧字段引用，改为 `apiRole`、`requestDataSourceSchema`、`responseResultRuleSchema`。
 
 ### 任务管理页面
 
@@ -763,6 +780,7 @@ transform-task:v2:{tenantId}:{taskId}
 - `FieldMappingConfig.vue` 入参拆为 `sourceModelCode`、`targetModelCode`。
 - 请求映射和响应映射均按 `sourceAppId + sourceModelCode` 加载源字段，按 `targetAppId + targetModelCode` 加载目标字段。
 - 编辑回显时，分别回填 `sourceModelCode` 和 `targetModelCode`，不再把 `sourceModelCode` 写回单个 `modelCode`。
+- 前端实现需要同步更新 `views/task-management/task-list/module/TaskEdit.vue`、`views/task-management/task-list/module/FieldMappingConfig.vue`，移除单 `modelCode` 契约并接入源/目标两个模型。
 
 `目标入参规则` 提示：
 
@@ -778,7 +796,7 @@ transform-task:v2:{tenantId}:{taskId}
 - 新增任务 API 候选查询接口 `POST /admin/api/filterList`，按 `appId + apiRole + status` 返回可选 API 列表；前端源模型下拉请求 `apiRole=SOURCE`，目标模型下拉请求 `apiRole=TARGET`。
 - 请求参数包含 `appId`、`apiRole`、`status`，`apiRole` 必填且只能是 `SOURCE` 或 `TARGET`，`status` 使用现有启停状态枚举。
 - 响应字段包含 `id`、`apiName`、`modelCode`、`modelName`、`apiRole`。
-- 候选项展示使用 API 名称和模型名称，提交值仍使用 `modelCode`，后端按 `appId + modelCode` 解析 API 并兜底校验角色。
+- 候选项展示使用 API 名称和模型名称，提交值仍使用 `modelCode`，后端按 `(sourceAppId, sourceModelCode)`、`(targetAppId, targetModelCode)` 分别解析 API 并兜底校验角色。
 - 后端保存时仍按 `apiRole` 做兜底校验：源应用 + 源模型解析出的 API 必须为 `SOURCE`，目标应用 + 目标模型解析出的 API 必须为 `TARGET`。
 - 目标入参规则必填，提交为 `targetParamRuleSchema`。
 
@@ -802,7 +820,7 @@ API 导出：
 - 输出 `requestDataSourceSchema`
 - 输出 `responseResultRuleSchema`
 - 不再输出旧字段
-- 同步更新 `ApiFormModel.ts`、`pageconfig/api.json`、`views/interface-management/api-list/module/data-config.json` 等前端类型和配置驱动字段，移除旧字段引用。
+- 同步更新 `ApiConfig.vue`、`ApiFormModel.ts`、`pageconfig/api.json`、`views/interface-management/api-list/module/data-config.json` 等前端类型、页面和配置驱动字段，移除旧字段引用。
 
 任务导出：
 
@@ -869,12 +887,14 @@ API 导出：
 | 目标入参规则 | `TransformTask.targetParamRuleSchema` |
 | B 的响应结果规则 | `TargetApi.responseResultRuleSchema` |
 
+开放网关入口读取源 API 后必须校验 `SourceApi.apiRole = SOURCE`，`TARGET` API 不允许作为 `/openapi/**` 入站源接口。
+
 写入策略：
 
 - API 保存只写 `apiRole`、`requestDataSourceSchema`、`responseResultRuleSchema`。
 - 已存在 API 不允许修改 `apiRole`。
 - 已被任务引用的 API 不允许修改 `appId`、`modelCode`、`apiRole`。
-- 任务保存提交 `sourceAppId`、`sourceModelCode`、`targetAppId`、`targetModelCode`、`targetParamRuleSchema`，后端解析并回填 `sourceApiId`、`targetApiId`。
+- 任务保存提交 `sourceAppId`、`sourceModelCode`、`targetAppId`、`targetModelCode`、`targetParamRuleSchema`，后端按 `(sourceAppId, sourceModelCode)` 解析 SOURCE API、按 `(targetAppId, targetModelCode)` 解析 TARGET API，并回填 `sourceApiId`、`targetApiId`。
 - 后端不再写旧字段。
 
 导入导出策略：
@@ -896,6 +916,8 @@ API 导出：
 - 已被任务引用的 API 修改 `appId`、`modelCode`、`apiRole` 被拒绝的测试。
 - 已被字段映射引用的 API 字段删除、字段路径修改、字段类型修改被拒绝的测试。
 - 任务保存缺失 `targetParamRuleSchema` 被拒绝的测试。
+- 任务保存分别用 `(sourceAppId, sourceModelCode)`、`(targetAppId, targetModelCode)` 解析 API，并校验 SOURCE/TARGET 角色的测试。
+- 开放网关入口命中 `TARGET` API 时被拒绝的测试。
 - `ApiRoleEnum` / 角色字典非法值被拒绝的测试。
 - `POST /admin/api/filterList` 缺失 `appId`、缺失或非法 `apiRole` 被拒绝的测试。
 - `POST /admin/api/filterList` 按 `appId + apiRole + status` 返回 API 实例候选的测试。
@@ -906,10 +928,13 @@ API 导出：
 - 历史数据迁移后，链路可执行。
 - API 导入后缓存清理和重建正确。
 - 任务导入后源/目标 API 能正确绑定。
-- 按 `(appId, modelCode)` 解析唯一 API 并校验 `apiRole` 的测试。
+- 缓存清理后运行时只读取包含新字段的 API/任务配置，不使用旧字段或旧缓存对象的测试。
+- 按 `(sourceAppId, sourceModelCode)`、`(targetAppId, targetModelCode)` 解析唯一 API 并校验 `apiRole` 的测试。
+- 迁移 SQL 校验覆盖重复 API 阻塞、缺失源/目标 API 阻塞、目标 API 旧 `request_structure_definition` 为 null 或空白字符串时阻塞、唯一索引创建前无重复数据。
 - 历史任务目标 API 缺失 `request_structure_definition` 时迁移校验失败并输出清单。
 - 任务页分别选择源模型和目标模型后，字段映射按两个模型加载字段。
 - 任务页源模型候选列表只包含 `SOURCE` API，目标模型候选列表只包含 `TARGET` API。
+- API 表单按 `apiRole` 动态展示 `请求数据来源` 或 `响应结果规则`，并不再提交旧字段。
 - 任务导入时忽略跨环境 `sourceApiId` / `targetApiId`，按应用映射和模型编码重新解析 API。
 - `WorkflowTriggerForm` 入口模型候选列表只包含 `SOURCE` API。
 - `WorkflowConfigModal` START 节点和入口模型候选列表只包含 `SOURCE` API。
@@ -929,6 +954,7 @@ API 导出：
 
 - 完成数据库备份。
 - 执行迁移前 API 唯一性、缺失 API、目标 API 缺失 `request_structure_definition` 检查。
+- 准备 `data-gateway/sql/` 下的 DDL Part 1、DML、DDL Part 2 脚本，并确认唯一索引只在重复 API 清理完成后创建。
 - 准备历史导入文件转换器，将旧字段转换为 `schemaVersion=2`。
 - 准备缓存清理和重建脚本。
 - 准备回滚脚本和备份恢复方案。
@@ -945,6 +971,8 @@ API 导出：
 
 - 新增 `sys_api.api_role`、`request_data_source_schema`、`response_result_rule_schema`。
 - 新增 `sys_transform_task.source_api_id`、`target_api_id`、`target_param_rule_schema`。
+- 在重复 API 清理完成后新增 `sys_api(tenant_id, app_id, model_code)` 唯一索引。
+- DDL Part 1 执行并确认数据库结构落库后，运行 `code-generator` 模块的 `MybatisPlusGenerator` 生成相关代码产物。
 - 按历史任务关系回填 `apiRole`：被任务作为目标引用的 → `TARGET`，其余 → `SOURCE`。
 - 回填 `requestDataSourceSchema`、`responseResultRuleSchema`。
 - 回填 `sourceApiId`、`targetApiId`。
@@ -956,10 +984,12 @@ API 导出：
 - 后端实体、DTO、VO、转换器切换为新字段。
 - 后端新增接口用途角色枚举或常量，并在 API 保存、任务保存、导入中统一校验。
 - 后端保存接口启用 `apiRole` 校验，并禁止修改已存在 API 的 `apiRole`。
-- 后端任务保存接口按 `(appId, modelCode)` 解析唯一 API，并校验源/目标 API 角色。
+- 后端任务保存接口按 `(sourceAppId, sourceModelCode)` 解析 SOURCE API，按 `(targetAppId, targetModelCode)` 解析 TARGET API，并校验源/目标 API 角色。
+- 开放网关入口读取源 API 后校验 `apiRole = SOURCE`，拒绝 `TARGET` API 作为入站入口。
 - 运行链路只读取新字段。
 - 前端 API 页面按 `apiRole` 动态展示和提交规则字段，编辑时锁定 `apiRole`。
-- 前端任务页面拆分源模型和目标模型，改用按 `appId + apiRole` 过滤的 API 候选接口。
+- 前端 API 页面同步更新 `ApiConfig.vue`、`ApiFormModel.ts`、`pageconfig/api.json`、`views/interface-management/api-list/module/data-config.json`，移除旧字段引用。
+- 前端任务页面拆分源模型和目标模型，改用按 `appId + apiRole` 过滤的 API 候选接口，并同步更新 `TaskEdit.vue`、`FieldMappingConfig.vue`。
 - 工作流入口模型和 START 节点模型按 `SOURCE` API 过滤。
 - 导入导出切换为 `schemaVersion=2`。
 
@@ -968,6 +998,7 @@ API 导出：
 - 清理 API 资产缓存。
 - 清理任务缓存。
 - 清理字段映射计划缓存。
+- 清理现有 `api_data`、`api`、`transform_task_list` 等旧缓存 key；本次不新增 v2 缓存 key。
 - 重建 API 数据缓存。
 - 重建任务相关缓存。
 
@@ -991,6 +1022,7 @@ API 导出：
 | 风险 | 影响 | 缓解 |
 | --- | --- | --- |
 | 未引用 API 默认设为 `SOURCE` 可能误判 | 该类 API 实际可能是目标接口，角色归属错误 | 迁移前后输出未引用 API 清单，由运营或管理员按复核清单人工修正 |
+| 唯一索引创建前仍存在重复 API | DDL 执行失败，任务无法稳定解析唯一 API | 迁移前查重并清理重复数据，确认无重复后再创建 `uk_sys_api_tenant_app_model` |
 | 目标入参规则迁移不完整 | 目标请求组装失败 | 迁移前检查目标 API 的 `request_structure_definition` 必填完整性；缺失时阻塞迁移并输出任务/API 清单 |
 | 源/目标模型仍复用单 `modelCode` | 无法支持 A、B 模型编码不同的任务 | DTO、前端表单、字段映射组件同步拆分为 `sourceModelCode` 和 `targetModelCode` |
 | 任务模型下拉仍使用 API 模型主数据 | 无法按应用和 `apiRole` 过滤，用户仍可能选错接口方向 | 任务页改用按 `appId + apiRole` 查询的 API 候选接口，不再直接使用 `/admin/api-model/filterList` |
@@ -1000,9 +1032,15 @@ API 导出：
 | 跨环境导入直接使用 API ID | `sourceApiId`、`targetApiId` 指向错误接口 | 导入时按应用映射和模型编码重新解析 API ID，导入文件 ID 仅作参考 |
 | 工作流入口误选 TARGET API | 工作流无法从目标接口作为入口稳定触发 | 工作流入口和 START 节点模型候选只展示 SOURCE API |
 | 前端仍提交旧字段 | 保存后配置丢失 | 发布前接口契约联调，后端拒绝未知旧字段或忽略并记录告警 |
-| 缓存未刷新 | 运行时读到旧规则 | API/任务保存、导入后清理并重建缓存 |
+| 缓存未刷新 | 运行时读到旧规则或缺少新字段的旧对象 | API/任务保存、导入后清理并重建缓存；发布窗口清理 `api_data`、`api`、`transform_task_list` 等旧缓存 key |
 | 迁移后发现严重问题 | 新旧字段无法同时运行 | 使用发布前备份回滚数据库，并回退应用版本 |
 | GET 参数位置分组影响老链路 | GET 请求行为变化 | 本计划只完成规则字段职责拆分，参数位置分组按独立计划实施 |
+
+## 关键假设
+
+- 业务确认历史数据中不存在同一 API 同时作为源和目标引用的情况，因此文档不增加双向引用处理逻辑。
+- 缓存 key 不做版本升级；发布窗口通过清理旧缓存消除旧对象结构影响。
+- 唯一索引在存量重复数据清理完成后创建，避免发布时因脏数据直接失败。
 
 ## ADR
 
@@ -1072,7 +1110,7 @@ API 导出：
 
 决策：
 
-同一租户下 `sys_api(app_id, model_code)` 保持业务唯一。`apiRole` 只用于角色校验，不作为允许重复 API 的维度。后端按 `(appId, modelCode)` 解析唯一 API 后，再校验其 `apiRole` 是否满足源/目标要求。
+同一租户下 `sys_api(tenant_id, app_id, model_code)` 保持数据库唯一。`apiRole` 只用于角色校验，不作为允许重复 API 的维度。后端按 `(sourceAppId, sourceModelCode)` 解析唯一源 API，按 `(targetAppId, targetModelCode)` 解析唯一目标 API 后，再校验其 `apiRole` 是否满足源/目标要求。
 
 原因：
 
