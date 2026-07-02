@@ -138,7 +138,9 @@ public class ApiServiceImpl implements ApiService {
      * @since 2025-06-09
      */
     private void buildPageQueryWrapper(Api api, QueryWrapper<Api> queryWrapper) {
-
+        queryWrapper.lambda()
+                .orderByDesc(Api::getCreatedAt)
+                .orderByAsc(Api::getModelCode);
     }
 
     /**
@@ -317,6 +319,7 @@ public class ApiServiceImpl implements ApiService {
     public boolean save(ApiSaveDTO apiSaveDto) {
         saveCheck(apiSaveDto);
         Api api = convertApiSaveModel(apiSaveDto);
+        normalizeRoleOwnedFields(api);
         return apiRepository.save(api);
     }
 
@@ -338,6 +341,7 @@ public class ApiServiceImpl implements ApiService {
         }
         validateApiRole(apiSaveDto.getApiRole());
         validateRoleSchema(apiSaveDto.getApiRole(), apiSaveDto.getRequestDataSourceSchema(), apiSaveDto.getResponseResultRuleSchema());
+        validateRoleEncryption(apiSaveDto.getApiRole(), apiSaveDto.getRequestIsEncrypted(), apiSaveDto.getResponseIsEncrypted());
         long count = apiRepository.count(new LambdaQueryWrapper<Api>().eq(Api::getAppId, apiSaveDto.getAppId())
                 .eq(Api::getModelCode, apiSaveDto.getModelCode()));
         ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个API模型接口");
@@ -368,6 +372,7 @@ public class ApiServiceImpl implements ApiService {
     public boolean updateById(ApiUpdateDTO apiUpdateDto) {
         updateCheck(apiUpdateDto);
         Api api = convertUpdateApiModel(apiUpdateDto);
+        normalizeRoleOwnedFields(api);
         LambdaUpdateWrapper<Api> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(api, lambdaUpdateWrapper);
         apiRepository.clearApiDataCache(api.getId());
@@ -388,6 +393,7 @@ public class ApiServiceImpl implements ApiService {
         }
         validateApiRole(apiUpdateDto.getApiRole());
         validateRoleSchema(apiUpdateDto.getApiRole(), apiUpdateDto.getRequestDataSourceSchema(), apiUpdateDto.getResponseResultRuleSchema());
+        validateRoleEncryption(apiUpdateDto.getApiRole(), apiUpdateDto.getRequestIsEncrypted(), apiUpdateDto.getResponseIsEncrypted());
         Api originalApi = apiRepository.getById(apiUpdateDto.getId());
         ArgumentAssert.notNull(originalApi, "API接口定义不存在");
         ArgumentAssert.isTrue(StringUtils.equals(originalApi.getApiRole(), apiUpdateDto.getApiRole()), "接口用途角色不允许修改");
@@ -412,6 +418,16 @@ public class ApiServiceImpl implements ApiService {
     private void buildUpdateWrapper(Api api, LambdaUpdateWrapper<Api> updateWrapper) {
         // 更新条件以及设值
         updateWrapper.eq(Api::getId, api.getId());
+        if (ApiRoleEnum.SOURCE.getCode().equals(api.getApiRole())) {
+            updateWrapper.set(Api::getResponseIsEncrypted, Boolean.FALSE)
+                    .set(Api::getResponseResultRuleSchema, null)
+                    .set(Api::getResponseExample, null);
+        }
+        if (ApiRoleEnum.TARGET.getCode().equals(api.getApiRole())) {
+            updateWrapper.set(Api::getRequestIsEncrypted, Boolean.FALSE)
+                    .set(Api::getRequestDataSourceSchema, null)
+                    .set(Api::getRequestExample, null);
+        }
     }
 
     /**
@@ -443,6 +459,30 @@ public class ApiServiceImpl implements ApiService {
         }
         if (ApiRoleEnum.TARGET.getCode().equals(apiRole)) {
             ArgumentAssert.notEmpty(responseResultRuleSchema, "响应结果规则不能为空");
+        }
+    }
+
+    private void validateRoleEncryption(String apiRole, Boolean requestIsEncrypted, Boolean responseIsEncrypted) {
+        if (ApiRoleEnum.SOURCE.getCode().equals(apiRole)) {
+            ArgumentAssert.notNull(requestIsEncrypted, "源请求加密标记不能为空");
+            return;
+        }
+        if (ApiRoleEnum.TARGET.getCode().equals(apiRole)) {
+            ArgumentAssert.notNull(responseIsEncrypted, "响应数据加密标记不能为空");
+        }
+    }
+
+    private void normalizeRoleOwnedFields(Api api) {
+        if (ApiRoleEnum.SOURCE.getCode().equals(api.getApiRole())) {
+            api.setResponseIsEncrypted(Boolean.FALSE);
+            api.setResponseResultRuleSchema(null);
+            api.setResponseExample(null);
+            return;
+        }
+        if (ApiRoleEnum.TARGET.getCode().equals(api.getApiRole())) {
+            api.setRequestIsEncrypted(Boolean.FALSE);
+            api.setRequestDataSourceSchema(null);
+            api.setRequestExample(null);
         }
     }
 
@@ -514,6 +554,7 @@ public class ApiServiceImpl implements ApiService {
             api.setApiType(apiData.getApiType());
             validateApiRole(apiData.getApiRole());
             validateRoleSchema(apiData.getApiRole(), apiData.getRequestDataSourceSchema(), apiData.getResponseResultRuleSchema());
+            validateRoleEncryption(apiData.getApiRole(), apiData.getRequestIsEncrypted(), apiData.getResponseIsEncrypted());
             api.setApiRole(apiData.getApiRole());
             api.setRequestIsEncrypted(apiData.getRequestIsEncrypted());
             api.setResponseIsEncrypted(apiData.getResponseIsEncrypted());
@@ -524,6 +565,9 @@ public class ApiServiceImpl implements ApiService {
             api.setResponseResultRuleSchema(apiData.getResponseResultRuleSchema());
             api.setAuthType(apiData.getAuthType());
             api.setRateLimit(apiData.getRateLimit());
+            api.setRequestExample(apiData.getRequestExample());
+            api.setResponseExample(apiData.getResponseExample());
+            normalizeRoleOwnedFields(api);
             finalApiList.add(api);
             List<HeaderData> headerDataList = apiData.getHeaders();
             List<ApiHeader> apiHeaders = ApiHeaderConvert.INSTANCE.convertApiHeaderList(headerDataList);

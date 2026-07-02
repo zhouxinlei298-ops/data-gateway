@@ -72,7 +72,7 @@ public class Api implements Serializable {
     @TableField(exist = false)
     private String apiRoleName;
 
-    @Schema(description = "请求数据类型（0=明文，1=密文）")
+    @Schema(description = "源请求是否加密（false=明文，true=密文），仅 SOURCE API 生效，用于入站解密")
     @TableField("request_is_encrypted")
     private Boolean requestIsEncrypted;
 

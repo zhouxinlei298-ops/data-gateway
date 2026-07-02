@@ -53,7 +53,7 @@ public class ApiDTO implements Serializable {
     @Schema(description = "API角色：SOURCE-入站源接口，TARGET-出站目标接口")
     private String apiRole;
 
-    @Schema(description = "请求数据类型（0=明文，1=密文）")
+    @Schema(description = "源请求是否加密（false=明文，true=密文），仅 SOURCE API 生效，用于入站解密")
     private Boolean requestIsEncrypted;
 
     @Schema(description = "响应数据类型（0=明文，1=密文）")

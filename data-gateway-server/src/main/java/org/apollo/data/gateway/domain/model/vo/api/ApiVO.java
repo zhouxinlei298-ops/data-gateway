@@ -64,10 +64,10 @@ public class ApiVO implements Serializable {
     @Schema(description = "API角色名称")
     private String apiRoleName;
 
-    @Schema(description = "请求数据类型（0=明文，1=密文）")
+    @Schema(description = "源请求是否加密（false=明文，true=密文），仅 SOURCE API 生效，用于入站解密")
     private Boolean requestIsEncrypted;
 
-    @Schema(description = "请求数据加密标记名称")
+    @Schema(description = "源请求加密标记名称")
     private String requestIsEncryptedName;
 
     @Schema(description = "响应数据类型（0=明文，1=密文）")

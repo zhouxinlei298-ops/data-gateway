@@ -110,6 +110,19 @@ join sys_api a
 set t.target_param_rule_schema = a.request_structure_definition
 where t.target_param_rule_schema is null;
 
+-- 角色归属字段归一化：SOURCE 不保留响应侧配置，TARGET 不保留请求侧配置。
+update sys_api
+set response_is_encrypted = 0,
+    response_result_rule_schema = null,
+    response_example = null
+where api_role = 'SOURCE';
+
+update sys_api
+set request_is_encrypted = 0,
+    request_data_source_schema = null,
+    request_example = null
+where api_role = 'TARGET';
+
 
 -- ============================================================
 -- 3. 字典数据补齐
@@ -269,3 +282,17 @@ select id, task_id
 from sys_transform_task
 where target_param_rule_schema is null
    or trim(target_param_rule_schema) = '';
+
+select id, app_id, model_code
+from sys_api
+where api_role = 'SOURCE'
+  and (response_is_encrypted = 1
+       or response_result_rule_schema is not null
+       or (response_example is not null and trim(response_example) <> ''));
+
+select id, app_id, model_code
+from sys_api
+where api_role = 'TARGET'
+  and (request_is_encrypted = 1
+       or request_data_source_schema is not null
+       or (request_example is not null and trim(request_example) <> ''));

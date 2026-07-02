@@ -56,12 +56,10 @@ public class ApiSaveDTO implements Serializable {
     @NotEmpty(message = "接口用途角色不能为空")
     private String apiRole;
 
-    @Schema(description = "请求数据是否加密（false=明文，true=密文）")
-    @NotNull(message = "请求数据加密标记不能为空")
+    @Schema(description = "源请求是否加密（false=明文，true=密文），仅 SOURCE API 生效，用于入站解密")
     private Boolean requestIsEncrypted;
 
-    @Schema(description = "响应数据是否加密（false=明文，true=密文）")
-    @NotNull(message = "响应数据加密标记不能为空")
+    @Schema(description = "响应数据是否加密（false=明文，true=密文），仅 TARGET API 生效")
     private Boolean responseIsEncrypted;
 
     @Schema(description = "RPC类型：http,dubbo,websocket")
