@@ -80,10 +80,10 @@ public class TransformTaskDTO implements Serializable {
     @Schema(description = "请求数据映射配置ID")
     private Long requestMappingId;
 
-    @Schema(description = "请求数据加密状态：0-无需处理，1-需重新加密")
+    @Schema(description = "目标请求是否加密：0-无需处理，1-重新加密后调用目标接口")
     private Boolean requestShouldReEncrypt;
 
-    @Schema(description = "响应数据加密状态：0-无需处理，1-需重新加密")
+    @Schema(description = "响应数据加密：0-无需处理，1-重新加密")
     private Boolean responseShouldReEncrypt;
 
     @Schema(description = "响应数据转换：0-禁用（直接透传），1-启用（映射转换）")

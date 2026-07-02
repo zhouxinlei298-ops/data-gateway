@@ -113,11 +113,11 @@ public class TransformTask implements Serializable {
     @TableField("request_mapping_id")
     private Long requestMappingId;
 
-    @Schema(description = "请求数据加密状态：0-无需处理，1-需重新加密")
+    @Schema(description = "目标请求是否加密：0-无需处理，1-重新加密后调用目标接口")
     @TableField("request_should_re_encrypt")
     private Boolean requestShouldReEncrypt;
 
-    @Schema(description = "响应数据加密状态：0-无需处理，1-需重新加密")
+    @Schema(description = "响应数据加密：0-无需处理，1-重新加密")
     @TableField("response_should_re_encrypt")
     private Boolean responseShouldReEncrypt;
 

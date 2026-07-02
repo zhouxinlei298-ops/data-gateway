@@ -101,16 +101,16 @@ public class TransformTaskVO implements Serializable {
     @Schema(description = "请求字段映射列表")
     private List<TaskFieldMappingVO> requestFieldMappingList;
 
-    @Schema(description = "请求数据加密状态：0-无需处理，1-需重新加密")
+    @Schema(description = "目标请求是否加密：0-无需处理，1-重新加密后调用目标接口")
     private Boolean requestShouldReEncrypt;
 
-    @Schema(description = "请求数据加密状态名称")
+    @Schema(description = "目标请求加密配置名称")
     private String requestShouldReEncryptName;
 
-    @Schema(description = "响应数据加密状态：0-无需处理，1-需重新加密")
+    @Schema(description = "响应数据加密：0-无需处理，1-重新加密")
     private Boolean responseShouldReEncrypt;
 
-    @Schema(description = "响应数据加密状态名称")
+    @Schema(description = "响应数据加密配置名称")
     private String responseShouldReEncryptName;
 
     @Schema(description = "响应数据转换：0-禁用（直接透传），1-启用（映射转换）")
