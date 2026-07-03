@@ -28,7 +28,7 @@ public class WorkflowTriggerUpdateDTO implements Serializable {
     @Schema(description = "工作流ID")
     private Long workflowId;
 
-    @Schema(description = "触发类型：API_MODEL/EVENT/MANUAL")
+    @Schema(description = "触发类型：MODEL/EVENT/MANUAL")
     private String triggerType;
 
     @Schema(description = "开始节点模型编码")

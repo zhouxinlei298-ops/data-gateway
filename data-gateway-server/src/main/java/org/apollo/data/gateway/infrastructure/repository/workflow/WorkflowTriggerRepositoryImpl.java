@@ -36,7 +36,7 @@ public class WorkflowTriggerRepositoryImpl extends ServiceImpl<WorkflowTriggerMa
         Function<String, List<WorkflowTrigger>> loader = key -> baseMapper.selectList(
                 new LambdaQueryWrapper<WorkflowTrigger>()
                         .eq(WorkflowTrigger::getStartModelCode, modelCode)
-                        .eq(WorkflowTrigger::getTriggerType, "API_MODEL")
+                        .eq(WorkflowTrigger::getTriggerType, "MODEL")
                         .eq(WorkflowTrigger::getStatus, Boolean.TRUE)
                         .orderByDesc(WorkflowTrigger::getPriority)
                         .orderByDesc(WorkflowTrigger::getUpdatedAt)

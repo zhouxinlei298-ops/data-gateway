@@ -646,7 +646,7 @@ public class ModelServiceImpl implements ModelService {
             response.reset();
             response.setContentType(ContentType.APPLICATION_OCTET_STREAM.getMimeType());
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            String filename = "api_model_export_config_".concat(System.currentTimeMillis() + ".json");
+            String filename = "model_export_config_".concat(System.currentTimeMillis() + ".json");
             response.setHeader("Content-disposition", "attachment;filename=" + URLEncoder.encode(filename, StandardCharsets.UTF_8));
             outputStream = response.getOutputStream();
             int length;

@@ -34,7 +34,7 @@ public class WorkflowTrigger implements Serializable {
     @TableField("workflow_id")
     private Long workflowId;
 
-    @Schema(description = "触发类型：API_MODEL/EVENT/MANUAL")
+    @Schema(description = "触发类型：MODEL/EVENT/MANUAL")
     @TableField("trigger_type")
     @EchoField(ref = "triggerTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowTriggerType")
     private String triggerType;

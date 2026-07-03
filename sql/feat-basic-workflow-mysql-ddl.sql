@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS sys_workflow_definition (
 CREATE TABLE IF NOT EXISTS sys_workflow_trigger (
   id bigint NOT NULL COMMENT '主键ID',
   workflow_id bigint NOT NULL COMMENT '工作流ID',
-  trigger_type varchar(32) NOT NULL COMMENT '触发类型：API_MODEL/EVENT/MANUAL',
+  trigger_type varchar(32) NOT NULL COMMENT '触发类型：MODEL/EVENT/MANUAL',
   start_model_code varchar(128) DEFAULT NULL COMMENT '开始节点模型编码',
   trigger_node_key varchar(128) NOT NULL COMMENT '开始节点编码',
   business_key_code varchar(64) NOT NULL COMMENT '业务标识编码',
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS sys_workflow_trigger (
   PRIMARY KEY (id),
   UNIQUE KEY uk_workflow_trigger_workflow (workflow_id),
   KEY idx_workflow_trigger_start_model (start_model_code, status),
-  KEY idx_workflow_trigger_api_model (start_model_code, trigger_type, status)
+  KEY idx_workflow_trigger_model (start_model_code, trigger_type, status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作流触发规则';
 
 CREATE TABLE IF NOT EXISTS sys_workflow_task_node (

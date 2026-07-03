@@ -217,7 +217,7 @@ class WorkflowDefinitionServiceImplTest {
     private WorkflowTrigger trigger(String triggerNodeKey, String startModelCode, String businessKeyCode, String businessKeyExpr) {
         return new WorkflowTrigger()
                 .setWorkflowId(1L)
-                .setTriggerType("API_MODEL")
+                .setTriggerType("MODEL")
                 .setStartModelCode(startModelCode)
                 .setTriggerNodeKey(triggerNodeKey)
                 .setBusinessKeyCode(businessKeyCode)
