@@ -36,8 +36,8 @@ public class ApiSaveDTO implements Serializable {
     @Schema(description = "所属应用名称")
     private String appName;
 
-    @Schema(description = "API模型编码")
-    @NotEmpty(message = "API模型不能为空")
+    @Schema(description = "模型编码")
+    @NotEmpty(message = "模型不能为空")
     private String modelCode;
 
     @Schema(description = "API名称")

@@ -41,10 +41,10 @@ public class WorkflowNodeInstanceVO implements Serializable {
     @Schema(description = "节点类型：START/TASK/END")
     private String nodeType;
 
-    @Schema(description = "源API模型编码")
+    @Schema(description = "源模型编码")
     private String sourceModelCode;
 
-    @Schema(description = "源API模型名称")
+    @Schema(description = "源模型名称")
     private String sourceModelName;
 
     @Schema(description = "转换任务ID")

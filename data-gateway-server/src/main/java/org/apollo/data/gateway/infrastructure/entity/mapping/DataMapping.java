@@ -33,7 +33,7 @@ public class DataMapping implements Serializable {
     @TableField(value = "tenant_id", fill = FieldFill.INSERT)
     private String tenantId;
 
-    @Schema(description = "API模型编码")
+    @Schema(description = "模型编码")
     @TableField("model_code")
     private String modelCode;
 

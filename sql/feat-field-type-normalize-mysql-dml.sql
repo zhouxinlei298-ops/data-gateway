@@ -34,7 +34,7 @@ SET field_type = CASE field_type
     END
 WHERE field_type IN ('ARRAY_STRING', 'ARRAY_NUMBER', 'ARRAY_BOOLEAN', 'ARRAY_BIG_DECIMAL', 'ARRAY_LOCAL_DATE', 'ARRAY_LOCAL_DATE_TIME');
 
-UPDATE sys_api_model_data
+UPDATE sys_model_data
 SET field_type = CASE field_type
                      WHEN 'ARRAY_STRING' THEN 'STRING'
                      WHEN 'ARRAY_NUMBER' THEN 'NUMBER'

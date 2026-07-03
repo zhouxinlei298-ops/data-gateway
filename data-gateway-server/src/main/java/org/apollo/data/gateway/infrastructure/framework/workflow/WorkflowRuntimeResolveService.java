@@ -181,7 +181,7 @@ public class WorkflowRuntimeResolveService {
         WorkflowDefinition definition = route.getWorkflowDefinition();
         WorkflowTrigger trigger = route.getWorkflowTrigger();
         ArgumentAssert.isTrue(currentNode.getNodeKey().equals(trigger.getTriggerNodeKey()), "工作流入口节点与触发规则不一致");
-        ArgumentAssert.isTrue(currentNode.getSourceModelCode().equals(trigger.getStartModelCode()), "工作流入口模型与开始节点API模型不一致");
+        ArgumentAssert.isTrue(currentNode.getSourceModelCode().equals(trigger.getStartModelCode()), "工作流入口模型与开始节点模型不一致");
         String businessKeyValue = extractBusinessKey(trigger, schemaBody);
         ResolvedInstance resolved = findResolvedInstance(definition, trigger, businessKeyValue, currentNode.getNodeKey());
         if (resolved != null && resolved.instance() != null) {

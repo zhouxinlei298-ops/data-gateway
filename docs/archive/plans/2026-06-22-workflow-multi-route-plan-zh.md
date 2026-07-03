@@ -61,7 +61,7 @@ record ModelRouteCandidate(Long workflowId, String nodeKey, String nodeType, Str
 ### 4. 配置校验调整
 
 `validateSourceModelRouteUnique`：
-- 移除"节点API模型已被其他启用工作流使用"的冲突校验
+- 移除"节点模型已被其他启用工作流使用"的冲突校验
 - 改为检查同一 modelCode 的多个工作流是否有不同的 `businessKeyCode`（避免歧义）
 - 或者允许相同 businessKeyCode，但首次触发时走优先级最高的
 

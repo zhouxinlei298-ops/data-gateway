@@ -29,7 +29,7 @@ public class TaskDataMappingExportVO implements Serializable {
 
     private static final long serialVersionUID = -7967530872473158795L;
 
-    @Schema(description = "API模型编码")
+    @Schema(description = "模型编码")
     private String modelCode;
 
     @Schema(description = "映射名称")

@@ -10,7 +10,7 @@ import java.io.Serializable;
 
 /**
  * <p>
- * API模型更新对象
+ * 模型更新对象
  * </p>
  *
  * @author zhouxinlei
@@ -22,7 +22,7 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@Schema(description = "API模型更新对象")
+@Schema(description = "模型更新对象")
 public class ApiModelUpdateDTO implements Serializable {
 
     private static final long serialVersionUID = 6075431407582427431L;
@@ -34,7 +34,7 @@ public class ApiModelUpdateDTO implements Serializable {
     @NotEmpty(message = "模型类型不能为空")
     private String type;
 
-    @Schema(description = "API模型编码")
+    @Schema(description = "模型编码")
     @NotEmpty(message = "模型编码不能为空")
     private String code;
 

@@ -85,19 +85,19 @@ public class TransformTask implements Serializable {
     @TableField("target_api_id")
     private Long targetApiId;
 
-    @Schema(description = "源API模型编码")
+    @Schema(description = "源模型编码")
     @TableField("source_model_code")
     private String sourceModelCode;
 
-    @Schema(description = "源API模型名称")
+    @Schema(description = "源模型名称")
     @TableField("source_model_name")
     private String sourceModelName;
 
-    @Schema(description = "目标API模型编码")
+    @Schema(description = "目标模型编码")
     @TableField("target_model_code")
     private String targetModelCode;
 
-    @Schema(description = "目标API模型名称")
+    @Schema(description = "目标模型名称")
     @TableField("target_model_name")
     private String targetModelName;
 

@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 
 /**
  * <p>
- * API模型数据
+ * 模型数据
  * </p>
  *
  * @author zhouxinlei
@@ -23,16 +23,16 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Accessors(chain = true)
-@TableName("sys_api_model_data")
-@Schema(description = "API模型数据")
-public class ApiModelData implements Serializable {
+@TableName("sys_model_data")
+@Schema(description = "模型数据")
+public class ModelData implements Serializable {
 
     private static final long serialVersionUID = 7249447366636127044L;
     @Schema(description = "主键ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
-    @Schema(description = "API模型ID")
+    @Schema(description = "模型ID")
     @TableField("model_id")
     private Long modelId;
 

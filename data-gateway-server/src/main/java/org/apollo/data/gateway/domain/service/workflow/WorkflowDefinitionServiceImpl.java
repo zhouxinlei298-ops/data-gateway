@@ -720,7 +720,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
                 result.addError(nodeName + " 的节点类型不合法：" + node.getNodeType());
             }
             if (StringUtils.isBlank(node.getSourceModelCode())) {
-                result.addError(nodeName + " 未选择API模型");
+                result.addError(nodeName + " 未选择模型");
             }
         });
     }
@@ -777,7 +777,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
         } else if (!WorkflowNodeTypeEnum.START.getCode().equals(triggerNode.getNodeType())) {
             result.addError("触发节点必须是开始节点：" + trigger.getTriggerNodeKey());
         } else if (!Objects.equals(trigger.getStartModelCode(), triggerNode.getSourceModelCode())) {
-            result.addError("触发规则开始节点模型与开始节点API模型不一致");
+            result.addError("触发规则开始节点模型与开始节点模型不一致");
         }
         if (StringUtils.isBlank(trigger.getBusinessKeyCode())) {
             result.addError("触发规则业务标识编码不能为空");
@@ -791,7 +791,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
     }
 
     /**
-     * 校验源API模型路由配置：工作流内节点模型不重复（同一工作流内不允许两个节点绑定相同模型），允许多个工作流复用同一模型
+     * 校验源模型路由配置：工作流内节点模型不重复（同一工作流内不允许两个节点绑定相同模型），允许多个工作流复用同一模型
      *
      * @param workflowId: 工作流ID
      * @param nodes:      节点列表
@@ -808,7 +808,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
                 .toList();
         Set<String> duplicateSourceModels = findDuplicateKeys(sourceModelCodes);
         if (!duplicateSourceModels.isEmpty()) {
-            result.addError("同一工作流内节点API模型重复：" + String.join("、", duplicateSourceModels));
+            result.addError("同一工作流内节点模型重复：" + String.join("、", duplicateSourceModels));
         }
         if (sourceModelCodes.isEmpty()) {
             return;

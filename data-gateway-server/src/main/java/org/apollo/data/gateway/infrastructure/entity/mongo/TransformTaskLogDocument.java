@@ -46,11 +46,11 @@ public class TransformTaskLogDocument extends Entity<Long> implements Serializab
     @Field("instanceId")
     private Long instanceId;
 
-    @Schema(description = "API模型编码")
+    @Schema(description = "模型编码")
     @Field("modelCode")
     private String modelCode;
 
-    @Schema(description = "API模型名称")
+    @Schema(description = "模型名称")
     @Field("modelName")
     private String modelName;
 

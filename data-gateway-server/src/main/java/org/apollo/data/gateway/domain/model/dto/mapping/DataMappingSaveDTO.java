@@ -26,7 +26,7 @@ import java.io.Serializable;
 public class DataMappingSaveDTO implements Serializable {
 
     private static final long serialVersionUID = 7169685552031243921L;
-    @Schema(description = "API模型编码")
+    @Schema(description = "模型编码")
     private String modelCode;
 
     @Schema(description = "映射名称")

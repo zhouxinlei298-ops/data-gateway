@@ -14,9 +14,9 @@ import java.util.List;
 public interface WorkflowTriggerRepository extends IService<WorkflowTrigger> {
 
     /**
-     * 根据源API模型编码查询引用它的触发规则列表
+     * 根据源模型编码查询引用它的触发规则列表
      *
-     * @param modelCode 源API模型编码
+     * @param modelCode 源模型编码
      * @return List<WorkflowTrigger>
      */
     List<WorkflowTrigger> listByApiModel(String modelCode);

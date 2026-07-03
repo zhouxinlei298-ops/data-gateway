@@ -11,7 +11,7 @@ import java.math.BigDecimal;
 
 /**
  * <p>
- * API模型数据更新对象
+ * 模型数据更新对象
  * </p>
  *
  * @author zhouxinlei
@@ -23,7 +23,7 @@ import java.math.BigDecimal;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@Schema(description = "API模型数据更新对象")
+@Schema(description = "模型数据更新对象")
 public class ApiModelDataUpdateDTO implements Serializable {
 
     private static final long serialVersionUID = 3440285540666304018L;
@@ -31,8 +31,8 @@ public class ApiModelDataUpdateDTO implements Serializable {
     @NotNull(message = "主键ID不能为空")
     private Long id;
 
-    @Schema(description = "API模型ID")
-    @NotNull(message = "API模型不能为空")
+    @Schema(description = "模型ID")
+    @NotNull(message = "模型不能为空")
     private Long modelId;
 
     @Schema(description = "标签")

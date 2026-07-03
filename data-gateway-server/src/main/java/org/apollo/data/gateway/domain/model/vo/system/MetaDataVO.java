@@ -38,7 +38,7 @@ public class MetaDataVO implements Serializable {
     @Schema(description = "模型类型")
     private String type;
 
-    @Schema(description = "API模型编码")
+    @Schema(description = "模型编码")
     private String code;
 
     @Schema(description = "模型名称")

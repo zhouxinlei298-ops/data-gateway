@@ -19,7 +19,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.compress.utils.FileNameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.entity.ContentType;
-import org.apollo.data.gateway.application.service.api.ApiModelService;
+import org.apollo.data.gateway.application.service.api.ModelService;
 import org.apollo.data.gateway.domain.convert.api.ApiModelConvert;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelInfoDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelSaveDTO;
@@ -28,12 +28,12 @@ import org.apollo.data.gateway.domain.model.vo.api.ApiModelDataExportVO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelExportVO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelInfoVO;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
-import org.apollo.data.gateway.domain.repository.api.ApiModelDataRepository;
-import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
+import org.apollo.data.gateway.domain.repository.api.ModelDataRepository;
+import org.apollo.data.gateway.domain.repository.api.ModelRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiModelData;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
+import org.apollo.data.gateway.infrastructure.entity.api.ModelData;
+import org.apollo.data.gateway.infrastructure.entity.api.Model;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -52,7 +52,7 @@ import java.util.stream.Collectors;
 
 /**
  * <p>
- * API模型 服务实现类
+ * 模型 服务实现类
  * </p>
  *
  * @author zhouxinlei
@@ -61,42 +61,42 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class ApiModelServiceImpl implements ApiModelService {
+public class ModelServiceImpl implements ModelService {
 
     private static final String IMPORT_MODE_FULL_COVER = "FULL_COVER";
 
     private static final String IMPORT_MODE_UPDATE_COVER = "UPDATE_COVER";
 
-    private final ApiModelRepository apiModelRepository;
-    private final ApiModelDataRepository apiModelDataRepository;
+    private final ModelRepository modelRepository;
+    private final ModelDataRepository modelDataRepository;
     private final ApiRepository apiRepository;
     private final TransformTaskRepository transformTaskRepository;
 
     /**
      * 分页条件查询
      *
-     * @param apiModelInfoDto: API模型DTO对象
+     * @param apiModelInfoDto: 模型DTO对象
      * @param page:            分页入参
      * @return Page<ApiModelVO>
      * @author zhouxinlei
      * @since 2025-06-09
      */
     @Override
-    public Page<ApiModelInfoVO> page(Page<ApiModelInfo> page, ApiModelInfoDTO apiModelInfoDto) {
+    public Page<ApiModelInfoVO> page(Page<Model> page, ApiModelInfoDTO apiModelInfoDto) {
         queryPageCheck(apiModelInfoDto);
-        ApiModelInfo apiModelInfo = convertPageQueryApiModel(apiModelInfoDto);
-        QueryWrapper<ApiModelInfo> queryWrapper = new QueryWrapper<>(apiModelInfo);
-        queryWrapper.lambda().eq(StringUtils.isNotBlank(apiModelInfoDto.getCode()), ApiModelInfo::getCode, apiModelInfoDto.getCode());
-        queryWrapper.lambda().eq(StringUtils.isNotBlank(apiModelInfoDto.getType()), ApiModelInfo::getType, apiModelInfoDto.getType());
-        buildPageQueryWrapper(apiModelInfo, queryWrapper);
-        Page<ApiModelInfo> apiModelPage = apiModelRepository.page(page, queryWrapper);
+        Model model = convertPageQueryApiModel(apiModelInfoDto);
+        QueryWrapper<Model> queryWrapper = new QueryWrapper<>(model);
+        queryWrapper.lambda().eq(StringUtils.isNotBlank(apiModelInfoDto.getCode()), Model::getCode, apiModelInfoDto.getCode());
+        queryWrapper.lambda().eq(StringUtils.isNotBlank(apiModelInfoDto.getType()), Model::getType, apiModelInfoDto.getType());
+        buildPageQueryWrapper(model, queryWrapper);
+        Page<Model> apiModelPage = modelRepository.page(page, queryWrapper);
         return assignment(convertApiModelVoPage(apiModelPage));
     }
 
     /**
      * 分页条件检查
      *
-     * @param apiModelInfoDto: API模型DTO对象
+     * @param apiModelInfoDto: 模型DTO对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -107,24 +107,24 @@ public class ApiModelServiceImpl implements ApiModelService {
     /**
      * 分页查询模型转换
      *
-     * @param apiModelInfoDto: API模型DTO对象
+     * @param apiModelInfoDto: 模型DTO对象
      * @return ApiModel
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private ApiModelInfo convertPageQueryApiModel(ApiModelInfoDTO apiModelInfoDto) {
+    private Model convertPageQueryApiModel(ApiModelInfoDTO apiModelInfoDto) {
         return ApiModelConvert.INSTANCE.convertApiModel(apiModelInfoDto);
     }
 
     /**
      * 构建分页查询条件
      *
-     * @param apiModelInfo: API模型
+     * @param model: 模型
      * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void buildPageQueryWrapper(ApiModelInfo apiModelInfo, QueryWrapper<ApiModelInfo> queryWrapper) {
+    private void buildPageQueryWrapper(Model model, QueryWrapper<Model> queryWrapper) {
 
     }
 
@@ -150,14 +150,14 @@ public class ApiModelServiceImpl implements ApiModelService {
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private Page<ApiModelInfoVO> convertApiModelVoPage(Page<ApiModelInfo> page) {
+    private Page<ApiModelInfoVO> convertApiModelVoPage(Page<Model> page) {
         return ApiModelConvert.INSTANCE.convertApiModelVoPage(page);
     }
 
     /**
      * 集合条件查询
      *
-     * @param apiModelInfoDto: API模型DTO对象
+     * @param apiModelInfoDto: 模型DTO对象
      * @return List<ApiModelVO>
      * @author zhouxinlei
      * @since 2025-06-09
@@ -165,18 +165,18 @@ public class ApiModelServiceImpl implements ApiModelService {
     @Override
     public List<ApiModelInfoVO> list(ApiModelInfoDTO apiModelInfoDto) {
         queryListCheck(apiModelInfoDto);
-        ApiModelInfo apiModelInfo = convertApiModelListQuery(apiModelInfoDto);
-        QueryWrapper<ApiModelInfo> queryWrapper = new QueryWrapper<>(apiModelInfo);
-        buildListQueryWrapper(apiModelInfo, queryWrapper);
-        List<ApiModelInfo> apiModelInfoList = apiModelRepository.list(queryWrapper);
-        List<ApiModelInfoVO> apiModelInfoVoList = convertApiModelVoList(apiModelInfoList);
+        Model model = convertApiModelListQuery(apiModelInfoDto);
+        QueryWrapper<Model> queryWrapper = new QueryWrapper<>(model);
+        buildListQueryWrapper(model, queryWrapper);
+        List<Model> modelList = modelRepository.list(queryWrapper);
+        List<ApiModelInfoVO> apiModelInfoVoList = convertApiModelVoList(modelList);
         return assignment(apiModelInfoVoList);
     }
 
     /**
      * 集合条件检查
      *
-     * @param apiModelInfoDto: API模型DTO对象
+     * @param apiModelInfoDto: 模型DTO对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -187,43 +187,43 @@ public class ApiModelServiceImpl implements ApiModelService {
     /**
      * 列表查询模型转换
      *
-     * @param apiModelInfoDto: API模型DTO对象
+     * @param apiModelInfoDto: 模型DTO对象
      * @return Page<ApiModel>
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private ApiModelInfo convertApiModelListQuery(ApiModelInfoDTO apiModelInfoDto) {
+    private Model convertApiModelListQuery(ApiModelInfoDTO apiModelInfoDto) {
         return ApiModelConvert.INSTANCE.convertApiModel(apiModelInfoDto);
     }
 
     /**
      * 构建列表查询条件
      *
-     * @param apiModelInfo: API模型
+     * @param model: 模型
      * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void buildListQueryWrapper(ApiModelInfo apiModelInfo, QueryWrapper<ApiModelInfo> queryWrapper) {
+    private void buildListQueryWrapper(Model model, QueryWrapper<Model> queryWrapper) {
 
     }
 
     /**
      * 列表显示模型转换
      *
-     * @param apiModelInfoList: API模型列表
+     * @param modelList: 模型列表
      * @return List<ApiModelVO>
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    public List<ApiModelInfoVO> convertApiModelVoList(List<ApiModelInfo> apiModelInfoList) {
-        return ApiModelConvert.INSTANCE.convertApiModelVoList(apiModelInfoList);
+    public List<ApiModelInfoVO> convertApiModelVoList(List<Model> modelList) {
+        return ApiModelConvert.INSTANCE.convertApiModelVoList(modelList);
     }
 
     /**
      * 集合,增强返回参数追加
      *
-     * @param apiModelInfoVoList: API模型VO列表
+     * @param apiModelInfoVoList: 模型VO列表
      * @return List<ApiModel>
      * @author zhouxinlei
      * @since 2025-06-09
@@ -237,12 +237,12 @@ public class ApiModelServiceImpl implements ApiModelService {
     @Override
     public List<ApiModelInfoVO> apiModelFilterList(ApiModelInfoDTO apiModelInfoDto) {
         queryListCheck(apiModelInfoDto);
-        ApiModelInfo apiModelInfo = convertApiModelListQuery(apiModelInfoDto);
-        QueryWrapper<ApiModelInfo> queryWrapper = new QueryWrapper<>(apiModelInfo);
-        buildListQueryWrapper(apiModelInfo, queryWrapper);
+        Model model = convertApiModelListQuery(apiModelInfoDto);
+        QueryWrapper<Model> queryWrapper = new QueryWrapper<>(model);
+        buildListQueryWrapper(model, queryWrapper);
         queryWrapper.select("DISTINCT(code) as code", "name", "status");
-        List<ApiModelInfo> apiModelInfoList = apiModelRepository.list(queryWrapper);
-        return convertApiModelVoList(apiModelInfoList);
+        List<Model> modelList = modelRepository.list(queryWrapper);
+        return convertApiModelVoList(modelList);
     }
 
     /**
@@ -255,27 +255,27 @@ public class ApiModelServiceImpl implements ApiModelService {
      */
     @Override
     public ApiModelInfoVO getById(Long id) {
-        ApiModelInfo apiModelInfo = apiModelRepository.getById(id);
-        ApiModelInfoVO apiModelInfoVo = convertApiModelVo(apiModelInfo);
+        Model model = modelRepository.getById(id);
+        ApiModelInfoVO apiModelInfoVo = convertApiModelVo(model);
         return assignment(apiModelInfoVo);
     }
 
     /**
      * 详情显示模型转换
      *
-     * @param apiModelInfo: API模型
+     * @param model: 模型
      * @return ApiModelVO
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private ApiModelInfoVO convertApiModelVo(ApiModelInfo apiModelInfo) {
-        return ApiModelConvert.INSTANCE.convertApiModelVo(apiModelInfo);
+    private ApiModelInfoVO convertApiModelVo(Model model) {
+        return ApiModelConvert.INSTANCE.convertApiModelVo(model);
     }
 
     /**
      * 单条，增强返回参数追加
      *
-     * @param apiModelInfoVo: API模型VO
+     * @param apiModelInfoVo: 模型VO
      * @return ApiModel
      * @author zhouxinlei
      * @since 2025-06-09
@@ -285,9 +285,9 @@ public class ApiModelServiceImpl implements ApiModelService {
     }
 
     /**
-     * 新增API模型
+     * 新增模型
      *
-     * @param apiModelSaveDto API模型新增对象
+     * @param apiModelSaveDto 模型新增对象
      * @return boolean
      * @author zhouxinlei
      * @since 2025-06-09
@@ -296,40 +296,40 @@ public class ApiModelServiceImpl implements ApiModelService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(ApiModelSaveDTO apiModelSaveDto) {
         saveCheck(apiModelSaveDto);
-        ApiModelInfo apiModelInfo = convertApiModelSaveModel(apiModelSaveDto);
-        return apiModelRepository.save(apiModelInfo);
+        Model model = convertApiModelSaveModel(apiModelSaveDto);
+        return modelRepository.save(model);
     }
 
     /**
      * 保存检查
      *
-     * @param apiModelSaveDto: API模型保存Dto
+     * @param apiModelSaveDto: 模型保存Dto
      * @author zhouxinlei
      * @since 2025-06-09
      */
     private void saveCheck(ApiModelSaveDTO apiModelSaveDto) {
-        long count = apiModelRepository.count(new LambdaQueryWrapper<ApiModelInfo>()
-                .eq(ApiModelInfo::getType, apiModelSaveDto.getType())
-                .eq(ApiModelInfo::getCode, apiModelSaveDto.getCode()));
-        ArgumentAssert.isTrue(count == 0, "API模型编码重复");
+        long count = modelRepository.count(new LambdaQueryWrapper<Model>()
+                .eq(Model::getType, apiModelSaveDto.getType())
+                .eq(Model::getCode, apiModelSaveDto.getCode()));
+        ArgumentAssert.isTrue(count == 0, "模型编码重复");
     }
 
     /**
      * 新增模型转换
      *
-     * @param apiModelSaveDto: API模型保存Dto
+     * @param apiModelSaveDto: 模型保存Dto
      * @return ApiModel
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private ApiModelInfo convertApiModelSaveModel(ApiModelSaveDTO apiModelSaveDto) {
+    private Model convertApiModelSaveModel(ApiModelSaveDTO apiModelSaveDto) {
         return ApiModelConvert.INSTANCE.convertApiModel(apiModelSaveDto);
     }
 
     /**
-     * 修改API模型
+     * 修改模型
      *
-     * @param apiModelUpdateDto API模型修改Dto
+     * @param apiModelUpdateDto 模型修改Dto
      * @return boolean
      * @author zhouxinlei
      * @since 2025-06-09
@@ -338,49 +338,49 @@ public class ApiModelServiceImpl implements ApiModelService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiModelUpdateDTO apiModelUpdateDto) {
         updateCheck(apiModelUpdateDto);
-        ApiModelInfo apiModelInfo = convertUpdateApiModelModel(apiModelUpdateDto);
-        LambdaUpdateWrapper<ApiModelInfo> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        buildUpdateWrapper(apiModelInfo, lambdaUpdateWrapper);
-        return apiModelRepository.update(apiModelInfo, lambdaUpdateWrapper);
+        Model model = convertUpdateApiModelModel(apiModelUpdateDto);
+        LambdaUpdateWrapper<Model> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
+        buildUpdateWrapper(model, lambdaUpdateWrapper);
+        return modelRepository.update(model, lambdaUpdateWrapper);
     }
 
     /**
      * 更新检查
      *
-     * @param apiModelUpdateDto: API模型更新对象
+     * @param apiModelUpdateDto: 模型更新对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
     private void updateCheck(ApiModelUpdateDTO apiModelUpdateDto) {
-        long count = apiModelRepository.count(new LambdaQueryWrapper<ApiModelInfo>()
-                .ne(ApiModelInfo::getId, apiModelUpdateDto.getId())
-                .eq(ApiModelInfo::getType, apiModelUpdateDto.getType())
-                .eq(ApiModelInfo::getCode, apiModelUpdateDto.getCode()));
-        ArgumentAssert.isTrue(count == 0, "API模型编码重复");
+        long count = modelRepository.count(new LambdaQueryWrapper<Model>()
+                .ne(Model::getId, apiModelUpdateDto.getId())
+                .eq(Model::getType, apiModelUpdateDto.getType())
+                .eq(Model::getCode, apiModelUpdateDto.getCode()));
+        ArgumentAssert.isTrue(count == 0, "模型编码重复");
     }
 
     /**
      * 构建修改条件
      *
-     * @param apiModelInfo:  API模型
+     * @param model:  模型
      * @param updateWrapper: 更新Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void buildUpdateWrapper(ApiModelInfo apiModelInfo, LambdaUpdateWrapper<ApiModelInfo> updateWrapper) {
+    private void buildUpdateWrapper(Model model, LambdaUpdateWrapper<Model> updateWrapper) {
         // 更新条件以及设值
-        updateWrapper.eq(ApiModelInfo::getId, apiModelInfo.getId());
+        updateWrapper.eq(Model::getId, model.getId());
     }
 
     /**
      * 修改模型转换
      *
-     * @param apiModelUpdateDto: API模型更新对象
+     * @param apiModelUpdateDto: 模型更新对象
      * @return ApiModel
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    public ApiModelInfo convertUpdateApiModelModel(ApiModelUpdateDTO apiModelUpdateDto) {
+    public Model convertUpdateApiModelModel(ApiModelUpdateDTO apiModelUpdateDto) {
         ArgumentAssert.notNull(apiModelUpdateDto.getId(), "id不能为空");
         return ApiModelConvert.INSTANCE.convertApiModel(apiModelUpdateDto);
     }
@@ -396,7 +396,7 @@ public class ApiModelServiceImpl implements ApiModelService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
-        return apiModelRepository.removeById(id);
+        return modelRepository.removeById(id);
     }
 
     /**
@@ -424,35 +424,35 @@ public class ApiModelServiceImpl implements ApiModelService {
             clearAllApiModelData();
         }
         if (IMPORT_MODE_UPDATE_COVER.equals(importMode)) {
-            clearCoveredApiModelData(importedData.apiModelInfoList());
+            clearCoveredApiModelData(importedData.modelList());
         }
-        if (CollectionUtils.isNotEmpty(importedData.apiModelInfoList())) {
-            apiModelRepository.saveOrUpdateBatch(importedData.apiModelInfoList());
+        if (CollectionUtils.isNotEmpty(importedData.modelList())) {
+            modelRepository.saveOrUpdateBatch(importedData.modelList());
         }
-        if (CollectionUtils.isNotEmpty(importedData.apiModelDataList())) {
-            apiModelDataRepository.saveBatch(importedData.apiModelDataList());
+        if (CollectionUtils.isNotEmpty(importedData.modelDataList())) {
+            modelDataRepository.saveBatch(importedData.modelDataList());
         }
-        return importedData.apiModelInfoList().size();
+        return importedData.modelList().size();
     }
 
     private ImportedApiModelData buildImportedApiModelData(List<ApiModelExportVO> apiModelExportList, boolean coverImport) {
-        List<ApiModelInfo> apiModelInfoList = Lists.newArrayList();
-        List<ApiModelData> apiModelDataList = Lists.newArrayList();
+        List<Model> modelList = Lists.newArrayList();
+        List<ModelData> modelDataList = Lists.newArrayList();
         for (ApiModelExportVO modelExportVo : apiModelExportList) {
             ArgumentAssert.notEmpty(modelExportVo.getType(), "模型类型不能为空");
             ArgumentAssert.notEmpty(modelExportVo.getCode(), "模型编码不能为空");
             Long modelId = resolveImportModelId(modelExportVo, coverImport);
-            ApiModelInfo apiModelInfo = toImportedApiModelInfo(modelExportVo, modelId);
-            apiModelInfoList.add(apiModelInfo);
+            Model model = toImportedApiModelInfo(modelExportVo, modelId);
+            modelList.add(model);
             List<ApiModelDataExportVO> dataList = modelExportVo.getDataList();
             if (CollectionUtils.isEmpty(dataList)) {
                 continue;
             }
             for (ApiModelDataExportVO dataExportVo : dataList) {
-                apiModelDataList.add(toImportedApiModelData(dataExportVo, modelId));
+                modelDataList.add(toImportedApiModelData(dataExportVo, modelId));
             }
         }
-        return new ImportedApiModelData(apiModelInfoList, apiModelDataList);
+        return new ImportedApiModelData(modelList, modelDataList);
     }
 
     private Long resolveImportModelId(ApiModelExportVO modelExportVo, boolean coverImport) {
@@ -470,7 +470,7 @@ public class ApiModelServiceImpl implements ApiModelService {
             }
         }
         if (coverImport) {
-            ApiModelInfo matchedModel = apiModelRepository.getByCode(modelExportVo.getType(), modelExportVo.getCode());
+            Model matchedModel = modelRepository.getByCode(modelExportVo.getType(), modelExportVo.getCode());
             if (matchedModel != null) {
                 return matchedModel.getId();
             }
@@ -478,108 +478,108 @@ public class ApiModelServiceImpl implements ApiModelService {
         return IdUtil.getSnowflakeNextId();
     }
 
-    private ApiModelInfo toImportedApiModelInfo(ApiModelExportVO exportVo, Long modelId) {
-        ApiModelInfo apiModelInfo = new ApiModelInfo();
-        apiModelInfo.setId(modelId);
-        apiModelInfo.setType(exportVo.getType());
-        apiModelInfo.setCode(exportVo.getCode());
-        apiModelInfo.setName(exportVo.getName());
-        apiModelInfo.setDescription(exportVo.getDescription());
-        apiModelInfo.setVersion(exportVo.getVersion());
-        apiModelInfo.setStatus(exportVo.getStatus());
-        return apiModelInfo;
+    private Model toImportedApiModelInfo(ApiModelExportVO exportVo, Long modelId) {
+        Model model = new Model();
+        model.setId(modelId);
+        model.setType(exportVo.getType());
+        model.setCode(exportVo.getCode());
+        model.setName(exportVo.getName());
+        model.setDescription(exportVo.getDescription());
+        model.setVersion(exportVo.getVersion());
+        model.setStatus(exportVo.getStatus());
+        return model;
     }
 
-    private ApiModelData toImportedApiModelData(ApiModelDataExportVO exportVo, Long modelId) {
-        ApiModelData apiModelData = new ApiModelData();
-        apiModelData.setId(exportVo.getId() == null ? IdUtil.getSnowflakeNextId() : exportVo.getId());
-        apiModelData.setModelId(modelId);
-        apiModelData.setTags(exportVo.getTags());
-        apiModelData.setDataType(exportVo.getDataType());
-        apiModelData.setFieldCode(exportVo.getFieldCode());
-        apiModelData.setFieldName(exportVo.getFieldName());
-        apiModelData.setFieldType(exportVo.getFieldType());
-        apiModelData.setFieldPath(exportVo.getFieldPath());
-        apiModelData.setDefaultValue(exportVo.getDefaultValue());
-        apiModelData.setDataFormat(exportVo.getDataFormat());
-        apiModelData.setRequired(exportVo.getRequired());
-        apiModelData.setMinimum(exportVo.getMinimum());
-        apiModelData.setMinLength(exportVo.getMinLength());
-        apiModelData.setMaximum(exportVo.getMaximum());
-        apiModelData.setMaxLength(exportVo.getMaxLength());
-        apiModelData.setEnumValues(exportVo.getEnumValues());
-        apiModelData.setVersion(exportVo.getVersion());
-        apiModelData.setStatus(exportVo.getStatus());
-        return apiModelData;
+    private ModelData toImportedApiModelData(ApiModelDataExportVO exportVo, Long modelId) {
+        ModelData modelData = new ModelData();
+        modelData.setId(exportVo.getId() == null ? IdUtil.getSnowflakeNextId() : exportVo.getId());
+        modelData.setModelId(modelId);
+        modelData.setTags(exportVo.getTags());
+        modelData.setDataType(exportVo.getDataType());
+        modelData.setFieldCode(exportVo.getFieldCode());
+        modelData.setFieldName(exportVo.getFieldName());
+        modelData.setFieldType(exportVo.getFieldType());
+        modelData.setFieldPath(exportVo.getFieldPath());
+        modelData.setDefaultValue(exportVo.getDefaultValue());
+        modelData.setDataFormat(exportVo.getDataFormat());
+        modelData.setRequired(exportVo.getRequired());
+        modelData.setMinimum(exportVo.getMinimum());
+        modelData.setMinLength(exportVo.getMinLength());
+        modelData.setMaximum(exportVo.getMaximum());
+        modelData.setMaxLength(exportVo.getMaxLength());
+        modelData.setEnumValues(exportVo.getEnumValues());
+        modelData.setVersion(exportVo.getVersion());
+        modelData.setStatus(exportVo.getStatus());
+        return modelData;
     }
 
-    private List<ApiModelDataExportVO> toApiModelDataExportVoList(List<ApiModelData> apiModelDataList) {
-        if (CollectionUtils.isEmpty(apiModelDataList)) {
+    private List<ApiModelDataExportVO> toApiModelDataExportVoList(List<ModelData> modelDataList) {
+        if (CollectionUtils.isEmpty(modelDataList)) {
             return Lists.newArrayList();
         }
-        return apiModelDataList.stream()
+        return modelDataList.stream()
                 .map(this::toApiModelDataExportVo)
                 .collect(Collectors.toList());
     }
 
-    private ApiModelDataExportVO toApiModelDataExportVo(ApiModelData apiModelData) {
+    private ApiModelDataExportVO toApiModelDataExportVo(ModelData modelData) {
         ApiModelDataExportVO exportVo = new ApiModelDataExportVO();
-        exportVo.setId(apiModelData.getId());
-        exportVo.setModelId(apiModelData.getModelId());
-        exportVo.setTags(apiModelData.getTags());
-        exportVo.setDataType(apiModelData.getDataType());
-        exportVo.setFieldCode(apiModelData.getFieldCode());
-        exportVo.setFieldName(apiModelData.getFieldName());
-        exportVo.setFieldType(apiModelData.getFieldType());
-        exportVo.setFieldPath(apiModelData.getFieldPath());
-        exportVo.setDefaultValue(apiModelData.getDefaultValue());
-        exportVo.setDataFormat(apiModelData.getDataFormat());
-        exportVo.setRequired(apiModelData.getRequired());
-        exportVo.setMinimum(apiModelData.getMinimum());
-        exportVo.setMinLength(apiModelData.getMinLength());
-        exportVo.setMaximum(apiModelData.getMaximum());
-        exportVo.setMaxLength(apiModelData.getMaxLength());
-        exportVo.setEnumValues(apiModelData.getEnumValues());
-        exportVo.setVersion(apiModelData.getVersion());
-        exportVo.setStatus(apiModelData.getStatus());
+        exportVo.setId(modelData.getId());
+        exportVo.setModelId(modelData.getModelId());
+        exportVo.setTags(modelData.getTags());
+        exportVo.setDataType(modelData.getDataType());
+        exportVo.setFieldCode(modelData.getFieldCode());
+        exportVo.setFieldName(modelData.getFieldName());
+        exportVo.setFieldType(modelData.getFieldType());
+        exportVo.setFieldPath(modelData.getFieldPath());
+        exportVo.setDefaultValue(modelData.getDefaultValue());
+        exportVo.setDataFormat(modelData.getDataFormat());
+        exportVo.setRequired(modelData.getRequired());
+        exportVo.setMinimum(modelData.getMinimum());
+        exportVo.setMinLength(modelData.getMinLength());
+        exportVo.setMaximum(modelData.getMaximum());
+        exportVo.setMaxLength(modelData.getMaxLength());
+        exportVo.setEnumValues(modelData.getEnumValues());
+        exportVo.setVersion(modelData.getVersion());
+        exportVo.setStatus(modelData.getStatus());
         return exportVo;
     }
 
     private void clearAllApiModelData() {
-        apiModelDataRepository.remove(new LambdaQueryWrapper<ApiModelData>().isNotNull(ApiModelData::getId));
-        apiModelRepository.remove(new LambdaQueryWrapper<ApiModelInfo>().isNotNull(ApiModelInfo::getId));
+        modelDataRepository.remove(new LambdaQueryWrapper<ModelData>().isNotNull(ModelData::getId));
+        modelRepository.remove(new LambdaQueryWrapper<Model>().isNotNull(Model::getId));
     }
 
-    private void clearCoveredApiModelData(List<ApiModelInfo> apiModelInfoList) {
-        if (CollectionUtils.isEmpty(apiModelInfoList)) {
+    private void clearCoveredApiModelData(List<Model> modelList) {
+        if (CollectionUtils.isEmpty(modelList)) {
             return;
         }
-        List<Long> modelIdList = apiModelInfoList.stream()
-                .map(ApiModelInfo::getId)
+        List<Long> modelIdList = modelList.stream()
+                .map(Model::getId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
-        List<Long> matchedModelIdList = apiModelInfoList.stream()
-                .map(apiModelInfo -> apiModelRepository.getByCode(apiModelInfo.getType(), apiModelInfo.getCode()))
+        List<Long> matchedModelIdList = modelList.stream()
+                .map(apiModelInfo -> modelRepository.getByCode(apiModelInfo.getType(), apiModelInfo.getCode()))
                 .filter(Objects::nonNull)
-                .map(ApiModelInfo::getId)
+                .map(Model::getId)
                 .toList();
         modelIdList.addAll(matchedModelIdList);
         modelIdList = modelIdList.stream().distinct().collect(Collectors.toList());
         if (CollectionUtils.isEmpty(modelIdList)) {
             return;
         }
-        apiModelDataRepository.remove(new LambdaQueryWrapper<ApiModelData>().in(ApiModelData::getModelId, modelIdList));
-        apiModelRepository.remove(new LambdaQueryWrapper<ApiModelInfo>().in(ApiModelInfo::getId, modelIdList));
+        modelDataRepository.remove(new LambdaQueryWrapper<ModelData>().in(ModelData::getModelId, modelIdList));
+        modelRepository.remove(new LambdaQueryWrapper<Model>().in(Model::getId, modelIdList));
     }
 
-    private record ImportedApiModelData(List<ApiModelInfo> apiModelInfoList,
-                                        List<ApiModelData> apiModelDataList) {
+    private record ImportedApiModelData(List<Model> modelList,
+                                        List<ModelData> modelDataList) {
     }
 
     /**
      * Excel导出
      *
-     * @param apiModelInfoDto API模型导出DTO
+     * @param apiModelInfoDto 模型导出DTO
      * @param response        http response
      * @author zhouxinlei
      * @since 2025-06-09
@@ -588,18 +588,18 @@ public class ApiModelServiceImpl implements ApiModelService {
     @SneakyThrows(IOException.class)
     public void exportData(ApiModelInfoDTO apiModelInfoDto, HttpServletResponse response) {
         queryListCheck(apiModelInfoDto);
-        ApiModelInfo apiModelInfo = convertApiModelListQuery(apiModelInfoDto);
-        QueryWrapper<ApiModelInfo> queryWrapper = new QueryWrapper<>(apiModelInfo);
-        buildListQueryWrapper(apiModelInfo, queryWrapper);
-        List<ApiModelInfo> apiModelInfoList = apiModelRepository.list(queryWrapper);
+        Model model = convertApiModelListQuery(apiModelInfoDto);
+        QueryWrapper<Model> queryWrapper = new QueryWrapper<>(model);
+        buildListQueryWrapper(model, queryWrapper);
+        List<Model> modelList = modelRepository.list(queryWrapper);
         // 查询模型数据列表
-        List<Long> modelIdList = apiModelInfoList.stream().map(ApiModelInfo::getId).collect(Collectors.toList());
-        Map<Long, List<ApiModelData>> apiModelDataMap = Map.of();
+        List<Long> modelIdList = modelList.stream().map(Model::getId).collect(Collectors.toList());
+        Map<Long, List<ModelData>> apiModelDataMap = Map.of();
         if (CollectionUtils.isNotEmpty(modelIdList)) {
-            List<ApiModelData> apiModelDataList = apiModelDataRepository.list(new LambdaQueryWrapper<ApiModelData>().in(ApiModelData::getModelId, modelIdList));
-            apiModelDataMap = apiModelDataList.stream().collect(Collectors.groupingBy(ApiModelData::getModelId));
+            List<ModelData> modelDataList = modelDataRepository.list(new LambdaQueryWrapper<ModelData>().in(ModelData::getModelId, modelIdList));
+            apiModelDataMap = modelDataList.stream().collect(Collectors.groupingBy(ModelData::getModelId));
         }
-        List<ApiModelExportVO> apiModelExportVoList = ApiModelConvert.INSTANCE.convertApiModelExportVoList(apiModelInfoList);
+        List<ApiModelExportVO> apiModelExportVoList = ApiModelConvert.INSTANCE.convertApiModelExportVoList(modelList);
         for (ApiModelExportVO apiModelExportVo : apiModelExportVoList) {
             List<ApiModelDataExportVO> dataExportVoList = toApiModelDataExportVoList(apiModelDataMap.get(apiModelExportVo.getId()));
             apiModelExportVo.setDataList(dataExportVoList);
@@ -621,7 +621,7 @@ public class ApiModelServiceImpl implements ApiModelService {
                 outputStream.write(bs, 0, length);
             }
         } catch (IOException e) {
-            log.error("导出API模型数据JSON失败：{}", e.getMessage());
+            log.error("导出模型数据JSON失败：{}", e.getMessage());
         } finally {
             if (Objects.nonNull(outputStream)) {
                 outputStream.close();
@@ -634,12 +634,12 @@ public class ApiModelServiceImpl implements ApiModelService {
 
     @Override
     public boolean refreshCache(ApiModelInfoDTO apiModelInfoDto) {
-        List<ApiModelInfo> apiModelInfoList = apiModelRepository.list();
-        if (CollectionUtils.isEmpty(apiModelInfoList)) {
+        List<Model> modelList = modelRepository.list();
+        if (CollectionUtils.isEmpty(modelList)) {
             return Boolean.TRUE;
         }
-        List<String> modelCodes = apiModelInfoList.stream()
-                .map(ApiModelInfo::getCode)
+        List<String> modelCodes = modelList.stream()
+                .map(Model::getCode)
                 .filter(StringUtils::isNotBlank)
                 .distinct()
                 .collect(Collectors.toList());

@@ -10,7 +10,7 @@ import java.io.Serializable;
 
 /**
  * <p>
- * API模型保存对象
+ * 模型保存对象
  * </p>
  *
  * @author zhouxinlei
@@ -22,7 +22,7 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@Schema(description = "API模型保存对象")
+@Schema(description = "模型保存对象")
 public class ApiModelSaveDTO implements Serializable {
 
     private static final long serialVersionUID = -8061024932006443691L;
@@ -30,7 +30,7 @@ public class ApiModelSaveDTO implements Serializable {
     @NotEmpty(message = "模型类型不能为空")
     private String type;
 
-    @Schema(description = "API模型编码")
+    @Schema(description = "模型编码")
     @NotEmpty(message = "模型编码不能为空")
     private String code;
 

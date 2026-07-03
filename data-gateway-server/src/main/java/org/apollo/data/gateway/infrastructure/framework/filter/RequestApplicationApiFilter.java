@@ -24,7 +24,7 @@ import java.util.Map;
 /**
  * 请求应用过滤器，链路中第二个执行的过滤器，负责获取并验证应用信息和API接口信息。
  * <p>
- * 该过滤器从请求参数中提取 {@code appId} 和 {@code code}（API模型编码），
+ * 该过滤器从请求参数中提取 {@code appId} 和 {@code code}（模型编码），
  * 分别通过 {@link ApplicationRepository} 和 {@link ApiRepository} 查询应用数据和API接口配置，
  * 校验应用是否存在、API接口是否启用。校验通过后，将应用和API信息封装为
  * {@link ApplicationAPIData} 并存入 {@link ServerApiDataExchange} 属性上下文，
@@ -52,7 +52,7 @@ public class RequestApplicationApiFilter implements ApiFilter, Ordered {
     private ApiRepository apiRepository;
 
     /**
-     * 执行请求应用校验逻辑：验证应用ID和API模型编码，查询并校验应用信息与接口配置，
+     * 执行请求应用校验逻辑：验证应用ID和模型编码，查询并校验应用信息与接口配置，
      * 将结果存入交换上下文后继续执行后续过滤器。
      * <p>
      * 校验失败时抛出 {@code ArgumentException} 中断链路；成功后将租户上下文通过
@@ -79,7 +79,7 @@ public class RequestApplicationApiFilter implements ApiFilter, Ordered {
 
             // 获取并验证接口信息
             String modelCode = requestDataParam.getCode();
-            ArgumentAssert.notEmpty(modelCode, "API模型编码不存在");
+            ArgumentAssert.notEmpty(modelCode, "模型编码不存在");
 
             Api api = apiRepository.getApiByModelCode(appId, modelCode);
             ArgumentAssert.notNull(api, "API接口信息不存在，appId: {}, code: {}", appId, modelCode);

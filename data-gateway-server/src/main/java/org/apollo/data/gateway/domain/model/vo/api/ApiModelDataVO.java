@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 
 /**
  * <p>
- * API模型数据VO对象
+ * 模型数据VO对象
  * </p>
  *
  * @author zhouxinlei
@@ -28,14 +28,14 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@Schema(description = "API模型数据VO对象")
+@Schema(description = "模型数据VO对象")
 public class ApiModelDataVO implements Serializable {
 
     private static final long serialVersionUID = 4127122115894398307L;
     @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @Schema(description = "API模型ID")
+    @Schema(description = "模型ID")
     private Long modelId;
 
     @Schema(description = "标签")

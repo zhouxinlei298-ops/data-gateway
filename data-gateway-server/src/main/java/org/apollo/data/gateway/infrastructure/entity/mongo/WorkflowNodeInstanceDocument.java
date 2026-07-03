@@ -52,11 +52,11 @@ public class WorkflowNodeInstanceDocument implements Serializable {
     @Field("nodeType")
     private String nodeType;
 
-    @Schema(description = "源API模型编码")
+    @Schema(description = "源模型编码")
     @Field("sourceModelCode")
     private String sourceModelCode;
 
-    @Schema(description = "源API模型名称")
+    @Schema(description = "源模型名称")
     @Field("sourceModelName")
     private String sourceModelName;
 

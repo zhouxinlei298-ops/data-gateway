@@ -38,7 +38,7 @@ public class ApiData implements Serializable {
     @Schema(description = "应用名称")
     private String appName;
 
-    @Schema(description = "API模型编码")
+    @Schema(description = "模型编码")
     private String modelCode;
 
     @Schema(description = "API名称")

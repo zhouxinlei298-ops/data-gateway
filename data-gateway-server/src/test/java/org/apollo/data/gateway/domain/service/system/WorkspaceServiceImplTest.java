@@ -5,7 +5,7 @@ import org.apollo.data.gateway.domain.repository.task.TransformTaskDailyStatsRep
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceDailyStatsDimensionVO;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceTransformTaskStatsVO;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceVO;
-import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
+import org.apollo.data.gateway.domain.repository.api.ModelRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
@@ -30,7 +30,7 @@ import static org.mockito.Mockito.when;
 class WorkspaceServiceImplTest {
 
     @Mock
-    private ApiModelRepository apiModelRepository;
+    private ModelRepository modelRepository;
     @Mock
     private ApplicationRepository applicationRepository;
     @Mock
@@ -44,13 +44,13 @@ class WorkspaceServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        workspaceService = new WorkspaceServiceImpl(apiModelRepository, applicationRepository, apiRepository,
+        workspaceService = new WorkspaceServiceImpl(modelRepository, applicationRepository, apiRepository,
                 transformTaskRepository, transformTaskDailyStatsRepository);
     }
 
     @Test
     void getCountOnlyIncludesBasicWorkspaceCounts() {
-        when(apiModelRepository.count()).thenReturn(3L);
+        when(modelRepository.count()).thenReturn(3L);
         when(applicationRepository.count()).thenReturn(4L);
         when(apiRepository.count()).thenReturn(5L);
         when(transformTaskRepository.count()).thenReturn(6L);

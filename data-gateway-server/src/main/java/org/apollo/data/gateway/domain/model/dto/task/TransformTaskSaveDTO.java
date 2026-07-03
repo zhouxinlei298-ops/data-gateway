@@ -42,12 +42,12 @@ public class TransformTaskSaveDTO implements Serializable {
     @NotEmpty(message = "目标应用不能为空")
     private String targetAppId;
 
-    @Schema(description = "源API模型编码")
-    @NotEmpty(message = "源API模型不能为空")
+    @Schema(description = "源模型编码")
+    @NotEmpty(message = "源模型不能为空")
     private String sourceModelCode;
 
-    @Schema(description = "目标API模型编码")
-    @NotEmpty(message = "目标API模型不能为空")
+    @Schema(description = "目标模型编码")
+    @NotEmpty(message = "目标模型不能为空")
     private String targetModelCode;
 
     @Schema(description = "目标入参规则")

@@ -46,7 +46,7 @@ public class ApiVO implements Serializable {
     @Schema(description = "所属应用名称")
     private String appName;
 
-    @Schema(description = "API模型ID")
+    @Schema(description = "模型ID")
     private String modelCode;
 
     @Schema(description = "API名称")

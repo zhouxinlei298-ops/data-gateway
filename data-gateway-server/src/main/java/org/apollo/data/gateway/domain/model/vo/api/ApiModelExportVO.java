@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * <p>
- * API模型VO对象
+ * 模型VO对象
  * </p>
  *
  * @author zhouxinlei
@@ -21,7 +21,7 @@ import java.util.List;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@Schema(description = "API模型导出VO对象")
+@Schema(description = "模型导出VO对象")
 public class ApiModelExportVO implements Serializable {
 
     private static final long serialVersionUID = 6852043691082771016L;
@@ -32,7 +32,7 @@ public class ApiModelExportVO implements Serializable {
     @Schema(description = "模型类型")
     private String type;
 
-    @Schema(description = "API模型ID")
+    @Schema(description = "模型ID")
     private String code;
 
     @Schema(description = "模型名称")

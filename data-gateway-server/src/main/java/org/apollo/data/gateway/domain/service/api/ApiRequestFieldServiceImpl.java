@@ -41,6 +41,7 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
 
     private final ApiRequestFieldRepository apiRequestFieldRepository;
     private final ApiRepository apiRepository;
+    private final ModelScopeRefreshService modelScopeRefreshService;
 
     /**
      * 分页条件查询
@@ -255,7 +256,11 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
         saveCheck(apiRequestFieldSaveDto);
         ApiRequestField apiRequestField = convertApiRequestFieldSaveModel(apiRequestFieldSaveDto);
         apiRepository.clearApiDataCache(apiRequestField.getApiId());
-        return apiRequestFieldRepository.save(apiRequestField);
+        boolean saved = apiRequestFieldRepository.save(apiRequestField);
+        if (saved) {
+            modelScopeRefreshService.refreshModelDataScopeByField(apiRequestField.getApiId(), apiRequestField.getModelDataId());
+        }
+        return saved;
     }
 
     /**
@@ -307,6 +312,7 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto) {
+        ApiRequestField originalField = apiRequestFieldRepository.getById(apiRequestFieldUpdateDto.getId());
         updateCheck(apiRequestFieldUpdateDto);
         ApiRequestField apiRequestField = convertUpdateApiRequestFieldModel(apiRequestFieldUpdateDto);
         LambdaUpdateWrapper<ApiRequestField> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
@@ -315,6 +321,10 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
         if (updated) {
             Long apiId = apiRequestField.getApiId();
             apiRepository.clearApiDataCache(apiId);
+            modelScopeRefreshService.refreshModelDataScopeByField(apiId, apiRequestField.getModelDataId());
+            if (originalField != null) {
+                modelScopeRefreshService.pruneModelDataScope(originalField.getApiId(), originalField.getModelDataId());
+            }
         }
         return updated;
     }
@@ -418,7 +428,11 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
         ApiRequestField apiRequestField = apiRequestFieldRepository.getById(id);
         ArgumentAssert.notNull(apiRequestField, "API请求字段定义不存在，无法删除");
         apiRepository.clearApiDataCache(apiRequestField.getApiId());
-        return apiRequestFieldRepository.removeById(id);
+        boolean removed = apiRequestFieldRepository.removeById(id);
+        if (removed) {
+            modelScopeRefreshService.pruneModelDataScope(apiRequestField.getApiId(), apiRequestField.getModelDataId());
+        }
+        return removed;
     }
 
     /**

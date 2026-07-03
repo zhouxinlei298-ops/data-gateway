@@ -40,7 +40,7 @@ public class ApiResponseFieldVO implements Serializable {
     @Schema(description = "关联API ID")
     private Long apiId;
 
-    @Schema(description = "关联API模型数据ID")
+    @Schema(description = "关联模型数据ID")
     private Long modelDataId;
 
     @Schema(description = "字段编码")

@@ -41,6 +41,7 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
 
     private final ApiResponseFieldRepository apiResponseFieldRepository;
     private final ApiRepository apiRepository;
+    private final ModelScopeRefreshService modelScopeRefreshService;
 
     /**
      * 分页条件查询
@@ -255,7 +256,11 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
         saveCheck(apiResponseFieldSaveDto);
         ApiResponseField apiResponseField = convertApiResponseFieldSaveModel(apiResponseFieldSaveDto);
         apiRepository.clearApiDataCache(apiResponseField.getApiId());
-        return apiResponseFieldRepository.save(apiResponseField);
+        boolean saved = apiResponseFieldRepository.save(apiResponseField);
+        if (saved) {
+            modelScopeRefreshService.refreshModelDataScopeByField(apiResponseField.getApiId(), apiResponseField.getModelDataId());
+        }
+        return saved;
     }
 
     /**
@@ -306,12 +311,20 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiResponseFieldUpdateDTO apiResponseFieldUpdateDto) {
+        ApiResponseField originalField = apiResponseFieldRepository.getById(apiResponseFieldUpdateDto.getId());
         updateCheck(apiResponseFieldUpdateDto);
         ApiResponseField apiResponseField = convertUpdateApiResponseFieldModel(apiResponseFieldUpdateDto);
         LambdaUpdateWrapper<ApiResponseField> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(apiResponseField, lambdaUpdateWrapper);
         apiRepository.clearApiDataCache(apiResponseField.getApiId());
-        return apiResponseFieldRepository.update(apiResponseField, lambdaUpdateWrapper);
+        boolean updated = apiResponseFieldRepository.update(apiResponseField, lambdaUpdateWrapper);
+        if (updated) {
+            modelScopeRefreshService.refreshModelDataScopeByField(apiResponseField.getApiId(), apiResponseField.getModelDataId());
+            if (originalField != null) {
+                modelScopeRefreshService.pruneModelDataScope(originalField.getApiId(), originalField.getModelDataId());
+            }
+        }
+        return updated;
     }
 
     /**
@@ -408,7 +421,11 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
         ApiResponseField apiResponseField = apiResponseFieldRepository.getById(id);
         ArgumentAssert.notNull(apiResponseField, "API响应字段定义不存在，无法删除");
         apiRepository.clearApiDataCache(apiResponseField.getApiId());
-        return apiResponseFieldRepository.removeById(id);
+        boolean removed = apiResponseFieldRepository.removeById(id);
+        if (removed) {
+            modelScopeRefreshService.pruneModelDataScope(apiResponseField.getApiId(), apiResponseField.getModelDataId());
+        }
+        return removed;
     }
 
     /**

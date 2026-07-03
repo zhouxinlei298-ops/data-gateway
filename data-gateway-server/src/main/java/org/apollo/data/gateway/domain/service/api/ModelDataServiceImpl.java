@@ -10,16 +10,16 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.apollo.data.gateway.application.service.api.ApiModelDataService;
+import org.apollo.data.gateway.application.service.api.ModelDataService;
 import org.apollo.data.gateway.domain.convert.api.ApiModelDataConvert;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelDataVO;
-import org.apollo.data.gateway.domain.repository.api.ApiModelDataRepository;
-import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiModelData;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
+import org.apollo.data.gateway.domain.repository.api.ModelDataRepository;
+import org.apollo.data.gateway.domain.repository.api.ModelRepository;
+import org.apollo.data.gateway.infrastructure.entity.api.ModelData;
+import org.apollo.data.gateway.infrastructure.entity.api.Model;
 import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
 import org.apollo.data.gateway.infrastructure.utils.FieldDefinitionValidator;
 import org.springframework.stereotype.Service;
@@ -32,7 +32,7 @@ import java.util.List;
 
 /**
  * <p>
- * API模型数据 服务实现类
+ * 模型数据 服务实现类
  * </p>
  *
  * @author zhouxinlei
@@ -41,38 +41,38 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class ApiModelDataServiceImpl implements ApiModelDataService {
+public class ModelDataServiceImpl implements ModelDataService {
 
-    private final ApiModelDataRepository apiModelDataRepository;
-    private final ApiModelRepository apiModelRepository;
+    private final ModelDataRepository modelDataRepository;
+    private final ModelRepository modelRepository;
 
     /**
      * 分页条件查询
      *
-     * @param apiModelDataDto: API模型数据DTO对象
+     * @param apiModelDataDto: 模型数据DTO对象
      * @param page:            分页入参
      * @return Page<ApiModelDataVO>
      * @author zhouxinlei
      * @since 2025-06-09
      */
     @Override
-    public Page<ApiModelDataVO> page(Page<ApiModelData> page, ApiModelDataDTO apiModelDataDto) {
+    public Page<ApiModelDataVO> page(Page<ModelData> page, ApiModelDataDTO apiModelDataDto) {
         queryPageCheck(apiModelDataDto);
-        ApiModelData apiModelData = convertPageQueryApiModelData(apiModelDataDto);
-        QueryWrapper<ApiModelData> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().eq(ApiModelData::getModelId, apiModelDataDto.getModelId());
-        queryWrapper.lambda().eq(StringUtils.isNotBlank(apiModelDataDto.getDataType()), ApiModelData::getDataType, apiModelDataDto.getDataType());
-        queryWrapper.lambda().eq(StringUtils.isNotBlank(apiModelDataDto.getFieldCode()), ApiModelData::getFieldCode, apiModelDataDto.getFieldCode());
-        queryWrapper.lambda().eq(StringUtils.isNotBlank(apiModelDataDto.getFieldName()), ApiModelData::getFieldName, apiModelDataDto.getFieldName());
-        buildPageQueryWrapper(apiModelData, queryWrapper);
-        Page<ApiModelData> apiModelDataPage = apiModelDataRepository.page(page, queryWrapper);
+        ModelData modelData = convertPageQueryApiModelData(apiModelDataDto);
+        QueryWrapper<ModelData> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(ModelData::getModelId, apiModelDataDto.getModelId());
+        queryWrapper.lambda().eq(StringUtils.isNotBlank(apiModelDataDto.getDataType()), ModelData::getDataType, apiModelDataDto.getDataType());
+        queryWrapper.lambda().eq(StringUtils.isNotBlank(apiModelDataDto.getFieldCode()), ModelData::getFieldCode, apiModelDataDto.getFieldCode());
+        queryWrapper.lambda().eq(StringUtils.isNotBlank(apiModelDataDto.getFieldName()), ModelData::getFieldName, apiModelDataDto.getFieldName());
+        buildPageQueryWrapper(modelData, queryWrapper);
+        Page<ModelData> apiModelDataPage = modelDataRepository.page(page, queryWrapper);
         return assignment(convertApiModelDataVoPage(apiModelDataPage));
     }
 
     /**
      * 分页条件检查
      *
-     * @param apiModelDataDto: API模型数据DTO对象
+     * @param apiModelDataDto: 模型数据DTO对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -83,24 +83,24 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
     /**
      * 分页查询模型转换
      *
-     * @param apiModelDataDto: API模型数据DTO对象
+     * @param apiModelDataDto: 模型数据DTO对象
      * @return ApiModelData
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private ApiModelData convertPageQueryApiModelData(ApiModelDataDTO apiModelDataDto) {
+    private ModelData convertPageQueryApiModelData(ApiModelDataDTO apiModelDataDto) {
         return ApiModelDataConvert.INSTANCE.convertApiModelData(apiModelDataDto);
     }
 
     /**
      * 构建分页查询条件
      *
-     * @param apiModelData: API模型数据
+     * @param modelData: 模型数据
      * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void buildPageQueryWrapper(ApiModelData apiModelData, QueryWrapper<ApiModelData> queryWrapper) {
+    private void buildPageQueryWrapper(ModelData modelData, QueryWrapper<ModelData> queryWrapper) {
 
     }
 
@@ -126,14 +126,14 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private Page<ApiModelDataVO> convertApiModelDataVoPage(Page<ApiModelData> page) {
+    private Page<ApiModelDataVO> convertApiModelDataVoPage(Page<ModelData> page) {
         return ApiModelDataConvert.INSTANCE.convertApiModelDataVoPage(page);
     }
 
     /**
      * 集合条件查询
      *
-     * @param apiModelDataDto: API模型数据DTO对象
+     * @param apiModelDataDto: 模型数据DTO对象
      * @return List<ApiModelDataVO>
      * @author zhouxinlei
      * @since 2025-06-09
@@ -141,18 +141,18 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
     @Override
     public List<ApiModelDataVO> list(ApiModelDataDTO apiModelDataDto) {
         queryListCheck(apiModelDataDto);
-        ApiModelData apiModelData = convertApiModelDataListQuery(apiModelDataDto);
-        QueryWrapper<ApiModelData> queryWrapper = new QueryWrapper<>(apiModelData);
-        buildListQueryWrapper(apiModelData, queryWrapper);
-        List<ApiModelData> apiModelDataList = apiModelDataRepository.list(queryWrapper);
-        List<ApiModelDataVO> apiModelDataVoList = convertApiModelDataVoList(apiModelDataList);
+        ModelData modelData = convertApiModelDataListQuery(apiModelDataDto);
+        QueryWrapper<ModelData> queryWrapper = new QueryWrapper<>(modelData);
+        buildListQueryWrapper(modelData, queryWrapper);
+        List<ModelData> modelDataList = modelDataRepository.list(queryWrapper);
+        List<ApiModelDataVO> apiModelDataVoList = convertApiModelDataVoList(modelDataList);
         return assignment(apiModelDataVoList);
     }
 
     /**
      * 集合条件检查
      *
-     * @param apiModelDataDto: API模型数据DTO对象
+     * @param apiModelDataDto: 模型数据DTO对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -163,43 +163,43 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
     /**
      * 列表查询模型转换
      *
-     * @param apiModelDataDto: API模型数据DTO对象
+     * @param apiModelDataDto: 模型数据DTO对象
      * @return Page<ApiModelData>
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private ApiModelData convertApiModelDataListQuery(ApiModelDataDTO apiModelDataDto) {
+    private ModelData convertApiModelDataListQuery(ApiModelDataDTO apiModelDataDto) {
         return ApiModelDataConvert.INSTANCE.convertApiModelData(apiModelDataDto);
     }
 
     /**
      * 构建列表查询条件
      *
-     * @param apiModelData: API模型数据
+     * @param modelData: 模型数据
      * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void buildListQueryWrapper(ApiModelData apiModelData, QueryWrapper<ApiModelData> queryWrapper) {
+    private void buildListQueryWrapper(ModelData modelData, QueryWrapper<ModelData> queryWrapper) {
 
     }
 
     /**
      * 列表显示模型转换
      *
-     * @param apiModelDataList: API模型数据列表
+     * @param modelDataList: 模型数据列表
      * @return List<ApiModelDataVO>
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    public List<ApiModelDataVO> convertApiModelDataVoList(List<ApiModelData> apiModelDataList) {
-        return ApiModelDataConvert.INSTANCE.convertApiModelDataVoList(apiModelDataList);
+    public List<ApiModelDataVO> convertApiModelDataVoList(List<ModelData> modelDataList) {
+        return ApiModelDataConvert.INSTANCE.convertApiModelDataVoList(modelDataList);
     }
 
     /**
      * 集合,增强返回参数追加
      *
-     * @param apiModelDataVoList: API模型数据VO列表
+     * @param apiModelDataVoList: 模型数据VO列表
      * @return List<ApiModelData>
      * @author zhouxinlei
      * @since 2025-06-09
@@ -217,22 +217,22 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
         if (StringUtils.isEmpty(modelType) || StringUtils.isEmpty(modelCode)) {
             return Lists.newArrayList();
         }
-        ArgumentAssert.notEmpty(modelType, "API模型类型不能为空");
-        ArgumentAssert.notEmpty(modelCode, "API模型编码不能为空");
-        LambdaQueryWrapper<ApiModelInfo> modelInfoLambdaQueryWrapper = new LambdaQueryWrapper<ApiModelInfo>()
-                .select(ApiModelInfo::getId)
-                .eq(ApiModelInfo::getType, modelType)
-                .eq(ApiModelInfo::getCode, modelCode)
+        ArgumentAssert.notEmpty(modelType, "模型类型不能为空");
+        ArgumentAssert.notEmpty(modelCode, "模型编码不能为空");
+        LambdaQueryWrapper<Model> modelInfoLambdaQueryWrapper = new LambdaQueryWrapper<Model>()
+                .select(Model::getId)
+                .eq(Model::getType, modelType)
+                .eq(Model::getCode, modelCode)
                 .last("limit 1");
-        ApiModelInfo apiModelInfo = apiModelRepository.getOne(modelInfoLambdaQueryWrapper);
-        ArgumentAssert.notNull(apiModelInfo, "API模型为空");
-        QueryWrapper<ApiModelData> queryWrapper = new QueryWrapper<>();
-        queryWrapper.lambda().eq(ApiModelData::getModelId, apiModelInfo.getId());
+        Model model = modelRepository.getOne(modelInfoLambdaQueryWrapper);
+        ArgumentAssert.notNull(model, "模型为空");
+        QueryWrapper<ModelData> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(ModelData::getModelId, model.getId());
         if (StringUtils.isNotEmpty(apiModelDataDto.getDataType())) {
-            queryWrapper.lambda().eq(ApiModelData::getDataType, apiModelDataDto.getDataType());
+            queryWrapper.lambda().eq(ModelData::getDataType, apiModelDataDto.getDataType());
         }
         if (apiModelDataDto.getStatus() != null) {
-            queryWrapper.lambda().eq(ApiModelData::getStatus, apiModelDataDto.getStatus());
+            queryWrapper.lambda().eq(ModelData::getStatus, apiModelDataDto.getStatus());
         }
         Long apiId = apiModelDataDto.getApiId();
         String apiSource = apiModelDataDto.getApiSource();
@@ -246,7 +246,7 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
 
             // 使用 NOT EXISTS（性能最优）
             StringBuilder notExistsSql = new StringBuilder(
-                    "SELECT 1 FROM " + excludeTable + " f WHERE f.model_data_id = sys_api_model_data.id AND f.api_id = {0}"
+                    "SELECT 1 FROM " + excludeTable + " f WHERE f.model_data_id = sys_model_data.id AND f.api_id = {0}"
             );
 
             Object[] params = new Object[]{apiId};
@@ -257,8 +257,8 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
             }
             queryWrapper.notExists(notExistsSql.toString(), params);
         }
-        List<ApiModelData> apiModelDataList = apiModelDataRepository.list(queryWrapper);
-        List<ApiModelDataVO> apiModelDataVoList = convertApiModelDataVoList(apiModelDataList);
+        List<ModelData> modelDataList = modelDataRepository.list(queryWrapper);
+        List<ApiModelDataVO> apiModelDataVoList = convertApiModelDataVoList(modelDataList);
         return assignment(apiModelDataVoList);
     }
 
@@ -272,27 +272,27 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
      */
     @Override
     public ApiModelDataVO getById(Long id) {
-        ApiModelData apiModelData = apiModelDataRepository.getById(id);
-        ApiModelDataVO apiModelDataVo = convertApiModelDataVo(apiModelData);
+        ModelData modelData = modelDataRepository.getById(id);
+        ApiModelDataVO apiModelDataVo = convertApiModelDataVo(modelData);
         return assignment(apiModelDataVo);
     }
 
     /**
      * 详情显示模型转换
      *
-     * @param apiModelData: API模型数据
+     * @param modelData: 模型数据
      * @return ApiModelDataVO
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private ApiModelDataVO convertApiModelDataVo(ApiModelData apiModelData) {
-        return ApiModelDataConvert.INSTANCE.convertApiModelDataVo(apiModelData);
+    private ApiModelDataVO convertApiModelDataVo(ModelData modelData) {
+        return ApiModelDataConvert.INSTANCE.convertApiModelDataVo(modelData);
     }
 
     /**
      * 单条，增强返回参数追加
      *
-     * @param apiModelDataVO: API模型数据VO
+     * @param apiModelDataVO: 模型数据VO
      * @return ApiModelData
      * @author zhouxinlei
      * @since 2025-06-09
@@ -302,9 +302,9 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
     }
 
     /**
-     * 新增API模型数据
+     * 新增模型数据
      *
-     * @param apiModelDataSaveDto API模型数据新增对象
+     * @param apiModelDataSaveDto 模型数据新增对象
      * @return boolean
      * @author zhouxinlei
      * @since 2025-06-09
@@ -313,14 +313,14 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(ApiModelDataSaveDTO apiModelDataSaveDto) {
         saveCheck(apiModelDataSaveDto);
-        ApiModelData apiModelData = convertApiModelDataSaveModel(apiModelDataSaveDto);
-        return apiModelDataRepository.save(apiModelData);
+        ModelData modelData = convertApiModelDataSaveModel(apiModelDataSaveDto);
+        return modelDataRepository.save(modelData);
     }
 
     /**
      * 保存检查
      *
-     * @param apiModelDataSaveDto: API模型数据保存Dto
+     * @param apiModelDataSaveDto: 模型数据保存Dto
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -330,11 +330,11 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
                 apiModelDataSaveDto.getFieldPath(),
                 apiModelDataSaveDto.getFieldType());
         Long modelId = apiModelDataSaveDto.getModelId();
-        long count = apiModelDataRepository.count(new LambdaQueryWrapper<ApiModelData>()
-                .eq(ApiModelData::getModelId, modelId)
-                .eq(ApiModelData::getDataType, apiModelDataSaveDto.getDataType())
-                .eq(ApiModelData::getFieldCode, apiModelDataSaveDto.getFieldCode()));
-        ArgumentAssert.isTrue(count == 0, "API模型字段重复");
+        long count = modelDataRepository.count(new LambdaQueryWrapper<ModelData>()
+                .eq(ModelData::getModelId, modelId)
+                .eq(ModelData::getDataType, apiModelDataSaveDto.getDataType())
+                .eq(ModelData::getFieldCode, apiModelDataSaveDto.getFieldCode()));
+        ArgumentAssert.isTrue(count == 0, "模型字段重复");
         validateFieldHierarchy(
                 null,
                 modelId,
@@ -347,19 +347,19 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
     /**
      * 新增模型转换
      *
-     * @param apiModelDataSaveDto: API模型数据保存Dto
+     * @param apiModelDataSaveDto: 模型数据保存Dto
      * @return ApiModelData
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private ApiModelData convertApiModelDataSaveModel(ApiModelDataSaveDTO apiModelDataSaveDto) {
+    private ModelData convertApiModelDataSaveModel(ApiModelDataSaveDTO apiModelDataSaveDto) {
         return ApiModelDataConvert.INSTANCE.convertApiModelData(apiModelDataSaveDto);
     }
 
     /**
-     * 修改API模型数据
+     * 修改模型数据
      *
-     * @param apiModelDataUpdateDto API模型数据修改Dto
+     * @param apiModelDataUpdateDto 模型数据修改Dto
      * @return boolean
      * @author zhouxinlei
      * @since 2025-06-09
@@ -368,16 +368,16 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiModelDataUpdateDTO apiModelDataUpdateDto) {
         updateCheck(apiModelDataUpdateDto);
-        ApiModelData apiModelData = convertUpdateApiModelDataModel(apiModelDataUpdateDto);
-        LambdaUpdateWrapper<ApiModelData> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        buildUpdateWrapper(apiModelData, lambdaUpdateWrapper);
-        return apiModelDataRepository.update(apiModelData, lambdaUpdateWrapper);
+        ModelData modelData = convertUpdateApiModelDataModel(apiModelDataUpdateDto);
+        LambdaUpdateWrapper<ModelData> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
+        buildUpdateWrapper(modelData, lambdaUpdateWrapper);
+        return modelDataRepository.update(modelData, lambdaUpdateWrapper);
     }
 
     /**
      * 更新检查
      *
-     * @param apiModelDataUpdateDto: API模型数据更新对象
+     * @param apiModelDataUpdateDto: 模型数据更新对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -387,12 +387,12 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
                 apiModelDataUpdateDto.getFieldPath(),
                 apiModelDataUpdateDto.getFieldType());
         Long modelId = apiModelDataUpdateDto.getModelId();
-        long count = apiModelDataRepository.count(new LambdaQueryWrapper<ApiModelData>()
-                .ne(ApiModelData::getId, apiModelDataUpdateDto.getId())
-                .eq(ApiModelData::getModelId, modelId)
-                .eq(ApiModelData::getDataType, apiModelDataUpdateDto.getDataType())
-                .eq(ApiModelData::getFieldCode, apiModelDataUpdateDto.getFieldCode()));
-        ArgumentAssert.isTrue(count == 0, "API模型字段重复");
+        long count = modelDataRepository.count(new LambdaQueryWrapper<ModelData>()
+                .ne(ModelData::getId, apiModelDataUpdateDto.getId())
+                .eq(ModelData::getModelId, modelId)
+                .eq(ModelData::getDataType, apiModelDataUpdateDto.getDataType())
+                .eq(ModelData::getFieldCode, apiModelDataUpdateDto.getFieldCode()));
+        ArgumentAssert.isTrue(count == 0, "模型字段重复");
         validateFieldHierarchy(
                 apiModelDataUpdateDto.getId(),
                 modelId,
@@ -411,50 +411,50 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
         FieldDefinitionValidator.ParentField parentField = FieldDefinitionValidator.resolveParentField(fieldCode, fieldPath);
         if (parentField != null) {
             ArgumentAssert.isTrue(!FieldDefinitionValidator.isContainerFieldType(fieldType), "对象/集合子字段不能再配置为对象或数组");
-            ApiModelData parent = apiModelDataRepository.getOne(new LambdaQueryWrapper<ApiModelData>()
-                    .ne(id != null, ApiModelData::getId, id)
-                    .eq(ApiModelData::getModelId, modelId)
-                    .eq(ApiModelData::getDataType, dataType)
-                    .eq(ApiModelData::getFieldCode, parentField.code())
-                    .eq(ApiModelData::getFieldPath, parentField.path())
+            ModelData parent = modelDataRepository.getOne(new LambdaQueryWrapper<ModelData>()
+                    .ne(id != null, ModelData::getId, id)
+                    .eq(ModelData::getModelId, modelId)
+                    .eq(ModelData::getDataType, dataType)
+                    .eq(ModelData::getFieldCode, parentField.code())
+                    .eq(ModelData::getFieldPath, parentField.path())
                     .last("limit 1"));
-            ArgumentAssert.notNull(parent, "API模型字段【{}】的父字段【{}】不存在", fieldCode, parentField.code());
+            ArgumentAssert.notNull(parent, "模型字段【{}】的父字段【{}】不存在", fieldCode, parentField.code());
             ArgumentAssert.isTrue(FieldDefinitionValidator.isContainerFieldType(parent.getFieldType()),
-                    "API模型字段【{}】的父字段【{}】必须是对象或数组", fieldCode, parentField.code());
+                    "模型字段【{}】的父字段【{}】必须是对象或数组", fieldCode, parentField.code());
             return;
         }
-        long childCount = apiModelDataRepository.count(new LambdaQueryWrapper<ApiModelData>()
-                .ne(id != null, ApiModelData::getId, id)
-                .eq(ApiModelData::getModelId, modelId)
-                .eq(ApiModelData::getDataType, dataType)
-                .likeRight(ApiModelData::getFieldCode, fieldCode + ".")
-                .likeRight(ApiModelData::getFieldPath, fieldPath + "/"));
+        long childCount = modelDataRepository.count(new LambdaQueryWrapper<ModelData>()
+                .ne(id != null, ModelData::getId, id)
+                .eq(ModelData::getModelId, modelId)
+                .eq(ModelData::getDataType, dataType)
+                .likeRight(ModelData::getFieldCode, fieldCode + ".")
+                .likeRight(ModelData::getFieldPath, fieldPath + "/"));
         ArgumentAssert.isTrue(childCount == 0 || FieldDefinitionValidator.isContainerFieldType(fieldType),
-                "API模型字段【{}】已有子字段，字段类型必须是对象或数组", fieldCode);
+                "模型字段【{}】已有子字段，字段类型必须是对象或数组", fieldCode);
     }
 
     /**
      * 构建修改条件
      *
-     * @param apiModelData:  API模型数据
+     * @param modelData:  模型数据
      * @param updateWrapper: 更新Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void buildUpdateWrapper(ApiModelData apiModelData, LambdaUpdateWrapper<ApiModelData> updateWrapper) {
+    private void buildUpdateWrapper(ModelData modelData, LambdaUpdateWrapper<ModelData> updateWrapper) {
         // 更新条件以及设值
-        updateWrapper.eq(ApiModelData::getId, apiModelData.getId());
+        updateWrapper.eq(ModelData::getId, modelData.getId());
     }
 
     /**
      * 修改模型转换
      *
-     * @param apiModelDataUpdateDto: API模型数据更新对象
+     * @param apiModelDataUpdateDto: 模型数据更新对象
      * @return ApiModelData
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    public ApiModelData convertUpdateApiModelDataModel(ApiModelDataUpdateDTO apiModelDataUpdateDto) {
+    public ModelData convertUpdateApiModelDataModel(ApiModelDataUpdateDTO apiModelDataUpdateDto) {
         ArgumentAssert.notNull(apiModelDataUpdateDto.getId(), "id不能为空");
         return ApiModelDataConvert.INSTANCE.convertApiModelData(apiModelDataUpdateDto);
     }
@@ -470,7 +470,7 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
-        return apiModelDataRepository.removeById(id);
+        return modelDataRepository.removeById(id);
     }
 
     /**
@@ -489,7 +489,7 @@ public class ApiModelDataServiceImpl implements ApiModelDataService {
     /**
      * Excel导出
      *
-     * @param apiModelDataDto API模型数据导出DTO
+     * @param apiModelDataDto 模型数据导出DTO
      * @param response        http response
      * @author zhouxinlei
      * @since 2025-06-09

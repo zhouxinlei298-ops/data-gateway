@@ -43,10 +43,10 @@ public class TransformTaskLogDTO implements Serializable {
     @Schema(description = "任务实例ID")
     private Long instanceId;
 
-    @Schema(description = "API模型编码")
+    @Schema(description = "模型编码")
     private String modelCode;
 
-    @Schema(description = "API模型名称")
+    @Schema(description = "模型名称")
     private String modelName;
 
     @Schema(description = "请求时间")

@@ -18,10 +18,10 @@ import java.util.List;
 public interface ApiRepository extends IService<Api> {
 
     /**
-     * 根据应用ID和API模型编码查询API数据信息
+     * 根据应用ID和模型编码查询API数据信息
      *
      * @param appId     应用ID
-     * @param modelCode API模型编码
+     * @param modelCode 模型编码
      * @return ApiData
      */
     ApiData getApiDataByModelCode(String appId, String modelCode);
@@ -35,19 +35,19 @@ public interface ApiRepository extends IService<Api> {
     List<ApiData> getApiDataList(Api api);
 
     /**
-     * 根据应用ID和API模型编码查询API接口定义
+     * 根据应用ID和模型编码查询API接口定义
      *
      * @param appId     应用ID
-     * @param modelCode API模型编码
+     * @param modelCode 模型编码
      * @return Api
      */
     Api getApiByModelCode(String appId, String modelCode);
 
     /**
-     * 根据应用ID和API模型编码统计API接口定义数量
+     * 根据应用ID和模型编码统计API接口定义数量
      *
      * @param appId     应用ID
-     * @param modelCode API模型编码
+     * @param modelCode 模型编码
      * @return Long
      */
     Long countApiByModelCode(String appId, String modelCode);
@@ -71,7 +71,7 @@ public interface ApiRepository extends IService<Api> {
      * 清除API接口定义缓存
      *
      * @param appId     应用ID
-     * @param modelCode API模型编码
+     * @param modelCode 模型编码
      */
     void clearApiByModelCodeCache(String appId, String modelCode);
 

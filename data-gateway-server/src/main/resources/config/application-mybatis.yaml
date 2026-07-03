@@ -12,8 +12,10 @@ mybatis-plus:
     ignore-table:
       - sys_dict_group
       - sys_dict
-      - sys_api_model
-      - sys_api_model_data
+      - sys_model
+      - sys_model_data
+      - sys_model_scope
+      - sys_model_data_scope
       - sys_segment_sequence
       - sys_sms_record
       - tenant_info

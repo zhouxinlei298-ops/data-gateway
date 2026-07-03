@@ -11,7 +11,7 @@ import java.math.BigDecimal;
 
 /**
  * <p>
- * API模型数据DTO对象
+ * 模型数据DTO对象
  * </p>
  *
  * @author zhouxinlei
@@ -23,20 +23,20 @@ import java.math.BigDecimal;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@Schema(description = "API模型数据DTO对象")
+@Schema(description = "模型数据DTO对象")
 public class ApiModelDataDTO implements Serializable {
 
     private static final long serialVersionUID = 7748768397893739572L;
     @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @Schema(description = "API模型ID")
+    @Schema(description = "模型ID")
     private Long modelId;
 
-    @Schema(description = "API模型类型")
+    @Schema(description = "模型类型")
     private String modelType;
 
-    @Schema(description = "API模型编码")
+    @Schema(description = "模型编码")
     private String modelCode;
 
     @Schema(description = "标签")

@@ -12,8 +12,8 @@ import java.time.LocalDateTime;
  * @since 2025-06-16 16:43:09
  */
 @Schema(description = "单个任务执行结果")
-public record TaskExecutionResult(@Schema(description = "任务ID") String taskId, @Schema(description = "API模型编码") String modelCode,
-                                  @Schema(description = "API模型名称") String modelName, @Schema(description = "是否成功") boolean success,
+public record TaskExecutionResult(@Schema(description = "任务ID") String taskId, @Schema(description = "模型编码") String modelCode,
+                                  @Schema(description = "模型名称") String modelName, @Schema(description = "是否成功") boolean success,
                                   @Schema(description = "异常码") String errorCode, @Schema(description = "异常信息") String errorMessage,
                                   @Schema(description = "响应数据") Object data, @Schema(description = "执行时间（毫秒）") long duration,
                                   @Schema(description = "执行开始时间") LocalDateTime startTime,

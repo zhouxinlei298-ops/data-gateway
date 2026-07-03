@@ -40,7 +40,7 @@ public class ApiRequestField implements Serializable {
     @TableField("api_id")
     private Long apiId;
 
-    @Schema(description = "关联API模型数据ID")
+    @Schema(description = "关联模型数据ID")
     @TableField("model_data_id")
     private Long modelDataId;
 

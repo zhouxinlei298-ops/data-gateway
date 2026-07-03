@@ -100,8 +100,8 @@ public class ApiController {
         return apiService.getById(id);
     }
 
-    @Operation(summary = "根据应用ID和API模型编码查询API接口定义", method = "GET")
-    @HttpRequestLog(value = "根据应用ID和API模型编码查询API接口定义")
+    @Operation(summary = "根据应用ID和模型编码查询API接口定义", method = "GET")
+    @HttpRequestLog(value = "根据应用ID和模型编码查询API接口定义")
     @GetMapping("/getByModelCode")
     public ApiVO getApiByModelCode(@RequestParam(value = "appId") String appId,
                                    @RequestParam(value = "modelCode") String modelCode) {

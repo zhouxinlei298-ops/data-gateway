@@ -16,7 +16,7 @@ INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, 
 SELECT 202606190003, 'business', 'workflowTriggerType', '工作流触发类型', '工作流触发规则支持的触发类型', 1, 0, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM sys_dict_group WHERE code = 'workflowTriggerType' AND is_delete = 0);
 INSERT INTO sys_dict (id, parent_id, data_type, data_code, data_name, data_value, sort, status, is_delete, created_at, updated_at)
-SELECT 202606190004, '0', 'workflowTriggerType', 'API_MODEL', 'API模型', 'API_MODEL', 1, 1, 0, NOW(), NOW()
+SELECT 202606190004, '0', 'workflowTriggerType', 'API_MODEL', '模型', 'API_MODEL', 1, 1, 0, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM sys_dict WHERE data_type = 'workflowTriggerType' AND data_value = 'API_MODEL' AND is_delete = 0);
 INSERT INTO sys_dict (id, parent_id, data_type, data_code, data_name, data_value, sort, status, is_delete, created_at, updated_at)
 SELECT 202606190005, '0', 'workflowTriggerType', 'EVENT', '事件', 'EVENT', 2, 1, 0, NOW(), NOW()

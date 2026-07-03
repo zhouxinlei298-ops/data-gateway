@@ -49,7 +49,7 @@ public class TransformTaskDailyStatsDTO implements Serializable {
     @Schema(description = "目标应用ID")
     private String targetAppId;
 
-    @Schema(description = "目标API模型编码")
+    @Schema(description = "目标模型编码")
     private String targetModelCode;
 
     @Schema(description = "统计日期")

@@ -82,6 +82,7 @@ public class ApiServiceImpl implements ApiService {
     private final ApiResponseFieldRepository apiResponseFieldRepository;
     private final ApplicationRepository applicationRepository;
     private final TransformTaskRepository transformTaskRepository;
+    private final ModelScopeRefreshService modelScopeRefreshService;
 
     /**
      * 分页条件查询
@@ -320,7 +321,11 @@ public class ApiServiceImpl implements ApiService {
         saveCheck(apiSaveDto);
         Api api = convertApiSaveModel(apiSaveDto);
         normalizeRoleOwnedFields(api);
-        return apiRepository.save(api);
+        boolean saved = apiRepository.save(api);
+        if (saved) {
+            modelScopeRefreshService.refreshModelScopeByApiId(api.getId());
+        }
+        return saved;
     }
 
     /**
@@ -344,7 +349,7 @@ public class ApiServiceImpl implements ApiService {
         validateRoleEncryption(apiSaveDto.getApiRole(), apiSaveDto.getRequestIsEncrypted(), apiSaveDto.getResponseIsEncrypted());
         long count = apiRepository.count(new LambdaQueryWrapper<Api>().eq(Api::getAppId, apiSaveDto.getAppId())
                 .eq(Api::getModelCode, apiSaveDto.getModelCode()));
-        ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个API模型接口");
+        ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个模型接口");
     }
 
     /**
@@ -370,13 +375,24 @@ public class ApiServiceImpl implements ApiService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiUpdateDTO apiUpdateDto) {
+        Api originalApi = apiRepository.getById(apiUpdateDto.getId());
         updateCheck(apiUpdateDto);
         Api api = convertUpdateApiModel(apiUpdateDto);
         normalizeRoleOwnedFields(api);
         LambdaUpdateWrapper<Api> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(api, lambdaUpdateWrapper);
         apiRepository.clearApiDataCache(api.getId());
-        return apiRepository.update(api, lambdaUpdateWrapper);
+        boolean updated = apiRepository.update(api, lambdaUpdateWrapper);
+        if (updated) {
+            modelScopeRefreshService.refreshModelScopeByApiId(api.getId());
+            if (originalApi != null) {
+                modelScopeRefreshService.pruneModelScope(
+                        originalApi.getTenantId(),
+                        originalApi.getAppType(),
+                        originalApi.getModelCode());
+            }
+        }
+        return updated;
     }
 
     /**
@@ -404,7 +420,7 @@ public class ApiServiceImpl implements ApiService {
                 .ne(Api::getId, apiUpdateDto.getId())
                 .eq(Api::getAppId, apiUpdateDto.getAppId())
                 .eq(Api::getModelCode, apiUpdateDto.getModelCode()));
-        ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个API模型接口");
+        ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个模型接口");
     }
 
     /**

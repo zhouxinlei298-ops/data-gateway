@@ -85,7 +85,8 @@ class ApiServiceImplTest {
                 mock(ApiRequestFieldRepository.class),
                 mock(ApiResponseFieldRepository.class),
                 applicationRepository,
-                mock(TransformTaskRepository.class));
+                mock(TransformTaskRepository.class),
+                mock(ModelScopeRefreshService.class));
     }
 
     private static ApiSaveDTO baseSaveDto(String apiRole) {

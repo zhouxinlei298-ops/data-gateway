@@ -6,7 +6,7 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiModelInfoDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelInfoVO;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
+import org.apollo.data.gateway.infrastructure.entity.api.Model;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -14,44 +14,44 @@ import java.util.List;
 
 /**
  * <p>
- * API模型 服务类
+ * 模型 服务类
  * </p>
  *
  * @author zhouxinlei
  * @since 2025-06-09
  */
-public interface ApiModelService {
+public interface ModelService {
 
 
     /**
-     * API模型分页条件查询
+     * 模型分页条件查询
      *
      * @param page             分页入参
-     * @param apiModelInfoDto: API模型DTO分页查询对象
+     * @param apiModelInfoDto: 模型DTO分页查询对象
      * @return Page<ApiModelVO>
      */
-    Page<ApiModelInfoVO> page(Page<ApiModelInfo> page, ApiModelInfoDTO apiModelInfoDto);
+    Page<ApiModelInfoVO> page(Page<Model> page, ApiModelInfoDTO apiModelInfoDto);
 
 
     /**
-     * API模型集合条件查询
+     * 模型集合条件查询
      *
-     * @param apiModelInfoDto: API模型DTO查询对象
+     * @param apiModelInfoDto: 模型DTO查询对象
      * @return List<ApiModelVO>
      */
     List<ApiModelInfoVO> list(ApiModelInfoDTO apiModelInfoDto);
 
     /**
-     * 根据编码去重查询API模型集合
+     * 根据编码去重查询模型集合
      *
-     * @param apiModelInfoDto API模型DTO查询对象
+     * @param apiModelInfoDto 模型DTO查询对象
      * @return List<ApiModelInfoVO>
      */
     List<ApiModelInfoVO> apiModelFilterList(ApiModelInfoDTO apiModelInfoDto);
 
 
     /**
-     * 根据id查询API模型
+     * 根据id查询模型
      *
      * @param id id
      * @return ApiModelVO
@@ -59,25 +59,25 @@ public interface ApiModelService {
     ApiModelInfoVO getById(Long id);
 
     /**
-     * 新增API模型
+     * 新增模型
      *
-     * @param apiModelSaveDto API模型新增DTO
+     * @param apiModelSaveDto 模型新增DTO
      * @return boolean
      */
     boolean save(ApiModelSaveDTO apiModelSaveDto);
 
 
     /**
-     * 修改API模型
+     * 修改模型
      *
-     * @param apiModelUpdateDto API模型修改DTO
+     * @param apiModelUpdateDto 模型修改DTO
      * @return boolean
      */
     boolean updateById(ApiModelUpdateDTO apiModelUpdateDto);
 
 
     /**
-     * 根据id删除API模型
+     * 根据id删除模型
      *
      * @param id id
      * @return boolean
@@ -97,7 +97,7 @@ public interface ApiModelService {
     /**
      * Excel导出
      *
-     * @param apiModelInfoDto API模型导出DTO
+     * @param apiModelInfoDto 模型导出DTO
      * @param response        http response
      */
     void exportData(ApiModelInfoDTO apiModelInfoDto, HttpServletResponse response);
@@ -105,7 +105,7 @@ public interface ApiModelService {
     /**
      * 刷新模型相关缓存：先清理缓存，再重建最新缓存。
      *
-     * @param apiModelInfoDto API模型查询DTO
+     * @param apiModelInfoDto 模型查询DTO
      * @return boolean
      */
     boolean refreshCache(ApiModelInfoDTO apiModelInfoDto);

@@ -29,7 +29,7 @@ public class DataMappingDTO implements Serializable {
     @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @Schema(description = "API模型编码")
+    @Schema(description = "模型编码")
     private String modelCode;
 
     @Schema(description = "映射名称")

@@ -11,7 +11,7 @@ import java.math.BigDecimal;
 
 /**
  * <p>
- * API模型数据导出VO对象
+ * 模型数据导出VO对象
  * </p>
  *
  * @author zhouxinlei
@@ -23,7 +23,7 @@ import java.math.BigDecimal;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@Schema(description = "API模型数据导出VO对象")
+@Schema(description = "模型数据导出VO对象")
 public class ApiModelDataExportVO implements Serializable {
 
     private static final long serialVersionUID = 3766242236302659106L;
@@ -31,7 +31,7 @@ public class ApiModelDataExportVO implements Serializable {
     @Schema(description = "模型字段ID", example = "1")
     private Long id;
 
-    @Schema(description = "API模型ID")
+    @Schema(description = "模型ID")
     private Long modelId;
 
     @Schema(description = "标签")

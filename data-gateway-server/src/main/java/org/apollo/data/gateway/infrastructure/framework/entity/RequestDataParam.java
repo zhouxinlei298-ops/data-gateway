@@ -32,7 +32,7 @@ public class RequestDataParam implements Serializable {
     @Schema(description = "应用ID")
     private String appId;
 
-    @Schema(description = "API模型编码")
+    @Schema(description = "模型编码")
     private String code;
 
     @Schema(description = "请求参数")

@@ -11,7 +11,7 @@ import java.math.BigDecimal;
 
 /**
  * <p>
- * API模型数据保存对象
+ * 模型数据保存对象
  * </p>
  *
  * @author zhouxinlei
@@ -23,12 +23,12 @@ import java.math.BigDecimal;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@Schema(description = "API模型数据保存对象")
+@Schema(description = "模型数据保存对象")
 public class ApiModelDataSaveDTO implements Serializable {
 
     private static final long serialVersionUID = -1210922301255637196L;
-    @Schema(description = "API模型ID")
-    @NotNull(message = "API模型不能为空")
+    @Schema(description = "模型ID")
+    @NotNull(message = "模型不能为空")
     private Long modelId;
 
     @Schema(description = "标签")

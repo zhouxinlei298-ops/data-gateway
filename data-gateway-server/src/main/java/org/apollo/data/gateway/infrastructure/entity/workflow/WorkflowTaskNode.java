@@ -51,11 +51,11 @@ public class WorkflowTaskNode implements Serializable {
     @TableField(exist = false)
     private String nodeTypeName;
 
-    @Schema(description = "源API模型编码")
+    @Schema(description = "源模型编码")
     @TableField("source_model_code")
     private String sourceModelCode;
 
-    @Schema(description = "源API模型名称")
+    @Schema(description = "源模型名称")
     @TableField("source_model_name")
     private String sourceModelName;
 

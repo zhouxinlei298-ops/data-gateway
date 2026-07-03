@@ -57,7 +57,7 @@ public class MybatisPlusGenerator {
 
         // 数据源配置
         DataSourceConfig.Builder dataSourceBuilder = new DataSourceConfig
-                .Builder("jdbc:mysql://172.16.200.248:3306/apollo_data_gateway?serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&useUnicode=true&useSSL=false&tinyInt1isBit=true",
+                .Builder("jdbc:mysql://172.16.200.248:3306/apollo_dev_data_gateway?serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&useUnicode=true&useSSL=false&tinyInt1isBit=true",
                 "apollo-user",
                 "123456").typeConvertHandler((globalConfig, typeRegistry, metaInfo) -> {
             // 兼容旧版本转换成Integer

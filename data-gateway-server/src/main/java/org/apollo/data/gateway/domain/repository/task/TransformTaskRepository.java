@@ -24,18 +24,18 @@ public interface TransformTaskRepository extends IService<TransformTask> {
     TransformTask getByTaskId(String taskId);
 
     /**
-     * 根据应用ID和API模型编码查询数据转换任务列表
+     * 根据应用ID和模型编码查询数据转换任务列表
      *
      * @param appId     应用ID
-     * @param modelCode API模型编码
+     * @param modelCode 模型编码
      * @return List<TransformTask>
      */
     List<TransformTask> listByAppIdAndModelCode(String appId, String modelCode);
 
     /**
-     * 根据API模型编码查询数据转换任务列表。
+     * 根据模型编码查询数据转换任务列表。
      *
-     * @param modelCode API模型编码
+     * @param modelCode 模型编码
      * @return List<TransformTask>
      */
     List<TransformTask> listByModelCode(String modelCode);
@@ -44,7 +44,7 @@ public interface TransformTaskRepository extends IService<TransformTask> {
      * 清除数据转换任务列表缓存
      *
      * @param appId     应用ID
-     * @param modelCode API模型编码
+     * @param modelCode 模型编码
      */
     void clearTransformTaskListCache(String appId, String modelCode);
 

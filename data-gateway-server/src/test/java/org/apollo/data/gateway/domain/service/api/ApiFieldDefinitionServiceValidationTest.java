@@ -7,12 +7,12 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiResponseFieldSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiResponseFieldUpdateDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataUpdateDTO;
-import org.apollo.data.gateway.domain.repository.api.ApiModelDataRepository;
-import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
+import org.apollo.data.gateway.domain.repository.api.ModelDataRepository;
+import org.apollo.data.gateway.domain.repository.api.ModelRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiModelData;
+import org.apollo.data.gateway.infrastructure.entity.api.ModelData;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
 import org.junit.jupiter.api.Test;
@@ -31,7 +31,8 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiRequestFieldRepository requestFieldRepository = mock(ApiRequestFieldRepository.class);
         ApiRequestFieldServiceImpl service = new ApiRequestFieldServiceImpl(
                 requestFieldRepository,
-                mock(ApiRepository.class)
+                mock(ApiRepository.class),
+                mock(ModelScopeRefreshService.class)
         );
 
         assertThatThrownBy(() -> service.save(requestSaveDto("userCode", "userCode", FieldTypeEnum.STRING.getCode())))
@@ -46,7 +47,8 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiRequestFieldRepository requestFieldRepository = mock(ApiRequestFieldRepository.class);
         ApiRequestFieldServiceImpl service = new ApiRequestFieldServiceImpl(
                 requestFieldRepository,
-                mock(ApiRepository.class)
+                mock(ApiRepository.class),
+                mock(ModelScopeRefreshService.class)
         );
 
         assertThatThrownBy(() -> service.updateById(requestUpdateDto(
@@ -66,7 +68,8 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiResponseFieldRepository responseFieldRepository = mock(ApiResponseFieldRepository.class);
         ApiResponseFieldServiceImpl service = new ApiResponseFieldServiceImpl(
                 responseFieldRepository,
-                mock(ApiRepository.class));
+                mock(ApiRepository.class),
+                mock(ModelScopeRefreshService.class));
 
         assertThatThrownBy(() -> service.save(responseSaveDto(
                         "files.meta.name",
@@ -83,7 +86,8 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiResponseFieldRepository responseFieldRepository = mock(ApiResponseFieldRepository.class);
         ApiResponseFieldServiceImpl service = new ApiResponseFieldServiceImpl(
                 responseFieldRepository,
-                mock(ApiRepository.class));
+                mock(ApiRepository.class),
+                mock(ModelScopeRefreshService.class));
 
         assertThatThrownBy(() -> service.updateById(responseUpdateDto(
                         "organizationList.id",
@@ -99,10 +103,10 @@ class ApiFieldDefinitionServiceValidationTest {
 
     @Test
     void modelDataSaveValidatesFieldPath() {
-        ApiModelDataRepository modelDataRepository = mock(ApiModelDataRepository.class);
-        ApiModelDataServiceImpl service = new ApiModelDataServiceImpl(
+        ModelDataRepository modelDataRepository = mock(ModelDataRepository.class);
+        ModelDataServiceImpl service = new ModelDataServiceImpl(
                 modelDataRepository,
-                mock(ApiModelRepository.class));
+                mock(ModelRepository.class));
 
         assertThatThrownBy(() -> service.save(modelDataSaveDto(
                         "userCode",
@@ -116,10 +120,10 @@ class ApiFieldDefinitionServiceValidationTest {
 
     @Test
     void modelDataUpdateValidatesPlainPathCodeShape() {
-        ApiModelDataRepository modelDataRepository = mock(ApiModelDataRepository.class);
-        ApiModelDataServiceImpl service = new ApiModelDataServiceImpl(
+        ModelDataRepository modelDataRepository = mock(ModelDataRepository.class);
+        ModelDataServiceImpl service = new ModelDataServiceImpl(
                 modelDataRepository,
-                mock(ApiModelRepository.class));
+                mock(ModelRepository.class));
 
         assertThatThrownBy(() -> service.updateById(modelDataUpdateDto(
                         "dataInfo.id",
@@ -138,7 +142,8 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiRequestFieldRepository requestFieldRepository = mock(ApiRequestFieldRepository.class);
         ApiRequestFieldServiceImpl service = new ApiRequestFieldServiceImpl(
                 requestFieldRepository,
-                mock(ApiRepository.class));
+                mock(ApiRepository.class),
+                mock(ModelScopeRefreshService.class));
 
         assertThatThrownBy(() -> service.save(requestSaveDto(
                         "organizationList.id",
@@ -159,7 +164,8 @@ class ApiFieldDefinitionServiceValidationTest {
                 .setFieldType(FieldTypeEnum.STRING.getCode()));
         ApiResponseFieldServiceImpl service = new ApiResponseFieldServiceImpl(
                 responseFieldRepository,
-                mock(ApiRepository.class));
+                mock(ApiRepository.class),
+                mock(ModelScopeRefreshService.class));
 
         assertThatThrownBy(() -> service.save(responseSaveDto(
                         "user.name",
@@ -173,14 +179,14 @@ class ApiFieldDefinitionServiceValidationTest {
 
     @Test
     void modelDataSaveRejectsNestedContainerField() {
-        ApiModelDataRepository modelDataRepository = mock(ApiModelDataRepository.class);
-        when(modelDataRepository.getOne(any())).thenReturn(new ApiModelData()
+        ModelDataRepository modelDataRepository = mock(ModelDataRepository.class);
+        when(modelDataRepository.getOne(any())).thenReturn(new ModelData()
                 .setFieldCode("items")
                 .setFieldPath("/items")
                 .setFieldType(FieldTypeEnum.ARRAY.getCode()));
-        ApiModelDataServiceImpl service = new ApiModelDataServiceImpl(
+        ModelDataServiceImpl service = new ModelDataServiceImpl(
                 modelDataRepository,
-                mock(ApiModelRepository.class));
+                mock(ModelRepository.class));
 
         assertThatThrownBy(() -> service.save(modelDataSaveDto(
                         "items.detail",
@@ -198,7 +204,8 @@ class ApiFieldDefinitionServiceValidationTest {
         when(requestFieldRepository.count(any())).thenReturn(0L, 1L);
         ApiRequestFieldServiceImpl service = new ApiRequestFieldServiceImpl(
                 requestFieldRepository,
-                mock(ApiRepository.class));
+                mock(ApiRepository.class),
+                mock(ModelScopeRefreshService.class));
 
         assertThatThrownBy(() -> service.save(requestSaveDto(
                         "organizationList",
@@ -212,15 +219,15 @@ class ApiFieldDefinitionServiceValidationTest {
 
     @Test
     void modelDataSaveAllowsChildFieldWhenParentIsObject() {
-        ApiModelDataRepository modelDataRepository = mock(ApiModelDataRepository.class);
-        when(modelDataRepository.getOne(any())).thenReturn(new ApiModelData()
+        ModelDataRepository modelDataRepository = mock(ModelDataRepository.class);
+        when(modelDataRepository.getOne(any())).thenReturn(new ModelData()
                 .setFieldCode("user")
                 .setFieldPath("/user")
                 .setFieldType(FieldTypeEnum.OBJECT.getCode()));
         when(modelDataRepository.save(any())).thenReturn(true);
-        ApiModelDataServiceImpl service = new ApiModelDataServiceImpl(
+        ModelDataServiceImpl service = new ModelDataServiceImpl(
                 modelDataRepository,
-                mock(ApiModelRepository.class));
+                mock(ModelRepository.class));
 
         service.save(modelDataSaveDto(
                 "user.name",

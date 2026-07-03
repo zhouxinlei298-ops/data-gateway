@@ -6,7 +6,7 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiModelSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelExportVO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelInfoVO;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
+import org.apollo.data.gateway.infrastructure.entity.api.Model;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 
@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * <p>
- * API模型 转换类
+ * 模型 转换类
  * </p>
  *
  * @author zhouxinlei
@@ -28,59 +28,59 @@ public interface ApiModelConvert {
     /**
      * apiModelDto转换为ApiModel
      *
-     * @param apiModelInfoDto API模型DTO对象
+     * @param apiModelInfoDto 模型DTO对象
      * @return ApiModel
      */
-    ApiModelInfo convertApiModel(ApiModelInfoDTO apiModelInfoDto);
+    Model convertApiModel(ApiModelInfoDTO apiModelInfoDto);
 
     /**
      * apiModelSaveDto转换为ApiModel
      *
-     * @param apiModelSaveDto API模型保存对象
+     * @param apiModelSaveDto 模型保存对象
      * @return ApiModel
      */
-    ApiModelInfo convertApiModel(ApiModelSaveDTO apiModelSaveDto);
+    Model convertApiModel(ApiModelSaveDTO apiModelSaveDto);
 
     /**
      * apiModelUpdateDto转换为ApiModel
      *
-     * @param apiModelUpdateDto API模型更新对象
+     * @param apiModelUpdateDto 模型更新对象
      * @return ApiModel
      */
-    ApiModelInfo convertApiModel(ApiModelUpdateDTO apiModelUpdateDto);
+    Model convertApiModel(ApiModelUpdateDTO apiModelUpdateDto);
 
 
     /**
      * apiModelExportVo转换为ApiModelInfo
      *
-     * @param apiModelExportVo API模型导出VO对象
+     * @param apiModelExportVo 模型导出VO对象
      * @return ApiModel
      */
-    ApiModelInfo convertApiModel(ApiModelExportVO apiModelExportVo);
+    Model convertApiModel(ApiModelExportVO apiModelExportVo);
 
     /**
      * ApiModel转换为ApiModelVO
      *
-     * @param apiModelInfo API模型DTO对象
+     * @param model 模型DTO对象
      * @return ApiModelVO
      */
-    ApiModelInfoVO convertApiModelVo(ApiModelInfo apiModelInfo);
+    ApiModelInfoVO convertApiModelVo(Model model);
 
     /**
      * apiModel列表转换为ApiModelVO列表
      *
-     * @param apiModelInfoList API模型列表
+     * @param modelList 模型列表
      * @return List<ApiModelVO>
      */
-    List<ApiModelInfoVO> convertApiModelVoList(List<ApiModelInfo> apiModelInfoList);
+    List<ApiModelInfoVO> convertApiModelVoList(List<Model> modelList);
 
     /**
-     * API模型分页对象转换为ApiModelVO分页对象
+     * 模型分页对象转换为ApiModelVO分页对象
      *
-     * @param apiModelPage API模型分页对象
+     * @param apiModelPage 模型分页对象
      * @return Page<ApiModelVO>
      */
-    Page<ApiModelInfoVO> convertApiModelVoPage(Page<ApiModelInfo> apiModelPage);
+    Page<ApiModelInfoVO> convertApiModelVoPage(Page<Model> apiModelPage);
 
-    List<ApiModelExportVO> convertApiModelExportVoList(List<ApiModelInfo> apiModelInfoList);
+    List<ApiModelExportVO> convertApiModelExportVoList(List<Model> modelList);
 }

@@ -10,7 +10,7 @@ import java.io.Serializable;
 
 /**
  * <p>
- * API模型DTO对象
+ * 模型DTO对象
  * </p>
  *
  * @author zhouxinlei
@@ -22,7 +22,7 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = false)
-@Schema(description = "API模型DTO对象")
+@Schema(description = "模型DTO对象")
 public class ApiModelInfoDTO implements Serializable {
 
     private static final long serialVersionUID = -5002917543265207565L;
@@ -32,7 +32,7 @@ public class ApiModelInfoDTO implements Serializable {
     @Schema(description = "模型类型")
     private String type;
 
-    @Schema(description = "API模型编码")
+    @Schema(description = "模型编码")
     private String code;
 
     @Schema(description = "模型名称")

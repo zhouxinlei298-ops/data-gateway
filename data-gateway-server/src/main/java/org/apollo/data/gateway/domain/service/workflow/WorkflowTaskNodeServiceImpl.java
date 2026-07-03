@@ -13,10 +13,10 @@ import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTaskNodeDTO;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTaskNodeSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.workflow.WorkflowTaskNodeUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowTaskNodeVO;
-import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
+import org.apollo.data.gateway.domain.repository.api.ModelRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
+import org.apollo.data.gateway.infrastructure.entity.api.Model;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTypeEnum;
@@ -41,7 +41,7 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
 
     private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
-    private final ApiModelRepository apiModelRepository;
+    private final ModelRepository modelRepository;
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
 
     /**
@@ -256,7 +256,7 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
     }
 
     /**
-     * 保存检查：编辑锁校验、按API模型回填节点信息、默认值兜底
+     * 保存检查：编辑锁校验、按模型回填节点信息、默认值兜底
      *
      * @param saveDTO: 工作流任务节点保存Dto
      * @author zhouxinlei
@@ -328,7 +328,7 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
     }
 
     /**
-     * 更新检查：编辑锁校验、按API模型回填节点信息
+     * 更新检查：编辑锁校验、按模型回填节点信息
      *
      * @param updateDTO: 工作流任务节点更新对象
      * @author zhouxinlei
@@ -444,13 +444,13 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
     }
 
     /**
-     * 节点配置校验：校验工作流定义存在、节点编码/名称/类型/API模型非空
+     * 节点配置校验：校验工作流定义存在、节点编码/名称/类型/模型非空
      *
      * @param workflowId:       工作流ID
      * @param nodeKey:          节点编码
      * @param nodeName:         节点名称
      * @param nodeType:         节点类型
-     * @param sourceModelCode:  源API模型编码
+     * @param sourceModelCode:  源模型编码
      * @author zhouxinlei
      * @since 2026-06-19
      */
@@ -461,36 +461,36 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
         ArgumentAssert.notEmpty(nodeName, "节点名称不能为空");
         ArgumentAssert.notEmpty(nodeType, "节点类型不能为空");
         ArgumentAssert.isTrue(WorkflowNodeTypeEnum.contains(nodeType), "节点类型不合法");
-        ArgumentAssert.notEmpty(sourceModelCode, "节点API模型不能为空");
+        ArgumentAssert.notEmpty(sourceModelCode, "节点模型不能为空");
     }
 
     /**
-     * 按API模型回填保存对象的节点编码、名称、源模型名称
+     * 按模型回填保存对象的节点编码、名称、源模型名称
      *
      * @param saveDTO: 工作流任务节点保存Dto
      * @author zhouxinlei
      * @since 2026-06-19
      */
     private void fillModelNodeInfo(WorkflowTaskNodeSaveDTO saveDTO) {
-        ArgumentAssert.notEmpty(saveDTO.getSourceModelCode(), "节点API模型不能为空");
-        ApiModelInfo apiModel = apiModelRepository.getByCode(null, saveDTO.getSourceModelCode());
-        ArgumentAssert.notNull(apiModel, "节点API模型不存在");
+        ArgumentAssert.notEmpty(saveDTO.getSourceModelCode(), "节点模型不能为空");
+        Model apiModel = modelRepository.getByCode(null, saveDTO.getSourceModelCode());
+        ArgumentAssert.notNull(apiModel, "节点模型不存在");
         saveDTO.setNodeKey(apiModel.getCode());
         saveDTO.setNodeName(StringUtils.defaultIfBlank(apiModel.getName(), apiModel.getCode()));
         saveDTO.setSourceModelName(apiModel.getName());
     }
 
     /**
-     * 按API模型回填更新对象的节点编码、名称、源模型名称
+     * 按模型回填更新对象的节点编码、名称、源模型名称
      *
      * @param updateDTO: 工作流任务节点更新对象
      * @author zhouxinlei
      * @since 2026-06-19
      */
     private void fillModelNodeInfo(WorkflowTaskNodeUpdateDTO updateDTO) {
-        ArgumentAssert.notEmpty(updateDTO.getSourceModelCode(), "节点API模型不能为空");
-        ApiModelInfo apiModel = apiModelRepository.getByCode(null, updateDTO.getSourceModelCode());
-        ArgumentAssert.notNull(apiModel, "节点API模型不存在");
+        ArgumentAssert.notEmpty(updateDTO.getSourceModelCode(), "节点模型不能为空");
+        Model apiModel = modelRepository.getByCode(null, updateDTO.getSourceModelCode());
+        ArgumentAssert.notNull(apiModel, "节点模型不存在");
         updateDTO.setNodeKey(apiModel.getCode());
         updateDTO.setNodeName(StringUtils.defaultIfBlank(apiModel.getName(), apiModel.getCode()));
         updateDTO.setSourceModelName(apiModel.getName());

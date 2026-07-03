@@ -2,17 +2,17 @@ package org.apollo.data.gateway.infrastructure.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiModelInfo;
+import org.apollo.data.gateway.infrastructure.entity.api.ModelScope;
 
 /**
  * <p>
- * API模型 Mapper 接口
+ * 模型租户范围 Mapper 接口
  * </p>
  *
  * @author zhouxinlei
- * @since 2025-06-09
+ * @since 2026-07-03 09:20:31
  */
 @Mapper
-public interface ApiModelMapper extends BaseMapper<ApiModelInfo> {
+public interface ModelScopeMapper extends BaseMapper<ModelScope> {
 
 }

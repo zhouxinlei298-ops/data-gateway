@@ -34,8 +34,8 @@ public class ApiResponseFieldUpdateDTO implements Serializable {
     @NotNull(message = "API不能为空")
     private Long apiId;
 
-    @Schema(description = "关联API模型数据ID")
-    @NotNull(message = "API模型数据不能为空")
+    @Schema(description = "关联模型数据ID")
+    @NotNull(message = "模型数据不能为空")
     private Long modelDataId;
 
     @Schema(description = "字段编码")

@@ -36,7 +36,7 @@ public class MetaDataFieldVO implements Serializable {
     @Schema(description = "主键ID", example = "1")
     private Long id;
 
-    @Schema(description = "API模型ID")
+    @Schema(description = "模型ID")
     private Long modelId;
 
     @Schema(description = "标签")

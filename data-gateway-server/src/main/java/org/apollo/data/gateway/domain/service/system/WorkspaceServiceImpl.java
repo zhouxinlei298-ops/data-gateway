@@ -9,7 +9,7 @@ import org.apollo.data.gateway.domain.model.vo.system.WorkspaceDailyStatsDimensi
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceDailyTrendVO;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceTransformTaskStatsVO;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceVO;
-import org.apollo.data.gateway.domain.repository.api.ApiModelRepository;
+import org.apollo.data.gateway.domain.repository.api.ModelRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
@@ -39,7 +39,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     private static final String OTHER_DIMENSION_CODE = "other";
     private static final String OTHER_DIMENSION_NAME = "其他";
 
-    private final ApiModelRepository apiModelRepository;
+    private final ModelRepository modelRepository;
     private final ApplicationRepository applicationRepository;
     private final ApiRepository apiRepository;
     private final TransformTaskRepository transformTaskRepository;
@@ -48,7 +48,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     @Override
     public WorkspaceVO getCount() {
         WorkspaceVO workspaceVo = new WorkspaceVO();
-        long apiModelCount = apiModelRepository.count();
+        long apiModelCount = modelRepository.count();
         workspaceVo.setApiModelCount(apiModelCount);
         long appCount = applicationRepository.count();
         workspaceVo.setAppCount(appCount);

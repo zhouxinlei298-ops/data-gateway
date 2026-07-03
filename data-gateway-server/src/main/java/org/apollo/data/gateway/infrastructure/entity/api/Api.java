@@ -47,7 +47,7 @@ public class Api implements Serializable {
     @TableField("app_name")
     private String appName;
 
-    @Schema(description = "API模型编码")
+    @Schema(description = "模型编码")
     @TableField("model_code")
     private String modelCode;
 

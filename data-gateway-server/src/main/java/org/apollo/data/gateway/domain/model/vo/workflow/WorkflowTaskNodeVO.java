@@ -48,10 +48,10 @@ public class WorkflowTaskNodeVO implements Serializable {
     @Schema(description = "节点类型名称")
     private String nodeTypeName;
 
-    @Schema(description = "源API模型编码")
+    @Schema(description = "源模型编码")
     private String sourceModelCode;
 
-    @Schema(description = "源API模型名称")
+    @Schema(description = "源模型名称")
     private String sourceModelName;
 
     @Schema(description = "运行模式：SYNC/ASYNC")

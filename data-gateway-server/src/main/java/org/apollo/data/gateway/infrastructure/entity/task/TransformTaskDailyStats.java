@@ -59,11 +59,11 @@ public class TransformTaskDailyStats implements Serializable {
     @TableField("target_app_id")
     private String targetAppId;
 
-    @Schema(description = "目标API模型编码")
+    @Schema(description = "目标模型编码")
     @TableField("target_model_code")
     private String targetModelCode;
 
-    @Schema(description = "目标API模型名称")
+    @Schema(description = "目标模型名称")
     @TableField("target_model_name")
     private String targetModelName;
 

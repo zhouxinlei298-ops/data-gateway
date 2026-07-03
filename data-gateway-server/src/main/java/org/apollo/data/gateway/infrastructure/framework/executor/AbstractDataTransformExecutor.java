@@ -148,7 +148,7 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
      *
      * @param exchange        服务端API数据交换对象，用于获取请求级缓存
      * @param targetAppId     目标应用ID
-     * @param targetModelCode 目标API模型编码
+     * @param targetModelCode 目标模型编码
      * @return 目标API数据信息
      */
     protected ApiData getOrLoadTargetApiData(ServerApiDataExchange exchange, String targetAppId, String targetModelCode) {

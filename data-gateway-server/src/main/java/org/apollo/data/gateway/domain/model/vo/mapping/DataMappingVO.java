@@ -37,7 +37,7 @@ public class DataMappingVO implements Serializable {
     @Schema(description = "租户ID")
     private String tenantId;
 
-    @Schema(description = "API模型编码")
+    @Schema(description = "模型编码")
     private String modelCode;
 
     @Schema(description = "映射名称")

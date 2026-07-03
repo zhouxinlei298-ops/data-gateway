@@ -74,16 +74,16 @@ public class TransformTaskVO implements Serializable {
     @Schema(description = "目标API ID")
     private Long targetApiId;
 
-    @Schema(description = "源API模型编码")
+    @Schema(description = "源模型编码")
     private String sourceModelCode;
 
-    @Schema(description = "源API模型名称")
+    @Schema(description = "源模型名称")
     private String sourceModelName;
 
-    @Schema(description = "目标API模型编码")
+    @Schema(description = "目标模型编码")
     private String targetModelCode;
 
-    @Schema(description = "目标API模型名称")
+    @Schema(description = "目标模型名称")
     private String targetModelName;
 
     @Schema(description = "目标入参规则")
