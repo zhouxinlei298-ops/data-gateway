@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.domain.service.api;
 
 import com.github.sparkzxl.core.support.ArgumentException;
+import org.apollo.data.gateway.application.service.api.ModelDataScopeRepository;
 import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldUpdateDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiResponseFieldSaveDTO;
@@ -106,7 +107,8 @@ class ApiFieldDefinitionServiceValidationTest {
         ModelDataRepository modelDataRepository = mock(ModelDataRepository.class);
         ModelDataServiceImpl service = new ModelDataServiceImpl(
                 modelDataRepository,
-                mock(ModelRepository.class));
+                mock(ModelRepository.class),
+                mock(ModelDataScopeRepository.class));
 
         assertThatThrownBy(() -> service.save(modelDataSaveDto(
                         "userCode",
@@ -123,7 +125,8 @@ class ApiFieldDefinitionServiceValidationTest {
         ModelDataRepository modelDataRepository = mock(ModelDataRepository.class);
         ModelDataServiceImpl service = new ModelDataServiceImpl(
                 modelDataRepository,
-                mock(ModelRepository.class));
+                mock(ModelRepository.class),
+                mock(ModelDataScopeRepository.class));
 
         assertThatThrownBy(() -> service.updateById(modelDataUpdateDto(
                         "dataInfo.id",
@@ -186,7 +189,8 @@ class ApiFieldDefinitionServiceValidationTest {
                 .setFieldType(FieldTypeEnum.ARRAY.getCode()));
         ModelDataServiceImpl service = new ModelDataServiceImpl(
                 modelDataRepository,
-                mock(ModelRepository.class));
+                mock(ModelRepository.class),
+                mock(ModelDataScopeRepository.class));
 
         assertThatThrownBy(() -> service.save(modelDataSaveDto(
                         "items.detail",
@@ -227,7 +231,8 @@ class ApiFieldDefinitionServiceValidationTest {
         when(modelDataRepository.save(any())).thenReturn(true);
         ModelDataServiceImpl service = new ModelDataServiceImpl(
                 modelDataRepository,
-                mock(ModelRepository.class));
+                mock(ModelRepository.class),
+                mock(ModelDataScopeRepository.class));
 
         service.save(modelDataSaveDto(
                 "user.name",
