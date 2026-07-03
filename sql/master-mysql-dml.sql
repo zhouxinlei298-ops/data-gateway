@@ -222,6 +222,155 @@ where api_role = 'TARGET';
 -- 3. 字典数据补齐
 -- ============================================================
 
+-- 兼容已执行过旧命名 DML 的环境：先将旧数据字典名称升级为当前业务名称。
+-- 若新旧名称同时存在，保留新名称记录，清理旧名称重复记录，避免重新执行 DML 时固定 ID 冲突。
+update sys_dict_group old_g
+left join sys_dict_group new_g
+  on new_g.code = 'requestDataSchema'
+set old_g.code = 'requestDataSchema',
+    old_g.name = '请求结构解析',
+    old_g.describe_ = '源接口请求结构解析定义',
+    old_g.status = 1,
+    old_g.is_delete = 0,
+    old_g.updated_at = NOW()
+where old_g.code = 'requestDataSourceSchema'
+  and new_g.id is null;
+
+delete old_g
+from sys_dict_group old_g
+join sys_dict_group new_g
+  on new_g.code = 'requestDataSchema'
+where old_g.code = 'requestDataSourceSchema';
+
+update sys_dict_group old_g
+left join sys_dict_group new_g
+  on new_g.code = 'responseResultSchema'
+set old_g.code = 'responseResultSchema',
+    old_g.name = '响应模型解析',
+    old_g.describe_ = '目标接口响应模型解析定义',
+    old_g.status = 1,
+    old_g.is_delete = 0,
+    old_g.updated_at = NOW()
+where old_g.code = 'responseResultRuleSchema'
+  and new_g.id is null;
+
+delete old_g
+from sys_dict_group old_g
+join sys_dict_group new_g
+  on new_g.code = 'responseResultSchema'
+where old_g.code = 'responseResultRuleSchema';
+
+update sys_dict_group old_g
+left join sys_dict_group new_g
+  on new_g.code = 'targetRequestDataSchema'
+set old_g.code = 'targetRequestDataSchema',
+    old_g.name = '目标请求结构解析',
+    old_g.describe_ = '任务调用目标接口时的目标请求结构解析定义',
+    old_g.status = 1,
+    old_g.is_delete = 0,
+    old_g.updated_at = NOW()
+where old_g.code = 'targetParamRuleSchema'
+  and new_g.id is null;
+
+delete old_g
+from sys_dict_group old_g
+join sys_dict_group new_g
+  on new_g.code = 'targetRequestDataSchema'
+where old_g.code = 'targetParamRuleSchema';
+
+update sys_dict old_d
+left join sys_dict new_d
+  on new_d.data_type = 'requestDataSchema'
+ and new_d.data_value = old_d.data_value
+set old_d.data_type = 'requestDataSchema',
+    old_d.status = 1,
+    old_d.is_delete = 0,
+    old_d.updated_at = NOW()
+where old_d.data_type = 'requestDataSourceSchema'
+  and new_d.id is null;
+
+delete old_d
+from sys_dict old_d
+join sys_dict new_d
+  on new_d.data_type = 'requestDataSchema'
+ and new_d.data_value = old_d.data_value
+where old_d.data_type = 'requestDataSourceSchema';
+
+update sys_dict old_d
+left join sys_dict new_d
+  on new_d.data_type = 'responseResultSchema'
+ and new_d.data_value = old_d.data_value
+set old_d.data_type = 'responseResultSchema',
+    old_d.status = 1,
+    old_d.is_delete = 0,
+    old_d.updated_at = NOW()
+where old_d.data_type = 'responseResultRuleSchema'
+  and new_d.id is null;
+
+delete old_d
+from sys_dict old_d
+join sys_dict new_d
+  on new_d.data_type = 'responseResultSchema'
+ and new_d.data_value = old_d.data_value
+where old_d.data_type = 'responseResultRuleSchema';
+
+update sys_dict old_d
+left join sys_dict new_d
+  on new_d.data_type = 'targetRequestDataSchema'
+ and new_d.data_value = old_d.data_value
+set old_d.data_type = 'targetRequestDataSchema',
+    old_d.status = 1,
+    old_d.is_delete = 0,
+    old_d.updated_at = NOW()
+where old_d.data_type = 'targetParamRuleSchema'
+  and new_d.id is null;
+
+delete old_d
+from sys_dict old_d
+join sys_dict new_d
+  on new_d.data_type = 'targetRequestDataSchema'
+ and new_d.data_value = old_d.data_value
+where old_d.data_type = 'targetParamRuleSchema';
+
+-- 重新执行 DML 时同步刷新当前字典组展示文案。
+update sys_dict_group
+set name = '请求结构解析',
+    describe_ = '源接口请求结构解析定义',
+    status = 1,
+    is_delete = 0,
+    updated_at = NOW()
+where code = 'requestDataSchema';
+
+update sys_dict_group
+set name = '响应模型解析',
+    describe_ = '目标接口响应模型解析定义',
+    status = 1,
+    is_delete = 0,
+    updated_at = NOW()
+where code = 'responseResultSchema';
+
+update sys_dict_group
+set name = '目标请求结构解析',
+    describe_ = '任务调用目标接口时的目标请求结构解析定义',
+    status = 1,
+    is_delete = 0,
+    updated_at = NOW()
+where code = 'targetRequestDataSchema';
+
+update sys_dict_group
+set name = '响应结构解析',
+    describe_ = '目标接口真实业务响应数据结构解析定义',
+    status = 1,
+    is_delete = 0,
+    updated_at = NOW()
+where code = 'responseDataSchema';
+
+update sys_dict
+set status = 1,
+    is_delete = 0,
+    updated_at = NOW()
+where data_type in ('requestDataSchema', 'responseResultSchema', 'targetRequestDataSchema');
+
 INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, updated_at)
 SELECT 202607010001, 'business', 'apiRole', '接口角色', '接口用途角色：SOURCE-源接口，TARGET-目标接口', 1, 0, NOW(), NOW()
 WHERE NOT EXISTS (
