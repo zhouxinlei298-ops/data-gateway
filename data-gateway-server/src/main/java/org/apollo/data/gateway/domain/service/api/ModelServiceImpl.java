@@ -19,7 +19,9 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.compress.utils.FileNameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.entity.ContentType;
+import org.apollo.data.gateway.application.service.api.ModelScopeRepository;
 import org.apollo.data.gateway.application.service.api.ModelService;
+import org.apollo.data.gateway.domain.convert.ModelScopeConvert;
 import org.apollo.data.gateway.domain.convert.api.ApiModelConvert;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelInfoDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelSaveDTO;
@@ -27,6 +29,7 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiModelUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelDataExportVO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelExportVO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelInfoVO;
+import org.apollo.data.gateway.domain.model.vo.api.ModelScopeVO;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ModelDataRepository;
 import org.apollo.data.gateway.domain.repository.api.ModelRepository;
@@ -34,6 +37,7 @@ import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.api.ModelData;
 import org.apollo.data.gateway.infrastructure.entity.api.Model;
+import org.apollo.data.gateway.infrastructure.entity.api.ModelScope;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -69,6 +73,7 @@ public class ModelServiceImpl implements ModelService {
 
     private final ModelRepository modelRepository;
     private final ModelDataRepository modelDataRepository;
+    private final ModelScopeRepository modelScopeRepository;
     private final ApiRepository apiRepository;
     private final TransformTaskRepository transformTaskRepository;
 
@@ -137,8 +142,7 @@ public class ModelServiceImpl implements ModelService {
      * @since 2025-06-09
      */
     private Page<ApiModelInfoVO> assignment(Page<ApiModelInfoVO> apiModelVOPage) {
-        apiModelVOPage.getRecords().forEach(apiModelInfoVo -> {
-        });
+        fillTenantScopeList(apiModelVOPage.getRecords());
         return apiModelVOPage;
     }
 
@@ -229,8 +233,7 @@ public class ModelServiceImpl implements ModelService {
      * @since 2025-06-09
      */
     private List<ApiModelInfoVO> assignment(List<ApiModelInfoVO> apiModelInfoVoList) {
-        apiModelInfoVoList.forEach(apiModelInfoVo -> {
-        });
+        fillTenantScopeList(apiModelInfoVoList);
         return apiModelInfoVoList;
     }
 
@@ -281,7 +284,32 @@ public class ModelServiceImpl implements ModelService {
      * @since 2025-06-09
      */
     private ApiModelInfoVO assignment(ApiModelInfoVO apiModelInfoVo) {
+        if (apiModelInfoVo == null) {
+            return null;
+        }
+        fillTenantScopeList(List.of(apiModelInfoVo));
         return apiModelInfoVo;
+    }
+
+    private void fillTenantScopeList(List<ApiModelInfoVO> apiModelInfoVoList) {
+        if (CollectionUtils.isEmpty(apiModelInfoVoList)) {
+            return;
+        }
+        List<Long> modelIdList = apiModelInfoVoList.stream()
+                .map(ApiModelInfoVO::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (CollectionUtils.isEmpty(modelIdList)) {
+            return;
+        }
+        List<ModelScope> modelScopeList = modelScopeRepository.list(new LambdaQueryWrapper<ModelScope>()
+                .in(ModelScope::getModelId, modelIdList));
+        Map<Long, List<ModelScopeVO>> modelScopeMap = ModelScopeConvert.INSTANCE.convertModelScopeVoList(modelScopeList)
+                .stream()
+                .collect(Collectors.groupingBy(ModelScopeVO::getModelId));
+        apiModelInfoVoList.forEach(apiModelInfoVo ->
+                apiModelInfoVo.setTenantScopeList(modelScopeMap.getOrDefault(apiModelInfoVo.getId(), Lists.newArrayList())));
     }
 
     /**

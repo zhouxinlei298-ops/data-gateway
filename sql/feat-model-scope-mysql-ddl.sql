@@ -12,6 +12,9 @@
 RENAME TABLE sys_api_model TO sys_model;
 RENAME TABLE sys_api_model_data TO sys_model_data;
 
+ALTER TABLE sys_model COMMENT = '模型';
+ALTER TABLE sys_model_data COMMENT = '模型数据';
+
 -- 如果已按早期方案创建过旧 scope 表，则手工执行以下改名；否则跳过。
 -- RENAME TABLE sys_api_model_tenant_scope TO sys_model_scope;
 -- RENAME TABLE sys_api_model_data_tenant_scope TO sys_model_data_scope;

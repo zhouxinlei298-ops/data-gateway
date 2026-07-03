@@ -154,6 +154,7 @@ org.apollo.data.gateway/
 ### 多租户
 - 所有表包含 `tenant_id` 用于租户隔离
 - 使用 `@InterceptorIgnore(tenantLine = "true")` 跳过租户过滤
+- 已在 `data-gateway-server/src/main/resources/config/application-mybatis.yaml` 的 `mybatis-plus.data.ignore-table` 中配置的全局忽略表，不要在 Mapper 或方法上重复添加 `@InterceptorIgnore(tenantLine = "true")`；当前 `sys_model`、`sys_model_data`、`sys_model_scope`、`sys_model_data_scope` 均走该配置。
 - 租户字段自动填充：`tenantId`、`createdAt`、`createdBy`、`updateTime`、`updateUser`
 
 ### 命名约定

@@ -12,6 +12,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * <p>
@@ -70,6 +71,9 @@ public class ApiModelInfoVO implements Serializable {
 
     @Schema(description = "更新人")
     private String updatedBy;
+
+    @Schema(description = "租户范围集合")
+    private List<ModelScopeVO> tenantScopeList;
 
     @Schema(description = "更新时间")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)

@@ -9,17 +9,22 @@ import com.google.common.collect.Lists;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apollo.data.gateway.application.service.api.ModelDataScopeRepository;
 import org.apollo.data.gateway.application.service.api.ModelDataService;
+import org.apollo.data.gateway.domain.convert.ModelDataScopeConvert;
 import org.apollo.data.gateway.domain.convert.api.ApiModelDataConvert;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataUpdateDTO;
+import org.apollo.data.gateway.domain.model.vo.api.ModelDataScopeVO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelDataVO;
 import org.apollo.data.gateway.domain.repository.api.ModelDataRepository;
 import org.apollo.data.gateway.domain.repository.api.ModelRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ModelData;
 import org.apollo.data.gateway.infrastructure.entity.api.Model;
+import org.apollo.data.gateway.infrastructure.entity.api.ModelDataScope;
 import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
 import org.apollo.data.gateway.infrastructure.utils.FieldDefinitionValidator;
 import org.springframework.stereotype.Service;
@@ -29,6 +34,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -45,6 +53,7 @@ public class ModelDataServiceImpl implements ModelDataService {
 
     private final ModelDataRepository modelDataRepository;
     private final ModelRepository modelRepository;
+    private final ModelDataScopeRepository modelDataScopeRepository;
 
     /**
      * 分页条件查询
@@ -113,8 +122,7 @@ public class ModelDataServiceImpl implements ModelDataService {
      * @since 2025-06-09
      */
     private Page<ApiModelDataVO> assignment(Page<ApiModelDataVO> apiModelDataVOPage) {
-        apiModelDataVOPage.getRecords().forEach(apiModelDataVO -> {
-        });
+        fillTenantScopeList(apiModelDataVOPage.getRecords());
         return apiModelDataVOPage;
     }
 
@@ -205,8 +213,7 @@ public class ModelDataServiceImpl implements ModelDataService {
      * @since 2025-06-09
      */
     private List<ApiModelDataVO> assignment(List<ApiModelDataVO> apiModelDataVoList) {
-        apiModelDataVoList.forEach(apiModelDataVO -> {
-        });
+        fillTenantScopeList(apiModelDataVoList);
         return apiModelDataVoList;
     }
 
@@ -298,7 +305,32 @@ public class ModelDataServiceImpl implements ModelDataService {
      * @since 2025-06-09
      */
     private ApiModelDataVO assignment(ApiModelDataVO apiModelDataVO) {
+        if (apiModelDataVO == null) {
+            return null;
+        }
+        fillTenantScopeList(List.of(apiModelDataVO));
         return apiModelDataVO;
+    }
+
+    private void fillTenantScopeList(List<ApiModelDataVO> apiModelDataVoList) {
+        if (CollectionUtils.isEmpty(apiModelDataVoList)) {
+            return;
+        }
+        List<Long> modelDataIdList = apiModelDataVoList.stream()
+                .map(ApiModelDataVO::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (CollectionUtils.isEmpty(modelDataIdList)) {
+            return;
+        }
+        List<ModelDataScope> modelDataScopeList = modelDataScopeRepository.list(new LambdaQueryWrapper<ModelDataScope>()
+                .in(ModelDataScope::getModelDataId, modelDataIdList));
+        Map<Long, List<ModelDataScopeVO>> modelDataScopeMap = ModelDataScopeConvert.INSTANCE.convertModelDataScopeVoList(modelDataScopeList)
+                .stream()
+                .collect(Collectors.groupingBy(ModelDataScopeVO::getModelDataId));
+        apiModelDataVoList.forEach(apiModelDataVo ->
+                apiModelDataVo.setTenantScopeList(modelDataScopeMap.getOrDefault(apiModelDataVo.getId(), Lists.newArrayList())));
     }
 
     /**

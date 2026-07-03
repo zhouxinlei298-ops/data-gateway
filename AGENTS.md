@@ -15,7 +15,7 @@
 - **不要全量 WebFlux 化 `data-gateway-server`**：后台 CRUD、Excel 导入导出、管理页面继续用 MVC / Servlet / Undertow。
 - **注解区分**：MVC 入口用 `@HttpRequestLog`；WebFlux / Mono 入口用 `@ServerRequestLog`；不要批量替换后台 controller 的 `@HttpRequestLog`。
 - **订单（order）功能已下线**：不要恢复 order 分层包、订单 Mapper/XML、订单 Mongo Document/Repository，链路也不再写入 `OrderData`。订单代码已完全移除，由架构测试 `orderFeatureCodeHasBeenRemoved()` 守卫。
-- **多租户**：所有表含 `tenant_id`；`@InterceptorIgnore(tenantLine = "true")` 跳过过滤；自动填充 `tenantId`、`createdAt`、`createdBy`、`updateTime`、`updateUser`。
+- **多租户**：所有表含 `tenant_id`；`@InterceptorIgnore(tenantLine = "true")` 跳过过滤；已在 `application-mybatis.yaml` 的 `mybatis-plus.data.ignore-table` 中全局忽略的表不要重复标注；自动填充 `tenantId`、`createdAt`、`createdBy`、`updateTime`、`updateUser`。
 - **命名约定**：表名 `sys_` 前缀；`{Name}Mapper extends BaseMapper<Entity>`；Repository 接口/实现成对；Controller 用 `@RestController` + `@RequestMapping`。
 - **SQL 脚本**：独立存放于 `data-gateway/sql/`（不放 docs）；命名 `{分支名}-{mysql}-{ddl|dml}.sql`，按 ddl/dml 拆分；详见 [`CLAUDE.md → SQL 脚本约定`](./CLAUDE.md)。
 - **代码生成**：新增或变更数据库表后，必须先让用户执行对应 SQL；确认表结构已落库后，再使用 `code-generator` 模块的 `MybatisPlusGenerator` 从数据库生成代码，不要手写替代生成产物。
