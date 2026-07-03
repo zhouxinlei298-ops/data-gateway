@@ -82,7 +82,7 @@ class TaskRpcExecutionServiceTest {
         Map<String, Object> bodyMap = Map.of("success", true, "data", Map.of("id", "u-1"));
         when(executor.execForResponse(anyString(), any(HttpStatement.class), any(), any(Object.class)))
                 .thenReturn(Mono.just(new RpcResponse(rawBody, bodyMap)));
-        when(dataSchemaDefinitionResolver.resolveResponseResult(eq("response-schema"), eq(bodyMap)))
+        when(dataSchemaDefinitionResolver.resolveResponseModel(eq("response-schema"), eq(bodyMap)))
                 .thenReturn(R.success(Map.of("id", "u-1")));
 
         TaskRpcExecutionService service = new TaskRpcExecutionService();
@@ -99,7 +99,7 @@ class TaskRpcExecutionServiceTest {
                 .setTargetAppName("target-app")
                 .setTargetModelCode("user")
                 .setTargetModelName("User")
-                .setTargetResponseStructureDefinition("response-schema");
+                .setTargetResponseModelDefinition("response-schema");
 
         TaskRpcExecutionService.TaskExecutionOutcome outcome = service.execute(instance, "127.0.0.1").block();
 
@@ -107,7 +107,7 @@ class TaskRpcExecutionServiceTest {
         assertThat(outcome.taskLog().getResponseBody()).isEqualTo(rawBody);
         assertThat(outcome.result().success()).isTrue();
         assertThat(instance.getStatus()).isEqualTo(TaskStatusEnum.SUCCESS.getCode());
-        verify(dataSchemaDefinitionResolver).resolveResponseResult("response-schema", bodyMap);
+        verify(dataSchemaDefinitionResolver).resolveResponseModel("response-schema", bodyMap);
         verify(executor).execForResponse(eq("target-app"), any(HttpStatement.class), any(), any(Object.class));
     }
 }

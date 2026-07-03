@@ -96,7 +96,7 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
             transformTaskLog.setRequestBody(requestBody);
 
             String rpcResult = executeRpcCall(executeDto, instance, headerMap, paramMap, transformTask.getTargetAppName());
-            R rpcResponse = handleTaskRpcResponseResult(rpcResult, api.getResponseResultRuleSchema(), transformTaskLog, instance);
+            R rpcResponse = handleTaskRpcResponseResult(rpcResult, api.getResponseResultSchema(), transformTaskLog, instance);
             executeSuccess = rpcResponse.isSuccess();
             if (!executeSuccess) {
                 errorCode = rpcResponse.getErrorCode();
@@ -152,12 +152,12 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
     }
 
     private R handleTaskRpcResponseResult(String rpcResult,
-                                          String responseResultRuleSchema,
+                                          String responseResultSchema,
                                           TransformTaskLogDocument transformTaskLog,
                                           TransformTaskInstanceDocument instance) {
         transformTaskLog.setResponseBody(rpcResult);
         Map<String, Object> respMap = JsonUtils.getJson().toMap(rpcResult, Object.class);
-        R responseResult = dataSchemaDefinitionResolver.resolveResponseResult(responseResultRuleSchema, respMap);
+        R responseResult = dataSchemaDefinitionResolver.resolveResponseModel(responseResultSchema, respMap);
 
         LocalDateTime endTime = LocalDateTime.now();
         long duration = ChronoUnit.MILLIS.between(transformTaskLog.getRequestTime(), endTime);

@@ -31,7 +31,7 @@ class ApiServiceImplTest {
         service.save(baseSaveDto(ApiRoleEnum.SOURCE.getCode())
                 .setRequestDataSchema("BODY")
                 .setRequestIsEncrypted(true)
-                .setResponseResultRuleSchema("DIRECT")
+                .setResponseResultSchema("DIRECT")
                 .setResponseDataSchema("DATA")
                 .setResponseIsEncrypted(true)
                 .setRequestExample("{\"source\":true}")
@@ -44,7 +44,7 @@ class ApiServiceImplTest {
         assertThat(savedApi.getRequestDataSchema()).isEqualTo("BODY");
         assertThat(savedApi.getRequestExample()).isEqualTo("{\"source\":true}");
         assertThat(savedApi.getResponseIsEncrypted()).isFalse();
-        assertThat(savedApi.getResponseResultRuleSchema()).isNull();
+        assertThat(savedApi.getResponseResultSchema()).isNull();
         assertThat(savedApi.getResponseDataSchema()).isNull();
         assertThat(savedApi.getResponseExample()).isNull();
     }
@@ -59,7 +59,7 @@ class ApiServiceImplTest {
         service.save(baseSaveDto(ApiRoleEnum.TARGET.getCode())
                 .setRequestDataSchema("BODY")
                 .setRequestIsEncrypted(true)
-                .setResponseResultRuleSchema("DIRECT")
+                .setResponseResultSchema("DIRECT")
                 .setResponseDataSchema("DATA")
                 .setResponseIsEncrypted(true)
                 .setRequestExample("{\"source\":true}")
@@ -72,7 +72,7 @@ class ApiServiceImplTest {
         assertThat(savedApi.getRequestDataSchema()).isNull();
         assertThat(savedApi.getRequestExample()).isNull();
         assertThat(savedApi.getResponseIsEncrypted()).isTrue();
-        assertThat(savedApi.getResponseResultRuleSchema()).isEqualTo("DIRECT");
+        assertThat(savedApi.getResponseResultSchema()).isEqualTo("DIRECT");
         assertThat(savedApi.getResponseDataSchema()).isEqualTo("DATA");
         assertThat(savedApi.getResponseExample()).isEqualTo("{\"target\":true}");
     }

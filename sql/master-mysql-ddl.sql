@@ -217,13 +217,13 @@ CREATE TABLE IF NOT EXISTS sys_workflow_edge (
 ALTER TABLE sys_api
     ADD COLUMN api_role varchar(32) NULL COMMENT 'API角色：SOURCE-入站源接口，TARGET-出站目标接口' AFTER api_type,
     ADD COLUMN request_data_schema text NULL COMMENT '请求结构解析' AFTER request_format,
-    ADD COLUMN response_result_rule_schema text NULL COMMENT '响应结果规则' AFTER request_data_schema,
-    ADD COLUMN response_data_schema text NULL COMMENT '响应结构解析' AFTER response_result_rule_schema;
+    ADD COLUMN response_result_schema text NULL COMMENT '响应模型解析' AFTER request_data_schema,
+    ADD COLUMN response_data_schema text NULL COMMENT '响应结构解析' AFTER response_result_schema;
 
 ALTER TABLE sys_transform_task
     ADD COLUMN source_api_id bigint NULL COMMENT '源API ID' AFTER source_app_name,
     ADD COLUMN target_api_id bigint NULL COMMENT '目标API ID' AFTER target_app_name,
-    ADD COLUMN target_param_rule_schema text NULL COMMENT '目标入参规则' AFTER target_model_name;
+    ADD COLUMN target_request_data_schema text NULL COMMENT '目标请求结构解析' AFTER target_model_name;
 
 -- 创建前必须确认以下查重 SQL 无结果：
 -- select tenant_id, app_id, model_code, count(*) as cnt

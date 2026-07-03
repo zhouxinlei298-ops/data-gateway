@@ -79,11 +79,11 @@ class TaskInstanceExecuteServiceImplTest {
                 .setTargetModelCode("target-model")
                 .setTargetModelName("目标模型"));
         when(apiRepository.getApiByModelCode("target-app-id", "target-model")).thenReturn(new Api()
-                .setResponseResultRuleSchema("response-schema"));
+                .setResponseResultSchema("response-schema"));
         when(dataSourceFactory.getExecutor(RpcTypeEnum.HTTP)).thenReturn(rpcExecutor);
         when(rpcExecutor.exec(eq("target-app"), any(HttpStatement.class), any(Map.class), any(Map.class)))
                 .thenReturn(Mono.just("{\"success\":true}"));
-        when(dataSchemaDefinitionResolver.resolveResponseResult(eq("response-schema"), any(Map.class)))
+        when(dataSchemaDefinitionResolver.resolveResponseModel(eq("response-schema"), any(Map.class)))
                 .thenReturn(R.success(Boolean.TRUE));
 
         WorkflowNodeInstanceDocument runningNode = new WorkflowNodeInstanceDocument()
@@ -172,11 +172,11 @@ class TaskInstanceExecuteServiceImplTest {
                 .setTargetModelCode("target-model")
                 .setTargetModelName("目标模型"));
         when(apiRepository.getApiByModelCode("target-app-id", "target-model")).thenReturn(new Api()
-                .setResponseResultRuleSchema("response-schema"));
+                .setResponseResultSchema("response-schema"));
         when(dataSourceFactory.getExecutor(RpcTypeEnum.HTTP)).thenReturn(rpcExecutor);
         when(rpcExecutor.exec(eq("target-app"), any(HttpStatement.class), any(Map.class), any(Map.class)))
                 .thenReturn(Mono.just("{\"success\":false,\"code\":\"A0415\",\"message\":\"缺少必填字段\"}"));
-        when(dataSchemaDefinitionResolver.resolveResponseResult(eq("response-schema"), any(Map.class)))
+        when(dataSchemaDefinitionResolver.resolveResponseModel(eq("response-schema"), any(Map.class)))
                 .thenReturn(R.failDetail("A0415", "缺少必填字段"));
 
         WorkflowNodeInstanceDocument runningNode = new WorkflowNodeInstanceDocument()

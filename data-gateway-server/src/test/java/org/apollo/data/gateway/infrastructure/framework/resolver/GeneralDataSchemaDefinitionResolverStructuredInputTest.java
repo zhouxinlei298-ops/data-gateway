@@ -108,7 +108,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
     }
 
     @Test
-    void resolveTargetRequestStructureReadsRequestDataParamAsStructuredBean() {
+    void resolveTargetRequestDataReadsRequestDataParamAsStructuredBean() {
         EnvironmentVariableRepository environmentVariableRepository = mock(EnvironmentVariableRepository.class);
         when(environmentVariableRepository.listByAppId("target-app")).thenReturn(List.of());
 
@@ -124,7 +124,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
                 .setTransformTask(new TransformTask().setTargetAppId("target-app"))
                 .setRpcRequest(new TaskRpcRequest());
 
-        Map<String, Object> result = resolver.resolveTargetRequestStructure(schema(), requestDataParam, invocation);
+        Map<String, Object> result = resolver.resolveTargetRequestData(schema(), requestDataParam, invocation);
 
         assertThat(result).containsEntry("appId", "source-app")
                 .containsEntry("code", "customer.create")
@@ -133,7 +133,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
     }
 
     @Test
-    void resolveTargetRequestStructureCachesEnvironmentVariablesInExchange() {
+    void resolveTargetRequestDataCachesEnvironmentVariablesInExchange() {
         EnvironmentVariableRepository environmentVariableRepository = mock(EnvironmentVariableRepository.class);
         when(environmentVariableRepository.listByAppId("target-app"))
                 .thenReturn(List.of(new EnvironmentVariable()
@@ -150,8 +150,8 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
                 .setRpcRequest(new TaskRpcRequest());
         DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(requestDataParam, null, null);
 
-        Map<String, Object> first = resolver.resolveTargetRequestStructure(environmentSchema(), requestDataParam, invocation, exchange);
-        Map<String, Object> second = resolver.resolveTargetRequestStructure(environmentSchema(), requestDataParam, invocation, exchange);
+        Map<String, Object> first = resolver.resolveTargetRequestData(environmentSchema(), requestDataParam, invocation, exchange);
+        Map<String, Object> second = resolver.resolveTargetRequestData(environmentSchema(), requestDataParam, invocation, exchange);
 
         assertThat(first).containsEntry("appKey", "key-1");
         assertThat(second).containsEntry("appKey", "key-1");

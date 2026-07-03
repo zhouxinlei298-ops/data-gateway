@@ -111,9 +111,9 @@ public class Api implements Serializable {
     @TableField("request_data_schema")
     private String requestDataSchema;
 
-    @Schema(description = "响应结果规则")
-    @TableField("response_result_rule_schema")
-    private String responseResultRuleSchema;
+    @Schema(description = "响应模型解析")
+    @TableField("response_result_schema")
+    private String responseResultSchema;
 
     @Schema(description = "响应结构解析")
     @TableField("response_data_schema")

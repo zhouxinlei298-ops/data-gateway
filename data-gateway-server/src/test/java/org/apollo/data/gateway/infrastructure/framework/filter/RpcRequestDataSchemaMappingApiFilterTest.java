@@ -239,7 +239,7 @@ class RpcRequestDataSchemaMappingApiFilterTest {
                         .setApiPath("/users")
                         .setRequestMethod("POST")
                         .setRequestDataSchema(requestDataDefinition())
-                        .setResponseResultRuleSchema(responseResultRuleSchema()));
+                        .setResponseResultSchema(responseResultSchema()));
         when(fieldMappingRepository.listByMappingId(10L))
                 .thenReturn(List.of(
                         fieldMapping("/organizationList", "organizationList", SchemaFieldTypeEnum.ARRAY),
@@ -267,7 +267,7 @@ class RpcRequestDataSchemaMappingApiFilterTest {
                         .setSourceModelCode("user.sync")
                         .setTargetAppId("target-app")
                         .setTargetModelCode("target-model")
-                        .setTargetParamRuleSchema(requestStructureDefinition())
+                        .setTargetRequestDataSchema(requestStructureDefinition())
                         .setRequestTransform(true)
                         .setRequestMappingId(10L)
                         .setRequestShouldReEncrypt(false)
@@ -298,7 +298,7 @@ class RpcRequestDataSchemaMappingApiFilterTest {
                 """;
     }
 
-    private static String responseResultRuleSchema() {
+    private static String responseResultSchema() {
         return """
                 {
                   "type": "OBJECT",

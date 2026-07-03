@@ -27,18 +27,18 @@ where source_api_id is null
 select id, app_id, model_code
 from sys_api
 where api_role = 'TARGET'
-  and (response_result_rule_schema is null or trim(response_result_rule_schema) = '');
+  and (response_result_schema is null or trim(response_result_schema) = '');
 
 select id, task_id
 from sys_transform_task
-where target_param_rule_schema is null
-   or trim(target_param_rule_schema) = '';
+where target_request_data_schema is null
+   or trim(target_request_data_schema) = '';
 
 select id, app_id, model_code
 from sys_api
 where api_role = 'SOURCE'
   and (response_is_encrypted = 1
-       or response_result_rule_schema is not null
+       or response_result_schema is not null
        or response_data_schema is not null
        or (response_example is not null and trim(response_example) <> ''));
 

@@ -136,7 +136,7 @@ left join sys_api a
  and a.model_code = t.target_model_code
 where a.id is null;
 
--- 目标 API 旧请求结构定义必须完整，用于回填任务侧目标入参规则。
+-- 目标 API 旧请求结构定义必须完整，用于回填任务侧目标请求结构解析。
 select t.id as task_pk,
        t.task_id,
        t.target_app_id,
@@ -160,8 +160,8 @@ set request_data_schema = request_data_definition
 where request_data_schema is null;
 
 update sys_api
-set response_result_rule_schema = response_structure_definition
-where response_result_rule_schema is null;
+set response_result_schema = response_structure_definition
+where response_result_schema is null;
 
 -- 被历史任务作为目标引用的 API，迁移为 TARGET。
 update sys_api a
@@ -200,13 +200,13 @@ join sys_api a
   on a.app_id = t.target_app_id
  and a.model_code = t.target_model_code
  and a.tenant_id = t.tenant_id
-set t.target_param_rule_schema = a.request_structure_definition
-where t.target_param_rule_schema is null;
+set t.target_request_data_schema = a.request_structure_definition
+where t.target_request_data_schema is null;
 
 -- 角色归属字段归一化：SOURCE 不保留响应侧配置，TARGET 不保留请求侧配置。
 update sys_api
 set response_is_encrypted = 0,
-    response_result_rule_schema = null,
+    response_result_schema = null,
     response_data_schema = null,
     response_example = null
 where api_role = 'SOURCE';
@@ -247,15 +247,15 @@ WHERE NOT EXISTS (
 );
 
 INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, updated_at)
-SELECT 202607010005, 'business', 'responseResultRuleSchema', '响应结果规则', '目标接口响应结果解析规则', 1, 0, NOW(), NOW()
+SELECT 202607010005, 'business', 'responseResultSchema', '响应模型解析', '目标接口响应模型解析定义', 1, 0, NOW(), NOW()
 WHERE NOT EXISTS (
-    SELECT 1 FROM sys_dict_group WHERE code = 'responseResultRuleSchema' AND is_delete = 0
+    SELECT 1 FROM sys_dict_group WHERE code = 'responseResultSchema' AND is_delete = 0
 );
 
 INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, updated_at)
-SELECT 202607010006, 'business', 'targetParamRuleSchema', '目标入参规则', '任务调用目标接口时的入参组装规则', 1, 0, NOW(), NOW()
+SELECT 202607010006, 'business', 'targetRequestDataSchema', '目标请求结构解析', '任务调用目标接口时的目标请求结构解析定义', 1, 0, NOW(), NOW()
 WHERE NOT EXISTS (
-    SELECT 1 FROM sys_dict_group WHERE code = 'targetParamRuleSchema' AND is_delete = 0
+    SELECT 1 FROM sys_dict_group WHERE code = 'targetRequestDataSchema' AND is_delete = 0
 );
 
 INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, updated_at)
@@ -297,7 +297,7 @@ WHERE NOT EXISTS (
 INSERT INTO sys_dict (id, parent_id, data_type, data_code, data_name, data_value, sort, status, is_delete, created_at, updated_at)
 SELECT 202607012000 + old_dict.rn,
        '0',
-       'responseResultRuleSchema',
+       'responseResultSchema',
        old_dict.data_code,
        old_dict.data_name,
        old_dict.data_value,
@@ -307,7 +307,7 @@ SELECT 202607012000 + old_dict.rn,
        NOW(),
        NOW()
 from (
-    select ordered_dict.*, @response_result_rule_schema_rn := @response_result_rule_schema_rn + 1 as rn
+    select ordered_dict.*, @response_result_schema_rn := @response_result_schema_rn + 1 as rn
     from (
         select d.*
         from sys_dict d
@@ -315,11 +315,11 @@ from (
           and d.is_delete = 0
         order by d.id
     ) ordered_dict
-    cross join (select @response_result_rule_schema_rn := 0) vars
+    cross join (select @response_result_schema_rn := 0) vars
 ) old_dict
 WHERE NOT EXISTS (
     SELECT 1 FROM sys_dict n
-    WHERE n.data_type = 'responseResultRuleSchema'
+    WHERE n.data_type = 'responseResultSchema'
       AND n.data_value = old_dict.data_value
       AND n.is_delete = 0
 );
@@ -327,7 +327,7 @@ WHERE NOT EXISTS (
 INSERT INTO sys_dict (id, parent_id, data_type, data_code, data_name, data_value, sort, status, is_delete, created_at, updated_at)
 SELECT 202607013000 + old_dict.rn,
        '0',
-       'targetParamRuleSchema',
+       'targetRequestDataSchema',
        old_dict.data_code,
        old_dict.data_name,
        old_dict.data_value,
@@ -337,7 +337,7 @@ SELECT 202607013000 + old_dict.rn,
        NOW(),
        NOW()
 from (
-    select ordered_dict.*, @target_param_rule_schema_rn := @target_param_rule_schema_rn + 1 as rn
+    select ordered_dict.*, @target_request_data_schema_rn := @target_request_data_schema_rn + 1 as rn
     from (
         select d.*
         from sys_dict d
@@ -345,11 +345,11 @@ from (
           and d.is_delete = 0
         order by d.id
     ) ordered_dict
-    cross join (select @target_param_rule_schema_rn := 0) vars
+    cross join (select @target_request_data_schema_rn := 0) vars
 ) old_dict
 WHERE NOT EXISTS (
     SELECT 1 FROM sys_dict n
-    WHERE n.data_type = 'targetParamRuleSchema'
+    WHERE n.data_type = 'targetRequestDataSchema'
       AND n.data_value = old_dict.data_value
       AND n.is_delete = 0
 );

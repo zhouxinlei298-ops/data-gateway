@@ -228,16 +228,16 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
     }
 
     /**
-     * 设置响应结构定义
-     * 保存目标API的响应结构定义，用于后续响应解析
+     * 设置响应模型解析定义
+     * 保存目标API的响应模型解析定义，用于后续响应处理
      *
      * @param instance 任务实例
      * @param apiData  目标API数据
      */
     private void setResponseDefinition(TransformTaskInstanceDocument instance, ApiData apiData) {
-        String responseResultRuleSchema = apiData.getResponseResultRuleSchema();
-        ArgumentAssert.notEmpty(responseResultRuleSchema, "响应结果规则未设置");
-        instance.setTargetResponseStructureDefinition(responseResultRuleSchema);
+        String responseResultSchema = apiData.getResponseResultSchema();
+        ArgumentAssert.notEmpty(responseResultSchema, "响应模型解析未设置");
+        instance.setTargetResponseModelDefinition(responseResultSchema);
     }
 
     /**
@@ -265,13 +265,13 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
         // 设置目标解密数据（转换后请求体的数据）
         instance.setTargetDecryptData(RequestBodyDataResolver.convertBodyToString(taskRpcRequest.getBody()));
 
-        // 解析并设置目标数据（根据任务侧目标入参规则解析）
+        // 根据任务侧目标请求结构解析生成目标数据
         TransformTask transformTask = invocation.getTransformTask();
-        String targetParamRuleSchema = transformTask.getTargetParamRuleSchema();
-        ArgumentAssert.notEmpty(targetParamRuleSchema, "任务【{}】目标入参规则不能为空", transformTask.getTaskName());
-        Map<String, Object> targetParamRuleSchemaData = dataSchemaDefinitionResolver.resolveTargetRequestStructure(
-                targetParamRuleSchema, requestDataParam, invocation, exchange);
-        instance.setTargetData(JsonUtils.getJson().toJson(targetParamRuleSchemaData));
+        String targetRequestDataSchema = transformTask.getTargetRequestDataSchema();
+        ArgumentAssert.notEmpty(targetRequestDataSchema, "任务【{}】目标请求结构解析不能为空", transformTask.getTaskName());
+        Map<String, Object> targetRequestDataSchemaData = dataSchemaDefinitionResolver.resolveTargetRequestData(
+                targetRequestDataSchema, requestDataParam, invocation, exchange);
+        instance.setTargetData(JsonUtils.getJson().toJson(targetRequestDataSchemaData));
     }
 
     /**

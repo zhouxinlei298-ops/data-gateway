@@ -122,40 +122,40 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     }
 
     /**
-     * 按目标入参规则组装目标请求结构（不带ServerApiDataExchange上下文）
+     * 按目标请求结构解析组装目标请求结构（不带ServerApiDataExchange上下文）
      * <p>
      * 委托给带exchange参数的重载方法，exchange传入null
      *
-     * @param requestStructureSchemaDefinition 目标请求结构Schema定义JSON字符串
-     * @param requestDataParam                 请求数据参数实体类
-     * @param invocation                       任务RPC调用上下文
+     * @param targetRequestDataSchema 目标请求结构解析定义JSON字符串
+     * @param requestDataParam        请求数据参数实体类
+     * @param invocation              任务RPC调用上下文
      * @return 解析后的请求结构Map
      */
     @Override
-    public Map<String, Object> resolveTargetRequestStructure(String requestStructureSchemaDefinition, RequestDataParam requestDataParam, TaskRpcInvocation invocation) {
-        return resolveTargetRequestStructure(requestStructureSchemaDefinition, requestDataParam, invocation, null);
+    public Map<String, Object> resolveTargetRequestData(String targetRequestDataSchema, RequestDataParam requestDataParam, TaskRpcInvocation invocation) {
+        return resolveTargetRequestData(targetRequestDataSchema, requestDataParam, invocation, null);
     }
 
     /**
-     * 按目标入参规则组装目标请求结构（带ServerApiDataExchange上下文）
+     * 按目标请求结构解析组装目标请求结构（带ServerApiDataExchange上下文）
      * <p>
-     * 解析请求结构Schema，根据字段定义的数据源类型（环境变量、转换任务、请求参数等）
+     * 解析目标请求结构定义，根据字段定义的数据源类型（环境变量、转换任务、请求参数等）
      * 从不同来源获取字段值，支持嵌套对象递归处理。
      * 当exchange不为null时，利用其属性缓存环境变量Map以避免同一请求内重复查询。
      *
-     * @param requestStructureSchemaDefinition 目标请求结构Schema定义JSON字符串
-     * @param requestDataParam                 请求数据参数实体类
-     * @param invocation                       任务RPC调用上下文
-     * @param exchange                         服务端API数据交换上下文，用于请求级缓存；可为null
+     * @param targetRequestDataSchema 目标请求结构解析定义JSON字符串
+     * @param requestDataParam        请求数据参数实体类
+     * @param invocation              任务RPC调用上下文
+     * @param exchange                服务端API数据交换上下文，用于请求级缓存；可为null
      * @return 解析后的请求结构Map
      */
     @Override
-    public Map<String, Object> resolveTargetRequestStructure(String requestStructureSchemaDefinition,
-                                                             RequestDataParam requestDataParam,
-                                                             TaskRpcInvocation invocation,
-                                                             ServerApiDataExchange exchange) {
-        // 解析请求结构Schema
-        RequestSchemaDefinition schema = parseRequestSchema(requestStructureSchemaDefinition);
+    public Map<String, Object> resolveTargetRequestData(String targetRequestDataSchema,
+                                                         RequestDataParam requestDataParam,
+                                                         TaskRpcInvocation invocation,
+                                                         ServerApiDataExchange exchange) {
+        // 解析目标请求结构定义
+        RequestSchemaDefinition schema = parseRequestSchema(targetRequestDataSchema);
         Map<String, Object> result = new HashMap<>();
         TransformTask transformTask = invocation.getTransformTask();
 
@@ -247,7 +247,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      * {@link ResponseSchemaRoleEnum#RESULT_DATA} 标记的字段作为真实响应数据。
      *
      * @param responseDataSchemaDefinition 响应结构解析定义JSON字符串
-     * @param data                         响应结果规则解析出的真实响应数据
+     * @param data                         响应模型解析得到的真实响应数据
      * @return 响应Body数据对象，包含body内容和类型信息
      */
     @Override
@@ -414,23 +414,23 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     }
 
     /**
-     * 按响应结果规则解析统一响应结果。
+     * 按响应模型解析定义解析统一响应结果。
      * <p>
-     * 根据响应结果规则定义，从目标响应包中提取状态码、消息、错误码、错误信息和结果数据，
+     * 根据响应模型解析定义，从目标响应包中提取状态码、消息、错误码、错误信息和结果数据，
      * 构建统一的R结果对象
      *
-     * @param responseResultRuleSchema 响应结果规则定义
-     * @param data                     响应数据Map
+     * @param responseResultSchema 响应模型解析定义
+     * @param data                 响应数据Map
      * @return 统一的结果对象R
      */
     @Override
-    public R resolveResponseResult(String responseResultRuleSchema, Map<String, Object> data) {
+    public R resolveResponseModel(String responseResultSchema, Map<String, Object> data) {
         // 如果没有Schema定义，直接返回成功结果
-        if (StringUtils.isEmpty(responseResultRuleSchema)) {
+        if (StringUtils.isEmpty(responseResultSchema)) {
             return R.success(data);
         }
 
-        ResponseSchemaDefinition schema = parseResponseSchema(responseResultRuleSchema);
+        ResponseSchemaDefinition schema = parseResponseSchema(responseResultSchema);
         R result = new R<>();
 
         // 根据Schema定义提取响应字段

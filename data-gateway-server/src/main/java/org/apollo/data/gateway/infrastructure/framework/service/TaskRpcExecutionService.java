@@ -84,8 +84,8 @@ public class TaskRpcExecutionService {
                 .map(rpcResponse -> {
                     taskLog.setResponseBody(rpcResponse.rawBody());
 
-                    R responseResult = dataSchemaDefinitionResolver.resolveResponseResult(
-                            instance.getTargetResponseStructureDefinition(), rpcResponse.bodyMap());
+                    R responseResult = dataSchemaDefinitionResolver.resolveResponseModel(
+                            instance.getTargetResponseModelDefinition(), rpcResponse.bodyMap());
 
                     LocalDateTime endTime = LocalDateTime.now();
                     long duration = ChronoUnit.MILLIS.between(startTime, endTime);

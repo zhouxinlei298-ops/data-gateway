@@ -127,7 +127,7 @@ public class TransformTaskInstanceDocument extends Entity<Long> implements Seria
     @Transient
     private String targetModelName;
 
-    @Schema(description = "目标API响应Schema定义")
+    @Schema(description = "目标API响应模型解析定义")
     @Transient
-    private String targetResponseStructureDefinition;
+    private String targetResponseModelDefinition;
 }

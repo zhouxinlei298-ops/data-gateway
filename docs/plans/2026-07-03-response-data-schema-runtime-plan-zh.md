@@ -2,16 +2,16 @@
 
 ## 背景
 
-当前 A -> B 转换链路中，目标接口响应处理已经拆出了 `responseResultRuleSchema`：
+当前 A -> B 转换链路中，目标接口响应处理已经拆出了 `responseResultSchema`：
 
 ```text
 目标接口原始响应
-  -> responseResultRuleSchema
+  -> responseResultSchema
   -> R.result
   -> TaskResponseData.data
 ```
 
-`responseResultRuleSchema` 的职责是解析目标接口响应包，例如从 `code/message/data` 中识别调用是否成功、错误码、错误信息以及真实业务数据字段。
+`responseResultSchema` 的职责是解析目标接口响应包，例如从 `code/message/data` 中识别调用是否成功、错误码、错误信息以及真实业务数据字段。
 
 但在后续响应字段映射前，系统缺少对 `TaskResponseData.data` 的结构解析。当前 `TransformTaskInstanceRpcResponseHandleApiFilter` 在调用 `transformResponse(...)` 前，直接把 `taskResponseData.getData()` 交给 `DataTransformExecutor`：
 
@@ -24,16 +24,16 @@ TaskResponseData.data
 
 ## 核心结论
 
-`responseResultRuleSchema` 不应改名为“响应结构解析”，它仍然是 **响应结果规则**。
+`responseResultSchema` 不应改名为“响应结构解析”，它仍然是 **响应模型解析**。
 
-应新增一类定义：**响应结构解析**，用于描述 `responseResultRuleSchema` 解析出的真实业务数据结构。
+应新增一类定义：**响应结构解析**，用于描述 `responseResultSchema` 解析出的真实业务数据结构。
 
 三类配置的边界如下：
 
 | 配置 | 归属 | 职责 |
 | --- | --- | --- |
 | `requestDataSchema` | 源接口 `sys_api` | 请求结构解析：从源请求中解析真实业务请求数据 |
-| `responseResultRuleSchema` | 目标接口 `sys_api` | 响应结果规则：从目标响应包中识别成功状态、错误信息和真实业务数据字段 |
+| `responseResultSchema` | 目标接口 `sys_api` | 响应模型解析：从目标响应包中识别成功状态、错误信息和真实业务数据字段 |
 | `responseDataSchema` | 目标接口 `sys_api` | 响应结构解析：解析真实业务响应数据 `TaskResponseData.data` 的内部结构 |
 
 ## 目标链路
@@ -42,7 +42,7 @@ TaskResponseData.data
 
 ```text
 TaskRpcExecutionService
-  -> resolveResponseResult(responseResultRuleSchema, rpcResponse.bodyMap())
+  -> resolveResponseModel(responseResultSchema, rpcResponse.bodyMap())
   -> TaskResponseData.data = R.result
 
 TransformTaskInstanceRpcResponseHandleApiFilter
@@ -57,7 +57,7 @@ TransformTaskInstanceRpcResponseHandleApiFilter
 简化表达：
 
 ```text
-响应结果规则负责“data 在哪”
+响应模型解析负责“data 在哪”
 响应结构解析负责“data 长什么样”
 字段映射负责“data 怎么映射给源接口响应”
 ```
@@ -91,7 +91,7 @@ private String responseDataSchema;
 
 > 源接口真实业务请求数据结构定义。该结构作用于源请求数据，未配置时默认使用完整源请求数据；配置后从源请求中解析出指定业务数据节点，供后续目标入参组装和字段映射使用。
 
-> 目标接口真实业务响应数据结构定义。该结构作用于 `responseResultRuleSchema` 解析出的 `R.result` / `TaskResponseData.data`，用于在响应字段映射前完成数据结构归一化。
+> 目标接口真实业务响应数据结构定义。该结构作用于 `responseResultSchema` 解析出的 `R.result` / `TaskResponseData.data`，用于在响应字段映射前完成数据结构归一化。
 
 两个字段均为非必填：
 
@@ -272,8 +272,8 @@ data-gateway/sql/master-mysql-post-dml.sql
 ```sql
 ALTER TABLE sys_api
     ADD COLUMN request_data_schema text NULL COMMENT '请求结构解析' AFTER request_format,
-    ADD COLUMN response_result_rule_schema text NULL COMMENT '响应结果规则' AFTER request_data_schema,
-    ADD COLUMN response_data_schema text NULL COMMENT '响应结构解析' AFTER response_result_rule_schema;
+    ADD COLUMN response_result_schema text NULL COMMENT '响应模型解析' AFTER request_data_schema,
+    ADD COLUMN response_data_schema text NULL COMMENT '响应结构解析' AFTER response_result_schema;
 ```
 
 如当前脚本仍存在：
@@ -327,12 +327,12 @@ name: 响应结构解析
 describe_: 目标接口真实业务响应数据结构解析定义
 ```
 
-保留响应结果规则字典组：
+保留响应模型解析字典组：
 
 ```text
-code: responseResultRuleSchema
-name: 响应结果规则
-describe_: 目标接口响应结果解析规则
+code: responseResultSchema
+name: 响应模型解析
+describe_: 目标接口响应模型解析定义
 ```
 
 ### master-mysql-post-dml.sql
@@ -368,7 +368,7 @@ data-gateway/sql/{branch-name}-mysql-ddl.sql
 ```sql
 ALTER TABLE sys_api
     CHANGE COLUMN request_data_source_schema request_data_schema text NULL COMMENT '请求结构解析',
-    ADD COLUMN response_data_schema text NULL COMMENT '响应结构解析定义' AFTER response_result_rule_schema;
+    ADD COLUMN response_data_schema text NULL COMMENT '响应结构解析定义' AFTER response_result_schema;
 ```
 
 但由于旧字段尚未上线，更推荐直接修改 `master-mysql-ddl.sql` 中的字段定义，避免制造无意义的 `CHANGE COLUMN` 迁移。
@@ -377,7 +377,7 @@ ALTER TABLE sys_api
 
 ```text
 requestDataSchema: 请求结构解析
-responseResultRuleSchema: 响应结果规则
+responseResultSchema: 响应模型解析
 responseDataSchema: 响应结构解析
 ```
 
@@ -396,7 +396,7 @@ responseDataSchema: 响应结构解析
 
 ```text
 requestDataSchema 为空：源请求整体作为真实业务请求数据
-responseDataSchema 为空：响应结果规则解析出的 data 整体作为真实业务响应数据
+responseDataSchema 为空：响应模型解析得到的 data 整体作为真实业务响应数据
 ```
 
 源接口配置页展示顺序建议：
@@ -411,17 +411,17 @@ responseDataSchema 为空：响应结果规则解析出的 data 整体作为真�
 
 ```text
 接口用途角色
-响应结果规则
+响应模型解析
 响应结构解析
 响应示例
 ```
 
 交互规则：
 
-- `apiRole = SOURCE`：展示请求结构解析，不展示响应结果规则、响应结构解析。
-- `apiRole = TARGET`：展示响应结果规则、响应结构解析，不展示请求结构解析。
+- `apiRole = SOURCE`：展示请求结构解析，不展示响应模型解析、响应结构解析。
+- `apiRole = TARGET`：展示响应模型解析、响应结构解析，不展示请求结构解析。
 - `requestDataSchema` 非必填；为空表示直接使用完整源请求数据。
-- `responseResultRuleSchema` 必填。
+- `responseResultSchema` 必填。
 - `responseDataSchema` 非必填；为空表示直接使用 `TaskResponseData.data` 做映射或透传。
 
 ## 兼容策略
@@ -534,7 +534,7 @@ mvn test -pl data-gateway-server -am \
 
 | 风险 | 控制方式 |
 | --- | --- |
-| 响应结果规则和响应结构解析混淆 | 页面文案明确：响应结果规则解析外层响应包，响应结构解析解析真实 data |
+| 响应模型解析和响应结构解析混淆 | 页面文案明确：响应模型解析负责外层响应包，响应结构解析负责真实 data |
 | 存量任务行为变化 | `requestDataSchema`、`responseDataSchema` 为空时完全保持整体数据直通逻辑 |
 | 加密响应解析失败 | 固定顺序为先解密、后结构解析 |
 | 字段映射输入类型变化 | `resolveBusinessResponseData` 第一阶段只做标准化，不做激进转换 |
@@ -544,7 +544,7 @@ mvn test -pl data-gateway-server -am \
 
 - 目标 API 可配置 `responseDataSchema`。
 - 源 API 可配置 `requestDataSchema`，且允许为空。
-- `responseResultRuleSchema` 继续只负责响应结果规则，不承担真实数据结构解析。
+- `responseResultSchema` 继续只负责响应模型解析，不承担真实数据结构解析。
 - `TransformTaskInstanceRpcResponseHandleApiFilter` 在调用 `transformResponse(...)` 前完成响应结构解析。
 - `requestDataSchema` 为空时，源请求整体作为真实业务请求数据。
 - `responseDataSchema` 为空时，存量响应映射和透传行为不变。

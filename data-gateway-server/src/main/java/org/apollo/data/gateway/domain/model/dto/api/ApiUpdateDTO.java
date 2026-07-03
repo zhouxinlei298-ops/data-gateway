@@ -80,8 +80,8 @@ public class ApiUpdateDTO implements Serializable {
     @Schema(description = "请求结构解析")
     private String requestDataSchema;
 
-    @Schema(description = "响应结果规则")
-    private String responseResultRuleSchema;
+    @Schema(description = "响应模型解析")
+    private String responseResultSchema;
 
     @Schema(description = "响应结构解析")
     private String responseDataSchema;
