@@ -14,6 +14,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIDat
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
+import org.apollo.data.gateway.infrastructure.framework.enums.ApiRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
@@ -61,7 +62,7 @@ class RpcRequestDataSchemaMappingApiFilterTest {
         RequestBodyData sourceDecryptBody = RequestBodyDataResolver.normalizeBody(bodyData);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, sourceDecryptBody);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA,
-                new ApplicationAPIData().setApi(new Api().setRequestDataSourceSchema(requestDataDefinition())));
+                new ApplicationAPIData().setApi(new Api().setRequestDataSchema(requestDataDefinition())));
 
         StepVerifier.create(filter.filter(exchange, currentExchange -> Mono.just("done")))
                 .expectNext("done")
@@ -87,7 +88,7 @@ class RpcRequestDataSchemaMappingApiFilterTest {
         ServerApiDataExchange exchange = new DefaultServerApiDataExchange(null, null, null);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, bodyData);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA,
-                new ApplicationAPIData().setApi(new Api().setRequestDataSourceSchema(requestDataDefinition())));
+                new ApplicationAPIData().setApi(new Api().setRequestDataSchema(requestDataDefinition())));
 
         StepVerifier.create(filter.filter(exchange, currentExchange -> Mono.just("done")))
                 .expectNext("done")
@@ -117,7 +118,7 @@ class RpcRequestDataSchemaMappingApiFilterTest {
         CountingExchange exchange = new CountingExchange();
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, decryptBody);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA,
-                new ApplicationAPIData().setApi(new Api().setRequestDataSourceSchema(requestDataDefinition())));
+                new ApplicationAPIData().setApi(new Api().setRequestDataSchema(requestDataDefinition())));
 
         StepVerifier.create(filter.filter(exchange, currentExchange -> Mono.just("done")))
                 .expectNext("done")
@@ -192,7 +193,7 @@ class RpcRequestDataSchemaMappingApiFilterTest {
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA,
                 new ApplicationAPIData()
                         .setApplicationData(new ApplicationData().setAppId("source-app"))
-                        .setApi(new Api().setRequestDataSourceSchema(requestDataDefinition())));
+                        .setApi(new Api().setRequestDataSchema(requestDataDefinition())));
         return exchange;
     }
 
@@ -233,11 +234,12 @@ class RpcRequestDataSchemaMappingApiFilterTest {
                         .setEndpoint("https://target.example"));
         when(apiRepository.getApiDataByModelCode("target-app", "target-model"))
                 .thenReturn(new ApiData()
+                        .setApiRole(ApiRoleEnum.TARGET.getCode())
                         .setApiName("target-user-sync")
                         .setApiPath("/users")
                         .setRequestMethod("POST")
-                        .setRequestDataSourceSchema(requestDataDefinition())
-                        .setResponseResultRuleSchema(responseStructureDefinition()));
+                        .setRequestDataSchema(requestDataDefinition())
+                        .setResponseResultRuleSchema(responseResultRuleSchema()));
         when(fieldMappingRepository.listByMappingId(10L))
                 .thenReturn(List.of(
                         fieldMapping("/organizationList", "organizationList", SchemaFieldTypeEnum.ARRAY),
@@ -252,7 +254,6 @@ class RpcRequestDataSchemaMappingApiFilterTest {
         ReflectionTestUtils.setField(executor, "fieldMappingRepository", fieldMappingRepository);
         ReflectionTestUtils.setField(executor, "mappingPlanCompiler", new MappingPlanCompiler());
         ReflectionTestUtils.setField(executor, "mappingPlanExecutor", new MappingPlanExecutor());
-        ReflectionTestUtils.setField(executor, "dataSchemaDefinitionResolver", resolver);
         return executor;
     }
 
@@ -297,7 +298,7 @@ class RpcRequestDataSchemaMappingApiFilterTest {
                 """;
     }
 
-    private static String responseStructureDefinition() {
+    private static String responseResultRuleSchema() {
         return """
                 {
                   "type": "OBJECT",

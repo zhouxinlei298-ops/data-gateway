@@ -26,11 +26,6 @@ where source_api_id is null
 
 select id, app_id, model_code
 from sys_api
-where api_role = 'SOURCE'
-  and (request_data_source_schema is null or trim(request_data_source_schema) = '');
-
-select id, app_id, model_code
-from sys_api
 where api_role = 'TARGET'
   and (response_result_rule_schema is null or trim(response_result_rule_schema) = '');
 
@@ -44,13 +39,14 @@ from sys_api
 where api_role = 'SOURCE'
   and (response_is_encrypted = 1
        or response_result_rule_schema is not null
+       or response_data_schema is not null
        or (response_example is not null and trim(response_example) <> ''));
 
 select id, app_id, model_code
 from sys_api
 where api_role = 'TARGET'
   and (request_is_encrypted = 1
-       or request_data_source_schema is not null
+       or request_data_schema is not null
        or (request_example is not null and trim(request_example) <> ''));
 
 

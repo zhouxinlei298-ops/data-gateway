@@ -221,18 +221,12 @@ class ApiFilterImplementationArchitectureTest {
 
     @Test
     void transformMappingAvoidsJsonStringRoundTripWhenDataIsAlreadyStructured() throws IOException {
-        Path abstractExecutor = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/AbstractDataTransformExecutor.java");
         Path fieldMappingExecutor = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/DataTransformFieldMappingExecutor.java");
         Path schemaResolver = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/resolver/GeneralDataSchemaDefinitionResolver.java");
 
-        org.assertj.core.api.Assertions.assertThat(Files.readString(abstractExecutor))
-                .contains("mapBodyWithFields")
-                .contains("listBodyWithFields")
-                .contains("DataMappingRequestResolver.parseJsonToMap((Map<String, Object>) map, dataFieldMappingList)")
-                .contains("DataMappingRequestResolver.parseJsonToList(jsonNode, dataFieldMappingList)");
         org.assertj.core.api.Assertions.assertThat(Files.readString(fieldMappingExecutor))
-                .contains("transformResponseBody")
-                .contains("DataMappingRequestResolver.parseJsonToMap((Map<String, Object>) map, dataFieldMappingList)")
+                .contains("mappingPlanExecutor.execute(requestSchemaBody, schemaBodyType, mappingPlan)")
+                .contains("mappingPlanExecutor.execute(data, resolveResponseBodyType(data), mappingPlan)")
                 .doesNotContain("JsonUtils.getJson().toJson(data)");
         org.assertj.core.api.Assertions.assertThat(Files.readString(schemaResolver))
                 .contains("DataMappingRequestResolver.OBJECT_MAPPER.convertValue")

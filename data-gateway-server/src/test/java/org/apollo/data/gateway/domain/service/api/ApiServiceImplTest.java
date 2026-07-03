@@ -29,9 +29,10 @@ class ApiServiceImplTest {
         ApiServiceImpl service = service(apiRepository);
 
         service.save(baseSaveDto(ApiRoleEnum.SOURCE.getCode())
-                .setRequestDataSourceSchema("BODY")
+                .setRequestDataSchema("BODY")
                 .setRequestIsEncrypted(true)
                 .setResponseResultRuleSchema("DIRECT")
+                .setResponseDataSchema("DATA")
                 .setResponseIsEncrypted(true)
                 .setRequestExample("{\"source\":true}")
                 .setResponseExample("{\"target\":true}"));
@@ -40,10 +41,11 @@ class ApiServiceImplTest {
         verify(apiRepository).save(apiCaptor.capture());
         Api savedApi = apiCaptor.getValue();
         assertThat(savedApi.getRequestIsEncrypted()).isTrue();
-        assertThat(savedApi.getRequestDataSourceSchema()).isEqualTo("BODY");
+        assertThat(savedApi.getRequestDataSchema()).isEqualTo("BODY");
         assertThat(savedApi.getRequestExample()).isEqualTo("{\"source\":true}");
         assertThat(savedApi.getResponseIsEncrypted()).isFalse();
         assertThat(savedApi.getResponseResultRuleSchema()).isNull();
+        assertThat(savedApi.getResponseDataSchema()).isNull();
         assertThat(savedApi.getResponseExample()).isNull();
     }
 
@@ -55,9 +57,10 @@ class ApiServiceImplTest {
         ApiServiceImpl service = service(apiRepository);
 
         service.save(baseSaveDto(ApiRoleEnum.TARGET.getCode())
-                .setRequestDataSourceSchema("BODY")
+                .setRequestDataSchema("BODY")
                 .setRequestIsEncrypted(true)
                 .setResponseResultRuleSchema("DIRECT")
+                .setResponseDataSchema("DATA")
                 .setResponseIsEncrypted(true)
                 .setRequestExample("{\"source\":true}")
                 .setResponseExample("{\"target\":true}"));
@@ -66,10 +69,11 @@ class ApiServiceImplTest {
         verify(apiRepository).save(apiCaptor.capture());
         Api savedApi = apiCaptor.getValue();
         assertThat(savedApi.getRequestIsEncrypted()).isFalse();
-        assertThat(savedApi.getRequestDataSourceSchema()).isNull();
+        assertThat(savedApi.getRequestDataSchema()).isNull();
         assertThat(savedApi.getRequestExample()).isNull();
         assertThat(savedApi.getResponseIsEncrypted()).isTrue();
         assertThat(savedApi.getResponseResultRuleSchema()).isEqualTo("DIRECT");
+        assertThat(savedApi.getResponseDataSchema()).isEqualTo("DATA");
         assertThat(savedApi.getResponseExample()).isEqualTo("{\"target\":true}");
     }
 

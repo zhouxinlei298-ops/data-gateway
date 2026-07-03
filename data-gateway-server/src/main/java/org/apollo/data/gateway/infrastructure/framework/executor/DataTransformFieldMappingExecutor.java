@@ -181,8 +181,6 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
                                          TransformTask transformTask,
                                          Object data,
                                          List<FieldMapping> fieldMappingList) {
-        // Keep structured Map/List response bodies on the direct mapping path that replaced
-        // DataMappingRequestResolver.parseJsonToMap((Map<String, Object>) map, dataFieldMappingList).
         CompiledMappingPlan mappingPlan = getOrCompileMappingPlan(
                 exchange,
                 transformTask.getResponseMappingId(),

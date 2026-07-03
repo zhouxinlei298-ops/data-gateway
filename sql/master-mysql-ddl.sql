@@ -216,8 +216,9 @@ CREATE TABLE IF NOT EXISTS sys_workflow_edge (
 
 ALTER TABLE sys_api
     ADD COLUMN api_role varchar(32) NULL COMMENT 'API角色：SOURCE-入站源接口，TARGET-出站目标接口' AFTER api_type,
-    ADD COLUMN request_data_source_schema text NULL COMMENT '请求数据来源' AFTER request_format,
-    ADD COLUMN response_result_rule_schema text NULL COMMENT '响应结果规则' AFTER request_data_source_schema;
+    ADD COLUMN request_data_schema text NULL COMMENT '请求结构解析' AFTER request_format,
+    ADD COLUMN response_result_rule_schema text NULL COMMENT '响应结果规则' AFTER request_data_schema,
+    ADD COLUMN response_data_schema text NULL COMMENT '响应结构解析' AFTER response_result_rule_schema;
 
 ALTER TABLE sys_transform_task
     ADD COLUMN source_api_id bigint NULL COMMENT '源API ID' AFTER source_app_name,

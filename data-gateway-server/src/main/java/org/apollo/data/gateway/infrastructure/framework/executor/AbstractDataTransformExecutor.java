@@ -1,35 +1,24 @@
 package org.apollo.data.gateway.infrastructure.framework.executor;
 
 import cn.hutool.core.net.url.UrlBuilder;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.github.sparkzxl.core.json.impl.jackson.JacksonImpl;
-import com.github.sparkzxl.core.support.ExceptionAssert;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.core.util.StrPool;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
-import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.CryptoContext;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithm;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithmFactory;
-import org.apollo.data.gateway.infrastructure.framework.entity.DataFieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.ApiRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
-import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
-import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
-import org.apollo.data.gateway.infrastructure.framework.transfer.DataFieldMappingTransfer;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.constant.AppConstant;
 import org.apollo.gateway.common.entity.ApiData;
@@ -38,7 +27,6 @@ import org.apollo.gateway.common.entity.HeaderData;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -59,17 +47,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * @author zhouxinlei
  * @since 2025-06-21 16:56:07
  */
-@Slf4j
 public abstract class AbstractDataTransformExecutor implements DataTransformExecutor {
-
-    private static final ObjectMapper OBJECT_MAPPER = new JacksonImpl().objectMapper;
 
     @Autowired
     protected ApplicationRepository applicationRepository;
     @Autowired
     protected ApiRepository apiRepository;
-    @Autowired
-    private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
     @Autowired
     private EncryptAlgorithmFactory encryptAlgorithmFactory;
 
@@ -227,105 +210,6 @@ public abstract class AbstractDataTransformExecutor implements DataTransformExec
                                   Object body,
                                   SchemaFieldTypeEnum bodyType) {
         taskRequestData.setBody(role, RequestBodyDataResolver.of(body, bodyType));
-    }
-
-    /**
-     * 转换请求体数据，根据字段映射关系和Schema定义进行数据转换。
-     * <p>
-     * 当bodyType为null时返回空Map；否则委托给 {@link #transformJsonBody} 处理JSON类型数据。
-     *
-     * @param body                        原始请求体数据
-     * @param bodyType                    请求体的数据类型枚举
-     * @param fieldMappingList            字段映射关系集合，定义源字段到目标字段的映射规则
-     * @param requestDataSchemaDefinition 请求数据的Schema定义，用于对转换后的数据进行Schema处理
-     * @return 转换后的请求体数据对象
-     */
-    protected Object transformRequestBody(Object body,
-                                          SchemaFieldTypeEnum bodyType,
-                                          List<FieldMapping> fieldMappingList,
-                                          String requestDataSchemaDefinition) {
-        if (bodyType == null) {
-            return Collections.emptyMap();
-        }
-        return transformJsonBody(body, bodyType, fieldMappingList, requestDataSchemaDefinition);
-    }
-
-    /**
-     * 转换JSON类型的请求体数据，支持JSON对象和JSON数组两种格式。
-     * <p>
-     * 处理流程：
-     * <ol>
-     *     <li>校验bodyType是否为JSON对象或数组类型，不支持则抛出异常</li>
-     *     <li>将字段映射关系转换为数据字段映射列表</li>
-     *     <li>根据是否有字段映射分别处理：无映射直接提取数据，有映射则按映射规则转换</li>
-     *     <li>如果存在Schema定义，对转换后的数据进行Schema处理</li>
-     * </ol>
-     *
-     * @param body                        原始请求体数据
-     * @param bodyType                    请求体的数据类型枚举
-     * @param fieldMappingList            字段映射关系集合
-     * @param requestDataSchemaDefinition 请求数据的Schema定义
-     * @return 转换后的请求体数据对象
-     */
-    private Object transformJsonBody(Object body, SchemaFieldTypeEnum bodyType, List<FieldMapping> fieldMappingList, String requestDataSchemaDefinition) {
-        if (!bodyType.isJsonObject() && !bodyType.isJsonArray()) {
-            log.warn("不支持的请求体类型: {}", bodyType);
-            ExceptionAssert.argumentError("暂时不支持的请求体类型: " + bodyType);
-            return Collections.emptyMap();
-        }
-
-        // 字段映射关系转换API字段映射
-        List<DataFieldMapping> dataFieldMappingList = DataFieldMappingTransfer.INSTANCE.fieldMappingTransfer(fieldMappingList);
-        Object resultData;
-
-        if (CollectionUtils.isEmpty(dataFieldMappingList)) {
-            resultData = bodyType.isJsonObject()
-                    ? RequestBodyDataResolver.convertBodyToMap(RequestBodyDataResolver.of(body, bodyType))
-                    : RequestBodyDataResolver.convertBodyToMapList(RequestBodyDataResolver.of(body, bodyType));
-        } else {
-            resultData = bodyType.isJsonObject()
-                    ? mapBodyWithFields(body, dataFieldMappingList)
-                    : listBodyWithFields(body, dataFieldMappingList);
-        }
-
-        return applyRequestDataDefinition(requestDataSchemaDefinition, resultData);
-    }
-
-    protected Object applyRequestDataDefinition(String requestDataDefinition, Object resultData) {
-        if (StringUtils.isNotEmpty(requestDataDefinition)) {
-            return dataSchemaDefinitionResolver.handleRequestDataDefinitionResult(requestDataDefinition, resultData);
-        }
-        return resultData;
-    }
-
-    @SuppressWarnings("unchecked")
-    private Map<String, Object> mapBodyWithFields(Object body, List<DataFieldMapping> dataFieldMappingList) {
-        if (body instanceof Map<?, ?> map) {
-            return DataMappingRequestResolver.parseJsonToMap((Map<String, Object>) map, dataFieldMappingList);
-        }
-        if (body instanceof JsonNode jsonNode) {
-            return DataMappingRequestResolver.parseJsonToMap(jsonNode, dataFieldMappingList);
-        }
-        if (body instanceof String str) {
-            return DataMappingRequestResolver.parseJsonToMap(str, dataFieldMappingList);
-        }
-        JsonNode jsonNode = OBJECT_MAPPER.valueToTree(body);
-        return DataMappingRequestResolver.parseJsonToMap(jsonNode, dataFieldMappingList);
-    }
-
-    @SuppressWarnings("unchecked")
-    private List<Map<String, Object>> listBodyWithFields(Object body, List<DataFieldMapping> dataFieldMappingList) {
-        if (body instanceof JsonNode jsonNode) {
-            return DataMappingRequestResolver.parseJsonToList(jsonNode, dataFieldMappingList);
-        }
-        if (body instanceof List<?> list && list.stream().allMatch(Map.class::isInstance)) {
-            return DataMappingRequestResolver.parseJsonToList((List<Map<String, Object>>) body, dataFieldMappingList);
-        }
-        if (body instanceof String str) {
-            return DataMappingRequestResolver.parseJsonToList(str, dataFieldMappingList);
-        }
-        JsonNode jsonNode = OBJECT_MAPPER.valueToTree(body);
-        return DataMappingRequestResolver.parseJsonToList(jsonNode, dataFieldMappingList);
     }
 
     /**

@@ -269,7 +269,7 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
         TransformTask transformTask = invocation.getTransformTask();
         String targetParamRuleSchema = transformTask.getTargetParamRuleSchema();
         ArgumentAssert.notEmpty(targetParamRuleSchema, "任务【{}】目标入参规则不能为空", transformTask.getTaskName());
-        Map<String, Object> targetParamRuleSchemaData = dataSchemaDefinitionResolver.resolver2RequestStructureData(
+        Map<String, Object> targetParamRuleSchemaData = dataSchemaDefinitionResolver.resolveTargetRequestStructure(
                 targetParamRuleSchema, requestDataParam, invocation, exchange);
         instance.setTargetData(JsonUtils.getJson().toJson(targetParamRuleSchemaData));
     }

@@ -7,9 +7,11 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestSchemaDefinition;
+import org.apollo.data.gateway.infrastructure.framework.entity.ResponseSchemaDefinition;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.ResponseSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.junit.jupiter.api.Test;
@@ -27,10 +29,10 @@ import static org.mockito.Mockito.when;
 class GeneralDataSchemaDefinitionResolverStructuredInputTest {
 
     @Test
-    void resolver2RequestDataNormalizesResolvedJsonStringBody() {
+    void resolveRequestDataNormalizesResolvedJsonStringBody() {
         GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
 
-        RequestBodyData result = resolver.resolver2RequestData(requestDataSchema(), Map.of("dataInfo", "{\"id\":\"u-1\"}"));
+        RequestBodyData result = resolver.resolveRequestData(requestDataSchema(), Map.of("dataInfo", "{\"id\":\"u-1\"}"));
 
         assertThat(result.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
         assertThat(result.getBody()).isInstanceOf(Map.class);
@@ -40,7 +42,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
     }
 
     @Test
-    void resolver2RequestDataSupportsFlatRootRequestDataSchema() {
+    void resolveRequestDataSupportsFlatRootRequestDataSchema() {
         GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
         RequestSchemaDefinition flatSchema = RequestSchemaDefinition.builder()
                 .type(SchemaFieldTypeEnum.OBJECT)
@@ -58,7 +60,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
                         .build())
                 .build();
 
-        RequestBodyData result = resolver.resolver2RequestData(
+        RequestBodyData result = resolver.resolveRequestData(
                 JsonUtils.getJson().toJson(flatSchema),
                 Map.of("id", "u-1", "name", "张三"));
 
@@ -67,7 +69,46 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
     }
 
     @Test
-    void resolver2RequestStructureDataReadsRequestDataParamAsStructuredBean() {
+    void resolveRequestDataUsesWholeRequestDataWhenSchemaIsBlank() {
+        GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
+
+        RequestBodyData result = resolver.resolveRequestData("", Map.of("id", "u-1"));
+
+        assertThat(result.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
+        assertThat(result.getBody()).isEqualTo(Map.of("id", "u-1"));
+    }
+
+    @Test
+    void resolveBusinessResponseDataUsesWholeResponseDataWhenSchemaIsBlank() {
+        GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
+
+        RequestBodyData result = resolver.resolveBusinessResponseData("", List.of(Map.of("id", "u-1")));
+
+        assertThat(result.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON_ARRAY);
+        assertThat(result.getBody()).isEqualTo(List.of(Map.of("id", "u-1")));
+    }
+
+    @Test
+    void resolveBusinessResponseDataExtractsResultDataRoleField() {
+        GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
+        ResponseSchemaDefinition responseDataSchema = ResponseSchemaDefinition.builder()
+                .type(SchemaFieldTypeEnum.OBJECT)
+                .property("payload", ResponseSchemaDefinition.builder()
+                        .type(SchemaFieldTypeEnum.JSON)
+                        .xRole(ResponseSchemaRoleEnum.RESULT_DATA.getCode())
+                        .build())
+                .build();
+
+        RequestBodyData result = resolver.resolveBusinessResponseData(
+                JsonUtils.getJson().toJson(responseDataSchema),
+                Map.of("payload", "{\"id\":\"u-1\"}"));
+
+        assertThat(result.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
+        assertThat(result.getBody()).isEqualTo(Map.of("id", "u-1"));
+    }
+
+    @Test
+    void resolveTargetRequestStructureReadsRequestDataParamAsStructuredBean() {
         EnvironmentVariableRepository environmentVariableRepository = mock(EnvironmentVariableRepository.class);
         when(environmentVariableRepository.listByAppId("target-app")).thenReturn(List.of());
 
@@ -83,7 +124,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
                 .setTransformTask(new TransformTask().setTargetAppId("target-app"))
                 .setRpcRequest(new TaskRpcRequest());
 
-        Map<String, Object> result = resolver.resolver2RequestStructureData(schema(), requestDataParam, invocation);
+        Map<String, Object> result = resolver.resolveTargetRequestStructure(schema(), requestDataParam, invocation);
 
         assertThat(result).containsEntry("appId", "source-app")
                 .containsEntry("code", "customer.create")
@@ -92,7 +133,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
     }
 
     @Test
-    void resolver2RequestStructureDataCachesEnvironmentVariablesInExchange() {
+    void resolveTargetRequestStructureCachesEnvironmentVariablesInExchange() {
         EnvironmentVariableRepository environmentVariableRepository = mock(EnvironmentVariableRepository.class);
         when(environmentVariableRepository.listByAppId("target-app"))
                 .thenReturn(List.of(new EnvironmentVariable()
@@ -109,8 +150,8 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
                 .setRpcRequest(new TaskRpcRequest());
         DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(requestDataParam, null, null);
 
-        Map<String, Object> first = resolver.resolver2RequestStructureData(environmentSchema(), requestDataParam, invocation, exchange);
-        Map<String, Object> second = resolver.resolver2RequestStructureData(environmentSchema(), requestDataParam, invocation, exchange);
+        Map<String, Object> first = resolver.resolveTargetRequestStructure(environmentSchema(), requestDataParam, invocation, exchange);
+        Map<String, Object> second = resolver.resolveTargetRequestStructure(environmentSchema(), requestDataParam, invocation, exchange);
 
         assertThat(first).containsEntry("appKey", "key-1");
         assertThat(second).containsEntry("appKey", "key-1");

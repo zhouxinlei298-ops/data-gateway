@@ -21,42 +21,57 @@ import java.util.Map;
 public interface DataSchemaDefinitionResolver {
 
     /**
-     * 解析请求Body数据至请求结构
+     * 按目标入参规则组装目标请求结构。
      *
-     * @param requestStructureSchemaDefinition 请求结构Schema定义
+     * @param requestStructureSchemaDefinition 目标请求结构Schema定义
      * @param requestDataParam                 请求数据参数实体类
      * @param invocation                       任务RPC调用上下文
      * @return Map<String, Object>
      */
-    Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition, RequestDataParam requestDataParam, TaskRpcInvocation invocation);
+    Map<String, Object> resolveTargetRequestStructure(String requestStructureSchemaDefinition, RequestDataParam requestDataParam, TaskRpcInvocation invocation);
 
     /**
-     * 解析请求Body数据至请求结构（带ServerApiDataExchange上下文）
+     * 按目标入参规则组装目标请求结构（带ServerApiDataExchange上下文）。
      * <p>
      * 默认实现委托给不带exchange的重载方法，子类可覆写以利用exchange中的
      * 请求级缓存（如环境变量缓存）来优化性能。
      *
-     * @param requestStructureSchemaDefinition 请求结构Schema定义JSON字符串
+     * @param targetParamRuleSchema 目标入参规则定义JSON字符串
      * @param requestDataParam                 请求数据参数实体类
      * @param invocation                       任务RPC调用上下文
      * @param exchange                         服务端API数据交换上下文，用于请求级缓存；可为null
      * @return 解析后的请求结构Map
      */
-    default Map<String, Object> resolver2RequestStructureData(String requestStructureSchemaDefinition,
+    default Map<String, Object> resolveTargetRequestStructure(String targetParamRuleSchema,
                                                               RequestDataParam requestDataParam,
                                                               TaskRpcInvocation invocation,
                                                               ServerApiDataExchange exchange) {
-        return resolver2RequestStructureData(requestStructureSchemaDefinition, requestDataParam, invocation);
+        return resolveTargetRequestStructure(targetParamRuleSchema, requestDataParam, invocation);
     }
 
     /**
-     * 解析请求参数至请求Body数据
+     * 按请求结构解析定义提取真实业务请求数据。
+     * <p>
+     * 定义为空时使用完整源请求数据；定义不为空时按 {@code requestDataSchemaDefinition}
+     * 提取指定业务数据节点。
      *
-     * @param requestDataSchemaDefinition 请求数据Schema定义
-     * @param data                        请求数据
-     * @return RequestBodyData
+     * @param requestDataSchemaDefinition 请求结构解析定义
+     * @param data                        源请求数据
+     * @return 真实业务请求数据
      */
-    RequestBodyData resolver2RequestData(String requestDataSchemaDefinition, Map<String, Object> data);
+    RequestBodyData resolveRequestData(String requestDataSchemaDefinition, Map<String, Object> data);
+
+    /**
+     * 按响应结构解析定义提取真实业务响应数据。
+     * <p>
+     * 定义为空时使用完整响应业务数据；定义不为空时按 {@code responseDataSchemaDefinition}
+     * 提取指定业务数据节点。
+     *
+     * @param responseDataSchemaDefinition 响应结构解析定义
+     * @param data                         响应结果规则解析出的真实业务响应数据
+     * @return 真实业务响应数据
+     */
+    RequestBodyData resolveBusinessResponseData(String responseDataSchemaDefinition, Object data);
 
     /**
      * 处理JSON Schema定义并将数据放入指定字段
@@ -68,13 +83,16 @@ public interface DataSchemaDefinitionResolver {
     Map<String, Object> handleRequestDataDefinitionResult(String requestDataDefinition, Object data);
 
     /**
-     * 解析响应体至响应数据对象
+     * 按响应结果规则解析统一响应结果。
+     * <p>
+     * 该方法负责从目标接口完整响应包中识别成功状态、错误信息与结果数据，
+     * 不负责解析结果数据内部结构。
      *
-     * @param schemaDefinition Schema定义
-     * @param data             请求数据
-     * @return RequestBodyData
+     * @param responseResultRuleSchema 响应结果规则定义
+     * @param data                     响应数据
+     * @return 统一响应结果
      */
-    R<Object> responseToResult(String schemaDefinition, Map<String, Object> data);
+    R<Object> resolveResponseResult(String responseResultRuleSchema, Map<String, Object> data);
 
     /**
      * 执行器名称

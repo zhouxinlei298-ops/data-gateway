@@ -4,15 +4,18 @@ import cn.hutool.core.convert.Convert;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.decrypt.ApiDataDecryptExecutor;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
+import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.ResponseFieldData;
@@ -54,6 +57,8 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
     private DataTransformExecutorFactory dataTransformExecutorFactory;
     @Autowired
     private ApiDataDecryptExecutor apiDataDecryptExecutor;
+    @Autowired
+    private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
     /**
      * 执行过滤器核心逻辑：从上下文中获取响应数据和请求数据，对每个任务的响应执行转换、解密和加密处理，
@@ -138,13 +143,21 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
         }
 
         DataTransformExecutor executor = dataTransformExecutorFactory.getResponseExecutor(task);
+        ApiData targetApiData = invocation.getTargetApiData();
+        boolean shouldPrepareResponseData = task.getResponseTransform()
+                || StringUtils.isNotBlank(targetApiData.getResponseDataSchema());
+        TaskResponseData responseData = shouldPrepareResponseData
+                ? prepareResponseData(invocation, response)
+                : response;
 
         // 根据是否需要字段映射转换，选择不同的处理路径
         if (task.getResponseTransform()) {
-            return processTransformedResponse(exchange, invocation, response, executor);
+            return processTransformedResponse(exchange, invocation, responseData, executor);
         } else {
-            Object transformed = executor.transformResponse(exchange, task, response, null);
-            return buildFinalResponse(invocation, transformed);
+            Object transformed = executor.transformResponse(exchange, task, responseData, null);
+            return shouldPrepareResponseData
+                    ? buildPreparedFinalResponse(invocation, transformed)
+                    : buildFinalResponse(invocation, transformed);
         }
     }
 
@@ -165,22 +178,16 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
                                               DataTransformExecutor executor) {
         ApiData targetApiData = invocation.getTargetApiData();
 
-        // 步骤1: 如果响应是加密的，先解密（使用副本，不修改原始对象）
-        TaskResponseData responseData = response;
-        if (targetApiData.getResponseIsEncrypted()) {
-            responseData = decryptResponseData(invocation, response);
-        }
-
-        // 步骤2: 执行字段映射转换
+        // 步骤1: 执行字段映射转换
         List<ResponseFieldData> responseFields = targetApiData.getResponseFields();
         ArgumentAssert.notNull(responseFields, "响应体结构字段集合配置为空");
 
-        Object transformed = executor.transformResponse(exchange, invocation.getTransformTask(), responseData, responseFields);
+        Object transformed = executor.transformResponse(exchange, invocation.getTransformTask(), response, responseFields);
         if (ObjectUtils.isEmpty(transformed)) {
             return null;
         }
 
-        // 步骤3: 根据配置决定是否重新加密
+        // 步骤2: 根据配置决定是否重新加密
         if (invocation.getTransformTask().getResponseShouldReEncrypt()) {
             return apiDataDecryptExecutor.encryptData(
                     invocation.getTargetApplicationData(),
@@ -189,6 +196,25 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
             // 不需要加密，则返回转换后的数据
             return transformed;
         }
+    }
+
+    private TaskResponseData prepareResponseData(TaskRpcInvocation invocation, TaskResponseData response) {
+        ApiData targetApiData = invocation.getTargetApiData();
+        TaskResponseData responseData = response;
+        if (targetApiData.getResponseIsEncrypted()) {
+            responseData = decryptResponseData(invocation, response);
+        }
+        String responseDataSchema = targetApiData.getResponseDataSchema();
+        if (StringUtils.isBlank(responseDataSchema)) {
+            return responseData;
+        }
+        RequestBodyData parsed = dataSchemaDefinitionResolver.resolveBusinessResponseData(
+                responseDataSchema,
+                responseData.getData());
+        TaskResponseData parsedResponse = new TaskResponseData();
+        parsedResponse.setTaskId(responseData.getTaskId());
+        parsedResponse.setData(parsed.getBody());
+        return parsedResponse;
     }
 
     /**
@@ -245,6 +271,13 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
             return apiDataDecryptExecutor.encryptData(invocation.getTargetApplicationData(), transformedResponse);
         }
         // 不需要加密，直接返回明文
+        return transformedResponse;
+    }
+
+    private Object buildPreparedFinalResponse(TaskRpcInvocation invocation, Object transformedResponse) {
+        if (invocation.getTransformTask().getResponseShouldReEncrypt()) {
+            return apiDataDecryptExecutor.encryptData(invocation.getTargetApplicationData(), transformedResponse);
+        }
         return transformedResponse;
     }
 

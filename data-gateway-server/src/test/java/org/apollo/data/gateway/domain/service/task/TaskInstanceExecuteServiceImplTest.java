@@ -83,7 +83,7 @@ class TaskInstanceExecuteServiceImplTest {
         when(dataSourceFactory.getExecutor(RpcTypeEnum.HTTP)).thenReturn(rpcExecutor);
         when(rpcExecutor.exec(eq("target-app"), any(HttpStatement.class), any(Map.class), any(Map.class)))
                 .thenReturn(Mono.just("{\"success\":true}"));
-        when(dataSchemaDefinitionResolver.responseToResult(eq("response-schema"), any(Map.class)))
+        when(dataSchemaDefinitionResolver.resolveResponseResult(eq("response-schema"), any(Map.class)))
                 .thenReturn(R.success(Boolean.TRUE));
 
         WorkflowNodeInstanceDocument runningNode = new WorkflowNodeInstanceDocument()
@@ -176,7 +176,7 @@ class TaskInstanceExecuteServiceImplTest {
         when(dataSourceFactory.getExecutor(RpcTypeEnum.HTTP)).thenReturn(rpcExecutor);
         when(rpcExecutor.exec(eq("target-app"), any(HttpStatement.class), any(Map.class), any(Map.class)))
                 .thenReturn(Mono.just("{\"success\":false,\"code\":\"A0415\",\"message\":\"缺少必填字段\"}"));
-        when(dataSchemaDefinitionResolver.responseToResult(eq("response-schema"), any(Map.class)))
+        when(dataSchemaDefinitionResolver.resolveResponseResult(eq("response-schema"), any(Map.class)))
                 .thenReturn(R.failDetail("A0415", "缺少必填字段"));
 
         WorkflowNodeInstanceDocument runningNode = new WorkflowNodeInstanceDocument()

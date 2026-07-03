@@ -82,7 +82,7 @@ public class RequestDataSchemaMappingApiFilter implements ApiFilter, Ordered {
 
         String requestDataSchemaDefinition = Opt.ofNullable(applicationApiData)
                 .map(ApplicationAPIData::getApi)
-                .map(Api::getRequestDataSourceSchema)
+                .map(Api::getRequestDataSchema)
                 .orElse("");
 
         // 解析JSON，保留解密过滤器中写入的 RequestBodyData 快照，避免丢失已推断出的 bodyType。
@@ -122,7 +122,7 @@ public class RequestDataSchemaMappingApiFilter implements ApiFilter, Ordered {
      * @return 经过Schema验证和类型转换后的请求Body数据
      */
     private RequestBodyData processRequestBody(String requestDataSchemaDefinition, Map<String, Object> data) {
-        RequestBodyData bodyData = dataSchemaDefinitionResolver.resolver2RequestData(requestDataSchemaDefinition, data);
+        RequestBodyData bodyData = dataSchemaDefinitionResolver.resolveRequestData(requestDataSchemaDefinition, data);
         ArgumentAssert.notNull(bodyData, "处理后的请求体不能为空");
         Object body = bodyData.getBody();
         ArgumentAssert.notNull(body, "处理后的请求体不能为空");

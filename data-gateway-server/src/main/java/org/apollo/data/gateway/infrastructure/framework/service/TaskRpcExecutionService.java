@@ -84,7 +84,7 @@ public class TaskRpcExecutionService {
                 .map(rpcResponse -> {
                     taskLog.setResponseBody(rpcResponse.rawBody());
 
-                    R responseResult = dataSchemaDefinitionResolver.responseToResult(
+                    R responseResult = dataSchemaDefinitionResolver.resolveResponseResult(
                             instance.getTargetResponseStructureDefinition(), rpcResponse.bodyMap());
 
                     LocalDateTime endTime = LocalDateTime.now();

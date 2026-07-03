@@ -10,6 +10,7 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
+import org.apollo.data.gateway.infrastructure.framework.enums.ApiRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanCompiler;
@@ -232,9 +233,10 @@ class DataTransformFieldMappingExecutorTest {
                         .setEndpoint("https://target.example"));
         when(apiRepository.getApiDataByModelCode("target-app", "target-model"))
                 .thenReturn(new ApiData()
+                        .setApiRole(ApiRoleEnum.TARGET.getCode())
                         .setApiPath("/users")
                         .setRequestMethod("POST")
-                        .setRequestDataSourceSchema(requestDataDefinition));
+                        .setRequestDataSchema(requestDataDefinition));
         when(fieldMappingRepository.listByMappingId(10L))
                 .thenReturn(fieldMappings);
 
@@ -243,7 +245,6 @@ class DataTransformFieldMappingExecutorTest {
         ReflectionTestUtils.setField(executor, "fieldMappingRepository", fieldMappingRepository);
         ReflectionTestUtils.setField(executor, "mappingPlanCompiler", mappingPlanCompiler);
         ReflectionTestUtils.setField(executor, "mappingPlanExecutor", new MappingPlanExecutor());
-        ReflectionTestUtils.setField(executor, "dataSchemaDefinitionResolver", new GeneralDataSchemaDefinitionResolver());
     }
 
     private static FieldMapping fieldMapping(String sourcePath, String targetCode) {

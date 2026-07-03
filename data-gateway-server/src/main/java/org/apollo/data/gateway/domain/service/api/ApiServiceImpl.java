@@ -345,7 +345,7 @@ public class ApiServiceImpl implements ApiService {
             ArgumentAssert.notEmpty(apiSaveDto.getRequestMethod(), "HTTP方法不能为空");
         }
         validateApiRole(apiSaveDto.getApiRole());
-        validateRoleSchema(apiSaveDto.getApiRole(), apiSaveDto.getRequestDataSourceSchema(), apiSaveDto.getResponseResultRuleSchema());
+        validateRoleSchema(apiSaveDto.getApiRole(), apiSaveDto.getResponseResultRuleSchema());
         validateRoleEncryption(apiSaveDto.getApiRole(), apiSaveDto.getRequestIsEncrypted(), apiSaveDto.getResponseIsEncrypted());
         long count = apiRepository.count(new LambdaQueryWrapper<Api>().eq(Api::getAppId, apiSaveDto.getAppId())
                 .eq(Api::getModelCode, apiSaveDto.getModelCode()));
@@ -408,7 +408,7 @@ public class ApiServiceImpl implements ApiService {
             ArgumentAssert.notEmpty(apiUpdateDto.getRequestMethod(), "HTTP方法不能为空");
         }
         validateApiRole(apiUpdateDto.getApiRole());
-        validateRoleSchema(apiUpdateDto.getApiRole(), apiUpdateDto.getRequestDataSourceSchema(), apiUpdateDto.getResponseResultRuleSchema());
+        validateRoleSchema(apiUpdateDto.getApiRole(), apiUpdateDto.getResponseResultRuleSchema());
         validateRoleEncryption(apiUpdateDto.getApiRole(), apiUpdateDto.getRequestIsEncrypted(), apiUpdateDto.getResponseIsEncrypted());
         Api originalApi = apiRepository.getById(apiUpdateDto.getId());
         ArgumentAssert.notNull(originalApi, "API接口定义不存在");
@@ -437,11 +437,12 @@ public class ApiServiceImpl implements ApiService {
         if (ApiRoleEnum.SOURCE.getCode().equals(api.getApiRole())) {
             updateWrapper.set(Api::getResponseIsEncrypted, Boolean.FALSE)
                     .set(Api::getResponseResultRuleSchema, null)
+                    .set(Api::getResponseDataSchema, null)
                     .set(Api::getResponseExample, null);
         }
         if (ApiRoleEnum.TARGET.getCode().equals(api.getApiRole())) {
             updateWrapper.set(Api::getRequestIsEncrypted, Boolean.FALSE)
-                    .set(Api::getRequestDataSourceSchema, null)
+                    .set(Api::getRequestDataSchema, null)
                     .set(Api::getRequestExample, null);
         }
     }
@@ -468,11 +469,7 @@ public class ApiServiceImpl implements ApiService {
         ArgumentAssert.notNull(ApiRoleEnum.get(apiRole), "接口用途角色非法");
     }
 
-    private void validateRoleSchema(String apiRole, String requestDataSourceSchema, String responseResultRuleSchema) {
-        if (ApiRoleEnum.SOURCE.getCode().equals(apiRole)) {
-            ArgumentAssert.notEmpty(requestDataSourceSchema, "请求数据来源不能为空");
-            return;
-        }
+    private void validateRoleSchema(String apiRole, String responseResultRuleSchema) {
         if (ApiRoleEnum.TARGET.getCode().equals(apiRole)) {
             ArgumentAssert.notEmpty(responseResultRuleSchema, "响应结果规则不能为空");
         }
@@ -492,12 +489,13 @@ public class ApiServiceImpl implements ApiService {
         if (ApiRoleEnum.SOURCE.getCode().equals(api.getApiRole())) {
             api.setResponseIsEncrypted(Boolean.FALSE);
             api.setResponseResultRuleSchema(null);
+            api.setResponseDataSchema(null);
             api.setResponseExample(null);
             return;
         }
         if (ApiRoleEnum.TARGET.getCode().equals(api.getApiRole())) {
             api.setRequestIsEncrypted(Boolean.FALSE);
-            api.setRequestDataSourceSchema(null);
+            api.setRequestDataSchema(null);
             api.setRequestExample(null);
         }
     }
@@ -569,7 +567,7 @@ public class ApiServiceImpl implements ApiService {
             api.setApiPath(apiData.getApiPath());
             api.setApiType(apiData.getApiType());
             validateApiRole(apiData.getApiRole());
-            validateRoleSchema(apiData.getApiRole(), apiData.getRequestDataSourceSchema(), apiData.getResponseResultRuleSchema());
+            validateRoleSchema(apiData.getApiRole(), apiData.getResponseResultRuleSchema());
             validateRoleEncryption(apiData.getApiRole(), apiData.getRequestIsEncrypted(), apiData.getResponseIsEncrypted());
             api.setApiRole(apiData.getApiRole());
             api.setRequestIsEncrypted(apiData.getRequestIsEncrypted());
@@ -577,8 +575,9 @@ public class ApiServiceImpl implements ApiService {
             api.setRpcType(apiData.getRpcType());
             api.setRequestMethod(apiData.getRequestMethod());
             api.setRequestFormat(apiData.getRequestFormat());
-            api.setRequestDataSourceSchema(apiData.getRequestDataSourceSchema());
+            api.setRequestDataSchema(apiData.getRequestDataSchema());
             api.setResponseResultRuleSchema(apiData.getResponseResultRuleSchema());
+            api.setResponseDataSchema(apiData.getResponseDataSchema());
             api.setAuthType(apiData.getAuthType());
             api.setRateLimit(apiData.getRateLimit());
             api.setRequestExample(apiData.getRequestExample());

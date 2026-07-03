@@ -94,11 +94,14 @@ public class ApiVO implements Serializable {
     @Schema(description = "请求格式名称")
     private String requestFormatName;
 
-    @Schema(description = "请求数据来源")
-    private String requestDataSourceSchema;
+    @Schema(description = "请求结构解析")
+    private String requestDataSchema;
 
     @Schema(description = "响应结果规则")
     private String responseResultRuleSchema;
+
+    @Schema(description = "响应结构解析")
+    private String responseDataSchema;
 
     @Schema(description = "认证类型：0-无认证，1-API Key，2-OAuth2，3-JWT")
     private Integer authType;

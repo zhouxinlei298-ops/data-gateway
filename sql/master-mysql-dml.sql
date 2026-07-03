@@ -156,8 +156,8 @@ where a.request_structure_definition is null
 -- ============================================================
 
 update sys_api
-set request_data_source_schema = request_data_definition
-where request_data_source_schema is null;
+set request_data_schema = request_data_definition
+where request_data_schema is null;
 
 update sys_api
 set response_result_rule_schema = response_structure_definition
@@ -207,12 +207,13 @@ where t.target_param_rule_schema is null;
 update sys_api
 set response_is_encrypted = 0,
     response_result_rule_schema = null,
+    response_data_schema = null,
     response_example = null
 where api_role = 'SOURCE';
 
 update sys_api
 set request_is_encrypted = 0,
-    request_data_source_schema = null,
+    request_data_schema = null,
     request_example = null
 where api_role = 'TARGET';
 
@@ -240,9 +241,9 @@ WHERE NOT EXISTS (
 );
 
 INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, updated_at)
-SELECT 202607010004, 'business', 'requestDataSourceSchema', '请求数据来源', '源接口请求数据来源规则', 1, 0, NOW(), NOW()
+SELECT 202607010004, 'business', 'requestDataSchema', '请求结构解析', '源接口请求结构解析定义', 1, 0, NOW(), NOW()
 WHERE NOT EXISTS (
-    SELECT 1 FROM sys_dict_group WHERE code = 'requestDataSourceSchema' AND is_delete = 0
+    SELECT 1 FROM sys_dict_group WHERE code = 'requestDataSchema' AND is_delete = 0
 );
 
 INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, updated_at)
@@ -257,10 +258,16 @@ WHERE NOT EXISTS (
     SELECT 1 FROM sys_dict_group WHERE code = 'targetParamRuleSchema' AND is_delete = 0
 );
 
+INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, updated_at)
+SELECT 202607010007, 'business', 'responseDataSchema', '响应结构解析', '目标接口真实业务响应数据结构解析定义', 1, 0, NOW(), NOW()
+WHERE NOT EXISTS (
+    SELECT 1 FROM sys_dict_group WHERE code = 'responseDataSchema' AND is_delete = 0
+);
+
 INSERT INTO sys_dict (id, parent_id, data_type, data_code, data_name, data_value, sort, status, is_delete, created_at, updated_at)
 SELECT 202607011000 + old_dict.rn,
        '0',
-       'requestDataSourceSchema',
+       'requestDataSchema',
        old_dict.data_code,
        old_dict.data_name,
        old_dict.data_value,
@@ -270,7 +277,7 @@ SELECT 202607011000 + old_dict.rn,
        NOW(),
        NOW()
 from (
-    select ordered_dict.*, @request_data_source_schema_rn := @request_data_source_schema_rn + 1 as rn
+    select ordered_dict.*, @request_data_schema_rn := @request_data_schema_rn + 1 as rn
     from (
         select d.*
         from sys_dict d
@@ -278,11 +285,11 @@ from (
           and d.is_delete = 0
         order by d.id
     ) ordered_dict
-    cross join (select @request_data_source_schema_rn := 0) vars
+    cross join (select @request_data_schema_rn := 0) vars
 ) old_dict
 WHERE NOT EXISTS (
     SELECT 1 FROM sys_dict n
-    WHERE n.data_type = 'requestDataSourceSchema'
+    WHERE n.data_type = 'requestDataSchema'
       AND n.data_value = old_dict.data_value
       AND n.is_delete = 0
 );
