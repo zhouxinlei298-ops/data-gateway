@@ -153,7 +153,9 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * @since 2025-06-09
      */
     private void buildPageQueryWrapper(TransformTask transformTask, QueryWrapper<TransformTask> queryWrapper) {
-
+        queryWrapper.lambda()
+                .orderByDesc(TransformTask::getCreatedAt)
+                .orderByAsc(TransformTask::getSourceModelCode);
     }
 
     /**

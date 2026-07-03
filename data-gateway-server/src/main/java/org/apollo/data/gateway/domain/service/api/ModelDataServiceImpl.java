@@ -502,6 +502,12 @@ public class ModelDataServiceImpl implements ModelDataService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
+        ModelData modelData = modelDataRepository.getById(id);
+        ArgumentAssert.notNull(modelData, "模型数据不存在，无法删除");
+        long scopeCount = modelDataScopeRepository.count(new LambdaQueryWrapper<ModelDataScope>()
+                .eq(ModelDataScope::getModelDataId, id));
+        String fieldName = StringUtils.defaultIfBlank(modelData.getFieldName(), modelData.getFieldCode());
+        ArgumentAssert.isTrue(scopeCount == 0, "模型数据【{}】已被租户绑定或使用，不允许删除", fieldName);
         return modelDataRepository.removeById(id);
     }
 

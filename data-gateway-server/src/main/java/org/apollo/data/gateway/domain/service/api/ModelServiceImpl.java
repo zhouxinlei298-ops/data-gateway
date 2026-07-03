@@ -424,6 +424,12 @@ public class ModelServiceImpl implements ModelService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
+        Model model = modelRepository.getById(id);
+        ArgumentAssert.notNull(model, "模型不存在，无法删除");
+        long scopeCount = modelScopeRepository.count(new LambdaQueryWrapper<ModelScope>()
+                .eq(ModelScope::getModelId, id));
+        String modelName = StringUtils.defaultIfBlank(model.getName(), model.getCode());
+        ArgumentAssert.isTrue(scopeCount == 0, "模型【{}】已被租户绑定或使用，不允许删除", modelName);
         return modelRepository.removeById(id);
     }
 
