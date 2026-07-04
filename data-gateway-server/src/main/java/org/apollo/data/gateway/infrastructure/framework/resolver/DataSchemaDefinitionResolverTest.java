@@ -8,6 +8,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.RequestSchemaDefi
 import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -51,19 +52,9 @@ public class DataSchemaDefinitionResolverTest {
 
         // ---- 完全平铺结构：根对象本身就是 REQUEST_DATA，不再包 dataInfo ----
         RequestSchemaDefinition flatBuilderSchema = RequestSchemaDefinition.builder()
-                .type(SchemaFieldTypeEnum.OBJECT)
-                .description("平铺请求参数")
+                .type(SchemaFieldTypeEnum.JSON)
+                .description("JSON请求参数")
                 .xRole(RequestSchemaRoleEnum.REQUEST_DATA.getCode())
-                .property("id", RequestSchemaDefinition.builder()
-                        .type(SchemaFieldTypeEnum.STRING)
-                        .description("用户ID")
-                        .required(true)
-                        .build())
-                .property("name", RequestSchemaDefinition.builder()
-                        .type(SchemaFieldTypeEnum.STRING)
-                        .description("用户名")
-                        .required(true)
-                        .build())
                 .build();
         String flatBuilderJson = JsonUtils.getJson().toJson(flatBuilderSchema);
         Map<String, Object> flatBody = Maps.newHashMap();
@@ -73,6 +64,29 @@ public class DataSchemaDefinitionResolverTest {
         System.out.println("平铺 Builder 模式输出: " + flatBuilderJson);
         System.out.println("平铺原始数据: " + JsonUtils.getJson().toJson(flatBody));
         System.out.println("平铺 schema 解析结果: " + JsonUtils.getJson().toJson(flatRequestData));
+
+        // ---- 集合结构：items 字段本身就是 REQUEST_DATA ----
+        RequestSchemaDefinition collectionBuilderSchema = RequestSchemaDefinition.builder()
+                .type(SchemaFieldTypeEnum.OBJECT)
+                .description("订单请求参数")
+                .property("items", RequestSchemaDefinition.builder()
+                        .type(SchemaFieldTypeEnum.JSON_ARRAY)
+                        .description("订单明细集合")
+                        .required(true)
+                        .xRole(RequestSchemaRoleEnum.REQUEST_DATA.getCode())
+                        .build())
+                .build();
+        String collectionBuilderJson = JsonUtils.getJson().toJson(collectionBuilderSchema);
+        List<Map<String, Object>> collectionBody = List.of(
+                Map.of("skuId", "sku-1", "quantity", 2, "amount", 19.90),
+                Map.of("skuId", "sku-2", "quantity", 1, "amount", 9.90)
+        );
+        RequestBodyData collectionRequestData = resolverExecutor.resolveSourceRequestData(
+                collectionBuilderJson,
+                Map.of("items", collectionBody));
+        System.out.println("集合 Builder 模式输出: " + collectionBuilderJson);
+        System.out.println("集合原始数据: " + JsonUtils.getJson().toJson(collectionBody));
+        System.out.println("集合 schema 解析结果: " + JsonUtils.getJson().toJson(collectionRequestData));
 
         System.out.println(IdUtil.getSnowflakeNextId());
     }
