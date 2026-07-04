@@ -105,7 +105,7 @@ class TransformTaskInstanceRpcResponseHandleApiFilterTest {
                 .setResponseShouldReEncrypt(false);
         TaskResponseData responseData = response("task-1", Map.of("payload", Map.of("id", "u-1")));
         List<ResponseFieldData> responseFields = List.of(responseField("id", "/id"));
-        when(dataSchemaDefinitionResolver.resolveBusinessResponseData("DATA_SCHEMA", responseData.getData()))
+        when(dataSchemaDefinitionResolver.resolveResponseData("DATA_SCHEMA", responseData.getData()))
                 .thenReturn(RequestBodyDataResolver.of(Map.of("id", "u-1"), SchemaFieldTypeEnum.JSON));
         when(executor.transformResponse(any(), eq(task), any(TaskResponseData.class), eq(responseFields)))
                 .thenAnswer(invocation -> invocation.getArgument(2, TaskResponseData.class).getData());
@@ -145,7 +145,7 @@ class TransformTaskInstanceRpcResponseHandleApiFilterTest {
                 .setResponseTransform(false)
                 .setResponseShouldReEncrypt(false);
         TaskResponseData responseData = response("task-1", Map.of("payload", Map.of("id", "u-1")));
-        when(dataSchemaDefinitionResolver.resolveBusinessResponseData("DATA_SCHEMA", responseData.getData()))
+        when(dataSchemaDefinitionResolver.resolveResponseData("DATA_SCHEMA", responseData.getData()))
                 .thenReturn(RequestBodyDataResolver.of(Map.of("id", "u-1"), SchemaFieldTypeEnum.JSON));
         when(executor.transformResponse(any(), eq(task), any(TaskResponseData.class), isNull()))
                 .thenAnswer(invocation -> invocation.getArgument(2, TaskResponseData.class).getData());

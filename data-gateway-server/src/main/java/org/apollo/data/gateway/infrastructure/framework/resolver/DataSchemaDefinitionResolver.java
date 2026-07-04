@@ -53,28 +53,28 @@ public interface DataSchemaDefinitionResolver {
     }
 
     /**
-     * 解析源API请求参数至请求Body数据。
+     * 按请求结构解析定义提取源API真实业务请求数据。
      * <p>
-     * 定义为空时使用完整源请求数据；定义不为空时按 {@code requestDataSchemaDefinition}
-     * 提取指定业务数据节点。
+     * 定义为空时使用完整源请求数据；定义不为空时按 {@code requestDataSchema}
+     * 提取 {@code x-role=request_data} 标记的业务数据节点。
      *
-     * @param requestDataSchemaDefinition 请求结构解析定义
-     * @param data                        源请求数据
+     * @param requestDataSchema 请求结构解析定义
+     * @param data              源请求数据
      * @return 真实业务请求数据
      */
-    RequestBodyData resolveSourceRequestDataSchema(String requestDataSchemaDefinition, Map<String, Object> data);
+    RequestBodyData resolveSourceRequestData(String requestDataSchema, Map<String, Object> data);
 
     /**
      * 按响应结构解析定义提取真实业务响应数据。
      * <p>
-     * 定义为空时使用完整响应业务数据；定义不为空时按 {@code responseDataSchemaDefinition}
+     * 定义为空时使用完整响应业务数据；定义不为空时按 {@code responseDataSchema}
      * 提取 {@code x-role=response_data} 标记的业务数据节点。
      *
      * @param responseDataSchema 响应结构解析定义
-     * @param data                         响应模型解析得到的真实业务响应数据
+     * @param data               响应模型解析得到的真实业务响应数据
      * @return 真实业务响应数据
      */
-    RequestBodyData resolveBusinessResponseData(String responseDataSchema, Object data);
+    RequestBodyData resolveResponseData(String responseDataSchema, Object data);
 
     /**
      * 按响应模型解析定义解析统一响应结果。

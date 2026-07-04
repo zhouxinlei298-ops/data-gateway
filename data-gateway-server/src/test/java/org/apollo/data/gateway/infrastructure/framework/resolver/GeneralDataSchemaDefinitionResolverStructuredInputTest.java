@@ -33,7 +33,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
     void resolveRequestDataNormalizesResolvedJsonStringBody() {
         GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
 
-        RequestBodyData result = resolver.resolveSourceRequestDataSchema(requestDataSchema(), Map.of("dataInfo", "{\"id\":\"u-1\"}"));
+        RequestBodyData result = resolver.resolveSourceRequestData(requestDataSchema(), Map.of("dataInfo", "{\"id\":\"u-1\"}"));
 
         assertThat(result.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
         assertThat(result.getBody()).isInstanceOf(Map.class);
@@ -61,7 +61,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
                         .build())
                 .build();
 
-        RequestBodyData result = resolver.resolveSourceRequestDataSchema(
+        RequestBodyData result = resolver.resolveSourceRequestData(
                 JsonUtils.getJson().toJson(flatSchema),
                 Map.of("id", "u-1", "name", "张三"));
 
@@ -73,24 +73,24 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
     void resolveRequestDataUsesWholeRequestDataWhenSchemaIsBlank() {
         GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
 
-        RequestBodyData result = resolver.resolveSourceRequestDataSchema("", Map.of("id", "u-1"));
+        RequestBodyData result = resolver.resolveSourceRequestData("", Map.of("id", "u-1"));
 
         assertThat(result.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
         assertThat(result.getBody()).isEqualTo(Map.of("id", "u-1"));
     }
 
     @Test
-    void resolveBusinessResponseDataUsesWholeResponseDataWhenSchemaIsBlank() {
+    void resolveResponseDataUsesWholeResponseDataWhenSchemaIsBlank() {
         GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
 
-        RequestBodyData result = resolver.resolveBusinessResponseData("", List.of(Map.of("id", "u-1")));
+        RequestBodyData result = resolver.resolveResponseData("", List.of(Map.of("id", "u-1")));
 
         assertThat(result.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON_ARRAY);
         assertThat(result.getBody()).isEqualTo(List.of(Map.of("id", "u-1")));
     }
 
     @Test
-    void resolveBusinessResponseDataExtractsResponseDataRoleField() {
+    void resolveResponseDataExtractsResponseDataRoleField() {
         GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
         ResponseSchemaDefinition responseDataSchema = ResponseSchemaDefinition.builder()
                 .type(SchemaFieldTypeEnum.OBJECT)
@@ -100,7 +100,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
                         .build())
                 .build();
 
-        RequestBodyData result = resolver.resolveBusinessResponseData(
+        RequestBodyData result = resolver.resolveResponseData(
                 JsonUtils.getJson().toJson(responseDataSchema),
                 Map.of("payload", "{\"id\":\"u-1\"}"));
 
@@ -109,14 +109,14 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
     }
 
     @Test
-    void resolveBusinessResponseDataUsesWholeDataWhenRootIsResponseDataRole() {
+    void resolveResponseDataUsesWholeDataWhenRootIsResponseDataRole() {
         GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
         ResponseSchemaDefinition responseDataSchema = ResponseSchemaDefinition.builder()
                 .type(SchemaFieldTypeEnum.JSON_ARRAY)
                 .xRole(ResponseDataSchemaRoleEnum.RESPONSE_DATA.getCode())
                 .build();
 
-        RequestBodyData result = resolver.resolveBusinessResponseData(
+        RequestBodyData result = resolver.resolveResponseData(
                 JsonUtils.getJson().toJson(responseDataSchema),
                 List.of(Map.of("id", "u-1")));
 
@@ -125,7 +125,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
     }
 
     @Test
-    void resolveBusinessResponseDataFailsWhenSchemaHasNoResponseDataRole() {
+    void resolveResponseDataFailsWhenSchemaHasNoResponseDataRole() {
         GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
         ResponseSchemaDefinition responseDataSchema = ResponseSchemaDefinition.builder()
                 .type(SchemaFieldTypeEnum.OBJECT)
@@ -134,7 +134,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
                         .build())
                 .build();
 
-        assertThatThrownBy(() -> resolver.resolveBusinessResponseData(
+        assertThatThrownBy(() -> resolver.resolveResponseData(
                 JsonUtils.getJson().toJson(responseDataSchema),
                 Map.of("payload", Map.of("id", "u-1"))))
                 .isInstanceOf(IllegalArgumentException.class)

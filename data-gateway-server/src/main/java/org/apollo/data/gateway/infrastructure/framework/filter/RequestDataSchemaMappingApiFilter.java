@@ -122,7 +122,7 @@ public class RequestDataSchemaMappingApiFilter implements ApiFilter, Ordered {
      * @return 经过Schema验证和类型转换后的请求Body数据
      */
     private RequestBodyData processRequestBody(String requestDataSchemaDefinition, Map<String, Object> data) {
-        RequestBodyData bodyData = dataSchemaDefinitionResolver.resolveSourceRequestDataSchema(requestDataSchemaDefinition, data);
+        RequestBodyData bodyData = dataSchemaDefinitionResolver.resolveSourceRequestData(requestDataSchemaDefinition, data);
         ArgumentAssert.notNull(bodyData, "处理后的请求体不能为空");
         Object body = bodyData.getBody();
         ArgumentAssert.notNull(body, "处理后的请求体不能为空");

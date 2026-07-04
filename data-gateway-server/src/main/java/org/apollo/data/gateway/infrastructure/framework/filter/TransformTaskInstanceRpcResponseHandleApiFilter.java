@@ -208,7 +208,7 @@ public class TransformTaskInstanceRpcResponseHandleApiFilter implements ApiFilte
         if (StringUtils.isBlank(responseDataSchema)) {
             return responseData;
         }
-        RequestBodyData parsed = dataSchemaDefinitionResolver.resolveBusinessResponseData(
+        RequestBodyData parsed = dataSchemaDefinitionResolver.resolveResponseData(
                 responseDataSchema,
                 responseData.getData());
         TaskResponseData parsedResponse = new TaskResponseData();

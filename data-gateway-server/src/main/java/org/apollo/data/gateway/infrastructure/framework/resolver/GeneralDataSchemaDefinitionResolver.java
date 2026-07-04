@@ -201,22 +201,22 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     }
 
     /**
-     * 解析源API请求参数至请求Body数据
+     * 按请求结构解析定义提取源API真实业务请求数据。
      * <p>
-     * 根据请求数据Schema定义，从数据Map中提取REQUEST_DATA角色的字段值，
-     * 校验必填字段，并根据字段类型归一化为RequestBodyData对象。
+     * 未配置请求结构解析时，默认使用完整源请求数据；配置后优先提取
+     * {@link RequestSchemaRoleEnum#REQUEST_DATA} 标记的字段作为真实请求数据。
      *
-     * @param requestDataDefinition 请求数据Schema定义JSON字符串
-     * @param data                  已解析的请求数据Map
+     * @param requestDataSchema 请求结构解析定义JSON字符串
+     * @param data              已解析的源请求数据
      * @return 请求Body数据对象，包含body内容和类型信息
      */
     @Override
-    public RequestBodyData resolveSourceRequestDataSchema(String requestDataDefinition, Map<String, Object> data) {
-        if (StringUtils.isBlank(requestDataDefinition)) {
+    public RequestBodyData resolveSourceRequestData(String requestDataSchema, Map<String, Object> data) {
+        if (StringUtils.isBlank(requestDataSchema)) {
             return RequestBodyDataResolver.normalizeBody(data, SchemaFieldTypeEnum.JSON);
         }
         // 解析请求数据定义
-        RequestSchemaDefinition schema = parseRequestSchema(requestDataDefinition);
+        RequestSchemaDefinition schema = parseRequestSchema(requestDataSchema);
         if (RequestSchemaRoleEnum.REQUEST_DATA.getCode().equals(schema.getXRole())) {
             return RequestBodyDataResolver.normalizeBody(data, schema.getType());
         }
@@ -248,11 +248,11 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      * {@link ResponseDataSchemaRoleEnum#RESPONSE_DATA} 标记的字段作为真实响应数据。
      *
      * @param responseDataSchema 响应结构解析定义JSON字符串
-     * @param data                         响应模型解析得到的真实响应数据
+     * @param data               响应模型解析得到的真实响应数据
      * @return 响应Body数据对象，包含body内容和类型信息
      */
     @Override
-    public RequestBodyData resolveBusinessResponseData(String responseDataSchema, Object data) {
+    public RequestBodyData resolveResponseData(String responseDataSchema, Object data) {
         if (StringUtils.isBlank(responseDataSchema)) {
             return RequestBodyDataResolver.normalizeBody(data, inferBodyType(data));
         }
