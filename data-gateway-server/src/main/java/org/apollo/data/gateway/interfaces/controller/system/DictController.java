@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.interfaces.controller.system;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.system.DictService;
 import org.apollo.data.gateway.domain.model.dto.system.DictDTO;
 import org.apollo.data.gateway.domain.model.dto.system.DictSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.system.DictTypeDTO;
 import org.apollo.data.gateway.domain.model.dto.system.DictUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.system.DictVO;
 import org.springframework.validation.annotation.Validated;
@@ -69,8 +71,8 @@ public class DictController {
     @Operation(summary = "按字典类型分组查询字典项", method = "POST")
     @HttpRequestLog(value = "按字典类型分组查询字典项")
     @PostMapping("/listByDataTypes")
-    public Map<String, List<DictVO>> listByDataTypes(@RequestBody List<String> dataTypes) {
-        return dictService.listByDataTypes(dataTypes);
+    public Map<String, List<DictVO>> listByDataTypes(@Validated @RequestBody DictTypeDTO dictTypeDto) {
+        return dictService.listByDataTypes(dictTypeDto.getDataTypes());
     }
 
     @Operation(summary = "数据词典详情查询", method = "GET")
