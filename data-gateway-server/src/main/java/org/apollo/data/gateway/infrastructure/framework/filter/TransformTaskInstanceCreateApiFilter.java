@@ -265,13 +265,13 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
         // 设置目标解密数据（转换后请求体的数据）
         instance.setTargetDecryptData(RequestBodyDataResolver.convertBodyToString(taskRpcRequest.getBody()));
 
-        // 根据任务侧目标请求结构解析生成目标数据
+        // 根据任务侧目标入参规则生成目标API请求数据
         TransformTask transformTask = invocation.getTransformTask();
-        String targetRequestDataSchema = transformTask.getTargetRequestDataSchema();
-        ArgumentAssert.notEmpty(targetRequestDataSchema, "任务【{}】目标请求结构解析不能为空", transformTask.getTaskName());
-        Map<String, Object> targetRequestDataSchemaData = dataSchemaDefinitionResolver.resolveTargetRequestData(
-                targetRequestDataSchema, requestDataParam, invocation, exchange);
-        instance.setTargetData(JsonUtils.getJson().toJson(targetRequestDataSchemaData));
+        String targetParamRuleSchema = transformTask.getTargetParamRuleSchema();
+        ArgumentAssert.notEmpty(targetParamRuleSchema, "任务【{}】目标入参规则不能为空", transformTask.getTaskName());
+        Map<String, Object> targetRequestData = dataSchemaDefinitionResolver.resolveTargetRequestData(
+                targetParamRuleSchema, requestDataParam, invocation, exchange);
+        instance.setTargetData(JsonUtils.getJson().toJson(targetRequestData));
     }
 
     /**

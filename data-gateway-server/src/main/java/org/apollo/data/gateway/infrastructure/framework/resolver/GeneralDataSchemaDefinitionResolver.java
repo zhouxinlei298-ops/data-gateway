@@ -122,40 +122,40 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     }
 
     /**
-     * 按目标请求结构解析组装目标请求结构（不带ServerApiDataExchange上下文）
+     * 按任务侧目标入参规则解析目标请求数据（不带ServerApiDataExchange上下文）。
      * <p>
      * 委托给带exchange参数的重载方法，exchange传入null
      *
-     * @param targetRequestDataSchema 目标请求结构解析定义JSON字符串
-     * @param requestDataParam        请求数据参数实体类
-     * @param invocation              任务RPC调用上下文
-     * @return 解析后的请求结构Map
+     * @param targetParamRuleSchema 任务侧目标入参规则定义JSON字符串
+     * @param requestDataParam      请求数据参数实体类
+     * @param invocation            任务RPC调用上下文
+     * @return 目标API请求数据
      */
     @Override
-    public Map<String, Object> resolveTargetRequestData(String targetRequestDataSchema, RequestDataParam requestDataParam, TaskRpcInvocation invocation) {
-        return resolveTargetRequestData(targetRequestDataSchema, requestDataParam, invocation, null);
+    public Map<String, Object> resolveTargetRequestData(String targetParamRuleSchema, RequestDataParam requestDataParam, TaskRpcInvocation invocation) {
+        return resolveTargetRequestData(targetParamRuleSchema, requestDataParam, invocation, null);
     }
 
     /**
-     * 按目标请求结构解析组装目标请求结构（带ServerApiDataExchange上下文）
+     * 按任务侧目标入参规则解析目标请求数据（带ServerApiDataExchange上下文）。
      * <p>
-     * 解析目标请求结构定义，根据字段定义的数据源类型（环境变量、转换任务、请求参数等）
-     * 从不同来源获取字段值，支持嵌套对象递归处理。
+     * 解析目标入参规则定义，根据字段定义的数据源类型（环境变量、转换任务、请求参数等）
+     * 从不同来源获取字段值，生成调用目标API所需的请求数据，支持嵌套对象递归处理。
      * 当exchange不为null时，利用其属性缓存环境变量Map以避免同一请求内重复查询。
      *
-     * @param targetRequestDataSchema 目标请求结构解析定义JSON字符串
-     * @param requestDataParam        请求数据参数实体类
-     * @param invocation              任务RPC调用上下文
-     * @param exchange                服务端API数据交换上下文，用于请求级缓存；可为null
-     * @return 解析后的请求结构Map
+     * @param targetParamRuleSchema 任务侧目标入参规则定义JSON字符串
+     * @param requestDataParam      请求数据参数实体类
+     * @param invocation            任务RPC调用上下文
+     * @param exchange              服务端API数据交换上下文，用于请求级缓存；可为null
+     * @return 目标API请求数据
      */
     @Override
-    public Map<String, Object> resolveTargetRequestData(String targetRequestDataSchema,
+    public Map<String, Object> resolveTargetRequestData(String targetParamRuleSchema,
                                                          RequestDataParam requestDataParam,
                                                          TaskRpcInvocation invocation,
                                                          ServerApiDataExchange exchange) {
-        // 解析目标请求结构定义
-        RequestSchemaDefinition schema = parseRequestSchema(targetRequestDataSchema);
+        // 解析目标入参规则定义，生成目标API请求数据。
+        RequestSchemaDefinition schema = parseRequestSchema(targetParamRuleSchema);
         Map<String, Object> result = new HashMap<>();
         TransformTask transformTask = invocation.getTransformTask();
 
@@ -200,7 +200,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     }
 
     /**
-     * 解析请求参数至请求Body数据
+     * 解析源API请求参数至请求Body数据
      * <p>
      * 根据请求数据Schema定义，从数据Map中提取REQUEST_DATA角色的字段值，
      * 校验必填字段，并根据字段类型归一化为RequestBodyData对象。
@@ -210,7 +210,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      * @return 请求Body数据对象，包含body内容和类型信息
      */
     @Override
-    public RequestBodyData resolveRequestData(String requestDataDefinition, Map<String, Object> data) {
+    public RequestBodyData resolveSourceRequestData(String requestDataDefinition, Map<String, Object> data) {
         if (StringUtils.isBlank(requestDataDefinition)) {
             return RequestBodyDataResolver.normalizeBody(data, SchemaFieldTypeEnum.JSON);
         }

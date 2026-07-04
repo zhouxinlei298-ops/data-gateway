@@ -223,7 +223,7 @@ ALTER TABLE sys_api
 ALTER TABLE sys_transform_task
     ADD COLUMN source_api_id bigint NULL COMMENT '源API ID' AFTER source_app_name,
     ADD COLUMN target_api_id bigint NULL COMMENT '目标API ID' AFTER target_app_name,
-    ADD COLUMN target_request_data_schema text NULL COMMENT '目标请求结构解析' AFTER target_model_name;
+    ADD COLUMN target_param_rule_schema text NULL COMMENT '目标入参规则' AFTER target_model_name;
 
 -- 创建前必须确认以下查重 SQL 无结果：
 -- select tenant_id, app_id, model_code, count(*) as cnt

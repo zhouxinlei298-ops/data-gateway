@@ -31,8 +31,8 @@ where api_role = 'TARGET'
 
 select id, task_id
 from sys_transform_task
-where target_request_data_schema is null
-   or trim(target_request_data_schema) = '';
+where target_param_rule_schema is null
+   or trim(target_param_rule_schema) = '';
 
 select id, app_id, model_code
 from sys_api

@@ -101,9 +101,9 @@ public class TransformTask implements Serializable {
     @TableField("target_model_name")
     private String targetModelName;
 
-    @Schema(description = "目标请求结构解析")
-    @TableField("target_request_data_schema")
-    private String targetRequestDataSchema;
+    @Schema(description = "目标入参规则")
+    @TableField("target_param_rule_schema")
+    private String targetParamRuleSchema;
 
     @Schema(description = "请求数据转换：0-禁用（直接透传），1-启用（映射转换）")
     @TableField("request_transform")

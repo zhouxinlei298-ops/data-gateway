@@ -956,8 +956,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                     taskExportVo.getTargetModelCode());
             transformTask.setSourceApiId(apiBindingPair.sourceApi().getId());
             transformTask.setTargetApiId(apiBindingPair.targetApi().getId());
-            transformTask.setTargetRequestDataSchema(taskExportVo.getTargetRequestDataSchema());
-            ArgumentAssert.notEmpty(transformTask.getTargetRequestDataSchema(), "目标请求结构解析不能为空");
+            transformTask.setTargetParamRuleSchema(taskExportVo.getTargetParamRuleSchema());
+            ArgumentAssert.notEmpty(transformTask.getTargetParamRuleSchema(), "目标入参规则不能为空");
             transformTask.setRequestTransform(taskExportVo.getRequestTransform());
             transformTask.setRequestShouldReEncrypt(taskExportVo.getRequestShouldReEncrypt());
             transformTask.setResponseShouldReEncrypt(taskExportVo.getResponseShouldReEncrypt());

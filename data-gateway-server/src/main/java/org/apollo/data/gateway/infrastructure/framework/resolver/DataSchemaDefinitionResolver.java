@@ -12,7 +12,7 @@ import java.util.Map;
  * 数据Schema定义解析处理器接口。
  * <p>
  * 定义了请求数据与响应数据的Schema解析规范，负责根据Schema定义将原始数据
- * 映射为符合目标API要求的目标请求结构、请求体数据对象，以及将目标API的响应
+ * 映射为符合目标API要求的目标请求数据、请求体数据对象，以及将目标API的响应
  * 解析为统一的响应结果对象。不同的实现可对应不同的Schema协议或解析策略。
  *
  * @author zhouxinlei
@@ -21,36 +21,39 @@ import java.util.Map;
 public interface DataSchemaDefinitionResolver {
 
     /**
-     * 按目标请求结构解析组装目标请求结构。
+     * 按任务侧目标入参规则解析目标请求数据。
+     * <p>
+     * {@code targetParamRuleSchema} 是转换任务保存的目标请求数据定义，
+     * 解析结果用于作为调用目标 API 的实际请求参数。
      *
-     * @param targetRequestDataSchema 目标请求结构解析定义
-     * @param requestDataParam        请求数据参数实体类
-     * @param invocation              任务RPC调用上下文
-     * @return Map<String, Object>
+     * @param targetParamRuleSchema 任务侧目标入参规则定义JSON字符串
+     * @param requestDataParam      请求数据参数实体类
+     * @param invocation            任务RPC调用上下文
+     * @return 目标API请求数据
      */
-    Map<String, Object> resolveTargetRequestData(String targetRequestDataSchema, RequestDataParam requestDataParam, TaskRpcInvocation invocation);
+    Map<String, Object> resolveTargetRequestData(String targetParamRuleSchema, RequestDataParam requestDataParam, TaskRpcInvocation invocation);
 
     /**
-     * 按目标请求结构解析组装目标请求结构（带ServerApiDataExchange上下文）。
+     * 按任务侧目标入参规则解析目标请求数据（带ServerApiDataExchange上下文）。
      * <p>
      * 默认实现委托给不带exchange的重载方法，子类可覆写以利用exchange中的
      * 请求级缓存（如环境变量缓存）来优化性能。
      *
-     * @param targetRequestDataSchema 目标请求结构解析定义JSON字符串
-     * @param requestDataParam        请求数据参数实体类
-     * @param invocation              任务RPC调用上下文
-     * @param exchange                服务端API数据交换上下文，用于请求级缓存；可为null
-     * @return 解析后的请求结构Map
+     * @param targetParamRuleSchema 任务侧目标入参规则定义JSON字符串
+     * @param requestDataParam      请求数据参数实体类
+     * @param invocation            任务RPC调用上下文
+     * @param exchange              服务端API数据交换上下文，用于请求级缓存；可为null
+     * @return 目标API请求数据
      */
-    default Map<String, Object> resolveTargetRequestData(String targetRequestDataSchema,
+    default Map<String, Object> resolveTargetRequestData(String targetParamRuleSchema,
                                                           RequestDataParam requestDataParam,
                                                           TaskRpcInvocation invocation,
                                                           ServerApiDataExchange exchange) {
-        return resolveTargetRequestData(targetRequestDataSchema, requestDataParam, invocation);
+        return resolveTargetRequestData(targetParamRuleSchema, requestDataParam, invocation);
     }
 
     /**
-     * 按请求结构解析定义提取真实业务请求数据。
+     * 解析源API请求参数至请求Body数据。
      * <p>
      * 定义为空时使用完整源请求数据；定义不为空时按 {@code requestDataSchemaDefinition}
      * 提取指定业务数据节点。
@@ -59,7 +62,7 @@ public interface DataSchemaDefinitionResolver {
      * @param data                        源请求数据
      * @return 真实业务请求数据
      */
-    RequestBodyData resolveRequestData(String requestDataSchemaDefinition, Map<String, Object> data);
+    RequestBodyData resolveSourceRequestData(String requestDataSchemaDefinition, Map<String, Object> data);
 
     /**
      * 按响应结构解析定义提取真实业务响应数据。

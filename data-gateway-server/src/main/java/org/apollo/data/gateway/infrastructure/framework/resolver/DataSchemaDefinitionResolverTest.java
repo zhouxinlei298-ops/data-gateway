@@ -42,11 +42,11 @@ public class DataSchemaDefinitionResolverTest {
         body.put("dataInfo", "111111");
         System.out.println("原始数据: " + JsonUtils.getJson().toJson(body));
         DataSchemaDefinitionResolver resolverExecutor = new GeneralDataSchemaDefinitionResolver();
-        RequestBodyData requestData = resolverExecutor.resolveRequestData(schema, body);
+        RequestBodyData requestData = resolverExecutor.resolveSourceRequestData(schema, body);
         System.out.println("解析结果: " + JsonUtils.getJson().toJson(requestData));
 
         // 验证 Builder 生成的 schema 也能被正确解析
-        RequestBodyData builderRequestData = resolverExecutor.resolveRequestData(builderJson, body);
+        RequestBodyData builderRequestData = resolverExecutor.resolveSourceRequestData(builderJson, body);
         System.out.println("Builder schema 解析结果: " + JsonUtils.getJson().toJson(builderRequestData));
 
         // ---- 完全平铺结构：根对象本身就是 REQUEST_DATA，不再包 dataInfo ----
@@ -69,7 +69,7 @@ public class DataSchemaDefinitionResolverTest {
         Map<String, Object> flatBody = Maps.newHashMap();
         flatBody.put("id", "u-1");
         flatBody.put("name", "张三");
-        RequestBodyData flatRequestData = resolverExecutor.resolveRequestData(flatBuilderJson, flatBody);
+        RequestBodyData flatRequestData = resolverExecutor.resolveSourceRequestData(flatBuilderJson, flatBody);
         System.out.println("平铺 Builder 模式输出: " + flatBuilderJson);
         System.out.println("平铺原始数据: " + JsonUtils.getJson().toJson(flatBody));
         System.out.println("平铺 schema 解析结果: " + JsonUtils.getJson().toJson(flatRequestData));

@@ -267,7 +267,7 @@ class RpcRequestDataSchemaMappingApiFilterTest {
                         .setSourceModelCode("user.sync")
                         .setTargetAppId("target-app")
                         .setTargetModelCode("target-model")
-                        .setTargetRequestDataSchema(requestStructureDefinition())
+                        .setTargetParamRuleSchema(requestStructureDefinition())
                         .setRequestTransform(true)
                         .setRequestMappingId(10L)
                         .setRequestShouldReEncrypt(false)

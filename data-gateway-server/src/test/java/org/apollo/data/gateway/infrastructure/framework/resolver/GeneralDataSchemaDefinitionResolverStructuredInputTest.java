@@ -32,7 +32,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
     void resolveRequestDataNormalizesResolvedJsonStringBody() {
         GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
 
-        RequestBodyData result = resolver.resolveRequestData(requestDataSchema(), Map.of("dataInfo", "{\"id\":\"u-1\"}"));
+        RequestBodyData result = resolver.resolveSourceRequestData(requestDataSchema(), Map.of("dataInfo", "{\"id\":\"u-1\"}"));
 
         assertThat(result.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
         assertThat(result.getBody()).isInstanceOf(Map.class);
@@ -60,7 +60,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
                         .build())
                 .build();
 
-        RequestBodyData result = resolver.resolveRequestData(
+        RequestBodyData result = resolver.resolveSourceRequestData(
                 JsonUtils.getJson().toJson(flatSchema),
                 Map.of("id", "u-1", "name", "张三"));
 
@@ -72,7 +72,7 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
     void resolveRequestDataUsesWholeRequestDataWhenSchemaIsBlank() {
         GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
 
-        RequestBodyData result = resolver.resolveRequestData("", Map.of("id", "u-1"));
+        RequestBodyData result = resolver.resolveSourceRequestData("", Map.of("id", "u-1"));
 
         assertThat(result.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
         assertThat(result.getBody()).isEqualTo(Map.of("id", "u-1"));
