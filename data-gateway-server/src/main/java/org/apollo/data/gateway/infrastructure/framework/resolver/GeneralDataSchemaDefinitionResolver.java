@@ -247,16 +247,16 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      * 未配置响应结构解析时，默认使用完整响应数据；配置后优先提取
      * {@link ResponseDataSchemaRoleEnum#RESPONSE_DATA} 标记的字段作为真实响应数据。
      *
-     * @param responseDataSchemaDefinition 响应结构解析定义JSON字符串
+     * @param responseDataSchema 响应结构解析定义JSON字符串
      * @param data                         响应模型解析得到的真实响应数据
      * @return 响应Body数据对象，包含body内容和类型信息
      */
     @Override
-    public RequestBodyData resolveBusinessResponseData(String responseDataSchemaDefinition, Object data) {
-        if (StringUtils.isBlank(responseDataSchemaDefinition)) {
+    public RequestBodyData resolveBusinessResponseData(String responseDataSchema, Object data) {
+        if (StringUtils.isBlank(responseDataSchema)) {
             return RequestBodyDataResolver.normalizeBody(data, inferBodyType(data));
         }
-        ResponseSchemaDefinition schema = parseResponseSchema(responseDataSchemaDefinition);
+        ResponseSchemaDefinition schema = parseResponseSchema(responseDataSchema);
         if (ResponseDataSchemaRoleEnum.RESPONSE_DATA.getCode().equals(schema.getXRole())) {
             if (schema.isRequired()) {
                 ArgumentAssert.notNull(data, "响应数据不能为空");

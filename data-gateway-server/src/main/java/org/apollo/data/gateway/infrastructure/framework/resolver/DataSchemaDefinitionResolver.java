@@ -70,11 +70,11 @@ public interface DataSchemaDefinitionResolver {
      * 定义为空时使用完整响应业务数据；定义不为空时按 {@code responseDataSchemaDefinition}
      * 提取 {@code x-role=response_data} 标记的业务数据节点。
      *
-     * @param responseDataSchemaDefinition 响应结构解析定义
+     * @param responseDataSchema 响应结构解析定义
      * @param data                         响应模型解析得到的真实业务响应数据
      * @return 真实业务响应数据
      */
-    RequestBodyData resolveBusinessResponseData(String responseDataSchemaDefinition, Object data);
+    RequestBodyData resolveBusinessResponseData(String responseDataSchema, Object data);
 
     /**
      * 按响应模型解析定义解析统一响应结果。
