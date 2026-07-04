@@ -222,45 +222,6 @@ where api_role = 'TARGET';
 -- 3. 字典数据补齐
 -- ============================================================
 
--- 重新执行 DML 时同步刷新当前字典组展示文案。
-update sys_dict_group
-set name = '请求结构解析',
-    describe_ = '源接口请求结构解析定义',
-    status = 1,
-    is_delete = 0,
-    updated_at = NOW()
-where code = 'requestDataSchema';
-
-update sys_dict_group
-set name = '响应模型解析',
-    describe_ = '目标接口响应模型解析定义',
-    status = 1,
-    is_delete = 0,
-    updated_at = NOW()
-where code = 'responseResultSchema';
-
-update sys_dict_group
-set name = '目标入参规则',
-    describe_ = '任务调用目标接口时的入参组装规则',
-    status = 1,
-    is_delete = 0,
-    updated_at = NOW()
-where code = 'targetParamRuleSchema';
-
-update sys_dict_group
-set name = '响应结构解析',
-    describe_ = '目标接口真实业务响应数据结构解析定义',
-    status = 1,
-    is_delete = 0,
-    updated_at = NOW()
-where code = 'responseDataSchema';
-
-update sys_dict
-set status = 1,
-    is_delete = 0,
-    updated_at = NOW()
-where data_type in ('requestDataSchema', 'responseResultSchema', 'targetParamRuleSchema');
-
 INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, updated_at)
 SELECT 202607010001, 'business', 'apiRole', '接口角色', '接口用途角色：SOURCE-源接口，TARGET-目标接口', 1, 0, NOW(), NOW()
 WHERE NOT EXISTS (
@@ -279,119 +240,22 @@ WHERE NOT EXISTS (
     SELECT 1 FROM sys_dict WHERE data_type = 'apiRole' AND data_value = 'TARGET' AND is_delete = 0
 );
 
-INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, updated_at)
-SELECT 202607010004, 'business', 'requestDataSchema', '请求结构解析', '源接口请求结构解析定义', 1, 0, NOW(), NOW()
-WHERE NOT EXISTS (
-    SELECT 1 FROM sys_dict_group WHERE code = 'requestDataSchema' AND is_delete = 0
-);
+INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (202607010004, 'business', 'requestDataSchema', '请求结构解析', '源接口请求结构解析定义', 1, 0, '2026-07-03 08:43:41', '0', '2026-07-04 00:48:43', '0');
+INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (202607010005, 'business', 'responseResultSchema', '响应模型解析', '目标接口响应模型解析定义', 1, 0, '2026-07-03 08:43:41', '0', '2026-07-04 00:48:43', '0');
+INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (202607010006, 'business', 'targetParamRuleSchema', '目标入参规则', '任务调用目标接口时的入参组装规则', 1, 0, '2026-07-03 08:43:41', '0', '2026-07-04 00:48:43', '0');
+INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (202607010007, 'business', 'responseDataSchema', '响应结构解析', '目标接口真实业务响应数据结构解析定义', 1, 0, '2026-07-03 14:40:45', '0', '2026-07-04 00:48:43', '0');
 
-INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, updated_at)
-SELECT 202607010005, 'business', 'responseResultSchema', '响应模型解析', '目标接口响应模型解析定义', 1, 0, NOW(), NOW()
-WHERE NOT EXISTS (
-    SELECT 1 FROM sys_dict_group WHERE code = 'responseResultSchema' AND is_delete = 0
-);
-
-INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, updated_at)
-SELECT 202607010006, 'business', 'targetParamRuleSchema', '目标入参规则', '任务调用目标接口时的入参组装规则', 1, 0, NOW(), NOW()
-WHERE NOT EXISTS (
-    SELECT 1 FROM sys_dict_group WHERE code = 'targetParamRuleSchema' AND is_delete = 0
-);
-
-INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, updated_at)
-SELECT 202607010007, 'business', 'responseDataSchema', '响应结构解析', '目标接口真实业务响应数据结构解析定义', 1, 0, NOW(), NOW()
-WHERE NOT EXISTS (
-    SELECT 1 FROM sys_dict_group WHERE code = 'responseDataSchema' AND is_delete = 0
-);
-
-INSERT INTO sys_dict (id, parent_id, data_type, data_code, data_name, data_value, sort, status, is_delete, created_at, updated_at)
-SELECT 202607011000 + old_dict.rn,
-       '0',
-       'requestDataSchema',
-       old_dict.data_code,
-       old_dict.data_name,
-       old_dict.data_value,
-       old_dict.sort,
-       old_dict.status,
-       old_dict.is_delete,
-       NOW(),
-       NOW()
-from (
-    select ordered_dict.*, @request_data_schema_rn := @request_data_schema_rn + 1 as rn
-    from (
-        select d.*
-        from sys_dict d
-        where d.data_type = 'requestDataDefinition'
-          and d.is_delete = 0
-        order by d.id
-    ) ordered_dict
-    cross join (select @request_data_schema_rn := 0) vars
-) old_dict
-WHERE NOT EXISTS (
-    SELECT 1 FROM sys_dict n
-    WHERE n.data_type = 'requestDataSchema'
-      AND n.data_value = old_dict.data_value
-      AND n.is_delete = 0
-);
-
-INSERT INTO sys_dict (id, parent_id, data_type, data_code, data_name, data_value, sort, status, is_delete, created_at, updated_at)
-SELECT 202607012000 + old_dict.rn,
-       '0',
-       'responseResultSchema',
-       old_dict.data_code,
-       old_dict.data_name,
-       old_dict.data_value,
-       old_dict.sort,
-       old_dict.status,
-       old_dict.is_delete,
-       NOW(),
-       NOW()
-from (
-    select ordered_dict.*, @response_result_schema_rn := @response_result_schema_rn + 1 as rn
-    from (
-        select d.*
-        from sys_dict d
-        where d.data_type = 'responseStructureDefinition'
-          and d.is_delete = 0
-        order by d.id
-    ) ordered_dict
-    cross join (select @response_result_schema_rn := 0) vars
-) old_dict
-WHERE NOT EXISTS (
-    SELECT 1 FROM sys_dict n
-    WHERE n.data_type = 'responseResultSchema'
-      AND n.data_value = old_dict.data_value
-      AND n.is_delete = 0
-);
-
-INSERT INTO sys_dict (id, parent_id, data_type, data_code, data_name, data_value, sort, status, is_delete, created_at, updated_at)
-SELECT 202607013000 + old_dict.rn,
-       '0',
-       'targetParamRuleSchema',
-       old_dict.data_code,
-       old_dict.data_name,
-       old_dict.data_value,
-       old_dict.sort,
-       old_dict.status,
-       old_dict.is_delete,
-       NOW(),
-       NOW()
-from (
-    select ordered_dict.*, @target_param_rule_schema_rn := @target_param_rule_schema_rn + 1 as rn
-    from (
-        select d.*
-        from sys_dict d
-        where d.data_type = 'requestStructureDefinition'
-          and d.is_delete = 0
-        order by d.id
-    ) ordered_dict
-    cross join (select @target_param_rule_schema_rn := 0) vars
-) old_dict
-WHERE NOT EXISTS (
-    SELECT 1 FROM sys_dict n
-    WHERE n.data_type = 'targetParamRuleSchema'
-      AND n.data_value = old_dict.data_value
-      AND n.is_delete = 0
-);
+INSERT INTO sys_dict (id, parent_id, data_type, data_tags, data_code, data_name, data_value, universal_standard_code, remark, sort, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (2026070110011, '0', 'requestDataSchema', NULL, 'request_schema_dataInfo', '请求dataInfo结构', '{\"description\":\"请求dataInfo结构\",\"properties\":{\"dataInfo\":{\"type\":\"JSON\",\"description\":\"dataInfo\",\"required\":true,\"properties\":null,\"x-role\":\"request_data\"}},\"required\":false,\"type\":\"OBJECT\",\"x-role\":null}', NULL, NULL, 1, 1, 0, '2026-07-03 08:43:41', '0', '2026-07-03 14:40:45', '0');
+INSERT INTO sys_dict (id, parent_id, data_type, data_tags, data_code, data_name, data_value, universal_standard_code, remark, sort, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (2026070110021, '0', 'requestDataSchema', NULL, 'request_schema_dataList', '请求dataList结构', '{\"description\":\"请求dataList结构\",\"properties\":{\"dataList\":{\"type\":\"JSON_ARRAY\",\"description\":\"dataList\",\"required\":true,\"properties\":null,\"x-role\":\"request_data\"}},\"required\":false,\"type\":\"OBJECT\",\"x-role\":null}', NULL, NULL, 1, 1, 0, '2026-07-03 08:43:41', '0', '2026-07-03 14:40:45', '0');
+INSERT INTO sys_dict (id, parent_id, data_type, data_tags, data_code, data_name, data_value, universal_standard_code, remark, sort, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (2026070110311, '0', 'requestDataSchema', NULL, 'request_schema_json', '请求JSON结构', '{\"description\":\"JSON对象请求结构\",\"properties\":null,\"required\":false,\"type\":\"JSON\",\"x-role\":\"request_data\"}', NULL, NULL, 1, 1, 0, '2026-07-03 08:43:41', '0', '2026-07-03 14:40:45', '0');
+INSERT INTO sys_dict (id, parent_id, data_type, data_tags, data_code, data_name, data_value, universal_standard_code, remark, sort, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (2026070110411, '0', 'requestDataSchema', NULL, 'request_schema_json_array', '请求JSON集合结构', '{\"description\":\"JSON对象集合结构\",\"properties\":null,\"required\":false,\"type\":\"JSON_ARRAY\",\"x-role\":\"request_data\"}', NULL, NULL, 1, 1, 0, '2026-07-03 08:43:41', '0', '2026-07-03 14:40:45', '0');
+INSERT INTO sys_dict (id, parent_id, data_type, data_tags, data_code, data_name, data_value, universal_standard_code, remark, sort, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (2026070120011, '0', 'responseResultSchema', NULL, 'response_schema_quota', '限额响应信息模型', '{\"type\":\"OBJECT\",\"description\":\"响应信息模型\",\"required\":true,\"properties\":{\"code\":{\"type\":\"NUMBER\",\"description\":\"响应状态码\",\"required\":true,\"properties\":null,\"x-role\":\"status_code\"},\"message\":{\"type\":\"STRING\",\"description\":\"响应消息\",\"required\":true,\"properties\":null,\"x-role\":\"status_message\"},\"result\":{\"type\":\"OBJECT\",\"description\":\"返回值\",\"required\":false,\"properties\":null,\"x-role\":\"result_data\"},\"errorCode\":{\"type\":\"STRING\",\"description\":\"错误异常码\",\"required\":false,\"properties\":null,\"x-role\":\"error_code\"},\"errorMessage\":{\"type\":\"STRING\",\"description\":\"错误信息\",\"required\":false,\"properties\":null,\"x-role\":\"error_message\"}},\"x-role\":null}', NULL, NULL, 1, 1, 0, '2026-07-03 08:43:41', '0', '2026-07-03 14:40:45', '0');
+INSERT INTO sys_dict (id, parent_id, data_type, data_tags, data_code, data_name, data_value, universal_standard_code, remark, sort, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (2026070120021, '0', 'responseResultSchema', NULL, 'response_schema_pinming', '品茗响应信息模型', '{\"type\":\"OBJECT\",\"description\":\"响应信息模型\",\"required\":true,\"properties\":{\"code\":{\"type\":\"NUMBER\",\"description\":\"响应状态码\",\"required\":true,\"properties\":null,\"x-role\":\"status_code\"},\"message\":{\"type\":\"STRING\",\"description\":\"响应消息\",\"required\":false,\"properties\":null,\"x-role\":\"status_message\"},\"data\":{\"type\":\"OBJECT\",\"description\":\"返回值\",\"required\":false,\"properties\":null,\"x-role\":\"result_data\"},\"errorCode\":{\"type\":\"STRING\",\"description\":\"错误异常码\",\"required\":false,\"properties\":null,\"x-role\":\"error_code\"},\"errorMsg\":{\"type\":\"STRING\",\"description\":\"响应消息\",\"required\":false,\"properties\":null,\"x-role\":\"error_message\"},\"msg\":{\"type\":\"STRING\",\"description\":\"响应消息\",\"required\":false,\"properties\":null,\"x-role\":\"error_message\"}},\"x-role\":null}', NULL, NULL, 2, 1, 0, '2026-07-03 08:43:41', '0', '2026-07-03 14:40:45', '0');
+INSERT INTO sys_dict (id, parent_id, data_type, data_tags, data_code, data_name, data_value, universal_standard_code, remark, sort, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (2026070120031, '0', 'responseResultSchema', NULL, 'response_schema_financial', '金融服务平台响应信息模型', '{\"type\":\"OBJECT\",\"description\":\"响应信息模型\",\"required\":true,\"properties\":{\"body\":{\"type\":\"OBJECT\",\"description\":\"返回值\",\"required\":false,\"properties\":null,\"x-role\":\"result_data\"},\"respCode\":{\"type\":\"STRING\",\"description\":\"错误异常码\",\"required\":true,\"matchValue\":\"00000000\",\"properties\":null,\"x-role\":\"error_code\"},\"respMsg\":{\"type\":\"STRING\",\"description\":\"错误信息\",\"required\":false,\"properties\":null,\"x-role\":\"error_message\"}},\"x-role\":null}', NULL, NULL, 5, 1, 0, '2026-07-03 08:43:41', '0', '2026-07-03 14:40:45', '0');
+INSERT INTO sys_dict (id, parent_id, data_type, data_tags, data_code, data_name, data_value, universal_standard_code, remark, sort, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (2026070120041, '0', 'responseResultSchema', NULL, 'response_schema_ zhengcaiyun', '政采云响应信息模型', '{\"type\":\"OBJECT\",\"description\":\"响应信息模型\",\"required\":true,\"properties\":{\"code\":{\"type\":\"NUMBER\",\"description\":\"响应状态码\",\"required\":true,\"properties\":null,\"x-role\":\"status_code\"},\"msg\":{\"type\":\"STRING\",\"description\":\"响应消息\",\"required\":false,\"properties\":null,\"x-role\":\"error_message\"},\"data\":{\"type\":\"OBJECT\",\"description\":\"返回值\",\"required\":false,\"properties\":null,\"x-role\":\"result_data\"},\"result\":{\"type\":\"OBJECT\",\"description\":\"返回值\",\"required\":false,\"properties\":null,\"x-role\":\"result_data\"},\"errorCode\":{\"type\":\"STRING\",\"description\":\"错误异常码\",\"required\":false,\"properties\":null,\"x-role\":\"error_code\"},\"errorMessage\":{\"type\":\"STRING\",\"description\":\"错误信息\",\"required\":false,\"properties\":null,\"x-role\":\"error_message\"}},\"x-role\":null}', NULL, NULL, 4, 1, 0, '2026-07-03 08:43:41', '0', '2026-07-03 14:40:45', '0');
+INSERT INTO sys_dict (id, parent_id, data_type, data_tags, data_code, data_name, data_value, universal_standard_code, remark, sort, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (2026070120051, '0', 'responseResultSchema', NULL, 'response_schema_gtxd', '国泰新点响应信息模型', '{\"type\":\"OBJECT\",\"description\":\"响应信息模型\",\"required\":false,\"properties\":{\"code\":{\"type\":\"NUMBER\",\"description\":\"响应状态码\",\"required\":true,\"properties\":null,\"x-role\":\"status_code\"},\"message\":{\"type\":\"STRING\",\"description\":\"响应消息\",\"required\":false,\"properties\":null,\"x-role\":\"status_message\"},\"data\":{\"type\":\"OBJECT\",\"description\":\"返回值\",\"required\":false,\"properties\":null,\"x-role\":\"result_data\"},\"errorCode\":{\"type\":\"STRING\",\"description\":\"错误异常码\",\"required\":false,\"properties\":null,\"x-role\":\"error_code\"},\"errorMessage\":{\"type\":\"STRING\",\"description\":\"错误信息\",\"required\":false,\"properties\":null,\"x-role\":\"error_message\"}},\"x-role\":null}', NULL, NULL, 3, 1, 0, '2026-07-03 08:43:41', '0', '2026-07-03 14:40:45', '0');
+INSERT INTO sys_dict (id, parent_id, data_type, data_tags, data_code, data_name, data_value, universal_standard_code, remark, sort, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (2026070130011, '0', 'targetParamRuleSchema', NULL, 'target_request_schema_financial', '一体化-目标入参请求结构', '{\"description\":\"一体化-目标入参请求结构\",\"properties\":{\"sign\":{\"type\":\"STRING\",\"description\":\"签名\",\"required\":false,\"properties\":null,\"datasource\":\"\"},\"cstNo\":{\"type\":\"STRING\",\"description\":\"客户编号\",\"required\":true,\"properties\":null,\"datasource\":\"environment_variable\"},\"version\":{\"type\":\"STRING\",\"description\":\"版本号\",\"required\":true,\"properties\":null,\"datasource\":\"environment_variable\"},\"platNo\":{\"type\":\"STRING\",\"description\":\"平台编号\",\"required\":false,\"properties\":null,\"datasource\":\"environment_variable\"},\"body\":{\"type\":\"OBJECT\",\"description\":\"请求数据\",\"required\":false,\"properties\":{\"param\":{\"type\":\"STRING\",\"description\":\"请求数据\",\"required\":true,\"properties\":null,\"datasource\":\"transform_task\"}}},\"signType\":{\"type\":\"STRING\",\"description\":\"签名类型\",\"required\":false,\"properties\":null,\"datasource\":\"environment_variable\"}},\"required\":true,\"type\":\"OBJECT\"}', NULL, NULL, 1, 1, 0, '2026-07-03 08:43:41', '0', '2026-07-03 14:40:45', '0');
+INSERT INTO sys_dict (id, parent_id, data_type, data_tags, data_code, data_name, data_value, universal_standard_code, remark, sort, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (2026070130021, '0', 'targetParamRuleSchema', NULL, 'target_request_schema_normal', '标准-目标入参请求结构', '{\"description\":\"标准-目标入参请求结构\",\"properties\":{\"sign\":{\"type\":\"STRING\",\"description\":\"签名\",\"required\":false,\"properties\":null,\"datasource\":\"request_param\"},\"code\":{\"type\":\"STRING\",\"description\":\"接口编码\",\"required\":true,\"properties\":null,\"datasource\":\"request_param\"},\"param\":{\"type\":\"STRING\",\"description\":\"请求数据\",\"required\":false,\"properties\":null,\"datasource\":\"transform_task\"},\"timestamp\":{\"type\":\"STRING\",\"description\":\"时间戳\",\"required\":false,\"properties\":null,\"datasource\":\"request_param\"},\"nonce\":{\"type\":\"STRING\",\"description\":\"随机值\",\"required\":false,\"properties\":null,\"datasource\":\"request_param\"}},\"required\":true,\"type\":\"OBJECT\"}', NULL, NULL, 1, 1, 0, '2026-07-03 08:43:41', '0', '2026-07-03 14:40:45', '0');
 
 
 -- ============================================================
