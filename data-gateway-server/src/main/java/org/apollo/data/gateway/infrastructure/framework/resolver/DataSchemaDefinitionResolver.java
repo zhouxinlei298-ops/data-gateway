@@ -62,7 +62,7 @@ public interface DataSchemaDefinitionResolver {
      * @param data                        源请求数据
      * @return 真实业务请求数据
      */
-    RequestBodyData resolveSourceRequestData(String requestDataSchemaDefinition, Map<String, Object> data);
+    RequestBodyData resolveSourceRequestDataSchema(String requestDataSchemaDefinition, Map<String, Object> data);
 
     /**
      * 按响应结构解析定义提取真实业务响应数据。

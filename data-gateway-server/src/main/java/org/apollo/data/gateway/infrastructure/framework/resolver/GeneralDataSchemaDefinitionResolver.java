@@ -210,7 +210,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      * @return 请求Body数据对象，包含body内容和类型信息
      */
     @Override
-    public RequestBodyData resolveSourceRequestData(String requestDataDefinition, Map<String, Object> data) {
+    public RequestBodyData resolveSourceRequestDataSchema(String requestDataDefinition, Map<String, Object> data) {
         if (StringUtils.isBlank(requestDataDefinition)) {
             return RequestBodyDataResolver.normalizeBody(data, SchemaFieldTypeEnum.JSON);
         }
