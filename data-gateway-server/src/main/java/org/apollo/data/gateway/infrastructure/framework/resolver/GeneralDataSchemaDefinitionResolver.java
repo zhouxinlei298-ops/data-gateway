@@ -14,6 +14,7 @@ import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaDatasourceEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.ResponseDataSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.ResponseSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.processor.FieldGetValueProcessor;
@@ -244,7 +245,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      * 按响应结构解析定义提取真实业务响应数据。
      * <p>
      * 未配置响应结构解析时，默认使用完整响应数据；配置后优先提取
-     * {@link ResponseSchemaRoleEnum#RESULT_DATA} 标记的字段作为真实响应数据。
+     * {@link ResponseDataSchemaRoleEnum#RESPONSE_DATA} 标记的字段作为真实响应数据。
      *
      * @param responseDataSchemaDefinition 响应结构解析定义JSON字符串
      * @param data                         响应模型解析得到的真实响应数据
@@ -256,23 +257,28 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
             return RequestBodyDataResolver.normalizeBody(data, inferBodyType(data));
         }
         ResponseSchemaDefinition schema = parseResponseSchema(responseDataSchemaDefinition);
-        ResponseSchemaDefinition resultFieldDef = null;
-        Object resultData = data;
+        if (ResponseDataSchemaRoleEnum.RESPONSE_DATA.getCode().equals(schema.getXRole())) {
+            return RequestBodyDataResolver.normalizeBody(data, schema.getType());
+        }
+
         Map<String, ResponseSchemaDefinition> properties = schema.getProperties();
         if (properties != null) {
             for (Map.Entry<String, ResponseSchemaDefinition> entry : properties.entrySet()) {
+                String fieldName = entry.getKey();
                 ResponseSchemaDefinition fieldDef = entry.getValue();
-                if (ResponseSchemaRoleEnum.RESULT_DATA.getCode().equals(fieldDef.getXRole())) {
-                    resultFieldDef = fieldDef;
+                if (ResponseDataSchemaRoleEnum.RESPONSE_DATA.getCode().equals(fieldDef.getXRole())) {
+                    Object fieldValue = null;
                     if (data instanceof Map<?, ?> map) {
-                        resultData = map.get(entry.getKey());
+                        fieldValue = map.get(fieldName);
                     }
-                    break;
+                    if (fieldDef.isRequired()) {
+                        ArgumentAssert.notNull(fieldValue, "响应数据字段【{}】不能为空", fieldName);
+                    }
+                    return RequestBodyDataResolver.normalizeBody(fieldValue, fieldDef.getType());
                 }
             }
         }
-        SchemaFieldTypeEnum fallbackType = resultFieldDef != null ? resultFieldDef.getType() : schema.getType();
-        return RequestBodyDataResolver.normalizeBody(resultData, fallbackType != null ? fallbackType : inferBodyType(resultData));
+        return RequestBodyDataResolver.of(null, null);
     }
 
     private SchemaFieldTypeEnum inferBodyType(Object data) {

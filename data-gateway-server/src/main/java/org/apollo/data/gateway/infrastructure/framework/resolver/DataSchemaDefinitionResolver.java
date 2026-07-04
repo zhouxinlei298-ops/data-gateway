@@ -68,7 +68,7 @@ public interface DataSchemaDefinitionResolver {
      * 按响应结构解析定义提取真实业务响应数据。
      * <p>
      * 定义为空时使用完整响应业务数据；定义不为空时按 {@code responseDataSchemaDefinition}
-     * 提取指定业务数据节点。
+     * 提取 {@code x-role=response_data} 标记的业务数据节点。
      *
      * @param responseDataSchemaDefinition 响应结构解析定义
      * @param data                         响应模型解析得到的真实业务响应数据

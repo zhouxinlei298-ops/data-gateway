@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.apollo.data.gateway.infrastructure.framework.enums.ResponseDataSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.ResponseSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 
@@ -49,6 +50,7 @@ public class ResponseSchemaDefinition implements Serializable {
      * 字段用途
      *
      * @see ResponseSchemaRoleEnum
+     * @see ResponseDataSchemaRoleEnum
      */
     @JsonProperty(value = "x-role")
     private String xRole;

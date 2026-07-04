@@ -11,7 +11,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.ResponseSchemaDef
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaRoleEnum;
-import org.apollo.data.gateway.infrastructure.framework.enums.ResponseSchemaRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.ResponseDataSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.junit.jupiter.api.Test;
@@ -89,13 +89,13 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
     }
 
     @Test
-    void resolveBusinessResponseDataExtractsResultDataRoleField() {
+    void resolveBusinessResponseDataExtractsResponseDataRoleField() {
         GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
         ResponseSchemaDefinition responseDataSchema = ResponseSchemaDefinition.builder()
                 .type(SchemaFieldTypeEnum.OBJECT)
                 .property("payload", ResponseSchemaDefinition.builder()
                         .type(SchemaFieldTypeEnum.JSON)
-                        .xRole(ResponseSchemaRoleEnum.RESULT_DATA.getCode())
+                        .xRole(ResponseDataSchemaRoleEnum.RESPONSE_DATA.getCode())
                         .build())
                 .build();
 
@@ -105,6 +105,22 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
 
         assertThat(result.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
         assertThat(result.getBody()).isEqualTo(Map.of("id", "u-1"));
+    }
+
+    @Test
+    void resolveBusinessResponseDataUsesWholeDataWhenRootIsResponseDataRole() {
+        GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
+        ResponseSchemaDefinition responseDataSchema = ResponseSchemaDefinition.builder()
+                .type(SchemaFieldTypeEnum.JSON_ARRAY)
+                .xRole(ResponseDataSchemaRoleEnum.RESPONSE_DATA.getCode())
+                .build();
+
+        RequestBodyData result = resolver.resolveBusinessResponseData(
+                JsonUtils.getJson().toJson(responseDataSchema),
+                List.of(Map.of("id", "u-1")));
+
+        assertThat(result.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON_ARRAY);
+        assertThat(result.getBody()).isEqualTo(List.of(Map.of("id", "u-1")));
     }
 
     @Test
