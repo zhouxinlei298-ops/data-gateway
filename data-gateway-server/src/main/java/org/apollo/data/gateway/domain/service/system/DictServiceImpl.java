@@ -22,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -205,6 +207,16 @@ public class DictServiceImpl implements DictService {
         return assignment(dictVoList);
     }
 
+    @Override
+    public Map<String, List<DictVO>> listByDataTypes(List<String> dataTypes) {
+        return dictRepository.mapByDataTypes(dataTypes).entrySet().stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        entry -> assignment(convertDictVoList(entry.getValue())),
+                        (left, right) -> left,
+                        java.util.LinkedHashMap::new));
+    }
+
     /**
      * 单条条件查询
      *
@@ -378,4 +390,3 @@ public class DictServiceImpl implements DictService {
 
     }
 }
-

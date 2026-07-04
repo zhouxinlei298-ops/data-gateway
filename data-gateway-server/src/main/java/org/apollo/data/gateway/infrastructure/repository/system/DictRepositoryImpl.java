@@ -59,6 +59,21 @@ public class DictRepositoryImpl extends SuperCacheRepositoryImpl<DictMapper, Dic
     }
 
     @Override
+    public Map<String, List<Dict>> mapByDataTypes(List<String> dataTypes) {
+        Map<String, List<Dict>> dictMap = new LinkedHashMap<>();
+        if (CollectionUtils.isEmpty(dataTypes)) {
+            return dictMap;
+        }
+        for (String dataType : dataTypes) {
+            if (StrUtil.isBlank(dataType)) {
+                continue;
+            }
+            dictMap.put(dataType, listByDataType(dataType));
+        }
+        return dictMap;
+    }
+
+    @Override
     public Map<Serializable, Object> findByIds(Set<Serializable> types) {
         if (types.isEmpty()) {
             return Collections.emptyMap();

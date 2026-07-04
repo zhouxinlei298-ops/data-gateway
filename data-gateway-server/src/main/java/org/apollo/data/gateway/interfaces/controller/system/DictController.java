@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -63,6 +64,13 @@ public class DictController {
     @GetMapping("/listByDataType")
     public List<DictVO> listByDataType(@RequestParam(value = "dataType") String dataType) {
         return dictService.listByDataType(dataType);
+    }
+
+    @Operation(summary = "按字典类型分组查询字典项", method = "POST")
+    @HttpRequestLog(value = "按字典类型分组查询字典项")
+    @PostMapping("/listByDataTypes")
+    public Map<String, List<DictVO>> listByDataTypes(@RequestBody List<String> dataTypes) {
+        return dictService.listByDataTypes(dataTypes);
     }
 
     @Operation(summary = "数据词典详情查询", method = "GET")

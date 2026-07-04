@@ -10,6 +10,7 @@ import org.apollo.data.gateway.infrastructure.entity.system.Dict;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -47,6 +48,14 @@ public interface DictService {
      * @return List<DictVO>
      */
     List<DictVO> listByDataType(String dataType);
+
+    /**
+     * 根据多个数据类型分组查询字典项
+     *
+     * @param dataTypes 字典类别集合
+     * @return dataType -> List<DictVO>
+     */
+    Map<String, List<DictVO>> listByDataTypes(List<String> dataTypes);
 
 
     /**

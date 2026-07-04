@@ -4,6 +4,7 @@ import com.github.sparkzxl.mybatis.base.repository.SuperCacheRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.Dict;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -23,6 +24,14 @@ public interface DictRepository extends SuperCacheRepository<Dict> {
      * @return List<Dict>
      */
     List<Dict> listByDataType(String dataType);
+
+    /**
+     * 根据多个数据字典类别分组查询数据字典项列表
+     *
+     * @param dataTypes 字典类别集合
+     * @return dataType -> List<Dict>
+     */
+    Map<String, List<Dict>> mapByDataTypes(List<String> dataTypes);
 
     /**
      * 根据字典类别删除数据字典
