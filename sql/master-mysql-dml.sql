@@ -224,28 +224,28 @@ where api_role = 'TARGET';
 
 INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, updated_at)
 SELECT 202607010001, 'business', 'apiRole', '接口角色', '接口用途角色：SOURCE-源接口，TARGET-目标接口', 1, 0, NOW(), NOW()
-WHERE NOT EXISTS (
+    WHERE NOT EXISTS (
     SELECT 1 FROM sys_dict_group WHERE code = 'apiRole' AND is_delete = 0
 );
 
 INSERT INTO sys_dict (id, parent_id, data_type, data_code, data_name, data_value, sort, status, is_delete, created_at, updated_at)
 SELECT 202607010002, '0', 'apiRole', 'SOURCE', '源接口', 'SOURCE', 1, 1, 0, NOW(), NOW()
-WHERE NOT EXISTS (
+    WHERE NOT EXISTS (
     SELECT 1 FROM sys_dict WHERE data_type = 'apiRole' AND data_value = 'SOURCE' AND is_delete = 0
 );
 
 INSERT INTO sys_dict (id, parent_id, data_type, data_code, data_name, data_value, sort, status, is_delete, created_at, updated_at)
 SELECT 202607010003, '0', 'apiRole', 'TARGET', '目标接口', 'TARGET', 2, 1, 0, NOW(), NOW()
-WHERE NOT EXISTS (
+    WHERE NOT EXISTS (
     SELECT 1 FROM sys_dict WHERE data_type = 'apiRole' AND data_value = 'TARGET' AND is_delete = 0
 );
 
-DELETE FROM sys_dict_group WHERE code IN ('requestDataSchema','responseResultSchema','targetParamRuleSchema','responseDataSchema');
+DELETE FROM sys_dict_group WHERE code IN ('requestDataSchema','responseResultSchema','targetParamRuleSchema','responseDataSchema','requestDataDefinition','responseStructureDefinition','requestStructureDefinition','requestDataSourceSchema','responseResultRuleSchema');
 INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (202607010004, 'business', 'requestDataSchema', '请求结构解析', '源接口请求结构解析定义', 1, 0, '2026-07-03 08:43:41', '0', '2026-07-04 00:48:43', '0');
 INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (202607010005, 'business', 'responseResultSchema', '响应模型解析', '目标接口响应模型解析定义', 1, 0, '2026-07-03 08:43:41', '0', '2026-07-04 00:48:43', '0');
 INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (202607010006, 'business', 'targetParamRuleSchema', '目标入参规则', '任务调用目标接口时的入参组装规则', 1, 0, '2026-07-03 08:43:41', '0', '2026-07-04 00:48:43', '0');
 INSERT INTO sys_dict_group (id, type, code, name, describe_, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (202607010007, 'business', 'responseDataSchema', '响应结构解析', '目标接口真实业务响应数据结构解析定义', 1, 0, '2026-07-03 14:40:45', '0', '2026-07-04 00:48:43', '0');
-DELETE FROM sys_dict WHERE data_type IN ('requestDataSchema','responseResultSchema','targetParamRuleSchema','responseDataSchema');
+DELETE FROM sys_dict WHERE data_type IN ('requestDataSchema','responseResultSchema','targetParamRuleSchema','responseDataSchema','requestDataDefinition','responseStructureDefinition','requestStructureDefinition','requestDataSourceSchema','responseResultRuleSchema');
 INSERT INTO sys_dict (id, parent_id, data_type, data_tags, data_code, data_name, data_value, universal_standard_code, remark, sort, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (2026070110011, '0', 'requestDataSchema', NULL, 'request_schema_dataInfo', '请求dataInfo结构', '{\"description\":\"请求dataInfo结构\",\"properties\":{\"dataInfo\":{\"type\":\"JSON\",\"description\":\"dataInfo\",\"required\":true,\"properties\":null,\"x-role\":\"request_data\"}},\"required\":false,\"type\":\"OBJECT\",\"x-role\":null}', NULL, NULL, 1, 1, 0, '2026-07-03 08:43:41', '0', '2026-07-03 14:40:45', '0');
 INSERT INTO sys_dict (id, parent_id, data_type, data_tags, data_code, data_name, data_value, universal_standard_code, remark, sort, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (2026070110021, '0', 'requestDataSchema', NULL, 'request_schema_dataList', '请求dataList结构', '{\"description\":\"请求dataList结构\",\"properties\":{\"dataList\":{\"type\":\"JSON_ARRAY\",\"description\":\"dataList\",\"required\":true,\"properties\":null,\"x-role\":\"request_data\"}},\"required\":false,\"type\":\"OBJECT\",\"x-role\":null}', NULL, NULL, 1, 1, 0, '2026-07-03 08:43:41', '0', '2026-07-03 14:40:45', '0');
 INSERT INTO sys_dict (id, parent_id, data_type, data_tags, data_code, data_name, data_value, universal_standard_code, remark, sort, status, is_delete, created_at, created_by, updated_at, updated_by) VALUES (2026070110311, '0', 'requestDataSchema', NULL, 'request_schema_json', '请求JSON结构', '{\"description\":\"JSON对象请求结构\",\"properties\":null,\"required\":false,\"type\":\"JSON\",\"x-role\":\"request_data\"}', NULL, NULL, 1, 1, 0, '2026-07-03 08:43:41', '0', '2026-07-03 14:40:45', '0');
