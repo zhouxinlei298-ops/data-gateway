@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -121,6 +122,23 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
 
         assertThat(result.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON_ARRAY);
         assertThat(result.getBody()).isEqualTo(List.of(Map.of("id", "u-1")));
+    }
+
+    @Test
+    void resolveBusinessResponseDataFailsWhenSchemaHasNoResponseDataRole() {
+        GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
+        ResponseSchemaDefinition responseDataSchema = ResponseSchemaDefinition.builder()
+                .type(SchemaFieldTypeEnum.OBJECT)
+                .property("payload", ResponseSchemaDefinition.builder()
+                        .type(SchemaFieldTypeEnum.JSON)
+                        .build())
+                .build();
+
+        assertThatThrownBy(() -> resolver.resolveBusinessResponseData(
+                JsonUtils.getJson().toJson(responseDataSchema),
+                Map.of("payload", Map.of("id", "u-1"))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("x-role=response_data");
     }
 
     @Test

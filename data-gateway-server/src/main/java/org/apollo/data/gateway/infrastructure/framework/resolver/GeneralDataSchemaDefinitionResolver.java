@@ -258,6 +258,9 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
         }
         ResponseSchemaDefinition schema = parseResponseSchema(responseDataSchemaDefinition);
         if (ResponseDataSchemaRoleEnum.RESPONSE_DATA.getCode().equals(schema.getXRole())) {
+            if (schema.isRequired()) {
+                ArgumentAssert.notNull(data, "响应数据不能为空");
+            }
             return RequestBodyDataResolver.normalizeBody(data, schema.getType());
         }
 
@@ -278,7 +281,7 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
                 }
             }
         }
-        return RequestBodyDataResolver.of(null, null);
+        throw new IllegalArgumentException("响应结构解析未标记 x-role=response_data");
     }
 
     private SchemaFieldTypeEnum inferBodyType(Object data) {
