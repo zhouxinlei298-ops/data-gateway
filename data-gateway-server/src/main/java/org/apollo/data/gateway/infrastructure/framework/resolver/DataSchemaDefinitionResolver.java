@@ -77,15 +77,6 @@ public interface DataSchemaDefinitionResolver {
     RequestBodyData resolveBusinessResponseData(String responseDataSchemaDefinition, Object data);
 
     /**
-     * 处理JSON Schema定义并将数据放入指定字段
-     *
-     * @param requestDataDefinition 请求数据定义
-     * @param data                  要放入的数据
-     * @return Map<String, Object>
-     */
-    Map<String, Object> handleRequestDataDefinitionResult(String requestDataDefinition, Object data);
-
-    /**
      * 按响应模型解析定义解析统一响应结果。
      * <p>
      * 该方法负责从目标接口完整响应包中识别成功状态、错误信息与结果数据，

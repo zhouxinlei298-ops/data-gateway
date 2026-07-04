@@ -383,37 +383,6 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     }
 
     /**
-     * 处理JSON Schema定义并将数据放入指定字段
-     * <p>
-     * 解析Schema定义，将数据直接映射到REQUEST_DATA角色对应的字段中，
-     * 其余字段设置为null，用于构建完整的请求结构。
-     *
-     * @param requestDataDefinition 请求数据定义JSON字符串
-     * @param data                  要放入的原始数据对象
-     * @return 按Schema定义构建的Map，数据字段包含实际值，其余字段为null
-     */
-    @Override
-    public Map<String, Object> handleRequestDataDefinitionResult(String requestDataDefinition, Object data) {
-        // 处理JSON数据，将数据映射到指定的Schema结构
-        RequestSchemaDefinition schema = parseRequestSchema(requestDataDefinition);
-        Map<String, Object> result = new HashMap<>();
-
-        for (Map.Entry<String, RequestSchemaDefinition> entry : schema.getProperties().entrySet()) {
-            String fieldName = entry.getKey();
-            RequestSchemaDefinition fieldDef = entry.getValue();
-
-            if (RequestSchemaRoleEnum.REQUEST_DATA.getCode().equals(fieldDef.getXRole())) {
-                result.put(fieldName, data);
-            } else {
-                // 非数据字段设置为null
-                result.put(fieldName, null);
-            }
-        }
-
-        return result;
-    }
-
-    /**
      * 按响应模型解析定义解析统一响应结果。
      * <p>
      * 根据响应模型解析定义，从目标响应包中提取状态码、消息、错误码、错误信息和结果数据，
