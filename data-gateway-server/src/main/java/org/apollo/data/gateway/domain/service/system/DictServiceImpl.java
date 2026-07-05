@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.system.DictService;
 import org.apollo.data.gateway.domain.convert.system.DictConvert;
 import org.apollo.data.gateway.domain.model.dto.system.DictDTO;
+import org.apollo.data.gateway.domain.model.dto.system.DictBatchSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.DictSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.DictUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.system.DictVO;
@@ -270,6 +271,26 @@ public class DictServiceImpl implements DictService {
         saveCheck(dictSaveDto);
         Dict dict = convertDictSaveModel(dictSaveDto);
         return dictRepository.save(dict);
+    }
+
+    /**
+     * 批量新增字典项
+     *
+     * @param batchSaveDto 字典项批量新增对象
+     * @return boolean
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public boolean batchSave(DictBatchSaveDTO batchSaveDto) {
+        List<DictSaveDTO> dictSaveDtoList = batchSaveDto.getDictList();
+        if (dictSaveDtoList == null || dictSaveDtoList.isEmpty()) {
+            return false;
+        }
+        List<Dict> dictList = dictSaveDtoList.stream()
+                .peek(this::saveCheck)
+                .map(this::convertDictSaveModel)
+                .collect(Collectors.toList());
+        return dictRepository.batchSave(dictList);
     }
 
     /**

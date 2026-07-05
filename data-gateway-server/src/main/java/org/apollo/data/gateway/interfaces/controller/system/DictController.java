@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.system.DictService;
+import org.apollo.data.gateway.domain.model.dto.system.DictBatchSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.DictDTO;
 import org.apollo.data.gateway.domain.model.dto.system.DictSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.system.DictTypeDTO;
@@ -88,6 +89,14 @@ public class DictController {
     @PostMapping("/save")
     public boolean saveDict(@Validated @RequestBody DictSaveDTO dictSaveDTO) {
         return dictService.save(dictSaveDTO);
+    }
+
+
+    @Operation(summary = "字典项批量新增", method = "POST")
+    @HttpRequestLog(value = "字典项批量新增")
+    @PostMapping("/batch-save")
+    public boolean batchSaveDict(@Validated @RequestBody DictBatchSaveDTO batchSaveDTO) {
+        return dictService.batchSave(batchSaveDTO);
     }
 
 

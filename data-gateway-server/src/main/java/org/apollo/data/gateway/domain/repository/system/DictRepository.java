@@ -26,6 +26,14 @@ public interface DictRepository extends SuperCacheRepository<Dict> {
     List<Dict> listByDataType(String dataType);
 
     /**
+     * 批量保存字典项，并按字典类别失效缓存
+     *
+     * @param dictList 字典项列表
+     * @return boolean
+     */
+    boolean batchSave(List<Dict> dictList);
+
+    /**
      * 根据多个数据字典类别分组查询数据字典项列表
      *
      * @param dataTypes 字典类别集合

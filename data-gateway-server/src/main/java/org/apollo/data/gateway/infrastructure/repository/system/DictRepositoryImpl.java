@@ -14,7 +14,9 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
+import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apollo.data.gateway.domain.repository.system.DictRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.Dict;
 import org.apollo.data.gateway.infrastructure.mapper.DictMapper;
@@ -106,6 +108,23 @@ public class DictRepositoryImpl extends SuperCacheRepositoryImpl<DictMapper, Dic
         boolean saved = super.save(dict);
         CacheKey cacheKey = new DictDataTypeCacheKeyBuilder().key(dict.getDataType());
         delCache(cacheKey);
+        return saved;
+    }
+
+    @Override
+    public boolean batchSave(List<Dict> dictList) {
+        if (CollectionUtils.isEmpty(dictList)) {
+            return false;
+        }
+       boolean saved = super.saveBatch(dictList, Constants.DEFAULT_BATCH_SIZE);
+        if (saved) {
+            // 批量失效涉及的字典类别缓存
+            dictList.stream()
+                    .map(Dict::getDataType)
+                   .filter(StringUtils::isNotBlank)
+                    .distinct()
+                    .forEach(dataType -> delCache(new DictDataTypeCacheKeyBuilder().key(dataType)));
+        }
         return saved;
     }
 
