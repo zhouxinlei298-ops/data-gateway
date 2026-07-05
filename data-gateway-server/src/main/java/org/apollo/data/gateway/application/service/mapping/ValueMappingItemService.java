@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.application.service.mapping;
 
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemBatchSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.ValueMappingItemVO;
 
@@ -37,6 +38,14 @@ public interface ValueMappingItemService {
      * @return boolean
      */
     boolean save(ValueMappingItemSaveDTO dto);
+
+    /**
+     * 批量新增值映射项
+     *
+     * @param batchSaveDto 值映射项批量新增对象
+     * @return boolean
+     */
+    boolean batchSave(ValueMappingItemBatchSaveDTO batchSaveDto);
 
     /**
      * 修改值映射项

@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.mapping.ValueMappingItemService;
 import org.apollo.data.gateway.domain.convert.mapping.ValueMappingItemConvert;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemDTO;
+import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemBatchSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.ValueMappingItemVO;
@@ -181,6 +182,35 @@ public class ValueMappingItemServiceImpl implements ValueMappingItemService {
         boolean result = valueMappingItemRepository.save(entity);
         if (result) {
             afterSave(entity);
+        }
+        return result;
+    }
+
+    /**
+     * 批量新增值映射项
+     *
+     * @param batchSaveDto 值映射项批量新增对象
+     * @return boolean
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public boolean batchSave(ValueMappingItemBatchSaveDTO batchSaveDto) {
+        Long valueMappingId = batchSaveDto.getValueMappingId();
+        ArgumentAssert.notNull(valueMappingId, "值映射规则ID不能为空");
+        List<ValueMappingItemSaveDTO> dtoList = batchSaveDto.getItemList();
+        if (dtoList == null || dtoList.isEmpty()) {
+            return false;
+        }
+        // 统一填充所属规则ID，再逐条校验与转换
+        List<ValueMappingItem> entityList = dtoList.stream()
+                .peek(dto -> dto.setValueMappingId(valueMappingId))
+                .peek(this::saveCheck)
+                .map(this::convertSaveModel)
+                .toList();
+        boolean result = valueMappingItemRepository.saveBatch(entityList);
+        if (result && !entityList.isEmpty()) {
+            // 同属一个值映射规则，失效一次缓存即可
+            afterSave(entityList.get(0));
         }
         return result;
     }

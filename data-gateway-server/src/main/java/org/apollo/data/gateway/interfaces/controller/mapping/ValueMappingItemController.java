@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.mapping.ValueMappingItemService;
+import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemBatchSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.ValueMappingItemVO;
@@ -50,6 +51,13 @@ public class ValueMappingItemController {
     @PostMapping("/save")
     public boolean save(@Validated @RequestBody ValueMappingItemSaveDTO dto) {
         return valueMappingItemService.save(dto);
+    }
+
+    @Operation(summary = "值映射项批量新增", method = "POST")
+    @HttpRequestLog(value = "值映射项批量新增")
+    @PostMapping("/batch-save")
+    public boolean batchSave(@Validated @RequestBody ValueMappingItemBatchSaveDTO dto) {
+        return valueMappingItemService.batchSave(dto);
     }
 
     @Operation(summary = "值映射项修改", method = "POST")
