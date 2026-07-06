@@ -1,5 +1,7 @@
 package org.apollo.data.gateway.infrastructure.framework.executor;
 
+import lombok.extern.slf4j.Slf4j;
+
 import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
@@ -23,6 +25,7 @@ import java.util.List;
  * @since 2025-06-12 15:54:53
  */
 @Component
+@Slf4j
 public class DataTransformPassThroughExecutor extends AbstractDataTransformExecutor {
 
     /**
@@ -41,6 +44,11 @@ public class DataTransformPassThroughExecutor extends AbstractDataTransformExecu
         TaskRpcInvocation invocation = buildBaseTaskRpcInvocation(exchange, transformTask);
         // 设置请求体的不同格式
         setupRequestBodyFormats(invocation, exchange);
+        log.info("请求透传执行完成: taskId={}, taskName={}, executor={}, reEncrypt={}",
+                transformTask.getTaskId(),
+                transformTask.getTaskName(),
+                type().getMessage(),
+                transformTask.getRequestShouldReEncrypt());
         return invocation;
     }
 
@@ -92,7 +100,13 @@ public class DataTransformPassThroughExecutor extends AbstractDataTransformExecu
         if (ObjectUtils.isEmpty(taskResponseData) || ObjectUtils.isEmpty(taskResponseData.getData())) {
             return null;
         }
-        return taskResponseData.getData();
+        Object passthroughData = taskResponseData.getData();
+        log.info("响应透传执行完成: taskId={}, taskName={}, executor={}",
+                transformTask.getTaskId(),
+                transformTask.getTaskName(),
+                type().getMessage()
+        );
+        return passthroughData;
     }
 
     /**

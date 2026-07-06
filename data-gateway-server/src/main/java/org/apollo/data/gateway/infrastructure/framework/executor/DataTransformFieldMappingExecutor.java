@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.executor;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.github.sparkzxl.core.util.ArgumentAssert;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
@@ -49,6 +50,7 @@ import java.util.Map;
  * @author zhouxinlei
  * @since 2025-06-12 15:54:53
  */
+@Slf4j
 @Component
 public class DataTransformFieldMappingExecutor extends AbstractDataTransformExecutor {
 
@@ -109,6 +111,14 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
             String encryptedData = encryptBody(transformBodyData, targetApplicationData);
             setRequestBody(taskRequestData, TaskBodyRoleEnum.RE_ENCRYPT, encryptedData, SchemaFieldTypeEnum.STRING);
         }
+        log.info("请求字段映射执行完成: taskId={}, taskName={}, executor={}, requestMappingId={}, fieldCount={}, bodyType={}, reEncrypt={}",
+                transformTask.getTaskId(),
+                transformTask.getTaskName(),
+                type().getMessage(),
+                transformTask.getRequestMappingId(),
+                fieldMappingList.size(),
+                schemaBodyType,
+                transformTask.getRequestShouldReEncrypt());
         return invocation;
     }
 
@@ -135,7 +145,14 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
 
         List<FieldMapping> fieldMappingList = getOrLoadFieldMappingList(exchange, transformTask.getResponseMappingId());
         ArgumentAssert.notEmpty(fieldMappingList, "{}响应数据转换已开启，缺失字段映射关系，请检查配置", transformTask.getTaskName());
-        return transformResponseBody(exchange, transformTask, data, fieldMappingList);
+        Object responseTransformed = transformResponseBody(exchange, transformTask, data, fieldMappingList);
+        log.info("响应字段映射执行完成: taskId={}, taskName={}, executor={}, responseMappingId={}, fieldCount={}",
+                transformTask.getTaskId(),
+                transformTask.getTaskName(),
+                type().getMessage(),
+                transformTask.getResponseMappingId(),
+                fieldMappingList.size());
+        return responseTransformed;
     }
 
     /**
