@@ -68,4 +68,5 @@ DROP COLUMN value_mapping_id;
 ALTER TABLE sys_api
     DROP COLUMN request_data_definition,
     DROP COLUMN request_structure_definition,
-    DROP COLUMN response_structure_definition;
+    DROP COLUMN response_structure_definition,
+    DROP COLUMN response_data_definition;
