@@ -203,7 +203,8 @@ join sys_api a
 set t.target_param_rule_schema = a.request_structure_definition
 where t.target_param_rule_schema is null;
 
--- 角色归属字段归一化：SOURCE 不保留响应侧配置，TARGET 不保留请求侧配置。
+-- 角色归属字段归一化：SOURCE 不保留响应侧配置，TARGET 不保留请求加密与请求示例。
+-- TARGET.request_data_schema 用于目标请求结构映射，不能清空。
 update sys_api
 set response_is_encrypted = 0,
     response_result_schema = null,
@@ -213,7 +214,6 @@ where api_role = 'SOURCE';
 
 update sys_api
 set request_is_encrypted = 0,
-    request_data_schema = null,
     request_example = null
 where api_role = 'TARGET';
 

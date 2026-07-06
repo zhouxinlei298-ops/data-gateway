@@ -65,6 +65,18 @@ public interface DataSchemaDefinitionResolver {
     RequestBodyData resolveSourceRequestData(String requestDataSchema, Map<String, Object> data);
 
     /**
+     * 按目标API请求结构定义包装映射后的业务请求数据。
+     * <p>
+     * 定义为空时直接返回映射后的业务数据；定义不为空时，将业务数据放入
+     * {@code x-role=request_data} 标记的目标请求结构节点中。
+     *
+     * @param requestDataSchema 目标API请求结构解析定义
+     * @param data              字段映射后的目标业务请求数据
+     * @return 目标API完整请求体数据
+     */
+    RequestBodyData resolveTargetRequestBody(String requestDataSchema, Object data);
+
+    /**
      * 按响应结构解析定义提取真实业务响应数据。
      * <p>
      * 定义为空时使用完整响应业务数据；定义不为空时按 {@code responseDataSchema}

@@ -15,6 +15,7 @@ import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.CompiledMappingPlan;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanCompiler;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanExecutor;
+import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.ApplicationData;
@@ -61,6 +62,8 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
     private MappingPlanCompiler mappingPlanCompiler;
     @Autowired
     private MappingPlanExecutor mappingPlanExecutor;
+    @Autowired
+    private DataSchemaDefinitionResolver dataSchemaDefinitionResolver;
 
     /**
      * 转换请求数据
@@ -99,6 +102,9 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
 
         ApiData targetApiData = invocation.getTargetApiData();
         String requestDataSchema = targetApiData.getRequestDataSchema();
+        RequestBodyData targetRequestBody = dataSchemaDefinitionResolver.resolveTargetRequestBody(
+                requestDataSchema,
+                transformBodyData);
         // 步骤5: 设置各种格式的请求体
         String encryptedParam = exchange.getRequestDataParam().getParam();
         RequestBodyData sourceDecryptBody = getSourceDecryptRequestBody(exchange);
@@ -106,12 +112,12 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
         setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL, encryptedParam, SchemaFieldTypeEnum.STRING);
         setRequestBody(taskRequestData, TaskBodyRoleEnum.ORIGINAL_DECRYPT,
                 sourceDecryptBody.getBody(), sourceDecryptBody.getBodyType());
-        setRequestBody(taskRequestData, TaskBodyRoleEnum.BODY, transformBodyData, schemaBodyType);
+        setRequestBody(taskRequestData, TaskBodyRoleEnum.BODY, targetRequestBody.getBody(), targetRequestBody.getBodyType());
 
         // 步骤6: 根据配置决定是否加密
         if (Boolean.TRUE.equals(transformTask.getRequestShouldReEncrypt())) {
             ApplicationData targetApplicationData = invocation.getTargetApplicationData();
-            String encryptedData = encryptBody(transformBodyData, targetApplicationData);
+            String encryptedData = encryptBody(targetRequestBody.getBody(), targetApplicationData);
             setRequestBody(taskRequestData, TaskBodyRoleEnum.RE_ENCRYPT, encryptedData, SchemaFieldTypeEnum.STRING);
         }
         log.info("请求字段映射执行完成: taskId={}, taskName={}, executor={}, requestMappingId={}, fieldCount={}, bodyType={}, reEncrypt={}",

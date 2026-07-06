@@ -238,6 +238,49 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
     }
 
     /**
+     * 按目标API请求结构定义，将字段映射后的业务数据放回 REQUEST_DATA 节点。
+     */
+    @Override
+    public RequestBodyData resolveTargetRequestBody(String requestDataSchema, Object data) {
+        if (StringUtils.isBlank(requestDataSchema)) {
+            return RequestBodyDataResolver.normalizeBody(data, inferBodyType(data));
+        }
+
+        RequestSchemaDefinition schema = parseRequestSchema(requestDataSchema);
+        Object body = wrapRequestData(schema, data);
+        return RequestBodyDataResolver.normalizeBody(body, schema.getType());
+    }
+
+    private Object wrapRequestData(RequestSchemaDefinition schema, Object data) {
+        if (RequestSchemaRoleEnum.REQUEST_DATA.getCode().equals(schema.getXRole())) {
+            return data;
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        Map<String, RequestSchemaDefinition> properties = schema.getProperties();
+        if (properties == null) {
+            return result;
+        }
+
+        for (Map.Entry<String, RequestSchemaDefinition> entry : properties.entrySet()) {
+            String fieldName = entry.getKey();
+            RequestSchemaDefinition fieldDef = entry.getValue();
+            result.put(fieldName, wrapRequestField(fieldDef, data));
+        }
+        return result;
+    }
+
+    private Object wrapRequestField(RequestSchemaDefinition fieldDef, Object data) {
+        if (RequestSchemaRoleEnum.REQUEST_DATA.getCode().equals(fieldDef.getXRole())) {
+            return data;
+        }
+        if (fieldDef.getType() != null && fieldDef.getType().isObject()) {
+            return wrapRequestData(fieldDef, data);
+        }
+        return null;
+    }
+
+    /**
      * 按响应结构解析定义提取真实业务响应数据。
      * <p>
      * 未配置响应结构解析时，默认使用完整响应数据；配置后优先提取

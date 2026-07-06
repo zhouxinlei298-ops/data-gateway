@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -99,11 +100,24 @@ class ApiServiceImplTest {
         verify(apiRepository).save(apiCaptor.capture());
         Api savedApi = apiCaptor.getValue();
         assertThat(savedApi.getRequestIsEncrypted()).isFalse();
-        assertThat(savedApi.getRequestDataSchema()).isNull();
+        assertThat(savedApi.getRequestDataSchema()).isEqualTo("BODY");
         assertThat(savedApi.getRequestExample()).isNull();
         assertThat(savedApi.getResponseIsEncrypted()).isTrue();
         assertThat(savedApi.getResponseResultSchema()).isEqualTo("DIRECT");
         assertThat(savedApi.getResponseDataSchema()).isEqualTo("DATA");
         assertThat(savedApi.getResponseExample()).isEqualTo("{\"target\":true}");
+    }
+
+    @Test
+    void saveRejectsTargetApiWithoutRequestDataSchema() {
+        ApiRepository apiRepository = mock(ApiRepository.class);
+        ApiServiceImpl service = service(apiRepository);
+
+        assertThatThrownBy(() -> service.save(baseSaveDto(ApiRoleEnum.TARGET.getCode())
+                .setResponseResultSchema("DIRECT")
+                .setResponseIsEncrypted(true)))
+                .hasMessageContaining("目标请求结构映射不能为空");
+
+        verify(apiRepository, never()).save(any(Api.class));
     }
 }

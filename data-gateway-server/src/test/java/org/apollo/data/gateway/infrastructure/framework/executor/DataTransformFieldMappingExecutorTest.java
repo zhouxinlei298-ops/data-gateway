@@ -15,6 +15,7 @@ import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanCompiler;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanExecutor;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
+import org.apollo.data.gateway.infrastructure.framework.resolver.GeneralDataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApiData;
@@ -68,6 +69,7 @@ class DataTransformFieldMappingExecutorTest {
         ReflectionTestUtils.setField(executor, "fieldMappingRepository", fieldMappingRepository);
         ReflectionTestUtils.setField(executor, "mappingPlanCompiler", mappingPlanCompiler);
         ReflectionTestUtils.setField(executor, "mappingPlanExecutor", new MappingPlanExecutor());
+        ReflectionTestUtils.setField(executor, "dataSchemaDefinitionResolver", new GeneralDataSchemaDefinitionResolver());
     }
 
     private static FieldMapping fieldMapping(String sourcePath, String targetCode) {
@@ -206,7 +208,7 @@ class DataTransformFieldMappingExecutorTest {
     }
 
     @Test
-    void transformRequestMapsCollectionObjectIdToTargetIdWithoutTargetSchemaWrapping() {
+    void transformRequestMapsCollectionObjectIdToTargetIdAndWrapsTargetRequestDataSchema() {
         DataTransformFieldMappingExecutor executor = new DataTransformFieldMappingExecutor();
         mockRepositories(
                 executor,
@@ -233,11 +235,12 @@ class DataTransformFieldMappingExecutorTest {
 
         assertThat(taskRequest.getBody(TaskBodyRoleEnum.BODY).getBody())
                 .isEqualTo(Map.of(
-                        "organizationList", List.of(Map.of(
-                                "id", "2061388105713852418",
-                                "type", "proprietor_unit",
-                                "typeName", "业主单位",
-                                "name", "乐清经济开发区投资发展有限公司"))));
+                        "dataInfo", Map.of(
+                                "organizationList", List.of(Map.of(
+                                        "id", "2061388105713852418",
+                                        "type", "proprietor_unit",
+                                        "typeName", "业主单位",
+                                        "name", "乐清经济开发区投资发展有限公司")))));
         assertThat(taskRequest.getBody(TaskBodyRoleEnum.ORIGINAL_DECRYPT).getBody())
                 .isEqualTo(fullUserDataInfoBody());
     }
