@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.repository.system;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Constants;
 import com.github.sparkzxl.core.entity.cache.CacheKey;
 import com.github.sparkzxl.core.entity.cache.CacheKeyBuilder;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -16,7 +17,6 @@ import com.google.common.collect.Maps;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
-import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apollo.data.gateway.domain.repository.system.DictRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.Dict;
 import org.apollo.data.gateway.infrastructure.mapper.DictMapper;
@@ -116,12 +116,12 @@ public class DictRepositoryImpl extends SuperCacheRepositoryImpl<DictMapper, Dic
         if (CollectionUtils.isEmpty(dictList)) {
             return false;
         }
-       boolean saved = super.saveBatch(dictList, Constants.DEFAULT_BATCH_SIZE);
+        boolean saved = super.saveBatch(dictList, Constants.DEFAULT_BATCH_SIZE);
         if (saved) {
             // 批量失效涉及的字典类别缓存
             dictList.stream()
                     .map(Dict::getDataType)
-                   .filter(StringUtils::isNotBlank)
+                    .filter(StringUtils::isNotBlank)
                     .distinct()
                     .forEach(dataType -> delCache(new DictDataTypeCacheKeyBuilder().key(dataType)));
         }

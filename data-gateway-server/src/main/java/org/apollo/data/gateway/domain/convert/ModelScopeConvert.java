@@ -1,13 +1,14 @@
 package org.apollo.data.gateway.domain.convert;
 
-import org.apollo.data.gateway.infrastructure.entity.api.ModelScope;
-import org.apollo.data.gateway.domain.model.vo.api.ModelScopeVO;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.apollo.data.gateway.domain.model.dto.api.ModelScopeDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ModelScopeSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ModelScopeUpdateDTO;
-import org.apollo.data.gateway.domain.model.dto.api.ModelScopeDTO;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.apollo.data.gateway.domain.model.vo.api.ModelScopeVO;
+import org.apollo.data.gateway.infrastructure.entity.api.ModelScope;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
+
 import java.util.List;
 
 /**

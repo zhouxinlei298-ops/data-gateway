@@ -15,12 +15,32 @@ import java.lang.reflect.Method;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class AlarmControllerTest {
+
+    private static void assertReactiveReturnType(String methodName) throws NoSuchMethodException {
+        Method method = switch (methodName) {
+            case "sendDingTalkNotice" -> AlarmController.class.getMethod(
+                    methodName, String.class, String.class, String.class, JSONObject.class, HttpServletRequest.class);
+            case "sendWechatNotice" -> AlarmController.class.getMethod(
+                    methodName, String.class, JSONObject.class, HttpServletRequest.class);
+            default -> throw new IllegalArgumentException("Unsupported method: " + methodName);
+        };
+        assertThat(method.getReturnType()).isEqualTo(Mono.class);
+    }
+
+    private static HttpServletRequest servletRequest() {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getHeader("X-Forwarded-For")).thenReturn("127.0.0.1");
+        return request;
+    }
+
+    private static AlarmPushResultVO success() {
+        AlarmPushResultVO result = new AlarmPushResultVO();
+        result.setSuccess(true);
+        return result;
+    }
 
     @Test
     void dingTalkEndpointReturnsMonoAndDelegatesReactiveSendOnSubscription() throws Exception {
@@ -62,28 +82,5 @@ class AlarmControllerTest {
                 .expectNext(true)
                 .verifyComplete();
         verify(alarmNotificationService).sendWechat(any(WechatPushDTO.class), anyString());
-    }
-
-    private static void assertReactiveReturnType(String methodName) throws NoSuchMethodException {
-        Method method = switch (methodName) {
-            case "sendDingTalkNotice" -> AlarmController.class.getMethod(
-                    methodName, String.class, String.class, String.class, JSONObject.class, HttpServletRequest.class);
-            case "sendWechatNotice" -> AlarmController.class.getMethod(
-                    methodName, String.class, JSONObject.class, HttpServletRequest.class);
-            default -> throw new IllegalArgumentException("Unsupported method: " + methodName);
-        };
-        assertThat(method.getReturnType()).isEqualTo(Mono.class);
-    }
-
-    private static HttpServletRequest servletRequest() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        when(request.getHeader("X-Forwarded-For")).thenReturn("127.0.0.1");
-        return request;
-    }
-
-    private static AlarmPushResultVO success() {
-        AlarmPushResultVO result = new AlarmPushResultVO();
-        result.setSuccess(true);
-        return result;
     }
 }

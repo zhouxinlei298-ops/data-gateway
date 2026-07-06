@@ -15,7 +15,6 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.CompiledMappingP
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanCompiler;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanExecutor;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
-import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.gateway.common.entity.ResponseFieldData;
 import org.springframework.beans.factory.annotation.Autowired;

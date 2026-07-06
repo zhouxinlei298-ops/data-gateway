@@ -1,9 +1,9 @@
 package org.apollo.data.gateway.domain.convert.mapping;
 
+import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.ValueMappingItemVO;
-import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemDTO;
 import org.apollo.data.gateway.infrastructure.entity.mapping.ValueMappingItem;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;

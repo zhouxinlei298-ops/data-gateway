@@ -8,11 +8,7 @@ import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
-import org.apollo.data.gateway.infrastructure.mapper.ApiRequestFieldMapper;
-import org.apollo.data.gateway.infrastructure.mapper.ApiResponseFieldMapper;
-import org.apollo.data.gateway.infrastructure.mapper.DataMappingMapper;
-import org.apollo.data.gateway.infrastructure.mapper.FieldMappingMapper;
-import org.apollo.data.gateway.infrastructure.mapper.MappingRuleMapper;
+import org.apollo.data.gateway.infrastructure.mapper.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -22,12 +18,60 @@ import java.util.function.Function;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class FieldMappingRepositoryImplTest {
+
+    private static FieldMappingRepositoryImpl repository() {
+        return new FieldMappingRepositoryImpl();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static CacheService cacheServiceWithoutHit() {
+        CacheService cacheService = mock(CacheService.class);
+        when(cacheService.get(anyString(), any(Function.class)))
+                .thenAnswer(invocation -> {
+                    String key = invocation.getArgument(0);
+                    Function<String, List<FieldMapping>> loader = invocation.getArgument(1);
+                    return loader.apply(key);
+                });
+        return cacheService;
+    }
+
+    private static void setRepositoryFields(FieldMappingRepositoryImpl repository,
+                                            FieldMappingMapper fieldMappingMapper,
+                                            DataMappingMapper dataMappingMapper,
+                                            ApiRequestFieldMapper apiRequestFieldMapper,
+                                            ApiResponseFieldMapper apiResponseFieldMapper,
+                                            CacheService cacheService) {
+        ReflectionTestUtils.setField(repository, "baseMapper", fieldMappingMapper);
+        ReflectionTestUtils.setField(repository, "dataMappingMapper", dataMappingMapper);
+        ReflectionTestUtils.setField(repository, "apiRequestFieldMapper", apiRequestFieldMapper);
+        ReflectionTestUtils.setField(repository, "apiResponseFieldMapper", apiResponseFieldMapper);
+        ReflectionTestUtils.setField(repository, "cacheService", cacheService);
+        ReflectionTestUtils.setField(repository, "valueMappingRepository", mock(ValueMappingRepository.class));
+        ReflectionTestUtils.setField(repository, "mappingRuleMapper", mock(MappingRuleMapper.class));
+    }
+
+    private static ApiResponseField responseField(Long id, String fieldCode, String fieldPath) {
+        return new ApiResponseField()
+                .setId(id)
+                .setFieldCode(fieldCode)
+                .setFieldName(fieldCode)
+                .setFieldType("STRING")
+                .setFieldPath(fieldPath)
+                .setRequired(false);
+    }
+
+    private static ApiRequestField requestField(Long id, String fieldCode, String fieldPath) {
+        return new ApiRequestField()
+                .setId(id)
+                .setFieldCode(fieldCode)
+                .setFieldName(fieldCode)
+                .setFieldType("STRING")
+                .setFieldPath(fieldPath)
+                .setRequired(false);
+    }
 
     @Test
     void listByMappingIdLoadsResponseFieldsForResponseMapping() {
@@ -95,56 +139,5 @@ class FieldMappingRepositoryImplTest {
             assertThat(fieldMapping.getTargetField().getFieldCode()).isEqualTo("targetStatus");
         });
         verify(apiResponseFieldMapper, never()).selectByIds(any());
-    }
-
-    private static FieldMappingRepositoryImpl repository() {
-        return new FieldMappingRepositoryImpl();
-    }
-
-    @SuppressWarnings("unchecked")
-    private static CacheService cacheServiceWithoutHit() {
-        CacheService cacheService = mock(CacheService.class);
-        when(cacheService.get(anyString(), any(Function.class)))
-                .thenAnswer(invocation -> {
-                    String key = invocation.getArgument(0);
-                    Function<String, List<FieldMapping>> loader = invocation.getArgument(1);
-                    return loader.apply(key);
-                });
-        return cacheService;
-    }
-
-    private static void setRepositoryFields(FieldMappingRepositoryImpl repository,
-                                            FieldMappingMapper fieldMappingMapper,
-                                            DataMappingMapper dataMappingMapper,
-                                            ApiRequestFieldMapper apiRequestFieldMapper,
-                                            ApiResponseFieldMapper apiResponseFieldMapper,
-                                            CacheService cacheService) {
-        ReflectionTestUtils.setField(repository, "baseMapper", fieldMappingMapper);
-        ReflectionTestUtils.setField(repository, "dataMappingMapper", dataMappingMapper);
-        ReflectionTestUtils.setField(repository, "apiRequestFieldMapper", apiRequestFieldMapper);
-        ReflectionTestUtils.setField(repository, "apiResponseFieldMapper", apiResponseFieldMapper);
-        ReflectionTestUtils.setField(repository, "cacheService", cacheService);
-        ReflectionTestUtils.setField(repository, "valueMappingRepository", mock(ValueMappingRepository.class));
-        ReflectionTestUtils.setField(repository, "mappingRuleMapper", mock(MappingRuleMapper.class));
-    }
-
-    private static ApiResponseField responseField(Long id, String fieldCode, String fieldPath) {
-        return new ApiResponseField()
-                .setId(id)
-                .setFieldCode(fieldCode)
-                .setFieldName(fieldCode)
-                .setFieldType("STRING")
-                .setFieldPath(fieldPath)
-                .setRequired(false);
-    }
-
-    private static ApiRequestField requestField(Long id, String fieldCode, String fieldPath) {
-        return new ApiRequestField()
-                .setId(id)
-                .setFieldCode(fieldCode)
-                .setFieldName(fieldCode)
-                .setFieldType("STRING")
-                .setFieldPath(fieldPath)
-                .setRequired(false);
     }
 }

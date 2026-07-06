@@ -22,6 +22,10 @@ import static org.mockito.Mockito.when;
 
 class AbstractDataTransformExecutorTest {
 
+    private static ServerApiDataExchange exchange() {
+        return new DefaultServerApiDataExchange(null, null, null);
+    }
+
     @Test
     void getOrLoadTargetApiDataReturnsTargetApi() {
         ApiRepository apiRepository = mock(ApiRepository.class);
@@ -47,10 +51,6 @@ class AbstractDataTransformExecutorTest {
 
         assertThatThrownBy(() -> executor.getOrLoadTargetApiData(exchange(), "target-app", "order"))
                 .hasMessageContaining("目标API接口用途角色必须为TARGET");
-    }
-
-    private static ServerApiDataExchange exchange() {
-        return new DefaultServerApiDataExchange(null, null, null);
     }
 
     private static class TestDataTransformExecutor extends AbstractDataTransformExecutor {

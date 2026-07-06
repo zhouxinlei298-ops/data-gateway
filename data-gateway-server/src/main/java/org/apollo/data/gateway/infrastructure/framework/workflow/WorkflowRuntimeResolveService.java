@@ -8,7 +8,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
-import org.apollo.data.gateway.infrastructure.entity.workflow.*;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
@@ -22,9 +24,9 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
-import java.util.stream.Collectors;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 工作流运行期请求解析服务。
@@ -132,8 +134,8 @@ public class WorkflowRuntimeResolveService {
      * 按 workflowKey 列表批量查工作流实例，一次 Mongo 查询替代多次逐个查询。
      */
     private WorkflowInstanceDocument findWorkflowInstanceByKeys(List<String> workflowKeys,
-                                                                 String businessKeyCode,
-                                                                 String businessKeyValue) {
+                                                                String businessKeyCode,
+                                                                String businessKeyValue) {
         return mongoTemplate.findOne(
                 new Query(Criteria.where("tenantId").is(RequestLocalContextHolder.getTenantId())
                         .and("workflowKey").in(workflowKeys)
@@ -148,8 +150,8 @@ public class WorkflowRuntimeResolveService {
      * @return 命中重复/已完成时返回短路结果；需要初始化或执行时返回 null
      */
     private WorkflowTriggerResult resolveCandidate(ServerApiDataExchange exchange,
-                                                    ModelRouteCandidate candidate,
-                                                    Map<String, Object> schemaBody) {
+                                                   ModelRouteCandidate candidate,
+                                                   Map<String, Object> schemaBody) {
         WorkflowRuntimeRoute route = workflowRuntimeRouteService.getWorkflowRoute(candidate.workflowId());
         if (route == null || !route.isMatched()) {
             return null;
@@ -168,10 +170,10 @@ public class WorkflowRuntimeResolveService {
      * <p>不再按节点状态阻断重推：命中已存在实例时始终允许按重推处理，返回 {@code null} 继续走任务链路；
      * 唯一的短路是首次创建实例时的并发短期幂等锁冲突，最终幂等仍由 Mongo upsert 兜底。</p>
      *
-     * @param exchange:      网关服务端数据交换上下文
-     * @param route:         工作流运行期路由，包含定义与触发规则
-     * @param currentNode:   命中的开始节点
-     * @param schemaBody:    解析后的请求体数据
+     * @param exchange:    网关服务端数据交换上下文
+     * @param route:       工作流运行期路由，包含定义与触发规则
+     * @param currentNode: 命中的开始节点
+     * @param schemaBody:  解析后的请求体数据
      * @return 命中重复实例返回短路结果；返回 {@code null} 表示需要继续执行任务链路
      */
     private WorkflowTriggerResult resolveStartNode(ServerApiDataExchange exchange,
@@ -211,7 +213,7 @@ public class WorkflowRuntimeResolveService {
                 businessObjectName);
         String effectiveWorkflowInstanceId = StringUtils.defaultIfBlank(idem.workflowInstanceId(), workflowInstanceId);
         WorkflowRuntimeContext context = buildBaseContext(route, currentNode, schemaBody, businessKeyValue,
-                        buildStartContextData(trigger, currentNode, businessKeyValue, businessObjectName))
+                buildStartContextData(trigger, currentNode, businessKeyValue, businessObjectName))
                 .setWorkflowInstanceId(effectiveWorkflowInstanceId)
                 .setNewInstance(idem.acquired())
                 .setIdempotentRedisKey(idem.redisKey())
@@ -321,7 +323,7 @@ public class WorkflowRuntimeResolveService {
     /**
      * 按业务键表达式从请求体中提取业务标识值，为空则断言失败。
      *
-     * @param trigger:   工作流触发规则，提供业务键表达式
+     * @param trigger:    工作流触发规则，提供业务键表达式
      * @param schemaBody: 解析后的请求体数据
      * @return 提取到的业务标识值
      */
@@ -343,9 +345,9 @@ public class WorkflowRuntimeResolveService {
      * @return 实例与节点实例的组合；实例不存在时返回 {@code null}
      */
     private ResolvedInstance findResolvedInstance(WorkflowDefinition definition,
-                                                   WorkflowTrigger trigger,
-                                                   String businessKeyValue,
-                                                   String nodeKey) {
+                                                  WorkflowTrigger trigger,
+                                                  String businessKeyValue,
+                                                  String nodeKey) {
         Criteria instanceCriteria = Criteria.where("tenantId").is(RequestLocalContextHolder.getTenantId())
                 .and("workflowKey").is(definition.getWorkflowKey())
                 .and("workflowVersion").is(definition.getVersion())
@@ -364,25 +366,6 @@ public class WorkflowRuntimeResolveService {
             return null;
         }
         return new ResolvedInstance(doc, doc.getNodeInstance());
-    }
-
-    /**
-     * 已解析实例的聚合结果：工作流实例 + 当前节点实例。
-     */
-    record ResolvedInstance(WorkflowInstanceDocument instance, WorkflowNodeInstanceDocument nodeInstance) {
-    }
-
-    /**
-     * MongoDB 聚合投影文档：workflow_instance 文档内嵌一个 _nodeInstances 字段。
-     * <p>字段名与 WorkflowInstanceDocument 对齐，额外字段 _nodeInstances 通过 lookup 注入。</p>
-     */
-    private static class ResolvedInstanceDoc extends WorkflowInstanceDocument {
-        @org.springframework.data.mongodb.core.mapping.Field("_nodeInstances")
-        private WorkflowNodeInstanceDocument nodeInstance;
-
-        WorkflowNodeInstanceDocument getNodeInstance() {
-            return nodeInstance;
-        }
     }
 
     /**
@@ -411,5 +394,24 @@ public class WorkflowRuntimeResolveService {
     private Map<String, Object> getSchemaBody(ServerApiDataExchange exchange) {
         RequestBodyData bodyData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY);
         return RequestBodyDataResolver.convertBodyToMap(bodyData);
+    }
+
+    /**
+     * 已解析实例的聚合结果：工作流实例 + 当前节点实例。
+     */
+    record ResolvedInstance(WorkflowInstanceDocument instance, WorkflowNodeInstanceDocument nodeInstance) {
+    }
+
+    /**
+     * MongoDB 聚合投影文档：workflow_instance 文档内嵌一个 _nodeInstances 字段。
+     * <p>字段名与 WorkflowInstanceDocument 对齐，额外字段 _nodeInstances 通过 lookup 注入。</p>
+     */
+    private static class ResolvedInstanceDoc extends WorkflowInstanceDocument {
+        @org.springframework.data.mongodb.core.mapping.Field("_nodeInstances")
+        private WorkflowNodeInstanceDocument nodeInstance;
+
+        WorkflowNodeInstanceDocument getNodeInstance() {
+            return nodeInstance;
+        }
     }
 }

@@ -16,6 +16,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class MappingRuleTemplateStructureTest {
 
+    private static boolean hasPostMapping(String methodName, String path) {
+        return Arrays.stream(MappingRuleTemplateController.class.getDeclaredMethods())
+                .filter(method -> method.getName().equals(methodName))
+                .map(method -> method.getAnnotation(PostMapping.class))
+                .anyMatch(mapping -> mapping != null && Arrays.asList(mapping.value()).contains(path));
+    }
+
+    private static boolean hasGetMapping(String methodName, String path) {
+        return Arrays.stream(MappingRuleTemplateController.class.getDeclaredMethods())
+                .filter(method -> method.getName().equals(methodName))
+                .map(method -> method.getAnnotation(GetMapping.class))
+                .anyMatch(mapping -> mapping != null && Arrays.asList(mapping.value()).contains(path));
+    }
+
     @Test
     void mappingRuleTemplateComponentsExist() {
         assertThat(MappingRuleTemplateController.class.getAnnotation(RestController.class)).isNotNull();
@@ -36,19 +50,5 @@ class MappingRuleTemplateStructureTest {
         assertThat(hasPostMapping("save", "/save")).isTrue();
         assertThat(hasPostMapping("update", "/update")).isTrue();
         assertThat(hasPostMapping("updateStatus", "/updateStatus")).isTrue();
-    }
-
-    private static boolean hasPostMapping(String methodName, String path) {
-        return Arrays.stream(MappingRuleTemplateController.class.getDeclaredMethods())
-                .filter(method -> method.getName().equals(methodName))
-                .map(method -> method.getAnnotation(PostMapping.class))
-                .anyMatch(mapping -> mapping != null && Arrays.asList(mapping.value()).contains(path));
-    }
-
-    private static boolean hasGetMapping(String methodName, String path) {
-        return Arrays.stream(MappingRuleTemplateController.class.getDeclaredMethods())
-                .filter(method -> method.getName().equals(methodName))
-                .map(method -> method.getAnnotation(GetMapping.class))
-                .anyMatch(mapping -> mapping != null && Arrays.asList(mapping.value()).contains(path));
     }
 }

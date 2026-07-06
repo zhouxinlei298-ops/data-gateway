@@ -1,18 +1,14 @@
 package org.apollo.data.gateway.infrastructure.framework.workflow;
 
-import com.mongodb.client.result.UpdateResult;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.mongodb.client.result.UpdateResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
-import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
-import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowInstanceDocument;
-import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
-import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeRecordDocument;
-import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowStatusEnum;
+import org.apollo.data.gateway.infrastructure.entity.mongo.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowStatusEnum;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -258,12 +254,12 @@ public class WorkflowRuntimeProgressService {
     }
 
     /**
-    * 释放依赖已满足的待执行节点：遍历 {@code WAITING} 节点，依赖全部成功或失败可继续时置为 {@code READY}。
-    * <p>依赖满足的判断口径为：上游成功，或上游失败但失败策略允许继续；
+     * 释放依赖已满足的待执行节点：遍历 {@code WAITING} 节点，依赖全部成功或失败可继续时置为 {@code READY}。
+     * <p>依赖满足的判断口径为：上游成功，或上游失败但失败策略允许继续；
      * 非 {@code WAITING} 节点不会在这里被重复改写。</p>
      *
-     * @param nodeInstances:    全部节点实例
-     * @param nodeMap:          以节点键为键的节点实例映射，用于校验依赖
+     * @param nodeInstances: 全部节点实例
+     * @param nodeMap:       以节点键为键的节点实例映射，用于校验依赖
      * @return 本次释放为 {@code READY} 的节点键列表
      */
     private List<String> releaseReadyNodes(List<WorkflowNodeInstanceDocument> nodeInstances,
@@ -412,7 +408,7 @@ public class WorkflowRuntimeProgressService {
     }
 
     private Query buildNodeStatusUpdateQuery(WorkflowNodeInstanceDocument nodeInstance,
-                                            String expectedCurrentStatus) {
+                                             String expectedCurrentStatus) {
         List<Criteria> criteria = new ArrayList<>();
         criteria.add(Criteria.where("tenantId").is(tenantId(nodeInstance.getTenantId())));
         criteria.add(Criteria.where("workflowInstanceId").is(nodeInstance.getWorkflowInstanceId()));

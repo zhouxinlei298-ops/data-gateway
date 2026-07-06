@@ -426,7 +426,7 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
     }
 
     /**
-    * 断言工作流定义允许编辑（未启用状态）。
+     * 断言工作流定义允许编辑（未启用状态）。
      * 已启用的工作流定义配置锁定，不允许增删改子配置
      *
      * @param workflowId: 工作流ID
@@ -446,11 +446,11 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
     /**
      * 节点配置校验：校验工作流定义存在、节点编码/名称/类型/模型非空
      *
-     * @param workflowId:       工作流ID
-     * @param nodeKey:          节点编码
-     * @param nodeName:         节点名称
-     * @param nodeType:         节点类型
-     * @param sourceModelCode:  源模型编码
+     * @param workflowId:      工作流ID
+     * @param nodeKey:         节点编码
+     * @param nodeName:        节点名称
+     * @param nodeType:        节点类型
+     * @param sourceModelCode: 源模型编码
      * @author zhouxinlei
      * @since 2026-06-19
      */

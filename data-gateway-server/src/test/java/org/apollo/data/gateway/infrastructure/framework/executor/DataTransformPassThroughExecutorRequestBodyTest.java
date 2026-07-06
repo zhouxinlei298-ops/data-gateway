@@ -5,7 +5,10 @@ import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant
 import org.apollo.data.gateway.infrastructure.framework.encrypt.CryptoContext;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithm;
 import org.apollo.data.gateway.infrastructure.framework.encrypt.EncryptAlgorithmFactory;
-import org.apollo.data.gateway.infrastructure.framework.entity.*;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
+import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
@@ -23,6 +26,48 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class DataTransformPassThroughExecutorRequestBodyTest {
+
+    private static ServerApiDataExchange exchangeWithSourceBody() {
+        RequestBodyData bodyData = new RequestBodyData();
+        bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
+        bodyData.setBody(Map.of("dataInfo", Map.of("id", "u-1")));
+
+        ServerApiDataExchange exchange = new DefaultServerApiDataExchange(
+                new RequestDataParam().setParam("original-param"), null, null);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY, bodyData);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, bodyData);
+        return exchange;
+    }
+
+    private static ServerApiDataExchange exchangeWithMappedBodyAndFullDecryptBody() {
+        RequestBodyData bodyData = new RequestBodyData();
+        bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
+        bodyData.setBody(Map.of("id", "u-1"));
+
+        ServerApiDataExchange exchange = new DefaultServerApiDataExchange(
+                new RequestDataParam().setParam("original-param"), null, null);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY, bodyData);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY,
+                RequestBodyDataResolver.of(
+                        Map.of("dataInfo", Map.of("id", "u-1"), "timestamp", "2026-05-29"),
+                        SchemaFieldTypeEnum.JSON));
+        return exchange;
+    }
+
+    private static ServerApiDataExchange exchangeWithMappedBodyAndRequestBodyDataDecryptBody() {
+        RequestBodyData bodyData = new RequestBodyData();
+        bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
+        bodyData.setBody(Map.of("id", "u-1"));
+
+        ServerApiDataExchange exchange = new DefaultServerApiDataExchange(
+                new RequestDataParam().setParam("original-param"), null, null);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY, bodyData);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY,
+                RequestBodyDataResolver.of(
+                        Map.of("dataInfo", Map.of("id", "u-1"), "timestamp", "2026-05-29"),
+                        SchemaFieldTypeEnum.JSON));
+        return exchange;
+    }
 
     @Test
     void setupRequestBodyFormatsDoesNotSetReEncryptBodyWhenReEncryptDisabled() {
@@ -89,48 +134,6 @@ class DataTransformPassThroughExecutorRequestBodyTest {
         RequestBodyData reEncryptBody = taskRequest.getBody(TaskBodyRoleEnum.RE_ENCRYPT);
         assertThat(reEncryptBody.getBody()).isEqualTo("target-encrypted-body");
         assertThat(reEncryptBody.getBodyType()).isEqualTo(SchemaFieldTypeEnum.STRING);
-    }
-
-    private static ServerApiDataExchange exchangeWithSourceBody() {
-        RequestBodyData bodyData = new RequestBodyData();
-        bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
-        bodyData.setBody(Map.of("dataInfo", Map.of("id", "u-1")));
-
-        ServerApiDataExchange exchange = new DefaultServerApiDataExchange(
-                new RequestDataParam().setParam("original-param"), null, null);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY, bodyData);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, bodyData);
-        return exchange;
-    }
-
-    private static ServerApiDataExchange exchangeWithMappedBodyAndFullDecryptBody() {
-        RequestBodyData bodyData = new RequestBodyData();
-        bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
-        bodyData.setBody(Map.of("id", "u-1"));
-
-        ServerApiDataExchange exchange = new DefaultServerApiDataExchange(
-                new RequestDataParam().setParam("original-param"), null, null);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY, bodyData);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY,
-                RequestBodyDataResolver.of(
-                        Map.of("dataInfo", Map.of("id", "u-1"), "timestamp", "2026-05-29"),
-                        SchemaFieldTypeEnum.JSON));
-        return exchange;
-    }
-
-    private static ServerApiDataExchange exchangeWithMappedBodyAndRequestBodyDataDecryptBody() {
-        RequestBodyData bodyData = new RequestBodyData();
-        bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
-        bodyData.setBody(Map.of("id", "u-1"));
-
-        ServerApiDataExchange exchange = new DefaultServerApiDataExchange(
-                new RequestDataParam().setParam("original-param"), null, null);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY, bodyData);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY,
-                RequestBodyDataResolver.of(
-                        Map.of("dataInfo", Map.of("id", "u-1"), "timestamp", "2026-05-29"),
-                        SchemaFieldTypeEnum.JSON));
-        return exchange;
     }
 
     private static class TestExecutor extends DataTransformPassThroughExecutor {

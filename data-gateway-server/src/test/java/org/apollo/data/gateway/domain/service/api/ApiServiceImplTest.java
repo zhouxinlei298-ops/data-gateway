@@ -15,11 +15,41 @@ import org.mockito.ArgumentCaptor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class ApiServiceImplTest {
+
+    private static ApiServiceImpl service(ApiRepository apiRepository) {
+        ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
+        when(applicationRepository.getByAppId("source-app")).thenReturn(new Application()
+                .setAppId("source-app")
+                .setAppType("SOURCE_APP")
+                .setAppName("源应用"));
+        return new ApiServiceImpl(
+                apiRepository,
+                mock(ApiHeaderRepository.class),
+                mock(ApiRequestFieldRepository.class),
+                mock(ApiResponseFieldRepository.class),
+                applicationRepository,
+                mock(TransformTaskRepository.class),
+                mock(ModelScopeRefreshService.class));
+    }
+
+    private static ApiSaveDTO baseSaveDto(String apiRole) {
+        return new ApiSaveDTO()
+                .setAppId("source-app")
+                .setModelCode("order")
+                .setApiName("订单接口")
+                .setApiPath("/order")
+                .setApiType("CREATE")
+                .setApiRole(apiRole)
+                .setRpcType("http")
+                .setRequestMethod("POST")
+                .setRequestFormat("JSON")
+                .setAuthType(0)
+                .setRateLimit(100)
+                .setStatus(true);
+    }
 
     @Test
     void saveNormalizesTargetOnlyFieldsForSourceApi() {
@@ -75,37 +105,5 @@ class ApiServiceImplTest {
         assertThat(savedApi.getResponseResultSchema()).isEqualTo("DIRECT");
         assertThat(savedApi.getResponseDataSchema()).isEqualTo("DATA");
         assertThat(savedApi.getResponseExample()).isEqualTo("{\"target\":true}");
-    }
-
-    private static ApiServiceImpl service(ApiRepository apiRepository) {
-        ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
-        when(applicationRepository.getByAppId("source-app")).thenReturn(new Application()
-                .setAppId("source-app")
-                .setAppType("SOURCE_APP")
-                .setAppName("源应用"));
-        return new ApiServiceImpl(
-                apiRepository,
-                mock(ApiHeaderRepository.class),
-                mock(ApiRequestFieldRepository.class),
-                mock(ApiResponseFieldRepository.class),
-                applicationRepository,
-                mock(TransformTaskRepository.class),
-                mock(ModelScopeRefreshService.class));
-    }
-
-    private static ApiSaveDTO baseSaveDto(String apiRole) {
-        return new ApiSaveDTO()
-                .setAppId("source-app")
-                .setModelCode("order")
-                .setApiName("订单接口")
-                .setApiPath("/order")
-                .setApiType("CREATE")
-                .setApiRole(apiRole)
-                .setRpcType("http")
-                .setRequestMethod("POST")
-                .setRequestFormat("JSON")
-                .setAuthType(0)
-                .setRateLimit(100)
-                .setStatus(true);
     }
 }

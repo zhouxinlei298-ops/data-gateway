@@ -4,11 +4,11 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apollo.data.gateway.domain.repository.task.TransformTaskDailyStatsRepository;
 import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsService;
 import org.apollo.data.gateway.domain.convert.task.TransformTaskDailyStatsConvert;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsVO;
+import org.apollo.data.gateway.domain.repository.task.TransformTaskDailyStatsRepository;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 import org.springframework.stereotype.Service;
 

@@ -16,8 +16,8 @@ public record WorkflowTriggerResult(String workflowInstanceId,
                                     boolean duplicate,
                                     String sourceModelCode,
                                     String sourceModelName,
-                                   String duplicateReason,
-                                   WorkflowRouteDecision decision) {
+                                    String duplicateReason,
+                                    WorkflowRouteDecision decision) {
 
     public WorkflowTriggerResult(String workflowInstanceId,
                                  String businessKeyCode,

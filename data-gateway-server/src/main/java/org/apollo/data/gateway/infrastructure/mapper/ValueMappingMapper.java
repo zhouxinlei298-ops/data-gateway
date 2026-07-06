@@ -8,9 +8,10 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.ValueMapping;
  * <p>
  * 值映射规则组 Mapper
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-22 08:47:52
  * @version 1.0
+ * @since 2026-06-22 08:47:52
  */
 @Mapper
 public interface ValueMappingMapper extends BaseMapper<ValueMapping> {

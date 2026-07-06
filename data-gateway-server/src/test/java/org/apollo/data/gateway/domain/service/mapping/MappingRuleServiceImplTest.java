@@ -3,6 +3,7 @@ package org.apollo.data.gateway.domain.service.mapping;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleUpdateDTO;
@@ -17,19 +18,22 @@ import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequ
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import com.fasterxml.jackson.databind.JsonNode;
-
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class MappingRuleServiceImplTest {
+
+    private static MappingRuleServiceImpl service(MappingRuleRepository mappingRuleRepository) {
+        return new MappingRuleServiceImpl(
+                mappingRuleRepository,
+                mock(FieldMappingRepository.class),
+                new MappingRuleConfigParser(),
+                new MappingRuleTemplateParamResolver());
+    }
 
     @Test
     void listMarksBuiltinRulesAsNotDeletable() {
@@ -589,13 +593,5 @@ class MappingRuleServiceImplTest {
                 .hasMessageContaining("系统内置映射规则不允许删除");
 
         verify(mappingRuleRepository, never()).removeById(30001L);
-    }
-
-    private static MappingRuleServiceImpl service(MappingRuleRepository mappingRuleRepository) {
-        return new MappingRuleServiceImpl(
-                mappingRuleRepository,
-                mock(FieldMappingRepository.class),
-                new MappingRuleConfigParser(),
-                new MappingRuleTemplateParamResolver());
     }
 }

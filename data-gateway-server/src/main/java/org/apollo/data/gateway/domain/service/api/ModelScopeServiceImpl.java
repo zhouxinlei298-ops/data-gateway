@@ -1,27 +1,26 @@
 package org.apollo.data.gateway.domain.service.api;
 
-import org.apollo.data.gateway.infrastructure.entity.api.ModelScope;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.sparkzxl.core.util.ArgumentAssert;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.api.ModelScopeRepository;
 import org.apollo.data.gateway.application.service.api.ModelScopeService;
 import org.apollo.data.gateway.domain.convert.ModelScopeConvert;
-import org.apollo.data.gateway.domain.model.vo.api.ModelScopeVO;
+import org.apollo.data.gateway.domain.model.dto.api.ModelScopeDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ModelScopeSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ModelScopeUpdateDTO;
-import org.apollo.data.gateway.domain.model.dto.api.ModelScopeDTO;
-import org.apache.commons.lang3.ObjectUtils;
-import com.github.sparkzxl.core.util.ArgumentAssert;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import org.apollo.data.gateway.domain.model.vo.api.ModelScopeVO;
+import org.apollo.data.gateway.infrastructure.entity.api.ModelScope;
 import org.springframework.stereotype.Service;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import lombok.extern.slf4j.Slf4j;
-import lombok.RequiredArgsConstructor;
-
 import org.springframework.web.multipart.MultipartFile;
-import jakarta.servlet.http.HttpServletResponse;
+
 import java.util.List;
 
 /**
@@ -40,13 +39,14 @@ public class ModelScopeServiceImpl implements ModelScopeService {
     private final ModelScopeRepository modelScopeRepository;
 
     /**
-    * 分页条件查询
-    * @author zhouxinlei
-    * @since 2026-07-03 09:20:31
-    * @param modelScopeDto: 模型租户范围DTO对象
-    * @param page: 分页入参
-    * @return Page<ModelScopeVO>
-    */
+     * 分页条件查询
+     *
+     * @param modelScopeDto: 模型租户范围DTO对象
+     * @param page:          分页入参
+     * @return Page<ModelScopeVO>
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
+     */
     @Override
     public Page<ModelScopeVO> page(Page<ModelScope> page, ModelScopeDTO modelScopeDto) {
         queryPageCheck(modelScopeDto);
@@ -59,9 +59,10 @@ public class ModelScopeServiceImpl implements ModelScopeService {
 
     /**
      * 分页条件检查
+     *
+     * @param modelScopeDto: 模型租户范围DTO对象
      * @author zhouxinlei
      * @since 2026-07-03 09:20:31
-     * @param modelScopeDto: 模型租户范围DTO对象
      */
     private void queryPageCheck(ModelScopeDTO modelScopeDto) {
 
@@ -69,22 +70,23 @@ public class ModelScopeServiceImpl implements ModelScopeService {
 
     /**
      * 分页查询模型转换
-     * @author zhouxinlei
-     * @since 2026-07-03 09:20:31
+     *
      * @param modelScopeDto: 模型租户范围DTO对象
      * @return ModelScope
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
      */
-     private ModelScope convertPageQueryModelScope(ModelScopeDTO modelScopeDto){
+    private ModelScope convertPageQueryModelScope(ModelScopeDTO modelScopeDto) {
         return ModelScopeConvert.INSTANCE.convertModelScope(modelScopeDto);
     }
 
     /**
      * 构建分页查询条件
      *
+     * @param modelScope:   模型租户范围
+     * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2026-07-03 09:20:31
-     * @param modelScope: 模型租户范围
-     * @param queryWrapper: 查询Wrapper
      */
     private void buildPageQueryWrapper(ModelScope modelScope, QueryWrapper<ModelScope> queryWrapper) {
 
@@ -93,10 +95,10 @@ public class ModelScopeServiceImpl implements ModelScopeService {
     /**
      * 分页,增强返回参数追加
      *
-     * @author zhouxinlei
-     * @since 2026-07-03 09:20:31
      * @param modelScopeVOPage: 分页显示VO
      * @return Page<ModelScope>
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
      */
     private Page<ModelScopeVO> assignment(Page<ModelScopeVO> modelScopeVOPage) {
         modelScopeVOPage.getRecords().forEach(modelScopeVO -> {
@@ -107,21 +109,22 @@ public class ModelScopeServiceImpl implements ModelScopeService {
     /**
      * 分页显示模型转换
      *
-     * @author zhouxinlei
-     * @since 2026-07-03 09:20:31
      * @param page: 分页显示VO
      * @return Page<ModelScope>
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
      */
-     private Page<ModelScopeVO> convertModelScopeVoPage(Page<ModelScope> page){
+    private Page<ModelScopeVO> convertModelScopeVoPage(Page<ModelScope> page) {
         return ModelScopeConvert.INSTANCE.convertModelScopeVoPage(page);
     }
 
     /**
      * 集合条件查询
-     * @author zhouxinlei
-     * @since 2026-07-03 09:20:31
+     *
      * @param modelScopeDto: 模型租户范围DTO对象
      * @return List<ModelScopeVO>
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
      */
     @Override
     public List<ModelScopeVO> list(ModelScopeDTO modelScopeDto) {
@@ -136,34 +139,35 @@ public class ModelScopeServiceImpl implements ModelScopeService {
 
     /**
      * 集合条件检查
+     *
+     * @param modelScopeDto: 模型租户范围DTO对象
      * @author zhouxinlei
      * @since 2026-07-03 09:20:31
-     * @param modelScopeDto: 模型租户范围DTO对象
      */
-     private void queryListCheck(ModelScopeDTO modelScopeDto) {
+    private void queryListCheck(ModelScopeDTO modelScopeDto) {
 
     }
 
     /**
-    * 列表查询模型转换
-    *
-    * @author zhouxinlei
-    * @since 2026-07-03 09:20:31
-    * @param modelScopeDto: 模型租户范围DTO对象
-    * @return Page<ModelScope>
-    */
-    private ModelScope convertModelScopeListQuery(ModelScopeDTO modelScopeDto){
+     * 列表查询模型转换
+     *
+     * @param modelScopeDto: 模型租户范围DTO对象
+     * @return Page<ModelScope>
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
+     */
+    private ModelScope convertModelScopeListQuery(ModelScopeDTO modelScopeDto) {
         return ModelScopeConvert.INSTANCE.convertModelScope(modelScopeDto);
     }
 
     /**
-    * 构建列表查询条件
-    *
-    * @author zhouxinlei
-    * @since 2026-07-03 09:20:31
-    * @param modelScope: 模型租户范围
-    * @param queryWrapper: 查询Wrapper
-    */
+     * 构建列表查询条件
+     *
+     * @param modelScope:   模型租户范围
+     * @param queryWrapper: 查询Wrapper
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
+     */
     private void buildListQueryWrapper(ModelScope modelScope, QueryWrapper<ModelScope> queryWrapper) {
 
     }
@@ -171,35 +175,36 @@ public class ModelScopeServiceImpl implements ModelScopeService {
     /**
      * 列表显示模型转换
      *
-     * @author zhouxinlei
-     * @since 2026-07-03 09:20:31
      * @param modelScopeList: 模型租户范围列表
      * @return List<ModelScopeVO>
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
      */
-     public List<ModelScopeVO> convertModelScopeVoList(List<ModelScope> modelScopeList){
-         return ModelScopeConvert.INSTANCE.convertModelScopeVoList(modelScopeList);
-     }
+    public List<ModelScopeVO> convertModelScopeVoList(List<ModelScope> modelScopeList) {
+        return ModelScopeConvert.INSTANCE.convertModelScopeVoList(modelScopeList);
+    }
 
-     /**
-      * 集合,增强返回参数追加
-      *
-      * @author zhouxinlei
-      * @since 2026-07-03 09:20:31
-      * @param modelScopeVoList: 模型租户范围VO列表
-      * @return List<ModelScope>
-      */
-     private List<ModelScopeVO> assignment(List<ModelScopeVO> modelScopeVoList) {
+    /**
+     * 集合,增强返回参数追加
+     *
+     * @param modelScopeVoList: 模型租户范围VO列表
+     * @return List<ModelScope>
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
+     */
+    private List<ModelScopeVO> assignment(List<ModelScopeVO> modelScopeVoList) {
         modelScopeVoList.forEach(modelScopeVO -> {
         });
-        return  modelScopeVoList;
-     }
+        return modelScopeVoList;
+    }
 
     /**
      * 单条条件查询
-     * @author zhouxinlei
-     * @since 2026-07-03 09:20:31
+     *
      * @param id: id
      * @return ModelScopeVO
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
      */
     @Override
     public ModelScopeVO getById(Long id) {
@@ -211,22 +216,22 @@ public class ModelScopeServiceImpl implements ModelScopeService {
     /**
      * 详情显示模型转换
      *
-     * @author zhouxinlei
-     * @since 2026-07-03 09:20:31
      * @param modelScope: 模型租户范围
      * @return ModelScopeVO
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
      */
-     private ModelScopeVO convertModelScopeVo(ModelScope modelScope){
+    private ModelScopeVO convertModelScopeVo(ModelScope modelScope) {
         return ModelScopeConvert.INSTANCE.convertModelScopeVo(modelScope);
     }
 
     /**
      * 单条，增强返回参数追加
      *
-     * @author zhouxinlei
-     * @since 2026-07-03 09:20:31
      * @param modelScopeVO: 模型租户范围VO
      * @return ModelScope
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
      */
     private ModelScopeVO assignment(ModelScopeVO modelScopeVO) {
         return modelScopeVO;
@@ -234,10 +239,11 @@ public class ModelScopeServiceImpl implements ModelScopeService {
 
     /**
      * 新增模型租户范围
-     * @author zhouxinlei
-     * @since 2026-07-03 09:20:31
+     *
      * @param modelScopeSaveDto 模型租户范围新增对象
      * @return boolean
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
@@ -249,9 +255,10 @@ public class ModelScopeServiceImpl implements ModelScopeService {
 
     /**
      * 保存检查
+     *
+     * @param modelScopeSaveDto: 模型租户范围保存Dto
      * @author zhouxinlei
      * @since 2026-07-03 09:20:31
-     * @param modelScopeSaveDto: 模型租户范围保存Dto
      */
     private void saveCheck(ModelScopeSaveDTO modelScopeSaveDto) {
 
@@ -260,21 +267,22 @@ public class ModelScopeServiceImpl implements ModelScopeService {
     /**
      * 新增模型转换
      *
-     * @author zhouxinlei
-     * @since 2026-07-03 09:20:31
      * @param modelScopeSaveDto: 模型租户范围保存Dto
      * @return ModelScope
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
      */
-     private ModelScope convertModelScopeSaveModel(ModelScopeSaveDTO modelScopeSaveDto){
+    private ModelScope convertModelScopeSaveModel(ModelScopeSaveDTO modelScopeSaveDto) {
         return ModelScopeConvert.INSTANCE.convertModelScope(modelScopeSaveDto);
     }
 
     /**
      * 修改模型租户范围
-     * @author zhouxinlei
-     * @since 2026-07-03 09:20:31
+     *
      * @param modelScopeUpdateDto 模型租户范围修改Dto
      * @return boolean
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
@@ -282,52 +290,54 @@ public class ModelScopeServiceImpl implements ModelScopeService {
         updateCheck(modelScopeUpdateDto);
         ModelScope modelScope = convertUpdateModelScopeModel(modelScopeUpdateDto);
         LambdaUpdateWrapper<ModelScope> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        buildUpdateWrapper(modelScope,lambdaUpdateWrapper);
-        return modelScopeRepository.update(modelScope,lambdaUpdateWrapper);
+        buildUpdateWrapper(modelScope, lambdaUpdateWrapper);
+        return modelScopeRepository.update(modelScope, lambdaUpdateWrapper);
     }
 
     /**
      * 更新检查
+     *
+     * @param modelScopeUpdateDto: 模型租户范围更新对象
      * @author zhouxinlei
      * @since 2026-07-03 09:20:31
-     * @param modelScopeUpdateDto: 模型租户范围更新对象
      */
-     private void updateCheck(ModelScopeUpdateDTO modelScopeUpdateDto) {
+    private void updateCheck(ModelScopeUpdateDTO modelScopeUpdateDto) {
 
     }
 
     /**
      * 构建修改条件
      *
+     * @param modelScope:    模型租户范围
+     * @param updateWrapper: 更新Wrapper
      * @author zhouxinlei
      * @since 2026-07-03 09:20:31
-     * @param modelScope: 模型租户范围
-     * @param updateWrapper: 更新Wrapper
      */
     private void buildUpdateWrapper(ModelScope modelScope, LambdaUpdateWrapper<ModelScope> updateWrapper) {
         // 更新条件以及设值
-        updateWrapper.eq(ModelScope::getId,modelScope.getId());
+        updateWrapper.eq(ModelScope::getId, modelScope.getId());
     }
 
     /**
      * 修改模型转换
      *
-     * @author zhouxinlei
-     * @since 2026-07-03 09:20:31
      * @param modelScopeUpdateDto: 模型租户范围更新对象
      * @return ModelScope
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
      */
-    public ModelScope convertUpdateModelScopeModel(ModelScopeUpdateDTO modelScopeUpdateDto){
-        ArgumentAssert.notNull(modelScopeUpdateDto.getId(),"id不能为空");
+    public ModelScope convertUpdateModelScopeModel(ModelScopeUpdateDTO modelScopeUpdateDto) {
+        ArgumentAssert.notNull(modelScopeUpdateDto.getId(), "id不能为空");
         return ModelScopeConvert.INSTANCE.convertModelScope(modelScopeUpdateDto);
     }
 
     /**
      * 删除
-     * @author zhouxinlei
-     * @since 2026-07-03 09:20:31
+     *
      * @param id: id
      * @return boolean
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
@@ -337,25 +347,27 @@ public class ModelScopeServiceImpl implements ModelScopeService {
 
     /**
      * Excel导入
-     * @author zhouxinlei
-     * @since 2026-07-03 09:20:31
+     *
      * @param multipartFile: 文件
      * @return Integer
+     * @author zhouxinlei
+     * @since 2026-07-03 09:20:31
      */
     @Override
-    public Integer importExcel(MultipartFile multipartFile){
+    public Integer importExcel(MultipartFile multipartFile) {
         return 0;
     }
 
     /**
      * Excel导出
+     *
+     * @param modelScopeDto 模型租户范围导出DTO
+     * @param response      http response
      * @author zhouxinlei
      * @since 2026-07-03 09:20:31
-     * @param modelScopeDto 模型租户范围导出DTO
-     * @param response http response
      */
-     @Override
-     public void exportData(ModelScopeDTO modelScopeDto, HttpServletResponse response){
+    @Override
+    public void exportData(ModelScopeDTO modelScopeDto, HttpServletResponse response) {
 
     }
 }

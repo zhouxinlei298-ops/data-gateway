@@ -5,8 +5,8 @@ import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstance
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 import org.apollo.data.gateway.infrastructure.framework.service.TaskRuntimeStoreService;
-import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeStoreService;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeProgressService;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeStoreService;
 import org.apollo.data.gateway.infrastructure.mapper.TransformTaskDailyStatsMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -21,10 +21,7 @@ import java.util.function.Consumer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class TaskRuntimeDataProducerConsumerTest {
 
@@ -41,7 +38,7 @@ class TaskRuntimeDataProducerConsumerTest {
         TaskRuntimeDataProducer producer = new TaskRuntimeDataProducer(streamBridge);
         List<TransformTaskInstanceDocument> taskInstances = Collections.singletonList(new TransformTaskInstanceDocument());
         List<TransformTaskLogDocument> taskLogs = Collections.singletonList(new TransformTaskLogDocument());
-       RequestLocalContextHolder.setTenantId("tenant-1");
+        RequestLocalContextHolder.setTenantId("tenant-1");
 
         producer.send(taskInstances, taskLogs, RequestLocalContextHolder.getLocalMap(), null, null);
 
@@ -62,10 +59,10 @@ class TaskRuntimeDataProducerConsumerTest {
         doThrow(failure).when(streamBridge).send(
                 eq(TaskRuntimeDataStreamBindings.TASK_RUNTIME_DATA_OUT),
                 org.mockito.ArgumentMatchers.any(TaskRuntimeDataMessage.class));
-       TaskRuntimeDataProducer producer = new TaskRuntimeDataProducer(streamBridge);
+        TaskRuntimeDataProducer producer = new TaskRuntimeDataProducer(streamBridge);
 
         assertThatThrownBy(() -> producer.send(null, null, null, null, null))
-               .isSameAs(failure);
+                .isSameAs(failure);
     }
 
     @SuppressWarnings("unchecked")

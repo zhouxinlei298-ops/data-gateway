@@ -438,7 +438,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
     }
 
     /**
-    * 断言工作流定义允许编辑（未启用状态）。
+     * 断言工作流定义允许编辑（未启用状态）。
      * 已启用的工作流定义配置锁定，不允许增删改子配置
      *
      * @param workflowId: 工作流ID
@@ -461,7 +461,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
      * @param businessKeyExpr:  业务标识取值表达式
      * @author zhouxinlei
      * @since 2026-06-19
-    */
+     */
     /**
      * 校验每个工作流定义只能配置一条触发规则，更新时排除自身
      *
@@ -481,8 +481,8 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
     }
 
     /**
-   * START 节点是触发规则在编排图中的投影，由触发规则统一创建和维护。
-    */
+     * START 节点是触发规则在编排图中的投影，由触发规则统一创建和维护。
+     */
     private void syncStartNode(WorkflowTrigger trigger, String triggerNodeKey, String triggerNodeName) {
         // 查当前工作流已有的 START 节点
         WorkflowTaskNode existStartNode = workflowTaskNodeRepository.getOne(new LambdaQueryWrapper<WorkflowTaskNode>()

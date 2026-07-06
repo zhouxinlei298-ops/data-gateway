@@ -35,8 +35,8 @@ import org.apollo.data.gateway.domain.repository.api.ModelDataRepository;
 import org.apollo.data.gateway.domain.repository.api.ModelRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
-import org.apollo.data.gateway.infrastructure.entity.api.ModelData;
 import org.apollo.data.gateway.infrastructure.entity.api.Model;
+import org.apollo.data.gateway.infrastructure.entity.api.ModelData;
 import org.apollo.data.gateway.infrastructure.entity.api.ModelScope;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.springframework.stereotype.Service;
@@ -124,7 +124,7 @@ public class ModelServiceImpl implements ModelService {
     /**
      * 构建分页查询条件
      *
-     * @param model: 模型
+     * @param model:        模型
      * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
@@ -203,7 +203,7 @@ public class ModelServiceImpl implements ModelService {
     /**
      * 构建列表查询条件
      *
-     * @param model: 模型
+     * @param model:        模型
      * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
@@ -390,7 +390,7 @@ public class ModelServiceImpl implements ModelService {
     /**
      * 构建修改条件
      *
-     * @param model:  模型
+     * @param model:         模型
      * @param updateWrapper: 更新Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
@@ -606,10 +606,6 @@ public class ModelServiceImpl implements ModelService {
         modelRepository.remove(new LambdaQueryWrapper<Model>().in(Model::getId, modelIdList));
     }
 
-    private record ImportedApiModelData(List<Model> modelList,
-                                        List<ModelData> modelDataList) {
-    }
-
     /**
      * Excel导出
      *
@@ -692,5 +688,9 @@ public class ModelServiceImpl implements ModelService {
             transformTaskRepository.listByAppIdAndModelCode(task.getSourceAppId(), task.getSourceModelCode());
         }
         return Boolean.TRUE;
+    }
+
+    private record ImportedApiModelData(List<Model> modelList,
+                                        List<ModelData> modelDataList) {
     }
 }

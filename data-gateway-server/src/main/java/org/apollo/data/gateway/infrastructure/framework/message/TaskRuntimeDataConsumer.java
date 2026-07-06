@@ -4,10 +4,10 @@ import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apollo.data.gateway.infrastructure.framework.service.TaskRuntimeStoreService;
 import org.apollo.data.gateway.infrastructure.entity.mongo.WorkflowNodeInstanceDocument;
-import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeProgressService;
+import org.apollo.data.gateway.infrastructure.framework.service.TaskRuntimeStoreService;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeProgressService;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeStoreService;
 import org.springframework.stereotype.Component;
 
@@ -60,9 +60,9 @@ public class TaskRuntimeDataConsumer implements Consumer<TaskRuntimeDataMessage>
      * 消费任务运行数据消息，恢复上下文后持久化到 MongoDB
      *
      * @param message 包含任务实例列表、任务日志列表和请求上下文的消​​息对象
-    */
-  public void consume(TaskRuntimeDataMessage message) {
-       int taskInstanceCount = size(message.getTaskInstances());
+     */
+    public void consume(TaskRuntimeDataMessage message) {
+        int taskInstanceCount = size(message.getTaskInstances());
         int taskLogCount = size(message.getTaskLogs());
         WorkflowRuntimeContext runtimeContext = message.getRuntimeContext();
         WorkflowNodeInstanceDocument currentNodeInstance = message.getCurrentNodeInstance();

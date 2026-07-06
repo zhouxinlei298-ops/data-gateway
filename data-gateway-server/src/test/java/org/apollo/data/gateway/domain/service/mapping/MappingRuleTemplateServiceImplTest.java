@@ -3,20 +3,15 @@ package org.apollo.data.gateway.domain.service.mapping;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.support.ArgumentException;
-import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateQuery;
+import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleTemplateUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingModeVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
 import org.apollo.data.gateway.domain.repository.mapping.MappingRuleTemplateRepository;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRuleTemplate;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingModeCapability;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingModeEnum;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonComponent;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonProvider;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleTemplateValidator;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
+import org.apollo.data.gateway.infrastructure.framework.mapping.*;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -25,13 +20,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class MappingRuleTemplateServiceImplTest {
 
@@ -93,7 +84,7 @@ class MappingRuleTemplateServiceImplTest {
                 MappingRuleType.COMPOSE.name(),
                 "{\"type\":\"TEMPLATE\",\"sourceFieldPaths\":[\"${sourceFieldPaths}\"],\"separator\":\"${separator}\"}",
                 "[{\"name\":\"sourceFieldPaths\",\"type\":\"SOURCE_FIELD_PATHS\",\"required\":true},{\"name\":\"separator\",\"type\":\"TEXT\",\"required\":true}]",
-                        10));
+                10));
         MappingRuleTemplateServiceImpl service = service(repository);
 
         MappingRuleTemplateVO result = service.getByTemplateCode("COMPOSE_SEPARATOR_VALUE");

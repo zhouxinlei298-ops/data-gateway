@@ -28,21 +28,20 @@ import org.apollo.data.gateway.domain.model.dto.task.TaskFieldMappingDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskUpdateDTO;
-import org.apollo.data.gateway.domain.model.vo.task.TaskDataMappingExportVO;
-import org.apollo.data.gateway.domain.model.vo.task.TaskFieldMappingExportVO;
-import org.apollo.data.gateway.domain.model.vo.task.TaskFieldMappingVO;
-import org.apollo.data.gateway.domain.model.vo.task.TransformTaskExportVO;
-import org.apollo.data.gateway.domain.model.vo.task.TransformTaskVO;
-import org.apollo.data.gateway.domain.repository.api.ModelRepository;
+import org.apollo.data.gateway.domain.model.vo.task.*;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
+import org.apollo.data.gateway.domain.repository.api.ModelRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.mapping.DataMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.MappingRuleRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.*;
+import org.apollo.data.gateway.infrastructure.entity.api.Api;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
+import org.apollo.data.gateway.infrastructure.entity.api.Model;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
@@ -474,9 +473,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         return model;
     }
 
-    private record ApiBindingPair(Api sourceApi, Api targetApi) {
-    }
-
     /**
      * 新增模型转换
      *
@@ -688,7 +684,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         ApiRequestField sourceField = apiRequestFieldRepository.getById(sourceFieldId);
         return sourceField == null ? null : sourceField.getFieldPath();
     }
-
 
     private boolean hasText(String value) {
         return value != null && !value.isBlank();
@@ -1117,12 +1112,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         return Boolean.TRUE;
     }
 
-    private record ImportedTransformTaskData(String tenantId,
-                                             List<TransformTask> transformTaskList,
-                                             List<DataMapping> dataMappingList,
-                                             List<FieldMapping> fieldMappingList) {
-    }
-
     /**
      * Excel导出
      *
@@ -1198,9 +1187,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         return Boolean.TRUE;
     }
 
-    private record TransformTaskCacheKey(String appId, String modelCode) {
-    }
-
     private TaskDataMappingExportVO toTaskDataMappingExportVo(DataMapping dataMapping) {
         if (ObjectUtils.isEmpty(dataMapping)) {
             return null;
@@ -1239,5 +1225,17 @@ public class TransformTaskServiceImpl implements TransformTaskService {
 
     private String fieldPath(ApiRequestField field) {
         return field == null ? null : field.getFieldPath();
+    }
+
+    private record ApiBindingPair(Api sourceApi, Api targetApi) {
+    }
+
+    private record ImportedTransformTaskData(String tenantId,
+                                             List<TransformTask> transformTaskList,
+                                             List<DataMapping> dataMappingList,
+                                             List<FieldMapping> fieldMappingList) {
+    }
+
+    private record TransformTaskCacheKey(String appId, String modelCode) {
     }
 }

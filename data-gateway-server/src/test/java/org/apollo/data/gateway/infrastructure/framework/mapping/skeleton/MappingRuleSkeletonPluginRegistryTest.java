@@ -2,22 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.mapping.skeleton;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
-import org.apollo.data.gateway.infrastructure.framework.mapping.DefaultValueRule;
-import org.apollo.data.gateway.infrastructure.framework.mapping.DefaultValueType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRule;
-import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRuleType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingConditionOperator;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingConditionRule;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfig;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleNumberType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleRoundingMode;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonComponent;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonProvider;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.ParamSpec;
-import org.apollo.data.gateway.infrastructure.framework.mapping.RuleConfigSpec;
-import org.apollo.data.gateway.infrastructure.framework.mapping.TypeConversionRule;
-import org.apollo.data.gateway.infrastructure.framework.mapping.TypeConversionType;
+import org.apollo.data.gateway.infrastructure.framework.mapping.*;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
 import org.junit.jupiter.api.Test;
 
@@ -31,6 +16,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class MappingRuleSkeletonPluginRegistryTest {
 
     private final MappingRuleSkeletonPluginRegistry registry = new MappingRuleSkeletonPluginRegistry();
+
+    private static List<String> enumNames(Enum<?>[] values) {
+        return java.util.Arrays.stream(values)
+                .map(Enum::name)
+                .toList();
+    }
+
+    private static Set<String> union(Set<String> values, String value) {
+        java.util.LinkedHashSet<String> union = new java.util.LinkedHashSet<>(values);
+        union.add(value);
+        return union;
+    }
 
     @Test
     void listSkeletonsComesFromRuleSkeletonPluginsInRuleTypeOrder() {
@@ -428,18 +425,6 @@ class MappingRuleSkeletonPluginRegistryTest {
                 .orElseThrow();
     }
 
-    private static List<String> enumNames(Enum<?>[] values) {
-        return java.util.Arrays.stream(values)
-                .map(Enum::name)
-                .toList();
-    }
-
-    private static Set<String> union(Set<String> values, String value) {
-        java.util.LinkedHashSet<String> union = new java.util.LinkedHashSet<>(values);
-        union.add(value);
-        return union;
-    }
-
     private static class DuplicateDefaultRuleClassSkeletonPlugin extends DefaultRuleSkeletonPlugin {
 
         @Override
@@ -512,6 +497,9 @@ class MappingRuleSkeletonPluginRegistryTest {
 
     private static class BrokenRuleFieldContract {
 
+        private String type;
+        private String actual;
+
         public static final class Fields {
 
             public static final String TYPE = "type";
@@ -520,8 +508,5 @@ class MappingRuleSkeletonPluginRegistryTest {
             private Fields() {
             }
         }
-
-        private String type;
-        private String actual;
     }
 }

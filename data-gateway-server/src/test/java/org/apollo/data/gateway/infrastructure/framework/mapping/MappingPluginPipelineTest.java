@@ -2,20 +2,20 @@ package org.apollo.data.gateway.infrastructure.framework.mapping;
 
 import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.TemplateValueComposerPlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.condition.DefaultMappingConditionPlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.condition.MappingConditionPlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.ConfigDefaultValuePlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.DefaultValuePlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.SafeExpressionDefaultValuePlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.StaticDefaultValuePlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.TemplateValueComposerPlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.StringLowerCaseTypeConversionPlugin;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -23,7 +23,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import org.springframework.mock.env.MockEnvironment;
 
 class MappingPluginPipelineTest {
 

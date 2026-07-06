@@ -16,6 +16,14 @@ class ReactiveResponseResultInterceptorTest {
 
     private final ReactiveResponseResultInterceptor interceptor = new ReactiveResponseResultInterceptor();
 
+    private static MethodInvocation invocationReturning(Object returnValue) throws NoSuchMethodException {
+        Method method = ReactiveResponseResultInterceptorTest.class.getDeclaredMethod("sampleMethod");
+        return new FixedReturnMethodInvocation(method, returnValue);
+    }
+
+    private static void sampleMethod() {
+    }
+
     @Test
     void wrapsPlainObjectInSuccessResult() throws Throwable {
         Object result = interceptor.invoke(invocationReturning("payload"));
@@ -74,14 +82,6 @@ class ReactiveResponseResultInterceptorTest {
         assertThat(response.isSuccess()).isFalse();
         assertThat(response.getCode()).isEqualTo(HttpCode.FAILURE.getCode());
         assertThat(response.getResult()).isEqualTo(Boolean.FALSE);
-    }
-
-    private static MethodInvocation invocationReturning(Object returnValue) throws NoSuchMethodException {
-        Method method = ReactiveResponseResultInterceptorTest.class.getDeclaredMethod("sampleMethod");
-        return new FixedReturnMethodInvocation(method, returnValue);
-    }
-
-    private static void sampleMethod() {
     }
 
     private static class FixedReturnMethodInvocation implements MethodInvocation {

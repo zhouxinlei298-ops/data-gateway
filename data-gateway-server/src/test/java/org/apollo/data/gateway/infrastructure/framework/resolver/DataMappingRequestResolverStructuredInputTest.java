@@ -11,6 +11,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class DataMappingRequestResolverStructuredInputTest {
 
+    private static String toJson(Object body) {
+        try {
+            return DataMappingRequestResolver.OBJECT_MAPPER.writeValueAsString(body);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static List<DataFieldMapping> fields() {
+        return List.of(
+                field("userId", "/id", "STRING"),
+                field("userName", "/name", "STRING"),
+                field("enabled", "/status", "BOOLEAN"),
+                field("organizations", "/organizations", "ARRAY"),
+                field("organizations.id", "/organizations/id", "STRING"),
+                field("organizations.name", "/organizations/name", "STRING"));
+    }
+
+    private static DataFieldMapping field(String code, String path, String type) {
+        return DataFieldMapping.builder()
+                .paramCode(code)
+                .paramPath(path)
+                .paramType(type)
+                .required(false)
+                .build();
+    }
+
     @Test
     void parseMapProducesSameResultAsJsonString() {
         Map<String, Object> body = Map.of(
@@ -71,32 +98,5 @@ class DataMappingRequestResolverStructuredInputTest {
         List<Map<String, Object>> fromList = DataMappingRequestResolver.parseJsonToList(body, fields);
 
         assertThat(fromList).isEqualTo(fromString);
-    }
-
-    private static String toJson(Object body) {
-        try {
-            return DataMappingRequestResolver.OBJECT_MAPPER.writeValueAsString(body);
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static List<DataFieldMapping> fields() {
-        return List.of(
-                field("userId", "/id", "STRING"),
-                field("userName", "/name", "STRING"),
-                field("enabled", "/status", "BOOLEAN"),
-                field("organizations", "/organizations", "ARRAY"),
-                field("organizations.id", "/organizations/id", "STRING"),
-                field("organizations.name", "/organizations/name", "STRING"));
-    }
-
-    private static DataFieldMapping field(String code, String path, String type) {
-        return DataFieldMapping.builder()
-                .paramCode(code)
-                .paramPath(path)
-                .paramType(type)
-                .required(false)
-                .build();
     }
 }

@@ -8,7 +8,6 @@ import org.apollo.data.gateway.domain.model.vo.api.ApiVO;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.gateway.common.entity.ApiData;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 import org.mapstruct.factory.Mappers;
 
 import java.util.List;

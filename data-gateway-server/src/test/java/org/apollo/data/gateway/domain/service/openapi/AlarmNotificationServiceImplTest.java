@@ -19,6 +19,34 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class AlarmNotificationServiceImplTest {
 
+    private static AlarmNotificationServiceImpl service(AtomicReference<ClientRequest> capturedRequest,
+                                                        ClientResponse response) {
+        ExchangeFunction exchangeFunction = request -> {
+            capturedRequest.set(request);
+            return Mono.just(response);
+        };
+        WebClient webClient = WebClient.builder()
+                .exchangeFunction(exchangeFunction)
+                .build();
+        return new AlarmNotificationServiceImpl(webClient);
+    }
+
+    private static DingTalkPushDTO dingTalkDto() {
+        DingTalkPushDTO dto = new DingTalkPushDTO();
+        dto.setAccessToken("token-secret");
+        dto.setSign("sign-secret");
+        dto.setTimestamp("timestamp-secret");
+        dto.setContent(JSONObject.parseObject("{\"msgtype\":\"text\",\"text\":{\"content\":\"hello\"}}"));
+        return dto;
+    }
+
+    private static WechatPushDTO wechatDto() {
+        WechatPushDTO dto = new WechatPushDTO();
+        dto.setAccessToken("wechat-token-secret");
+        dto.setContent(JSONObject.parseObject("{\"msgtype\":\"text\",\"text\":{\"content\":\"hello\"}}"));
+        return dto;
+    }
+
     @Test
     void dingTalkSendUsesAlarmChannelRobotUrlWithoutPersistingPushLog() {
         AtomicReference<ClientRequest> capturedRequest = new AtomicReference<>();
@@ -86,33 +114,5 @@ class AlarmNotificationServiceImplTest {
                 .verifyComplete();
 
         assertThat(capturedRequest.get()).isNull();
-    }
-
-    private static AlarmNotificationServiceImpl service(AtomicReference<ClientRequest> capturedRequest,
-                                                        ClientResponse response) {
-        ExchangeFunction exchangeFunction = request -> {
-            capturedRequest.set(request);
-            return Mono.just(response);
-        };
-        WebClient webClient = WebClient.builder()
-                .exchangeFunction(exchangeFunction)
-                .build();
-        return new AlarmNotificationServiceImpl(webClient);
-    }
-
-    private static DingTalkPushDTO dingTalkDto() {
-        DingTalkPushDTO dto = new DingTalkPushDTO();
-        dto.setAccessToken("token-secret");
-        dto.setSign("sign-secret");
-        dto.setTimestamp("timestamp-secret");
-        dto.setContent(JSONObject.parseObject("{\"msgtype\":\"text\",\"text\":{\"content\":\"hello\"}}"));
-        return dto;
-    }
-
-    private static WechatPushDTO wechatDto() {
-        WechatPushDTO dto = new WechatPushDTO();
-        dto.setAccessToken("wechat-token-secret");
-        dto.setContent(JSONObject.parseObject("{\"msgtype\":\"text\",\"text\":{\"content\":\"hello\"}}"));
-        return dto;
     }
 }

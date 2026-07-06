@@ -18,12 +18,12 @@ import org.apollo.data.gateway.domain.convert.api.ApiModelDataConvert;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataUpdateDTO;
-import org.apollo.data.gateway.domain.model.vo.api.ModelDataScopeVO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelDataVO;
+import org.apollo.data.gateway.domain.model.vo.api.ModelDataScopeVO;
 import org.apollo.data.gateway.domain.repository.api.ModelDataRepository;
 import org.apollo.data.gateway.domain.repository.api.ModelRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.ModelData;
 import org.apollo.data.gateway.infrastructure.entity.api.Model;
+import org.apollo.data.gateway.infrastructure.entity.api.ModelData;
 import org.apollo.data.gateway.infrastructure.entity.api.ModelDataScope;
 import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
 import org.apollo.data.gateway.infrastructure.utils.FieldDefinitionValidator;
@@ -104,7 +104,7 @@ public class ModelDataServiceImpl implements ModelDataService {
     /**
      * 构建分页查询条件
      *
-     * @param modelData: 模型数据
+     * @param modelData:    模型数据
      * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
@@ -183,7 +183,7 @@ public class ModelDataServiceImpl implements ModelDataService {
     /**
      * 构建列表查询条件
      *
-     * @param modelData: 模型数据
+     * @param modelData:    模型数据
      * @param queryWrapper: 查询Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
@@ -468,7 +468,7 @@ public class ModelDataServiceImpl implements ModelDataService {
     /**
      * 构建修改条件
      *
-     * @param modelData:  模型数据
+     * @param modelData:     模型数据
      * @param updateWrapper: 更新Wrapper
      * @author zhouxinlei
      * @since 2025-06-09

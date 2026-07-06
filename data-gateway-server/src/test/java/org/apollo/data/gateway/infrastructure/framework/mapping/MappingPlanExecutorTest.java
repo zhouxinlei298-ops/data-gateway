@@ -1,9 +1,9 @@
 package org.apollo.data.gateway.infrastructure.framework.mapping;
 
-import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
-import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
+import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -16,6 +16,24 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class MappingPlanExecutorTest {
 
     private final MappingPlanExecutor executor = new MappingPlanExecutor();
+
+    private static MappingFieldStep step(String sourcePath, String targetFieldCode, FieldTypeEnum type) {
+        return MappingFieldStep.builder()
+                .sourceFieldPath(sourcePath)
+                .targetFieldCode(targetFieldCode)
+                .targetFieldType(type.getCode())
+                .required(false)
+                .build();
+    }
+
+    private static FieldMapping fieldMapping(String sourcePath, String targetFieldCode, FieldTypeEnum type) {
+        return new FieldMapping()
+                .setSourceField(new ApiRequestField().setFieldPath(sourcePath))
+                .setTargetField(new ApiRequestField()
+                        .setFieldCode(targetFieldCode)
+                        .setFieldType(type.getCode())
+                        .setRequired(false));
+    }
 
     @Test
     void executePreservesFlatFieldMappingShape() {
@@ -899,23 +917,5 @@ class MappingPlanExecutorTest {
                         MappingTrace::isComposeApplied,
                         MappingTrace::getFinalValue)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple(true, true, "Ada Lovelace"));
-    }
-
-    private static MappingFieldStep step(String sourcePath, String targetFieldCode, FieldTypeEnum type) {
-        return MappingFieldStep.builder()
-                .sourceFieldPath(sourcePath)
-                .targetFieldCode(targetFieldCode)
-                .targetFieldType(type.getCode())
-                .required(false)
-                .build();
-    }
-
-    private static FieldMapping fieldMapping(String sourcePath, String targetFieldCode, FieldTypeEnum type) {
-        return new FieldMapping()
-                .setSourceField(new ApiRequestField().setFieldPath(sourcePath))
-                .setTargetField(new ApiRequestField()
-                        .setFieldCode(targetFieldCode)
-                        .setFieldType(type.getCode())
-                        .setRequired(false));
     }
 }

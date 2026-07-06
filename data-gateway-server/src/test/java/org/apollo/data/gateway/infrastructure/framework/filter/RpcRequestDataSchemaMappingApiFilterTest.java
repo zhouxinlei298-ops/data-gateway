@@ -1,14 +1,14 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
-import org.apollo.data.gateway.infrastructure.entity.api.Api;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
-import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
-import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.application.EnvironmentVariableRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
+import org.apollo.data.gateway.infrastructure.entity.api.Api;
+import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
+import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
+import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
@@ -43,127 +43,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class RpcRequestDataSchemaMappingApiFilterTest {
-
-    @Test
-    void filterParsesJsonObjectStringBodyEvenWhenBodyTypeIsString() {
-        RequestDataSchemaMappingApiFilter filter = new RequestDataSchemaMappingApiFilter();
-        ReflectionTestUtils.setField(filter, "dataSchemaDefinitionResolver", new GeneralDataSchemaDefinitionResolver());
-
-        RequestBodyData bodyData = new RequestBodyData();
-        bodyData.setBodyType(SchemaFieldTypeEnum.STRING);
-        bodyData.setBody("""
-                {
-                  "dataInfo": {
-                    "id": "u-1"
-                  }
-                }
-                """);
-        ServerApiDataExchange exchange = new DefaultServerApiDataExchange(null, null, null);
-        RequestBodyData sourceDecryptBody = RequestBodyDataResolver.normalizeBody(bodyData);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, sourceDecryptBody);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA,
-                new ApplicationAPIData().setApi(new Api().setRequestDataSchema(requestDataDefinition())));
-
-        StepVerifier.create(filter.filter(exchange, currentExchange -> Mono.just("done")))
-                .expectNext("done")
-                .verifyComplete();
-
-        RequestBodyData decryptBody = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY);
-        assertThat(decryptBody).isSameAs(sourceDecryptBody);
-        assertThat(decryptBody.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
-        RequestBodyData processedBody = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY);
-        assertThat(processedBody.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
-        assertThat(processedBody.getBody()).isInstanceOf(Map.class);
-    }
-
-    @Test
-    void filterNormalizesResolvedRequestBodyData() {
-        RequestDataSchemaMappingApiFilter filter = new RequestDataSchemaMappingApiFilter();
-        ReflectionTestUtils.setField(filter, "dataSchemaDefinitionResolver", new GeneralDataSchemaDefinitionResolver());
-
-        RequestBodyData bodyData = new RequestBodyData();
-        bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
-        bodyData.setBody(Map.of("dataInfo", "{\"id\":\"u-1\"}"));
-
-        ServerApiDataExchange exchange = new DefaultServerApiDataExchange(null, null, null);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, bodyData);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA,
-                new ApplicationAPIData().setApi(new Api().setRequestDataSchema(requestDataDefinition())));
-
-        StepVerifier.create(filter.filter(exchange, currentExchange -> Mono.just("done")))
-                .expectNext("done")
-                .verifyComplete();
-
-        RequestBodyData processedBodyData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY);
-        assertThat(processedBodyData.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
-        assertThat(processedBodyData.getBody()).isInstanceOf(Map.class);
-        @SuppressWarnings("unchecked")
-        Map<String, Object> processedBody = (Map<String, Object>) processedBodyData.getBody();
-        assertThat(processedBody).containsEntry("id", "u-1");
-    }
-
-    @Test
-    void filterCreatesRequestWrapperFromDecryptBodyOnce() {
-        RequestDataSchemaMappingApiFilter filter = new RequestDataSchemaMappingApiFilter();
-        ReflectionTestUtils.setField(filter, "dataSchemaDefinitionResolver", new GeneralDataSchemaDefinitionResolver());
-
-        RequestBodyData decryptBody = RequestBodyDataResolver.normalizeBody("""
-                {
-                  "dataInfo": {
-                    "id": "u-1"
-                  }
-                }
-                """, SchemaFieldTypeEnum.STRING);
-
-        CountingExchange exchange = new CountingExchange();
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, decryptBody);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA,
-                new ApplicationAPIData().setApi(new Api().setRequestDataSchema(requestDataDefinition())));
-
-        StepVerifier.create(filter.filter(exchange, currentExchange -> Mono.just("done")))
-                .expectNext("done")
-                .verifyComplete();
-
-        assertThat(exchange.attributes.putCount(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY)).isOne();
-        RequestBodyData processedBody = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY);
-        assertThat(processedBody.getBody()).isEqualTo(Map.of("id", "u-1"));
-    }
-
-    @Test
-    void schemaAndTransformFiltersMapCollectionObjectIdToTargetId() {
-        GeneralDataSchemaDefinitionResolver resolver = resolver();
-        RequestDataSchemaMappingApiFilter schemaFilter = new RequestDataSchemaMappingApiFilter();
-        ReflectionTestUtils.setField(schemaFilter, "dataSchemaDefinitionResolver", resolver);
-
-        DataTransformFieldMappingExecutor fieldMappingExecutor = fieldMappingExecutor(resolver);
-        TransformTaskInstanceCreateApiFilter transformTaskFilter = new TransformTaskInstanceCreateApiFilter();
-        ReflectionTestUtils.setField(transformTaskFilter, "transformTaskRepository", transformTaskRepository());
-        ReflectionTestUtils.setField(transformTaskFilter, "dataTransformExecutorFactory",
-                new DataTransformExecutorFactory(List.of(fieldMappingExecutor)));
-        ReflectionTestUtils.setField(transformTaskFilter, "dataSchemaDefinitionResolver", resolver);
-        ReflectionTestUtils.setField(transformTaskFilter, "workflowTaskNodeExecutionService",
-                mock(WorkflowTaskNodeExecutionService.class));
-
-        ServerApiDataExchange exchange = exchangeWithFullDataInfoBody();
-
-        StepVerifier.create(schemaFilter.filter(exchange,
-                        currentExchange -> transformTaskFilter.filter(currentExchange, nextExchange -> Mono.just("done"))))
-                .expectNext("done")
-                .verifyComplete();
-
-        RequestBodyData schemaBody = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY);
-        assertThat(schemaBody.getBody()).isEqualTo(userDataInfo());
-
-        List<TaskRpcInvocation> invocations = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TASK_RPC_INVOCATION_LIST);
-        assertThat(invocations).hasSize(1);
-        assertThat(invocations.get(0).getRpcRequest().getBody(TaskBodyRoleEnum.BODY).getBody())
-                .isEqualTo(Map.of(
-                        "organizationList", List.of(Map.of(
-                                "id", "2061388105713852418",
-                                "type", "proprietor_unit",
-                                "typeName", "业主单位",
-                                "name", "乐清经济开发区投资发展有限公司"))));
-    }
 
     private static String requestDataDefinition() {
         return """
@@ -310,6 +189,127 @@ class RpcRequestDataSchemaMappingApiFilterTest {
                   }
                 }
                 """;
+    }
+
+    @Test
+    void filterParsesJsonObjectStringBodyEvenWhenBodyTypeIsString() {
+        RequestDataSchemaMappingApiFilter filter = new RequestDataSchemaMappingApiFilter();
+        ReflectionTestUtils.setField(filter, "dataSchemaDefinitionResolver", new GeneralDataSchemaDefinitionResolver());
+
+        RequestBodyData bodyData = new RequestBodyData();
+        bodyData.setBodyType(SchemaFieldTypeEnum.STRING);
+        bodyData.setBody("""
+                {
+                  "dataInfo": {
+                    "id": "u-1"
+                  }
+                }
+                """);
+        ServerApiDataExchange exchange = new DefaultServerApiDataExchange(null, null, null);
+        RequestBodyData sourceDecryptBody = RequestBodyDataResolver.normalizeBody(bodyData);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, sourceDecryptBody);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA,
+                new ApplicationAPIData().setApi(new Api().setRequestDataSchema(requestDataDefinition())));
+
+        StepVerifier.create(filter.filter(exchange, currentExchange -> Mono.just("done")))
+                .expectNext("done")
+                .verifyComplete();
+
+        RequestBodyData decryptBody = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY);
+        assertThat(decryptBody).isSameAs(sourceDecryptBody);
+        assertThat(decryptBody.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
+        RequestBodyData processedBody = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY);
+        assertThat(processedBody.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
+        assertThat(processedBody.getBody()).isInstanceOf(Map.class);
+    }
+
+    @Test
+    void filterNormalizesResolvedRequestBodyData() {
+        RequestDataSchemaMappingApiFilter filter = new RequestDataSchemaMappingApiFilter();
+        ReflectionTestUtils.setField(filter, "dataSchemaDefinitionResolver", new GeneralDataSchemaDefinitionResolver());
+
+        RequestBodyData bodyData = new RequestBodyData();
+        bodyData.setBodyType(SchemaFieldTypeEnum.JSON);
+        bodyData.setBody(Map.of("dataInfo", "{\"id\":\"u-1\"}"));
+
+        ServerApiDataExchange exchange = new DefaultServerApiDataExchange(null, null, null);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, bodyData);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA,
+                new ApplicationAPIData().setApi(new Api().setRequestDataSchema(requestDataDefinition())));
+
+        StepVerifier.create(filter.filter(exchange, currentExchange -> Mono.just("done")))
+                .expectNext("done")
+                .verifyComplete();
+
+        RequestBodyData processedBodyData = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY);
+        assertThat(processedBodyData.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
+        assertThat(processedBodyData.getBody()).isInstanceOf(Map.class);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> processedBody = (Map<String, Object>) processedBodyData.getBody();
+        assertThat(processedBody).containsEntry("id", "u-1");
+    }
+
+    @Test
+    void filterCreatesRequestWrapperFromDecryptBodyOnce() {
+        RequestDataSchemaMappingApiFilter filter = new RequestDataSchemaMappingApiFilter();
+        ReflectionTestUtils.setField(filter, "dataSchemaDefinitionResolver", new GeneralDataSchemaDefinitionResolver());
+
+        RequestBodyData decryptBody = RequestBodyDataResolver.normalizeBody("""
+                {
+                  "dataInfo": {
+                    "id": "u-1"
+                  }
+                }
+                """, SchemaFieldTypeEnum.STRING);
+
+        CountingExchange exchange = new CountingExchange();
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY, decryptBody);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA,
+                new ApplicationAPIData().setApi(new Api().setRequestDataSchema(requestDataDefinition())));
+
+        StepVerifier.create(filter.filter(exchange, currentExchange -> Mono.just("done")))
+                .expectNext("done")
+                .verifyComplete();
+
+        assertThat(exchange.attributes.putCount(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY)).isOne();
+        RequestBodyData processedBody = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY);
+        assertThat(processedBody.getBody()).isEqualTo(Map.of("id", "u-1"));
+    }
+
+    @Test
+    void schemaAndTransformFiltersMapCollectionObjectIdToTargetId() {
+        GeneralDataSchemaDefinitionResolver resolver = resolver();
+        RequestDataSchemaMappingApiFilter schemaFilter = new RequestDataSchemaMappingApiFilter();
+        ReflectionTestUtils.setField(schemaFilter, "dataSchemaDefinitionResolver", resolver);
+
+        DataTransformFieldMappingExecutor fieldMappingExecutor = fieldMappingExecutor(resolver);
+        TransformTaskInstanceCreateApiFilter transformTaskFilter = new TransformTaskInstanceCreateApiFilter();
+        ReflectionTestUtils.setField(transformTaskFilter, "transformTaskRepository", transformTaskRepository());
+        ReflectionTestUtils.setField(transformTaskFilter, "dataTransformExecutorFactory",
+                new DataTransformExecutorFactory(List.of(fieldMappingExecutor)));
+        ReflectionTestUtils.setField(transformTaskFilter, "dataSchemaDefinitionResolver", resolver);
+        ReflectionTestUtils.setField(transformTaskFilter, "workflowTaskNodeExecutionService",
+                mock(WorkflowTaskNodeExecutionService.class));
+
+        ServerApiDataExchange exchange = exchangeWithFullDataInfoBody();
+
+        StepVerifier.create(schemaFilter.filter(exchange,
+                        currentExchange -> transformTaskFilter.filter(currentExchange, nextExchange -> Mono.just("done"))))
+                .expectNext("done")
+                .verifyComplete();
+
+        RequestBodyData schemaBody = exchange.getAttribute(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY);
+        assertThat(schemaBody.getBody()).isEqualTo(userDataInfo());
+
+        List<TaskRpcInvocation> invocations = exchange.getAttribute(GatewayConstant.GATEWAY_CURRENT_TASK_RPC_INVOCATION_LIST);
+        assertThat(invocations).hasSize(1);
+        assertThat(invocations.get(0).getRpcRequest().getBody(TaskBodyRoleEnum.BODY).getBody())
+                .isEqualTo(Map.of(
+                        "organizationList", List.of(Map.of(
+                                "id", "2061388105713852418",
+                                "type", "proprietor_unit",
+                                "typeName", "业主单位",
+                                "name", "乐清经济开发区投资发展有限公司"))));
     }
 
     private static final class CountingExchange extends DefaultServerApiDataExchange {

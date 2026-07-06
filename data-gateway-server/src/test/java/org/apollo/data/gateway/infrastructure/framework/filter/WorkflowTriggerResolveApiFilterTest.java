@@ -1,18 +1,14 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
-import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowIdempotentService;
+import org.apollo.data.gateway.infrastructure.framework.workflow.*;
 import org.apollo.data.gateway.infrastructure.support.WorkflowIdempotentException;
-import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRouteDecision;
-import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
-import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeResolveService;
-import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowTriggerResult;
-import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
@@ -22,10 +18,7 @@ import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 /**
  * {@link WorkflowTriggerResolveApiFilter} 单元测试，重点验证异常路径幂等锁释放。
@@ -185,12 +178,12 @@ class WorkflowTriggerResolveApiFilterTest {
         WorkflowIdempotentService idempotentService = mock(WorkflowIdempotentService.class);
         WorkflowTriggerResolveApiFilter filter = new WorkflowTriggerResolveApiFilter(resolveService, idempotentService);
 
-       ServerApiDataExchange exchange = mockExchange();
-       // Mongo 查到已有实例：isNewInstance=false，不持有 idempotentRedisKey（null）
-       WorkflowRuntimeContext context = new WorkflowRuntimeContext()
-               .setNewInstance(false)
-               .setIdempotentRedisKey(null);
-       exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);
+        ServerApiDataExchange exchange = mockExchange();
+        // Mongo 查到已有实例：isNewInstance=false，不持有 idempotentRedisKey（null）
+        WorkflowRuntimeContext context = new WorkflowRuntimeContext()
+                .setNewInstance(false)
+                .setIdempotentRedisKey(null);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT, context);
         // 新模型下已存在实例不再短路：resolve 返回 null，按重推继续走普通任务链路
         when(resolveService.resolve(exchange)).thenReturn(null);
         // 已存在实例未持有幂等锁，doFinally 清理调用返回 null，不会真正释放

@@ -3,12 +3,12 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
+import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
 import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskResponseData;
+import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutor;
 import org.apollo.data.gateway.infrastructure.framework.executor.DataTransformExecutorFactory;
-import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
@@ -22,14 +22,35 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentCaptor.forClass;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 class TransformTaskInstanceRpcResponseHandleApiFilterTest {
+
+    private static TaskRpcInvocation invocation(String taskId) {
+        return new TaskRpcInvocation()
+                .setTransformTask(new TransformTask()
+                        .setTaskId(taskId)
+                        .setResponseTransform(false)
+                        .setResponseShouldReEncrypt(false))
+                .setTargetApiData(new ApiData().setResponseIsEncrypted(false))
+                .setRpcRequest(new TaskRpcRequest());
+    }
+
+    private static TaskResponseData response(String taskId, Object data) {
+        TaskResponseData response = new TaskResponseData();
+        response.setTaskId(taskId);
+        response.setData(data);
+        return response;
+    }
+
+    private static ResponseFieldData responseField(String fieldCode, String fieldPath) {
+        return new ResponseFieldData()
+                .setFieldCode(fieldCode)
+                .setFieldPath(fieldPath)
+                .setFieldType(SchemaFieldTypeEnum.STRING.getCode())
+                .setRequired(false);
+    }
 
     @Test
     void filterMatchesEachResponseByTaskIdWhenResponsesArriveOutOfOrder() {
@@ -169,30 +190,5 @@ class TransformTaskInstanceRpcResponseHandleApiFilterTest {
         var responseCaptor = forClass(TaskResponseData.class);
         verify(executor).transformResponse(eq(exchange), eq(task), responseCaptor.capture(), isNull());
         assertThat(responseCaptor.getValue().getData()).isEqualTo(Map.of("id", "u-1"));
-    }
-
-    private static TaskRpcInvocation invocation(String taskId) {
-        return new TaskRpcInvocation()
-                .setTransformTask(new TransformTask()
-                .setTaskId(taskId)
-                .setResponseTransform(false)
-                .setResponseShouldReEncrypt(false))
-                .setTargetApiData(new ApiData().setResponseIsEncrypted(false))
-                .setRpcRequest(new TaskRpcRequest());
-    }
-
-    private static TaskResponseData response(String taskId, Object data) {
-        TaskResponseData response = new TaskResponseData();
-        response.setTaskId(taskId);
-        response.setData(data);
-        return response;
-    }
-
-    private static ResponseFieldData responseField(String fieldCode, String fieldPath) {
-        return new ResponseFieldData()
-                .setFieldCode(fieldCode)
-                .setFieldPath(fieldPath)
-                .setFieldType(SchemaFieldTypeEnum.STRING.getCode())
-                .setRequired(false);
     }
 }

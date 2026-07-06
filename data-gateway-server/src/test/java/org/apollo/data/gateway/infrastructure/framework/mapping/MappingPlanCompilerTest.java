@@ -14,6 +14,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class MappingPlanCompilerTest {
 
+    private static MappingRule mappingRule(String ruleType, String ruleConfig) {
+        return new MappingRule()
+                .setRuleType(ruleType)
+                .setRuleConfig(ruleConfig);
+    }
+
     @Test
     void compilePreservesCurrentFieldPathAndTargetFieldMetadata() {
         MappingPlanCompiler compiler = new MappingPlanCompiler();
@@ -289,11 +295,5 @@ class MappingPlanCompilerTest {
 
         assertThat(plan.isPluginMappingEnabled()).isTrue();
         assertThat(plan.getSteps().getFirst().getMappingMode()).isEqualTo(MappingModeEnum.VALUE_MAPPING.getCode());
-    }
-
-    private static MappingRule mappingRule(String ruleType, String ruleConfig) {
-        return new MappingRule()
-                .setRuleType(ruleType)
-                .setRuleConfig(ruleConfig);
     }
 }

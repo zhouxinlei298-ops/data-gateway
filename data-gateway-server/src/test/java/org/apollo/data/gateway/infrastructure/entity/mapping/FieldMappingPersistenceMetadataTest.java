@@ -4,12 +4,7 @@ import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import com.baomidou.mybatisplus.annotation.TableField;
 import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldUpdateDTO;
-import org.apollo.data.gateway.domain.model.dto.mapping.FieldMappingDTO;
-import org.apollo.data.gateway.domain.model.dto.mapping.FieldMappingSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.mapping.FieldMappingUpdateDTO;
-import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleDTO;
-import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.mapping.MappingRuleUpdateDTO;
+import org.apollo.data.gateway.domain.model.dto.mapping.*;
 import org.apollo.data.gateway.domain.model.vo.api.ApiRequestFieldVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.FieldMappingVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleVO;
@@ -26,6 +21,39 @@ import java.util.Arrays;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class FieldMappingPersistenceMetadataTest {
+
+    private static void assertPersistentColumn(String fieldName, String columnName) throws NoSuchFieldException {
+        assertPersistentColumn(FieldMapping.class, fieldName, columnName);
+    }
+
+    private static void assertPersistentColumn(Class<?> modelType, String fieldName, String columnName) throws NoSuchFieldException {
+        Field field = modelType.getDeclaredField(fieldName);
+        TableField tableField = field.getAnnotation(TableField.class);
+
+        assertThat(tableField).isNotNull();
+        assertThat(tableField.exist()).isTrue();
+        assertThat(tableField.value()).isEqualTo(columnName);
+    }
+
+    private static void assertTransientField(String fieldName) throws NoSuchFieldException {
+        Field field = FieldMapping.class.getDeclaredField(fieldName);
+        TableField tableField = field.getAnnotation(TableField.class);
+
+        assertThat(tableField).isNotNull();
+        assertThat(tableField.exist()).isFalse();
+    }
+
+    private static void assertDeclaredField(Class<?> modelType, String fieldName) {
+        assertThat(Arrays.stream(modelType.getDeclaredFields())
+                .anyMatch(field -> field.getName().equals(fieldName)))
+                .isTrue();
+    }
+
+    private static void assertNoDeclaredField(Class<?> modelType, String fieldName) {
+        assertThat(Arrays.stream(modelType.getDeclaredFields())
+                .noneMatch(field -> field.getName().equals(fieldName)))
+                .isTrue();
+    }
 
     @Test
     void mappingModeStaticValueAndTransformExprArePersistentColumns() throws Exception {
@@ -113,38 +141,5 @@ class FieldMappingPersistenceMetadataTest {
         String sql = Files.readString(Path.of("../sql/feat-basic-mapping-mysql-dml.sql"));
 
         assertThat(sql).contains("fm.mapping_mode = 'VALUE_MAPPING'");
-    }
-
-    private static void assertPersistentColumn(String fieldName, String columnName) throws NoSuchFieldException {
-        assertPersistentColumn(FieldMapping.class, fieldName, columnName);
-    }
-
-    private static void assertPersistentColumn(Class<?> modelType, String fieldName, String columnName) throws NoSuchFieldException {
-        Field field = modelType.getDeclaredField(fieldName);
-        TableField tableField = field.getAnnotation(TableField.class);
-
-        assertThat(tableField).isNotNull();
-        assertThat(tableField.exist()).isTrue();
-        assertThat(tableField.value()).isEqualTo(columnName);
-    }
-
-    private static void assertTransientField(String fieldName) throws NoSuchFieldException {
-        Field field = FieldMapping.class.getDeclaredField(fieldName);
-        TableField tableField = field.getAnnotation(TableField.class);
-
-        assertThat(tableField).isNotNull();
-        assertThat(tableField.exist()).isFalse();
-    }
-
-    private static void assertDeclaredField(Class<?> modelType, String fieldName) {
-        assertThat(Arrays.stream(modelType.getDeclaredFields())
-                .anyMatch(field -> field.getName().equals(fieldName)))
-                .isTrue();
-    }
-
-    private static void assertNoDeclaredField(Class<?> modelType, String fieldName) {
-        assertThat(Arrays.stream(modelType.getDeclaredFields())
-                .noneMatch(field -> field.getName().equals(fieldName)))
-                .isTrue();
     }
 }

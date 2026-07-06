@@ -19,7 +19,10 @@ import org.apollo.data.gateway.domain.repository.workflow.WorkflowDefinitionRepo
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
-import org.apollo.data.gateway.infrastructure.entity.workflow.*;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
@@ -27,14 +30,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -728,9 +724,9 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
     /**
      * 校验触发规则列表：必须有且仅有一条、必须启用，并委托 {@link #validateTrigger} 校验单条规则
      *
-     * @param triggers:        触发规则列表
-     * @param nodeMap:         节点编码映射
-     * @param result:          校验结果
+     * @param triggers: 触发规则列表
+     * @param nodeMap:  节点编码映射
+     * @param result:   校验结果
      * @author zhouxinlei
      * @since 2026-06-19
      */
@@ -755,9 +751,9 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
     /**
      * 校验单条触发规则：触发类型/节点非空、触发节点为开始节点、开始模型一致、业务标识配置完整
      *
-     * @param trigger:         触发规则
-     * @param nodeMap:         节点编码映射
-     * @param result:          校验结果
+     * @param trigger: 触发规则
+     * @param nodeMap: 节点编码映射
+     * @param result:  校验结果
      * @author zhouxinlei
      * @since 2026-06-19
      */

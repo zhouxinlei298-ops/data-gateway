@@ -27,10 +27,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.atLeast;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 /**
  * 工作流运行期集成测试：连接 StoreService（初始化）和 ProgressService（推进）的完整流程。
@@ -46,6 +43,7 @@ class WorkflowRuntimeIntegrationTest {
     private WorkflowEdgeRepository edgeRepository;
     private WorkflowRuntimeStoreService storeService;
     private WorkflowRuntimeProgressService progressService;
+    private List<Update> capturedUpdates = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
@@ -207,6 +205,8 @@ class WorkflowRuntimeIntegrationTest {
         assertThat(cBecameReady).isTrue();
     }
 
+    // --- Helpers ---
+
     /**
      * 场景三：关闭编排时重复初始化幂等。
      * 重复调用 persistRuntime 不会报错，通过 upsert 幂等。
@@ -228,10 +228,6 @@ class WorkflowRuntimeIntegrationTest {
         // Both calls use upsert, no exception
         verify(mongoTemplate, atLeast(2)).upsert(any(Query.class), any(Update.class), eq(WorkflowNodeInstanceDocument.class));
     }
-
-    // --- Helpers ---
-
-    private List<Update> capturedUpdates = new ArrayList<>();
 
     private List<Update> captureUpserts() {
         org.mockito.ArgumentCaptor<Update> captor = org.mockito.ArgumentCaptor.forClass(Update.class);

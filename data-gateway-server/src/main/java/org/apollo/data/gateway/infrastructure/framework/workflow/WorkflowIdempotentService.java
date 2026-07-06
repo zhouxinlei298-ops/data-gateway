@@ -146,9 +146,9 @@ public class WorkflowIdempotentService {
     /**
      * 幂等抢占结果。
      *
-     * @param acquired:          是否抢占成功
+     * @param acquired:           是否抢占成功
      * @param workflowInstanceId: 关联的工作流实例ID（抢占成功为本请求生成值，失败为已存在值）
-     * @param redisKey:          幂等锁对应的 Redis 键，用于成功后释放
+     * @param redisKey:           幂等锁对应的 Redis 键，用于成功后释放
      */
     public record WorkflowIdempotentResult(boolean acquired, String workflowInstanceId, String redisKey) {
     }

@@ -11,8 +11,8 @@ import org.apollo.data.gateway.infrastructure.framework.entity.BatchTaskExecutio
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.message.TaskRuntimeDataProducer;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
-import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeBootstrapService;
+import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
@@ -79,8 +79,9 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
             // 合并为单条消息：工作流请求时 currentNodeInstance 非空，消息同时携带任务数据和工作流运行态；
             // 非工作流请求 currentNodeInstance 为 null，消费端按 runtimeContext 是否为空决定是否执行工作流持久化。
             taskRuntimeDataProducer.sendAsync(taskInstances, taskLogs, localContextMap,
-                    workflowContext, currentNodeInstance)
-                    .subscribe(unused -> {}, e -> log.error("运行时数据消息发送失败，不影响响应返回", e));
+                            workflowContext, currentNodeInstance)
+                    .subscribe(unused -> {
+                    }, e -> log.error("运行时数据消息发送失败，不影响响应返回", e));
             return chain.filter(exchange);
         });
     }

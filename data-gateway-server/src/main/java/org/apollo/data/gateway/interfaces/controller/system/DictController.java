@@ -1,7 +1,6 @@
 package org.apollo.data.gateway.interfaces.controller.system;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.log.annotation.HttpRequestLog;
 import com.github.sparkzxl.web.annotation.ResponseResult;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,11 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.system.DictService;
-import org.apollo.data.gateway.domain.model.dto.system.DictBatchSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.system.DictDTO;
-import org.apollo.data.gateway.domain.model.dto.system.DictSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.system.DictTypeDTO;
-import org.apollo.data.gateway.domain.model.dto.system.DictUpdateDTO;
+import org.apollo.data.gateway.domain.model.dto.system.*;
 import org.apollo.data.gateway.domain.model.vo.system.DictVO;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;

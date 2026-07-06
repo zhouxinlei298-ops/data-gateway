@@ -10,6 +10,12 @@ class MappingRuleConfigParserTest {
 
     private final MappingRuleConfigParser parser = new MappingRuleConfigParser();
 
+    private static MappingRule mappingRule(MappingRuleType ruleType, String ruleConfig) {
+        return new MappingRule()
+                .setRuleType(ruleType.name())
+                .setRuleConfig(ruleConfig);
+    }
+
     @Test
     void parseRuleDelegatesDefaultRuleParsingToRuleSkeletonPlugin() {
         MappingRuleConfig ruleConfig = parser.parseRule(mappingRule(MappingRuleType.DEFAULT, """
@@ -63,11 +69,5 @@ class MappingRuleConfigParserTest {
                 """), MappingRuleType.DEFAULT))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("不支持的规则配置字段：spel");
-    }
-
-    private static MappingRule mappingRule(MappingRuleType ruleType, String ruleConfig) {
-        return new MappingRule()
-                .setRuleType(ruleType.name())
-                .setRuleConfig(ruleConfig);
     }
 }

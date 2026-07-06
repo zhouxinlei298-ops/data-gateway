@@ -17,6 +17,24 @@ class MappingResolverCompatibilityTest {
 
     private final MappingPlanExecutor executor = new MappingPlanExecutor();
 
+    private static DataFieldMapping field(String code, String path, FieldTypeEnum type) {
+        return DataFieldMapping.builder()
+                .paramCode(code)
+                .paramPath(path)
+                .paramType(type.getCode())
+                .required(false)
+                .build();
+    }
+
+    private static DataFieldMapping requiredField(String code, String path, FieldTypeEnum type) {
+        return DataFieldMapping.builder()
+                .paramCode(code)
+                .paramPath(path)
+                .paramType(type.getCode())
+                .required(true)
+                .build();
+    }
+
     @Test
     void pluginMappingMatchesResolverForFlatFieldsDefaultValueAndValueMapping() {
         List<DataFieldMapping> mappings = List.of(
@@ -275,23 +293,5 @@ class MappingResolverCompatibilityTest {
 
     private DefaultValueRule toStaticDefaultValueRule(String defaultValue) {
         return defaultValue == null || defaultValue.isEmpty() ? null : DefaultValueRule.staticValue(defaultValue);
-    }
-
-    private static DataFieldMapping field(String code, String path, FieldTypeEnum type) {
-        return DataFieldMapping.builder()
-                .paramCode(code)
-                .paramPath(path)
-                .paramType(type.getCode())
-                .required(false)
-                .build();
-    }
-
-    private static DataFieldMapping requiredField(String code, String path, FieldTypeEnum type) {
-        return DataFieldMapping.builder()
-                .paramCode(code)
-                .paramPath(path)
-                .paramType(type.getCode())
-                .required(true)
-                .build();
     }
 }

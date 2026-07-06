@@ -1,9 +1,9 @@
 package org.apollo.data.gateway.domain.service.api;
 
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.apollo.data.gateway.application.service.api.ModelDataScopeRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ModelDataScope;
 import org.apollo.data.gateway.infrastructure.mapper.ModelDataScopeMapper;
-import org.apollo.data.gateway.application.service.api.ModelDataScopeRepository;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Repository;
 
 /**

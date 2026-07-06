@@ -19,8 +19,6 @@ import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
-import java.util.Map;
-
 /**
  * 请求应用过滤器，链路中第二个执行的过滤器，负责获取并验证应用信息和API接口信息。
  * <p>

@@ -45,10 +45,10 @@ public class TaskRuntimeDataProducer {
      * <p>合并后一条消息同时承载任务持久化数据和工作流运行态，消费端按 {@code runtimeContext}
      * 是否为空决定是否执行工作流持久化与状态推进。</p>
      *
-     * @param taskInstances      转换任务实例文档列表
-     * @param taskLogs           转换任务日志文档列表
-     * @param localContextMap    请求上下文信息
-     * @param runtimeContext     工作流运行期上下文；非工作流请求传 null
+     * @param taskInstances       转换任务实例文档列表
+     * @param taskLogs            转换任务日志文档列表
+     * @param localContextMap     请求上下文信息
+     * @param runtimeContext      工作流运行期上下文；非工作流请求传 null
      * @param currentNodeInstance 工作流当前节点实例；非工作流请求传 null
      * @return {@link Mono}，发送完成时 _complete_，发送失败时 _onError_
      */
@@ -65,10 +65,10 @@ public class TaskRuntimeDataProducer {
     /**
      * 同步发送任务运行数据（含工作流运行态），携带指定的上下文与工作流信息。
      *
-     * @param taskInstances      转换任务实例文档列表
-     * @param taskLogs           转换任务日志文档列表
-     * @param localContextMap    请求上下文信息，为 null 时使用空 Map
-     * @param runtimeContext     工作流运行期上下文，非工作流请求传 null
+     * @param taskInstances       转换任务实例文档列表
+     * @param taskLogs            转换任务日志文档列表
+     * @param localContextMap     请求上下文信息，为 null 时使用空 Map
+     * @param runtimeContext      工作流运行期上下文，非工作流请求传 null
      * @param currentNodeInstance 工作流当前节点实例，非工作流请求传 null
      */
     public void send(List<TransformTaskInstanceDocument> taskInstances,

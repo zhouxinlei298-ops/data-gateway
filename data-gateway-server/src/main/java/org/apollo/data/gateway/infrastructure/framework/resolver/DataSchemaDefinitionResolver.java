@@ -46,9 +46,9 @@ public interface DataSchemaDefinitionResolver {
      * @return 目标API请求数据
      */
     default Map<String, Object> resolveTargetRequestData(String targetParamRuleSchema,
-                                                          RequestDataParam requestDataParam,
-                                                          TaskRpcInvocation invocation,
-                                                          ServerApiDataExchange exchange) {
+                                                         RequestDataParam requestDataParam,
+                                                         TaskRpcInvocation invocation,
+                                                         ServerApiDataExchange exchange) {
         return resolveTargetRequestData(targetParamRuleSchema, requestDataParam, invocation);
     }
 

@@ -13,6 +13,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class FieldGetValueProcessorTest {
 
+    private static RequestBodyData body(SchemaFieldTypeEnum bodyType, Object body) {
+        RequestBodyData bodyData = new RequestBodyData();
+        bodyData.setBodyType(bodyType);
+        bodyData.setBody(body);
+        return bodyData;
+    }
+
     @Test
     void transformTaskValueProcessorSerializesStructuredBody() {
         TaskRpcRequest request = new TaskRpcRequest();
@@ -67,12 +74,5 @@ class FieldGetValueProcessorTest {
         Object result = FieldGetValueProcessor.TRANSFORM_TASK_VALUE_PROCESSOR.process("body", request);
 
         assertThat(result).isEqualTo("cipher-text");
-    }
-
-    private static RequestBodyData body(SchemaFieldTypeEnum bodyType, Object body) {
-        RequestBodyData bodyData = new RequestBodyData();
-        bodyData.setBodyType(bodyType);
-        bodyData.setBody(body);
-        return bodyData;
     }
 }

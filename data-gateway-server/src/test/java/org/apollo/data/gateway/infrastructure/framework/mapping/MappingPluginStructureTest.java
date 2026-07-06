@@ -1,10 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.mapping;
 
-import org.apollo.data.gateway.infrastructure.framework.mapping.mode.AdvancedMappingModePlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.mode.MappingModePluginRegistry;
-import org.apollo.data.gateway.infrastructure.framework.mapping.mode.SourceValueMappingModePlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.mode.StaticValueMappingModePlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.mode.ValueMappingModePlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.mode.*;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.TemplateValueComposerPlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.compose.ValueComposerPluginRegistry;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.condition.DefaultMappingConditionPlugin;
@@ -13,17 +9,8 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultva
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.DefaultValuePluginRegistry;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.SafeExpressionDefaultValuePlugin;
 import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.defaultvalue.StaticDefaultValuePlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.BooleanNormalizeTypeConversionPlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.DateFormatTypeConversionPlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.DecimalScaleTypeConversionPlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.NumberNormalizeTypeConversionPlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.StringLowerCaseTypeConversionPlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.TypeConversionPluginRegistry;
-import org.apollo.data.gateway.infrastructure.framework.mapping.skeleton.ConditionRuleSkeletonPlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.skeleton.ComposeRuleSkeletonPlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.skeleton.DefaultRuleSkeletonPlugin;
-import org.apollo.data.gateway.infrastructure.framework.mapping.skeleton.MappingRuleSkeletonPluginRegistry;
-import org.apollo.data.gateway.infrastructure.framework.mapping.skeleton.TypeConversionRuleSkeletonPlugin;
+import org.apollo.data.gateway.infrastructure.framework.mapping.plugin.typeconversion.*;
+import org.apollo.data.gateway.infrastructure.framework.mapping.skeleton.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -36,6 +23,44 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class MappingPluginStructureTest {
+
+    private static void assertComponent(Class<?> type) {
+        assertThat(type.getAnnotation(Component.class))
+                .as(type.getSimpleName())
+                .isNotNull();
+    }
+
+    private static void assertPackage(Class<?> type, String packageSuffix) {
+        assertThat(type.getPackageName())
+                .as(type.getSimpleName())
+                .endsWith(packageSuffix);
+    }
+
+    private static void assertPluginSuffix(Class<?> type) {
+        assertThat(type.getSimpleName())
+                .as(type.getSimpleName())
+                .endsWith("Plugin");
+    }
+
+    private static void assertAutowiredConstructor(Class<?> type) {
+        assertThat(Arrays.stream(type.getDeclaredConstructors())
+                .anyMatch(constructor -> constructor.getAnnotation(Autowired.class) != null))
+                .as(type.getSimpleName())
+                .isTrue();
+    }
+
+    private static void assertHasNestedFieldsClass(Class<?> type) {
+        assertThat(Arrays.stream(type.getDeclaredClasses())
+                .anyMatch(nestedClass -> nestedClass.getSimpleName().equals("Fields")))
+                .as(type.getSimpleName())
+                .isTrue();
+    }
+
+    private static String readSource(Class<?> type) throws Exception {
+        Path sourcePath = Path.of("src/main/java")
+                .resolve(type.getName().replace('.', '/') + ".java");
+        return Files.readString(sourcePath);
+    }
 
     @Test
     void mappingInfrastructureComponentsAreSpringManaged() {
@@ -187,43 +212,5 @@ class MappingPluginStructureTest {
         assertHasNestedFieldsClass(MappingConditionRule.class);
         assertHasNestedFieldsClass(ComposeRule.class);
         assertHasNestedFieldsClass(TypeConversionRule.class);
-    }
-
-    private static void assertComponent(Class<?> type) {
-        assertThat(type.getAnnotation(Component.class))
-                .as(type.getSimpleName())
-                .isNotNull();
-    }
-
-    private static void assertPackage(Class<?> type, String packageSuffix) {
-        assertThat(type.getPackageName())
-                .as(type.getSimpleName())
-                .endsWith(packageSuffix);
-    }
-
-    private static void assertPluginSuffix(Class<?> type) {
-        assertThat(type.getSimpleName())
-                .as(type.getSimpleName())
-                .endsWith("Plugin");
-    }
-
-    private static void assertAutowiredConstructor(Class<?> type) {
-        assertThat(Arrays.stream(type.getDeclaredConstructors())
-                .anyMatch(constructor -> constructor.getAnnotation(Autowired.class) != null))
-                .as(type.getSimpleName())
-                .isTrue();
-    }
-
-    private static void assertHasNestedFieldsClass(Class<?> type) {
-        assertThat(Arrays.stream(type.getDeclaredClasses())
-                .anyMatch(nestedClass -> nestedClass.getSimpleName().equals("Fields")))
-                .as(type.getSimpleName())
-                .isTrue();
-    }
-
-    private static String readSource(Class<?> type) throws Exception {
-        Path sourcePath = Path.of("src/main/java")
-                .resolve(type.getName().replace('.', '/') + ".java");
-        return Files.readString(sourcePath);
     }
 }

@@ -17,6 +17,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class WorkflowConfigurationPersistenceMetadataTest {
 
+    private static String tableDdl(String sql, String tableName) {
+        Pattern pattern = Pattern.compile("(?s)CREATE TABLE IF NOT EXISTS `" + tableName + "` \\(.+?\\) ENGINE");
+        Matcher matcher = pattern.matcher(sql);
+
+        assertThat(matcher.find()).isTrue();
+        return matcher.group();
+    }
+
+    private static void assertNoDeclaredField(Class<?> modelType, String fieldName) {
+        assertThat(Arrays.stream(modelType.getDeclaredFields())
+                .noneMatch(field -> field.getName().equals(fieldName)))
+                .isTrue();
+    }
+
     @Test
     void workflowConfigurationTablesAreGlobalDefinitionsWithoutTenantId() throws IOException {
         String sql = Files.readString(Path.of("../sql/feat-basic-workflow-mysql-ddl.sql"));
@@ -44,20 +58,6 @@ class WorkflowConfigurationPersistenceMetadataTest {
         assertThat(yaml).contains("- sys_workflow_trigger");
         assertThat(yaml).contains("- sys_workflow_task_node");
         assertThat(yaml).contains("- sys_workflow_edge");
-    }
-
-    private static String tableDdl(String sql, String tableName) {
-        Pattern pattern = Pattern.compile("(?s)CREATE TABLE IF NOT EXISTS `" + tableName + "` \\(.+?\\) ENGINE");
-        Matcher matcher = pattern.matcher(sql);
-
-        assertThat(matcher.find()).isTrue();
-        return matcher.group();
-    }
-
-    private static void assertNoDeclaredField(Class<?> modelType, String fieldName) {
-        assertThat(Arrays.stream(modelType.getDeclaredFields())
-                .noneMatch(field -> field.getName().equals(fieldName)))
-                .isTrue();
     }
 
 }

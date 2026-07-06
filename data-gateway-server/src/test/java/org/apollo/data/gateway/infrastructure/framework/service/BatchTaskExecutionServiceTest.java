@@ -15,12 +15,48 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class BatchTaskExecutionServiceTest {
+
+    private static TransformTaskInstanceDocument taskInstance(Long id, String taskId, String targetModelCode) {
+        TransformTaskInstanceDocument instance = new TransformTaskInstanceDocument()
+                .setTenantId("tenant-1")
+                .setTaskId(taskId)
+                .setTaskName(taskId)
+                .setTargetModelCode(targetModelCode)
+                .setTargetModelName(targetModelCode)
+                .setRequestMethod("POST")
+                .setRequestUrl("http://target/" + taskId)
+                .setStatus(TaskStatusEnum.IN_HAND.getCode());
+        instance.setId(id);
+        return instance;
+    }
+
+    private static TaskExecutionOutcome successfulOutcome(TransformTaskInstanceDocument instance) {
+        TaskExecutionResult result = new TaskExecutionResult(
+                instance.getTaskId(),
+                instance.getTargetModelCode(),
+                instance.getTargetModelName(),
+                true,
+                null,
+                null,
+                instance.getTaskId() + "-data",
+                1,
+                LocalDateTime.now(),
+                LocalDateTime.now());
+        TransformTaskLogDocument log = new TransformTaskLogDocument()
+                .setTenantId(instance.getTenantId())
+                .setTaskId(instance.getTaskId())
+                .setInstanceId(instance.getId())
+                .setModelCode(instance.getTargetModelCode())
+                .setModelName(instance.getTargetModelName());
+        instance.setStatus(TaskStatusEnum.SUCCESS.getCode());
+        return new TaskExecutionOutcome(result, log);
+    }
 
     @Test
     void executeBatchKeepsOutcomeMatchedToItsSourceInstanceWhenTasksCompleteOutOfOrder() {
@@ -74,45 +110,9 @@ class BatchTaskExecutionServiceTest {
         BatchTaskExecutionService service = new BatchTaskExecutionService();
 
         assertThatThrownBy(() -> service.validateUniqueTaskIds(List.of(
-                        taskInstance(1L, "duplicate-task", "first-model"),
-                        taskInstance(2L, "duplicate-task", "second-model"))))
+                taskInstance(1L, "duplicate-task", "first-model"),
+                taskInstance(2L, "duplicate-task", "second-model"))))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("重复 taskId");
-    }
-
-    private static TransformTaskInstanceDocument taskInstance(Long id, String taskId, String targetModelCode) {
-        TransformTaskInstanceDocument instance = new TransformTaskInstanceDocument()
-                .setTenantId("tenant-1")
-                .setTaskId(taskId)
-                .setTaskName(taskId)
-                .setTargetModelCode(targetModelCode)
-                .setTargetModelName(targetModelCode)
-                .setRequestMethod("POST")
-                .setRequestUrl("http://target/" + taskId)
-                .setStatus(TaskStatusEnum.IN_HAND.getCode());
-        instance.setId(id);
-        return instance;
-    }
-
-    private static TaskExecutionOutcome successfulOutcome(TransformTaskInstanceDocument instance) {
-        TaskExecutionResult result = new TaskExecutionResult(
-                instance.getTaskId(),
-                instance.getTargetModelCode(),
-                instance.getTargetModelName(),
-                true,
-                null,
-                null,
-                instance.getTaskId() + "-data",
-                1,
-                LocalDateTime.now(),
-                LocalDateTime.now());
-        TransformTaskLogDocument log = new TransformTaskLogDocument()
-                .setTenantId(instance.getTenantId())
-                .setTaskId(instance.getTaskId())
-                .setInstanceId(instance.getId())
-                .setModelCode(instance.getTargetModelCode())
-                .setModelName(instance.getTargetModelName());
-        instance.setStatus(TaskStatusEnum.SUCCESS.getCode());
-        return new TaskExecutionOutcome(result, log);
     }
 }

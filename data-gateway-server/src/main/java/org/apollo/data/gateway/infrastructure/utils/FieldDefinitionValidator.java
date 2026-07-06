@@ -14,9 +14,6 @@ import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
  */
 public class FieldDefinitionValidator {
 
-    public record ParentField(String code, String path) {
-    }
-
     public static void validate(String fieldCode, String fieldPath, String fieldType) {
         String[] pathParts = validateFieldPath(fieldPath);
         String[] codeParts = validateFieldCode(fieldCode);
@@ -95,5 +92,8 @@ public class FieldDefinitionValidator {
             }
         }
         return false;
+    }
+
+    public record ParentField(String code, String path) {
     }
 }

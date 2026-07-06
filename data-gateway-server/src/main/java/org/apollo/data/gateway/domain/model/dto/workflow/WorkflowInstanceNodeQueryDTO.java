@@ -10,9 +10,10 @@ import java.io.Serializable;
  * <p>
  * 工作流实例节点查询DTO
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-22 08:58:53
  * @version 1.0
+ * @since 2026-06-22 08:58:53
  */
 @Data
 @Accessors(chain = true)

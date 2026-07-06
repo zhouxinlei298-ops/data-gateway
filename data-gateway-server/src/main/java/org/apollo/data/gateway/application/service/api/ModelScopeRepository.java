@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.application.service.api;
 
-import org.apollo.data.gateway.infrastructure.entity.api.ModelScope;
 import com.baomidou.mybatisplus.extension.service.IService;
+import org.apollo.data.gateway.infrastructure.entity.api.ModelScope;
 
 /**
  * <p>

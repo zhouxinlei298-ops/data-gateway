@@ -12,11 +12,7 @@ import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVari
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
-import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaDatasourceEnum;
-import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaRoleEnum;
-import org.apollo.data.gateway.infrastructure.framework.enums.ResponseDataSchemaRoleEnum;
-import org.apollo.data.gateway.infrastructure.framework.enums.ResponseSchemaRoleEnum;
-import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.*;
 import org.apollo.data.gateway.infrastructure.framework.resolver.processor.FieldGetValueProcessor;
 import org.apollo.data.gateway.infrastructure.framework.resolver.processor.FieldProcessor;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
@@ -152,9 +148,9 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      */
     @Override
     public Map<String, Object> resolveTargetRequestData(String targetParamRuleSchema,
-                                                         RequestDataParam requestDataParam,
-                                                         TaskRpcInvocation invocation,
-                                                         ServerApiDataExchange exchange) {
+                                                        RequestDataParam requestDataParam,
+                                                        TaskRpcInvocation invocation,
+                                                        ServerApiDataExchange exchange) {
         // 解析目标入参规则定义，生成目标API请求数据。
         RequestSchemaDefinition schema = parseRequestSchema(targetParamRuleSchema);
         Map<String, Object> result = new HashMap<>();

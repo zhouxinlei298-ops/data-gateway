@@ -3,15 +3,8 @@ package org.apollo.data.gateway.infrastructure.framework.mapping.mode;
 import com.github.sparkzxl.core.support.ArgumentException;
 import org.apollo.data.gateway.domain.model.dto.task.TaskFieldMappingDTO;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
-import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRule;
-import org.apollo.data.gateway.infrastructure.framework.mapping.ComposeRuleType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.CompiledMappingPlan;
-import org.apollo.data.gateway.infrastructure.framework.mapping.DefaultValueRule;
-import org.apollo.data.gateway.infrastructure.framework.mapping.DefaultValueType;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingExecutionContext;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingFieldStep;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingModeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.mapping.*;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,6 +16,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class MappingModePluginRegistryTest {
 
     private final MappingModePluginRegistry registry = new MappingModePluginRegistry();
+
+    private static TaskFieldMappingDTO base() {
+        return new TaskFieldMappingDTO()
+                .setSourceFieldId(10L)
+                .setTargetFieldId(20L);
+    }
 
     @Test
     void sourceValueModeKeepsDefaultAndTypeConversionRulesOnly() {
@@ -189,11 +188,5 @@ class MappingModePluginRegistryTest {
         assertThat(registry.get(MappingModeEnum.ADVANCED)
                 .initialValue("SOURCE", context, staticStep, (ignoredContext, ignoredStep) -> "COMPOSED"))
                 .isEqualTo("SOURCE");
-    }
-
-    private static TaskFieldMappingDTO base() {
-        return new TaskFieldMappingDTO()
-                .setSourceFieldId(10L)
-                .setTargetFieldId(20L);
     }
 }

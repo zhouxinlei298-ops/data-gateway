@@ -410,7 +410,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     }
 
     /**
-    * 断言工作流定义允许编辑（未启用状态）。
+     * 断言工作流定义允许编辑（未启用状态）。
      * 已启用的工作流定义配置锁定，不允许增删改子配置
      *
      * @param workflowId: 工作流ID

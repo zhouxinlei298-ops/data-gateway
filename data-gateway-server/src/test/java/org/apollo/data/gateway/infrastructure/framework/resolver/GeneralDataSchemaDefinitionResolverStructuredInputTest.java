@@ -4,12 +4,7 @@ import com.github.sparkzxl.core.json.JsonUtils;
 import org.apollo.data.gateway.domain.repository.application.EnvironmentVariableRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
-import org.apollo.data.gateway.infrastructure.framework.entity.RequestBodyData;
-import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
-import org.apollo.data.gateway.infrastructure.framework.entity.RequestSchemaDefinition;
-import org.apollo.data.gateway.infrastructure.framework.entity.ResponseSchemaDefinition;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcInvocation;
-import org.apollo.data.gateway.infrastructure.framework.entity.TaskRpcRequest;
+import org.apollo.data.gateway.infrastructure.framework.entity.*;
 import org.apollo.data.gateway.infrastructure.framework.enums.RequestSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.ResponseDataSchemaRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
@@ -22,12 +17,60 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class GeneralDataSchemaDefinitionResolverStructuredInputTest {
+
+    private static String schema() {
+        return """
+                {
+                  "type": "OBJECT",
+                  "properties": {
+                    "appId": {
+                      "type": "STRING",
+                      "datasource": "request_param"
+                    },
+                    "code": {
+                      "type": "STRING",
+                      "datasource": "request_param"
+                    },
+                    "param": {
+                      "type": "STRING",
+                      "datasource": "request_param"
+                    }
+                  }
+                }
+                """;
+    }
+
+    private static String requestDataSchema() {
+        return """
+                {
+                  "type": "OBJECT",
+                  "properties": {
+                    "dataInfo": {
+                      "type": "JSON",
+                      "required": true,
+                      "x-role": "request_data"
+                    }
+                  }
+                }
+                """;
+    }
+
+    private static String environmentSchema() {
+        return """
+                {
+                  "type": "OBJECT",
+                  "properties": {
+                    "appKey": {
+                      "type": "STRING",
+                      "datasource": "environment_variable"
+                    }
+                  }
+                }
+                """;
+    }
 
     @Test
     void resolveRequestDataNormalizesResolvedJsonStringBody() {
@@ -200,56 +243,5 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
         String second = ReflectionTestUtils.invokeMethod(resolver, "cacheKey", "BB");
 
         assertThat(first).isNotEqualTo(second);
-    }
-
-    private static String schema() {
-        return """
-                {
-                  "type": "OBJECT",
-                  "properties": {
-                    "appId": {
-                      "type": "STRING",
-                      "datasource": "request_param"
-                    },
-                    "code": {
-                      "type": "STRING",
-                      "datasource": "request_param"
-                    },
-                    "param": {
-                      "type": "STRING",
-                      "datasource": "request_param"
-                    }
-                  }
-                }
-                """;
-    }
-
-    private static String requestDataSchema() {
-        return """
-                {
-                  "type": "OBJECT",
-                  "properties": {
-                    "dataInfo": {
-                      "type": "JSON",
-                      "required": true,
-                      "x-role": "request_data"
-                    }
-                  }
-                }
-                """;
-    }
-
-    private static String environmentSchema() {
-        return """
-                {
-                  "type": "OBJECT",
-                  "properties": {
-                    "appKey": {
-                      "type": "STRING",
-                      "datasource": "environment_variable"
-                    }
-                  }
-                }
-                """;
     }
 }

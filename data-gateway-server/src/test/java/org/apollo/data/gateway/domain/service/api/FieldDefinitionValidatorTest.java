@@ -42,9 +42,9 @@ class FieldDefinitionValidatorTest {
     @Test
     void rejectsSourcePathWithoutLeadingSlash() {
         assertThatThrownBy(() -> validator.validate(
-                        "userCode",
-                        "userCode",
-                        FieldTypeEnum.STRING.getCode()))
+                "userCode",
+                "userCode",
+                FieldTypeEnum.STRING.getCode()))
                 .isInstanceOf(ArgumentException.class)
                 .hasMessageContaining("字段路径必须以 / 开头");
     }
@@ -58,9 +58,9 @@ class FieldDefinitionValidatorTest {
     @Test
     void rejectsTooDeepFieldPath() {
         assertThatThrownBy(() -> validator.validate(
-                        "files.meta.name",
-                        "/files/meta/name",
-                        FieldTypeEnum.STRING.getCode()))
+                "files.meta.name",
+                "/files/meta/name",
+                FieldTypeEnum.STRING.getCode()))
                 .isInstanceOf(ArgumentException.class)
                 .hasMessageContaining("仅支持普通字段 /userCode 或一层对象/集合子字段");
     }
@@ -68,9 +68,9 @@ class FieldDefinitionValidatorTest {
     @Test
     void rejectsNestedChildCodeWithoutDot() {
         assertThatThrownBy(() -> validator.validate(
-                        "id",
-                        "/organizationList/objectId",
-                        FieldTypeEnum.STRING.getCode()))
+                "id",
+                "/organizationList/objectId",
+                FieldTypeEnum.STRING.getCode()))
                 .isInstanceOf(ArgumentException.class)
                 .hasMessageContaining("字段编码必须使用点号格式");
     }

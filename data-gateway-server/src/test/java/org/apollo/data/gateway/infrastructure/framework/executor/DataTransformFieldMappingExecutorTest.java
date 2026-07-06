@@ -9,13 +9,12 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.*;
-import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
 import org.apollo.data.gateway.infrastructure.framework.enums.ApiRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.SchemaFieldTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.TaskBodyRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanCompiler;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanExecutor;
-import org.apollo.data.gateway.infrastructure.framework.resolver.GeneralDataSchemaDefinitionResolver;
+import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleType;
 import org.apollo.data.gateway.infrastructure.framework.resolver.RequestBodyDataResolver;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.apollo.gateway.common.entity.ApiData;
@@ -31,13 +30,134 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class DataTransformFieldMappingExecutorTest {
+
+    private static void mockRepositories(DataTransformFieldMappingExecutor executor) {
+        mockRepositories(executor, new MappingPlanCompiler());
+    }
+
+    private static void mockRepositories(DataTransformFieldMappingExecutor executor, MappingPlanCompiler mappingPlanCompiler) {
+        mockRepositories(executor, mappingPlanCompiler, null, List.of(fieldMapping("id", "targetId")));
+    }
+
+    private static void mockRepositories(DataTransformFieldMappingExecutor executor,
+                                         MappingPlanCompiler mappingPlanCompiler,
+                                         String requestDataDefinition,
+                                         List<FieldMapping> fieldMappings) {
+        ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
+        ApiRepository apiRepository = mock(ApiRepository.class);
+        FieldMappingRepository fieldMappingRepository = mock(FieldMappingRepository.class);
+
+        when(applicationRepository.getApplicationDataByAppId("target-app"))
+                .thenReturn(new ApplicationData()
+                        .setAppId("target-app")
+                        .setEndpoint("https://target.example"));
+        when(apiRepository.getApiDataByModelCode("target-app", "target-model"))
+                .thenReturn(new ApiData()
+                        .setApiRole(ApiRoleEnum.TARGET.getCode())
+                        .setApiPath("/users")
+                        .setRequestMethod("POST")
+                        .setRequestDataSchema(requestDataDefinition));
+        when(fieldMappingRepository.listByMappingId(10L))
+                .thenReturn(fieldMappings);
+
+        ReflectionTestUtils.setField(executor, "applicationRepository", applicationRepository);
+        ReflectionTestUtils.setField(executor, "apiRepository", apiRepository);
+        ReflectionTestUtils.setField(executor, "fieldMappingRepository", fieldMappingRepository);
+        ReflectionTestUtils.setField(executor, "mappingPlanCompiler", mappingPlanCompiler);
+        ReflectionTestUtils.setField(executor, "mappingPlanExecutor", new MappingPlanExecutor());
+    }
+
+    private static FieldMapping fieldMapping(String sourcePath, String targetCode) {
+        return fieldMapping(sourcePath, targetCode, SchemaFieldTypeEnum.STRING);
+    }
+
+    private static FieldMapping fieldMapping(String sourcePath, String targetCode, SchemaFieldTypeEnum targetType) {
+        return new FieldMapping()
+                .setSourceField(new ApiRequestField().setFieldPath(sourcePath))
+                .setTargetField(new ApiRequestField()
+                        .setFieldCode(targetCode)
+                        .setFieldType(targetType.getCode())
+                        .setRequired(true));
+    }
+
+    private static FieldMapping fieldMappingWithStaticDefault(String sourcePath, String targetCode, String defaultValue) {
+        return fieldMapping(sourcePath, targetCode)
+                .setMappingMode("SOURCE_VALUE")
+                .setDefaultRuleId(1L)
+                .setDefaultRule(new MappingRule()
+                        .setRuleType(MappingRuleType.DEFAULT.name())
+                        .setRuleConfig("{\"type\":\"STATIC\",\"value\":\"" + defaultValue + "\"}"));
+    }
+
+    private static ResponseFieldData responseField(String fieldCode, String fieldPath) {
+        return new ResponseFieldData()
+                .setFieldCode(fieldCode)
+                .setFieldPath(fieldPath)
+                .setFieldType(SchemaFieldTypeEnum.STRING.getCode())
+                .setRequired(false);
+    }
+
+    private static DefaultServerApiDataExchange exchangeWithMappedBodyAndFullDecryptBody() {
+        RequestBodyData sourceBody = RequestBodyDataResolver.of(Map.of("id", "u-1"), SchemaFieldTypeEnum.JSON);
+
+        DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(
+                new RequestDataParam().setParam("raw-encrypted-param"), null, null);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY, sourceBody);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY,
+                RequestBodyDataResolver.of(
+                        Map.of("dataInfo", Map.of("id", "u-1"), "timestamp", "2026-05-30"),
+                        SchemaFieldTypeEnum.JSON));
+        return exchange;
+    }
+
+    private static DefaultServerApiDataExchange exchangeWithUserDataInfoBody() {
+        DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(
+                new RequestDataParam().setParam("raw-encrypted-param"), null, null);
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY,
+                RequestBodyDataResolver.of(userDataInfo(), SchemaFieldTypeEnum.JSON));
+        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY,
+                RequestBodyDataResolver.of(fullUserDataInfoBody(), SchemaFieldTypeEnum.JSON));
+        return exchange;
+    }
+
+    private static Map<String, Object> fullUserDataInfoBody() {
+        return Map.of("dataInfo", userDataInfo());
+    }
+
+    private static Map<String, Object> userDataInfo() {
+        Map<String, Object> dataInfo = new LinkedHashMap<>();
+        dataInfo.put("id", "2061388366171742209");
+        dataInfo.put("userCode", "62a7a9c42d5f4d9fa562cba4ebefc12a");
+        dataInfo.put("username", "18358157307");
+        dataInfo.put("name", "黄旭磊");
+        dataInfo.put("phoneNumber", "******");
+        dataInfo.put("status", true);
+        dataInfo.put("organizationList", List.of(Map.of(
+                "id", "913303827420145833",
+                "type", "proprietor_unit",
+                "typeName", "业主单位",
+                "name", "乐清经济开发区投资发展有限公司",
+                "objectId", "2061388105713852418")));
+        return dataInfo;
+    }
+
+    private static String requestDataSchema() {
+        return """
+                {
+                  "type": "OBJECT",
+                  "properties": {
+                    "dataInfo": {
+                      "type": "JSON",
+                      "required": true,
+                      "x-role": "request_data"
+                    }
+                  }
+                }
+                """;
+    }
 
     @Test
     void transformRequestKeepsFullSourceDecryptBodyAndMappedTargetBody() {
@@ -209,130 +329,5 @@ class DataTransformFieldMappingExecutorTest {
                 List.of(responseField("ignoredBySavedMapping", "/ignored")));
 
         assertThat(transformed).isEqualTo(Map.of("status", "PAID"));
-    }
-
-    private static void mockRepositories(DataTransformFieldMappingExecutor executor) {
-        mockRepositories(executor, new MappingPlanCompiler());
-    }
-
-    private static void mockRepositories(DataTransformFieldMappingExecutor executor, MappingPlanCompiler mappingPlanCompiler) {
-        mockRepositories(executor, mappingPlanCompiler, null, List.of(fieldMapping("id", "targetId")));
-    }
-
-    private static void mockRepositories(DataTransformFieldMappingExecutor executor,
-                                         MappingPlanCompiler mappingPlanCompiler,
-                                         String requestDataDefinition,
-                                         List<FieldMapping> fieldMappings) {
-        ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
-        ApiRepository apiRepository = mock(ApiRepository.class);
-        FieldMappingRepository fieldMappingRepository = mock(FieldMappingRepository.class);
-
-        when(applicationRepository.getApplicationDataByAppId("target-app"))
-                .thenReturn(new ApplicationData()
-                        .setAppId("target-app")
-                        .setEndpoint("https://target.example"));
-        when(apiRepository.getApiDataByModelCode("target-app", "target-model"))
-                .thenReturn(new ApiData()
-                        .setApiRole(ApiRoleEnum.TARGET.getCode())
-                        .setApiPath("/users")
-                        .setRequestMethod("POST")
-                        .setRequestDataSchema(requestDataDefinition));
-        when(fieldMappingRepository.listByMappingId(10L))
-                .thenReturn(fieldMappings);
-
-        ReflectionTestUtils.setField(executor, "applicationRepository", applicationRepository);
-        ReflectionTestUtils.setField(executor, "apiRepository", apiRepository);
-        ReflectionTestUtils.setField(executor, "fieldMappingRepository", fieldMappingRepository);
-        ReflectionTestUtils.setField(executor, "mappingPlanCompiler", mappingPlanCompiler);
-        ReflectionTestUtils.setField(executor, "mappingPlanExecutor", new MappingPlanExecutor());
-    }
-
-    private static FieldMapping fieldMapping(String sourcePath, String targetCode) {
-        return fieldMapping(sourcePath, targetCode, SchemaFieldTypeEnum.STRING);
-    }
-
-    private static FieldMapping fieldMapping(String sourcePath, String targetCode, SchemaFieldTypeEnum targetType) {
-        return new FieldMapping()
-                .setSourceField(new ApiRequestField().setFieldPath(sourcePath))
-                .setTargetField(new ApiRequestField()
-                        .setFieldCode(targetCode)
-                        .setFieldType(targetType.getCode())
-                        .setRequired(true));
-    }
-
-    private static FieldMapping fieldMappingWithStaticDefault(String sourcePath, String targetCode, String defaultValue) {
-        return fieldMapping(sourcePath, targetCode)
-                .setMappingMode("SOURCE_VALUE")
-                .setDefaultRuleId(1L)
-                .setDefaultRule(new MappingRule()
-                        .setRuleType(MappingRuleType.DEFAULT.name())
-                        .setRuleConfig("{\"type\":\"STATIC\",\"value\":\"" + defaultValue + "\"}"));
-    }
-
-    private static ResponseFieldData responseField(String fieldCode, String fieldPath) {
-        return new ResponseFieldData()
-                .setFieldCode(fieldCode)
-                .setFieldPath(fieldPath)
-                .setFieldType(SchemaFieldTypeEnum.STRING.getCode())
-                .setRequired(false);
-    }
-
-    private static DefaultServerApiDataExchange exchangeWithMappedBodyAndFullDecryptBody() {
-        RequestBodyData sourceBody = RequestBodyDataResolver.of(Map.of("id", "u-1"), SchemaFieldTypeEnum.JSON);
-
-        DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(
-                new RequestDataParam().setParam("raw-encrypted-param"), null, null);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY, sourceBody);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY,
-                RequestBodyDataResolver.of(
-                        Map.of("dataInfo", Map.of("id", "u-1"), "timestamp", "2026-05-30"),
-                        SchemaFieldTypeEnum.JSON));
-        return exchange;
-    }
-
-    private static DefaultServerApiDataExchange exchangeWithUserDataInfoBody() {
-        DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(
-                new RequestDataParam().setParam("raw-encrypted-param"), null, null);
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_SCHEMA_DATA_BODY,
-                RequestBodyDataResolver.of(userDataInfo(), SchemaFieldTypeEnum.JSON));
-        exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_REQUEST_DATA_DECRYPT_BODY,
-                RequestBodyDataResolver.of(fullUserDataInfoBody(), SchemaFieldTypeEnum.JSON));
-        return exchange;
-    }
-
-    private static Map<String, Object> fullUserDataInfoBody() {
-        return Map.of("dataInfo", userDataInfo());
-    }
-
-    private static Map<String, Object> userDataInfo() {
-        Map<String, Object> dataInfo = new LinkedHashMap<>();
-        dataInfo.put("id", "2061388366171742209");
-        dataInfo.put("userCode", "62a7a9c42d5f4d9fa562cba4ebefc12a");
-        dataInfo.put("username", "18358157307");
-        dataInfo.put("name", "黄旭磊");
-        dataInfo.put("phoneNumber", "******");
-        dataInfo.put("status", true);
-        dataInfo.put("organizationList", List.of(Map.of(
-                "id", "913303827420145833",
-                "type", "proprietor_unit",
-                "typeName", "业主单位",
-                "name", "乐清经济开发区投资发展有限公司",
-                "objectId", "2061388105713852418")));
-        return dataInfo;
-    }
-
-    private static String requestDataSchema() {
-        return """
-                {
-                  "type": "OBJECT",
-                  "properties": {
-                    "dataInfo": {
-                      "type": "JSON",
-                      "required": true,
-                      "x-role": "request_data"
-                    }
-                  }
-                }
-                """;
     }
 }

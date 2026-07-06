@@ -8,9 +8,10 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
  * <p>
  * 映射通用规则 Mapper
  * </p>
+ *
  * @author zhouxinlei
- * @since 2026-06-22 08:48:33
  * @version 1.0
+ * @since 2026-06-22 08:48:33
  */
 @Mapper
 public interface MappingRuleMapper extends BaseMapper<MappingRule> {

@@ -8,8 +8,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.mapping.ValueMappingItemService;
 import org.apollo.data.gateway.domain.convert.mapping.ValueMappingItemConvert;
-import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemBatchSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.ValueMappingItemVO;
@@ -318,7 +318,7 @@ public class ValueMappingItemServiceImpl implements ValueMappingItemService {
     /**
      * 修改后处理：失效值映射缓存及关联字段映射缓存（覆盖新旧所属规则）
      *
-     * @param entity:   值映射项
+     * @param entity:    值映射项
      * @param oldEntity: 修改前的值映射项
      * @author zhouxinlei
      * @since 2026-05-03

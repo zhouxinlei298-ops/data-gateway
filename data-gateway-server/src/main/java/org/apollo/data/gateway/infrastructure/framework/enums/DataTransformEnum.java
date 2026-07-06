@@ -17,6 +17,7 @@ public enum DataTransformEnum {
 
     private final String code;
     private final String message;
+
     DataTransformEnum(String code, String message) {
         this.code = code;
         this.message = message;
