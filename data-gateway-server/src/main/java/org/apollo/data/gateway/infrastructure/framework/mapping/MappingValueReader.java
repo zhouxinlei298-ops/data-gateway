@@ -5,6 +5,7 @@ import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequ
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -24,7 +25,7 @@ public class MappingValueReader {
      * 从源请求体中读取字段值。
      *
      * @param context         映射执行上下文
-     * @param sourceFieldPath 源字段路径，当前支持 {@code /field} 和 {@code /array/field}
+     * @param sourceFieldPath 源字段路径，支持 {@code /field}、{@code /object/field} 嵌套对象属性与 {@code /array/field} 数组元素字段，可任意层级组合
      * @return 字段值；源为数组时返回每行值列表；不存在时返回 null
      */
     public Object readSourceValue(MappingExecutionContext context, String sourceFieldPath) {
@@ -54,22 +55,25 @@ public class MappingValueReader {
     }
 
     private Object readSourceObjectValue(JsonNode sourceNode, String sourceFieldPath) {
+        // 按路径段逐层下钻：对象节点直接取属性，数组节点对每个元素递归剩余路径，
+        // 从而同时支持 /field、/object/field 嵌套对象属性与 /array/field 数组元素字段。
         String[] pathParts = normalizePath(sourceFieldPath);
-        if (pathParts.length == 1) {
-            return convertJsonNodeToValue(sourceNode.get(pathParts[0]));
-        }
-        if (pathParts.length == 2) {
-            JsonNode arrayNode = sourceNode.get(pathParts[0]);
-            if (arrayNode == null || !arrayNode.isArray()) {
+        JsonNode current = sourceNode;
+        for (int index = 0; index < pathParts.length; index++) {
+            if (current == null || current.isNull()) {
                 return null;
             }
-            List<Object> itemValues = new ArrayList<>();
-            for (JsonNode itemNode : arrayNode) {
-                itemValues.add(convertJsonNodeToValue(itemNode.get(pathParts[1])));
+            if (current.isArray()) {
+                String remainingPath = buildRemainingPath(pathParts, index);
+                List<Object> itemValues = new ArrayList<>();
+                for (JsonNode itemNode : current) {
+                    itemValues.add(readSourceObjectValue(itemNode, remainingPath));
+                }
+                return itemValues;
             }
-            return itemValues;
+            current = current.get(pathParts[index]);
         }
-        return null;
+        return convertJsonNodeToValue(current);
     }
 
     private boolean isMissingOrEmptySource(JsonNode sourceNode, String sourceFieldPath) {
@@ -88,21 +92,26 @@ public class MappingValueReader {
             return false;
         }
         String[] pathParts = normalizePath(sourceFieldPath);
-        if (pathParts.length == 1) {
-            return isEmptyValueNode(sourceNode.get(pathParts[0]));
-        }
-        if (pathParts.length == 2) {
-            JsonNode arrayNode = sourceNode.get(pathParts[0]);
-            if (arrayNode == null || !arrayNode.isArray() || arrayNode.isEmpty()) {
+        JsonNode current = sourceNode;
+        for (int index = 0; index < pathParts.length; index++) {
+            if (current == null || current.isNull()) {
                 return true;
             }
-            for (JsonNode itemNode : arrayNode) {
-                if (isEmptyValueNode(itemNode.get(pathParts[1]))) {
+            if (current.isArray()) {
+                if (current.isEmpty()) {
                     return true;
                 }
+                String remainingPath = buildRemainingPath(pathParts, index);
+                for (JsonNode itemNode : current) {
+                    if (isMissingOrEmptySource(itemNode, remainingPath)) {
+                        return true;
+                    }
+                }
+                return false;
             }
+            current = current.get(pathParts[index]);
         }
-        return false;
+        return isEmptyValueNode(current);
     }
 
     private boolean isEmptyValueNode(JsonNode valueNode) {
@@ -113,6 +122,10 @@ public class MappingValueReader {
 
     private String[] normalizePath(String path) {
         return path.replaceFirst("^/", "").split("/");
+    }
+
+    private String buildRemainingPath(String[] pathParts, int startIndex) {
+        return "/" + String.join("/", Arrays.copyOfRange(pathParts, startIndex, pathParts.length));
     }
 
     private Object convertJsonNodeToValue(JsonNode node) {

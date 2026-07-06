@@ -52,6 +52,52 @@ class MappingValueReaderTest {
     }
 
     @Test
+    void readNestedObjectPropertyValues() {
+        MappingExecutionContext context = MappingExecutionContext.from(
+                """
+                        {
+                          "username": "csgys002",
+                          "enterpriseInfo": {
+                            "socialCreditCode": "914101047295990467",
+                            "enterpriseName": "徐健楠",
+                            "contact": {
+                              "phone": "13968075858"
+                            }
+                          }
+                        }
+                        """,
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+
+        assertThat(reader.readSourceValue(context, "/enterpriseInfo/socialCreditCode"))
+                .isEqualTo("914101047295990467");
+        assertThat(reader.readSourceValue(context, "/enterpriseInfo/enterpriseName"))
+                .isEqualTo("徐健楠");
+        // 深层嵌套对象属性
+        assertThat(reader.readSourceValue(context, "/enterpriseInfo/contact/phone"))
+                .isEqualTo("13968075858");
+        // 嵌套对象缺失返回 null
+        assertThat(reader.readSourceValue(context, "/enterpriseInfo/missing")).isNull();
+        assertThat(reader.readSourceValue(context, "/notExist/socialCreditCode")).isNull();
+    }
+
+    @Test
+    void detectMissingOrEmptyNestedObjectPropertyValues() {
+        MappingExecutionContext context = MappingExecutionContext.from(
+                Map.of(
+                        "enterpriseInfo", Map.of("socialCreditCode", "914101047295990467", "enterpriseName", "")),
+                SchemaFieldTypeEnum.JSON,
+                Map.of(),
+                CompiledMappingPlan.builder().mappingId(10L).steps(List.of()).build());
+
+        assertThat(reader.isMissingOrEmptySource(context, "/enterpriseInfo/socialCreditCode")).isFalse();
+        assertThat(reader.isMissingOrEmptySource(context, "/enterpriseInfo/enterpriseName")).isTrue();
+        assertThat(reader.isMissingOrEmptySource(context, "/enterpriseInfo/missing")).isTrue();
+        assertThat(reader.isMissingOrEmptySource(context, "/notExist/socialCreditCode")).isTrue();
+    }
+
+    @Test
     void readScalarValuesFromJsonArrayContext() {
         MappingExecutionContext context = MappingExecutionContext.from(
                 List.of(
