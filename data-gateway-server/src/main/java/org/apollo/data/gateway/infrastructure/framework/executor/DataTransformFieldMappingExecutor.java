@@ -16,6 +16,7 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.CompiledMappingP
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanCompiler;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingPlanExecutor;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.gateway.common.entity.ResponseFieldData;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -96,6 +97,8 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
                 fieldMappingList);
         Object transformBodyData = mappingPlanExecutor.execute(requestSchemaBody, schemaBodyType, mappingPlan);
 
+        ApiData targetApiData = invocation.getTargetApiData();
+        String requestDataSchema = targetApiData.getRequestDataSchema();
         // 步骤5: 设置各种格式的请求体
         String encryptedParam = exchange.getRequestDataParam().getParam();
         RequestBodyData sourceDecryptBody = getSourceDecryptRequestBody(exchange);
