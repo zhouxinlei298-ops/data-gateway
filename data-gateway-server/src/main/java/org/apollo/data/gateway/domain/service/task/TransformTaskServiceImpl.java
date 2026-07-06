@@ -551,6 +551,9 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 fillFieldMappingConfig(fieldMapping, taskFieldMappingDto);
                 fieldMappingList.add(fieldMapping);
             }
+        } else {
+            // 关闭请求转换时清空映射配置ID，避免悬空外键指向已被 clearFieldMappingData 删除的记录
+            transformTask.setRequestMappingId(null);
         }
         Boolean responseTransform = transformTask.getResponseTransform();
         if (responseTransform) {
@@ -571,6 +574,9 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 fillFieldMappingConfig(fieldMapping, taskFieldMappingDto);
                 fieldMappingList.add(fieldMapping);
             }
+        } else {
+            // 关闭响应转换时清空映射配置ID，避免悬空外键指向已被 clearFieldMappingData 删除的记录
+            transformTask.setResponseMappingId(null);
         }
 
         if (CollectionUtils.isNotEmpty(dataMappingList)) {
@@ -795,6 +801,9 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     private void buildUpdateWrapper(TransformTask transformTask, LambdaUpdateWrapper<TransformTask> updateWrapper) {
         // 更新条件以及设值
         updateWrapper.eq(TransformTask::getId, transformTask.getId());
+        // mappingId 在关闭转换时会被置为 null，需显式 set 以绕过默认 NOT_NULL 字段策略
+        updateWrapper.set(TransformTask::getRequestMappingId, transformTask.getRequestMappingId());
+        updateWrapper.set(TransformTask::getResponseMappingId, transformTask.getResponseMappingId());
     }
 
     /**
