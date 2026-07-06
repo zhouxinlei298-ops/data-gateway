@@ -265,19 +265,13 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
         for (Map.Entry<String, RequestSchemaDefinition> entry : properties.entrySet()) {
             String fieldName = entry.getKey();
             RequestSchemaDefinition fieldDef = entry.getValue();
-            result.put(fieldName, wrapRequestField(fieldDef, data));
+            if (RequestSchemaRoleEnum.REQUEST_DATA.getCode().equals(fieldDef.getXRole())) {
+                result.put(fieldName, data);
+            } else {
+                result.put(fieldName, null);
+            }
         }
         return result;
-    }
-
-    private Object wrapRequestField(RequestSchemaDefinition fieldDef, Object data) {
-        if (RequestSchemaRoleEnum.REQUEST_DATA.getCode().equals(fieldDef.getXRole())) {
-            return data;
-        }
-        if (fieldDef.getType() != null && fieldDef.getType().isObject()) {
-            return wrapRequestData(fieldDef, data);
-        }
-        return null;
     }
 
     /**

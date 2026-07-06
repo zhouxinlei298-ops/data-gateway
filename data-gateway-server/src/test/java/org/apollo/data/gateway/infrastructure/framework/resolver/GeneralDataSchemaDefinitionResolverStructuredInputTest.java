@@ -123,6 +123,56 @@ class GeneralDataSchemaDefinitionResolverStructuredInputTest {
     }
 
     @Test
+    void resolveTargetRequestBodyWrapsOnlyRootOrTopLevelRequestData() {
+        GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
+        String targetRequestSchema = """
+                {
+                  "type": "OBJECT",
+                  "properties": {
+                    "dataInfo": {
+                      "type": "JSON",
+                      "required": true,
+                      "x-role": "request_data"
+                    },
+                    "metadata": {
+                      "type": "OBJECT",
+                      "properties": {
+                        "traceId": {
+                          "type": "STRING"
+                        }
+                      }
+                    }
+                  }
+                }
+                """;
+
+        RequestBodyData result = resolver.resolveTargetRequestBody(targetRequestSchema, Map.of("id", "u-1"));
+
+        assertThat(result.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
+        assertThat(result.getBody()).isInstanceOf(Map.class);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> body = (Map<String, Object>) result.getBody();
+        assertThat(body).containsEntry("dataInfo", Map.of("id", "u-1"))
+                .containsEntry("metadata", null);
+    }
+
+    @Test
+    void resolveTargetRequestBodyUsesWholeDataWhenRootIsRequestDataRole() {
+        GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
+        RequestSchemaDefinition targetRequestSchema = RequestSchemaDefinition.builder()
+                .type(SchemaFieldTypeEnum.JSON)
+                .xRole(RequestSchemaRoleEnum.REQUEST_DATA.getCode())
+                .build();
+
+        RequestBodyData result = resolver.resolveTargetRequestBody(
+                JsonUtils.getJson().toJson(targetRequestSchema),
+                Map.of("id", "u-1"));
+
+        assertThat(result.getBodyType()).isEqualTo(SchemaFieldTypeEnum.JSON);
+        assertThat(result.getBody()).isEqualTo(Map.of("id", "u-1"));
+    }
+
+    @Test
     void resolveResponseDataUsesWholeResponseDataWhenSchemaIsBlank() {
         GeneralDataSchemaDefinitionResolver resolver = new GeneralDataSchemaDefinitionResolver();
 
