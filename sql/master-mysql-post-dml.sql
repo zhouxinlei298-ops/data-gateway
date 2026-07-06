@@ -45,11 +45,6 @@ where api_role = 'SOURCE'
 select id, app_id, model_code
 from sys_api
 where api_role = 'TARGET'
-  and (request_data_schema is null or trim(request_data_schema) = '');
-
-select id, app_id, model_code
-from sys_api
-where api_role = 'TARGET'
   and (request_is_encrypted = 1
        or (request_example is not null and trim(request_example) <> ''));
 

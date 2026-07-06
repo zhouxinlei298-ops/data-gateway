@@ -241,12 +241,12 @@ public class GeneralDataSchemaDefinitionResolver implements DataSchemaDefinition
      * 按目标API请求结构定义，将字段映射后的业务数据放回 REQUEST_DATA 节点。
      */
     @Override
-    public RequestBodyData resolveTargetRequestBody(String requestDataSchema, Object data) {
-        if (StringUtils.isBlank(requestDataSchema)) {
+    public RequestBodyData resolveTargetRequestBody(String targetRequestDataSchema, Object data) {
+        if (StringUtils.isBlank(targetRequestDataSchema)) {
             return RequestBodyDataResolver.normalizeBody(data, inferBodyType(data));
         }
 
-        RequestSchemaDefinition schema = parseRequestSchema(requestDataSchema);
+        RequestSchemaDefinition schema = parseRequestSchema(targetRequestDataSchema);
         Object body = wrapRequestData(schema, data);
         return RequestBodyDataResolver.normalizeBody(body, schema.getType());
     }

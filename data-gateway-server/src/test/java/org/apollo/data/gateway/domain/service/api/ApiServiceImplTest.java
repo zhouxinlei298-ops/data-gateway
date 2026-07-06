@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -109,15 +108,18 @@ class ApiServiceImplTest {
     }
 
     @Test
-    void saveRejectsTargetApiWithoutRequestDataSchema() {
+    void saveAllowsTargetApiWithoutRequestDataSchema() {
         ApiRepository apiRepository = mock(ApiRepository.class);
+        when(apiRepository.count(any())).thenReturn(0L);
+        when(apiRepository.save(any(Api.class))).thenReturn(true);
         ApiServiceImpl service = service(apiRepository);
 
-        assertThatThrownBy(() -> service.save(baseSaveDto(ApiRoleEnum.TARGET.getCode())
+        service.save(baseSaveDto(ApiRoleEnum.TARGET.getCode())
                 .setResponseResultSchema("DIRECT")
-                .setResponseIsEncrypted(true)))
-                .hasMessageContaining("目标请求结构映射不能为空");
+                .setResponseIsEncrypted(true));
 
-        verify(apiRepository, never()).save(any(Api.class));
+        ArgumentCaptor<Api> apiCaptor = ArgumentCaptor.forClass(Api.class);
+        verify(apiRepository).save(apiCaptor.capture());
+        assertThat(apiCaptor.getValue().getRequestDataSchema()).isNull();
     }
 }

@@ -345,7 +345,7 @@ public class ApiServiceImpl implements ApiService {
             ArgumentAssert.notEmpty(apiSaveDto.getRequestMethod(), "HTTP方法不能为空");
         }
         validateApiRole(apiSaveDto.getApiRole());
-        validateRoleSchema(apiSaveDto.getApiRole(), apiSaveDto.getRequestDataSchema(), apiSaveDto.getResponseResultSchema());
+        validateRoleSchema(apiSaveDto.getApiRole(), apiSaveDto.getResponseResultSchema());
         validateRoleEncryption(apiSaveDto.getApiRole(), apiSaveDto.getRequestIsEncrypted(), apiSaveDto.getResponseIsEncrypted());
         long count = apiRepository.count(new LambdaQueryWrapper<Api>().eq(Api::getAppId, apiSaveDto.getAppId())
                 .eq(Api::getModelCode, apiSaveDto.getModelCode()));
@@ -408,7 +408,7 @@ public class ApiServiceImpl implements ApiService {
             ArgumentAssert.notEmpty(apiUpdateDto.getRequestMethod(), "HTTP方法不能为空");
         }
         validateApiRole(apiUpdateDto.getApiRole());
-        validateRoleSchema(apiUpdateDto.getApiRole(), apiUpdateDto.getRequestDataSchema(), apiUpdateDto.getResponseResultSchema());
+        validateRoleSchema(apiUpdateDto.getApiRole(), apiUpdateDto.getResponseResultSchema());
         validateRoleEncryption(apiUpdateDto.getApiRole(), apiUpdateDto.getRequestIsEncrypted(), apiUpdateDto.getResponseIsEncrypted());
         Api originalApi = apiRepository.getById(apiUpdateDto.getId());
         ArgumentAssert.notNull(originalApi, "API接口定义不存在");
@@ -468,9 +468,8 @@ public class ApiServiceImpl implements ApiService {
         ArgumentAssert.notNull(ApiRoleEnum.get(apiRole), "接口用途角色非法");
     }
 
-    private void validateRoleSchema(String apiRole, String requestDataSchema, String responseResultSchema) {
+    private void validateRoleSchema(String apiRole, String responseResultSchema) {
         if (ApiRoleEnum.TARGET.getCode().equals(apiRole)) {
-            ArgumentAssert.notEmpty(requestDataSchema, "目标请求结构映射不能为空");
             ArgumentAssert.notEmpty(responseResultSchema, "响应模型解析不能为空");
         }
     }
@@ -566,7 +565,7 @@ public class ApiServiceImpl implements ApiService {
             api.setApiPath(apiData.getApiPath());
             api.setApiType(apiData.getApiType());
             validateApiRole(apiData.getApiRole());
-            validateRoleSchema(apiData.getApiRole(), apiData.getRequestDataSchema(), apiData.getResponseResultSchema());
+            validateRoleSchema(apiData.getApiRole(), apiData.getResponseResultSchema());
             validateRoleEncryption(apiData.getApiRole(), apiData.getRequestIsEncrypted(), apiData.getResponseIsEncrypted());
             api.setApiRole(apiData.getApiRole());
             api.setRequestIsEncrypted(apiData.getRequestIsEncrypted());
