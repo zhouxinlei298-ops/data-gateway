@@ -1176,6 +1176,11 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         if (CollectionUtils.isEmpty(transformTaskList)) {
             return Boolean.TRUE;
         }
+        Set<Long> fieldMappingIds = transformTaskList.stream()
+                .flatMap(task -> Stream.of(task.getRequestMappingId(), task.getResponseMappingId()))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        fieldMappingIds.forEach(fieldMappingRepository::clearFieldMappingCache);
         Set<TransformTaskCacheKey> cacheKeys = transformTaskList.stream()
                 .filter(task -> ObjectUtils.isNotEmpty(task.getSourceAppId()) && ObjectUtils.isNotEmpty(task.getSourceModelCode()))
                 .map(task -> new TransformTaskCacheKey(task.getSourceAppId(), task.getSourceModelCode()))
