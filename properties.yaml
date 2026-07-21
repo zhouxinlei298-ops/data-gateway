@@ -7,6 +7,7 @@ project:
 build:
   # 必填。maven 表示使用 Maven 构建容器。
   type: maven
+  image: cngongbao-registry.cn-hangzhou.cr.aliyuncs.com/base/maven:3.9.9-eclipse-temurin-21
   # 可选。pom.xml 在仓库根目录时不写；在 backend 子目录时写 backend。
   # workingDir: backend
 
