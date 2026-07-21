@@ -1,2 +1,10 @@
-buildType: maven
-srvType: jar
+build:
+  type: maven
+
+artifact:
+  enabled: true
+
+docker:
+  imageName: data-gateway-server
+  dockerfilePath: Dockerfile
+  buildContext: .
