@@ -5,9 +5,16 @@ project:
   service: data-gateway-server
 
 build:
-  # 必填。maven 表示使用 Maven 构建容器。
   type: maven
   image: cngongbao-registry.cn-hangzhou.cr.aliyuncs.com/base/maven:3.9.9-eclipse-temurin-21
+  volumeMounts:
+    - name: maven-settings
+      mountPath: /root/.m2/settings.xml
+      subPath: settings.xml
+  volumes:
+    - name: maven-settings
+      secret:
+        secretName: data-gateway-maven-settings
   # 可选。pom.xml 在仓库根目录时不写；在 backend 子目录时写 backend。
   # workingDir: backend
 
