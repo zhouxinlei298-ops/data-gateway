@@ -20,19 +20,23 @@ artifact:
   # 可选。默认 artifactoryfiles。必须位于 docker.buildContext 内。
   # targetDir: artifactoryfiles
 
+dependencyCache:
+  # Maven 项目默认会缓存 .m2/repository。显式写出来方便看配置含义。
+  enabled: true
+  type: maven
+  paths:
+    - .m2/repository
+  key: data-gateway-server/maven
+  archive: maven-repository-cache.tar.zst
+
 docker:
-  imageName: my-api
+  imageName: data-gateway-server
   dockerfilePath: Dockerfile
   buildContext: .
-
-cache:
-  enabled: true
-  strategy: docker-image
-  key: data-gateway-server
-  archive: docker-image-cache.tar.zst
 
 deploy:
   enabled: true
   branches:
     test:
       - test
+    
