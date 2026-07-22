@@ -15,27 +15,12 @@ build:
     - name: maven-settings
       secret:
         secretName: data-gateway-maven-settings
-  # 可选。pom.xml 在仓库根目录时不写；在 backend 子目录时写 backend。
   # workingDir: backend
 
 artifact:
-  # Maven 项目推荐开启。构建后把 jar 复制到 artifactoryfiles/。
   enabled: true
-  # 可选。不写时全局查找 *.jar。
-  # 多模块项目建议指定真实产物目录。
-  # searchDir: target
+  # 多模块才需要指定，例如：
   # searchDir: service-openapi/target
-  # 可选。默认 artifactoryfiles。必须位于 docker.buildContext 内。
-  # targetDir: artifactoryfiles
-
-dependencyCache:
-  # Maven 项目默认会缓存 .m2/repository。显式写出来方便看配置含义。
-  enabled: true
-  type: maven
-  paths:
-    - .m2/repository
-  key: data-gateway-server/maven
-  archive: maven-repository-cache.tar.zst
 
 docker:
   imageName: data-gateway-server
@@ -47,4 +32,3 @@ deploy:
   branches:
     test:
       - test
-    
