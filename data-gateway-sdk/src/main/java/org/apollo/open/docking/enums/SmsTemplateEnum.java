@@ -21,7 +21,8 @@ public enum SmsTemplateEnum {
     MFA_SMS("SMS_217408224", "双因子验证码", "【{}】您的短信验证码是{}，如非本人操作，请忽略该短信。"),
     WARNING_MESSAGE("SMS_501730824", "预警通知", "{} 尊敬的用户您好，您有{}条黄色预警、{}条橙色预警、{}红色预警监管记录需处理，请注意查收。"),
     WARNING_TEMPLATE("SMS_506820039", "预警通知", "【{}】{systemName} 尊敬的用户您好，您有{number1}条黄色预警、{number2}条橙色预警、{number3}条红色预警需处理，请注意查收。"),
-    SUPERVISION_TEMPLATE("SMS_509645045", "督办通知", "【{}】{systemName} 尊敬的用户您好，您有{number1}条黄色预警、{number2}条橙色预警、{number3}红色预警已受理督办需处理，请注意查收。")
+    SUPERVISION_TEMPLATE("SMS_509645045", "督办通知", "【{}】{systemName} 尊敬的用户您好，您有{number1}条黄色预警、{number2}条橙色预警、{number3}红色预警已受理督办需处理，请注意查收。"),
+    ANNOUNCEMENT_MESSAGE("SMS_511590130", "公告挂网通知", "【{}】${systemName} 尊敬的用户您好，【${projectName}】项目的【${title}】公告已挂网，请及时核验信息。")
     ;
 
     private final String id;
