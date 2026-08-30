@@ -2,7 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.config;
 
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
-import org.apollo.data.gateway.infrastructure.entity.AlarmPushLogEntity;
+import org.apollo.data.gateway.infrastructure.entity.mongo.AlarmPushLogEntity;
 import org.apollo.data.gateway.infrastructure.entity.mongo.*;
 import org.bson.Document;
 import org.springframework.beans.factory.annotation.Autowired;

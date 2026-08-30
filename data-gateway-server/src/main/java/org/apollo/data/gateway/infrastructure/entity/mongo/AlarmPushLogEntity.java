@@ -1,4 +1,4 @@
-package org.apollo.data.gateway.infrastructure.entity;
+package org.apollo.data.gateway.infrastructure.entity.mongo;
 
 import com.github.sparkzxl.mongodb.entity.Entity;
 import io.swagger.v3.oas.annotations.media.Schema;

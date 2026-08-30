@@ -5,7 +5,7 @@ import org.apollo.data.gateway.domain.model.dto.AlarmPushLogDTO;
 import org.apollo.data.gateway.domain.model.vo.AlarmPushLogDetailVO;
 import org.apollo.data.gateway.domain.model.vo.AlarmPushLogVO;
 import org.apollo.data.gateway.domain.model.vo.AlarmPushStatisticsVO;
-import org.apollo.data.gateway.infrastructure.entity.AlarmPushLogEntity;
+import org.apollo.data.gateway.infrastructure.entity.mongo.AlarmPushLogEntity;
 
 /**
  * 告警推送日志服务接口
