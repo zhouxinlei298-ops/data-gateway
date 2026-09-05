@@ -329,30 +329,20 @@ public class RegisteredClient implements Serializable {
          */
         private String algorithm = "HMAC-SHA256";
 
-        /**
-         * 兼容单密钥配置的密钥版本。
-         */
-        private Integer keyVersion = 1;
+    /**
+     * 当前签名密钥版本。
+     */
+    private Integer keyVersion = 1;
 
-        /**
-         * 多密钥配置下当前发送使用的密钥版本。
-         */
-        private Integer activeKeyVersion;
+    /**
+     * 服务端应用签名 key。
+     */
+    private String appKey;
 
-        /**
-         * 多版本签名密钥配置。
-         */
-        private List<Key> keys = new ArrayList<>();
-
-        /**
-         * 服务端应用签名 key。
-         */
-        private String appKey;
-
-        /**
-         * 兼容单密钥配置的 HMAC 密钥。
-         */
-        private String secret;
+    /**
+     * 当前 HMAC 密钥。
+     */
+    private String secret;
 
         /**
          * 获取签名算法。
@@ -390,42 +380,6 @@ public class RegisteredClient implements Serializable {
             this.keyVersion = keyVersion;
         }
 
-    /**
-     * 获取当前发送请求使用的签名密钥版本。
-     *
-     * @return 当前签名密钥版本
-     */
-    public Integer getActiveKeyVersion() {
-        return activeKeyVersion;
-    }
-
-    /**
-     * 设置当前发送请求使用的签名密钥版本。
-     *
-     * @param activeKeyVersion 当前签名密钥版本
-     */
-    public void setActiveKeyVersion(Integer activeKeyVersion) {
-        this.activeKeyVersion = activeKeyVersion;
-    }
-
-    /**
-     * 获取多版本签名密钥配置。
-     *
-     * @return 多版本签名密钥配置
-     */
-    public List<Key> getKeys() {
-        return keys;
-    }
-
-    /**
-     * 设置多版本签名密钥配置。
-     *
-     * @param keys 多版本签名密钥配置
-     */
-    public void setKeys(List<Key> keys) {
-        this.keys = keys;
-    }
-
         /**
          * 获取服务端应用签名 key。
          *
@@ -460,54 +414,6 @@ public class RegisteredClient implements Serializable {
          */
         public void setSecret(String secret) {
             this.secret = secret;
-        }
-
-        /**
-         * 单个版本的签名密钥。
-         */
-        public static class Key implements Serializable {
-
-            private static final long serialVersionUID = 1L;
-
-            private Integer keyVersion;
-
-            private String secret;
-
-            /**
-             * 获取签名密钥版本。
-             *
-             * @return 签名密钥版本
-             */
-            public Integer getKeyVersion() {
-                return keyVersion;
-            }
-
-            /**
-             * 设置签名密钥版本。
-             *
-             * @param keyVersion 签名密钥版本
-             */
-            public void setKeyVersion(Integer keyVersion) {
-                this.keyVersion = keyVersion;
-            }
-
-            /**
-             * 获取当前版本 HMAC 密钥。
-             *
-             * @return 当前版本 HMAC 密钥
-             */
-            public String getSecret() {
-                return secret;
-            }
-
-            /**
-             * 设置当前版本 HMAC 密钥。
-             *
-             * @param secret 当前版本 HMAC 密钥
-             */
-            public void setSecret(String secret) {
-                this.secret = secret;
-            }
         }
     }
 }

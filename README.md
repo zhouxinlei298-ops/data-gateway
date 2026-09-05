@@ -283,16 +283,12 @@ apollo:
         signature:
           algorithm: HMAC-SHA256
           app-key: external-app
-          active-key-version: 2
-          keys:
-            - key-version: 1
-              secret: ${EXTERNAL_APP_V1_SECRET}
-            - key-version: 2
-              secret: ${EXTERNAL_APP_V2_SECRET}
+          key-version: 1
+          secret: ${EXTERNAL_APP_SECRET}
 ```
 
-随后直接注入 `DataGatewayOperations`。V3 调用 `pushDataV3(appId, OpenApiV3DataRequest)`，SDK 会按 `appId + code` 匹配 API 加密策略，先加密 `param`，再生成 Header 签名材料，并把同一份序列化 bytes 用于摘要、签名和 HTTP 发送；core 会传递 Bouncy Castle SM4 依赖。多版本密钥通过 `signature.active-key-version` 指定发送版本，未指定时选择最大版本；仅配置 `key-version + secret` 的旧单密钥格式继续兼容。V2 新调用使用 `pushDataV2(appId, OpenApiBasicRequest)`；`OpenApiSignRequest` 与 `verifySign/addSign` 已废弃。starter 优先复用容器中的 `RestOperations` bean，否则按超时配置创建默认 `RestTemplate`；`registered-clients` 会在启动时写入 `PlatformSecurityContextHolder`。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障；非 Boot 应用可构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)` 并自行调用 `PlatformSecurityContextHolder.addAll(...)`。
-服务端密钥轮换通过 `/application-signature-key/rotate` 新增版本并把旧版本置为 `ROTATING`；`/application-signature-key/revoke` 立即撤销指定版本。V3 验签接受当前 `ACTIVE` 密钥和未过期 `ROTATING` 密钥，管理端查询不会返回真实 `secretKey`。
+随后直接注入 `DataGatewayOperations`。V3 调用 `pushDataV3(appId, OpenApiV3DataRequest)`，SDK 会按 `appId + code` 匹配 API 加密策略，先加密 `param`，再生成 Header 签名材料，并把同一份序列化 bytes 用于摘要、签名和 HTTP 发送；core 会传递 Bouncy Castle SM4 依赖。SDK 使用单一 `key-version + secret` 配置。V2 新调用使用 `pushDataV2(appId, OpenApiBasicRequest)`；`OpenApiSignRequest` 与 `verifySign/addSign` 已废弃。starter 优先复用容器中的 `RestOperations` bean，否则按超时配置创建默认 `RestTemplate`；`registered-clients` 会在启动时写入 `PlatformSecurityContextHolder`。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障；非 Boot 应用可构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)` 并自行调用 `PlatformSecurityContextHolder.addAll(...)`。
+服务端 V3 直接使用 `sys_application_signature.app_secret` 作为唯一当前签名密钥，并要求 Header `key-version` 与服务端当前配置一致；不提供密钥轮换与撤销接口。
 
 发布产物验证：
 

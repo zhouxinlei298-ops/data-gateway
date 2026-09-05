@@ -6,7 +6,6 @@ import org.apollo.open.docking.security.GatewaySignatureConstant;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -62,10 +61,10 @@ public class RequestSigner {
                               byte[] bodyBytes,
                               RegisteredClient.Signature signatureConfig) {
         validate(appId, uri, contentType, bodyBytes, signatureConfig);
-        SignatureKey signatureKey = selectSignatureKey(signatureConfig);
+        validateSignatureKey(signatureConfig);
         String timestamp = String.valueOf(clock.millis());
         String nonce = nonceGenerator.generate();
-        String keyVersion = String.valueOf(signatureKey.getKeyVersion());
+        String keyVersion = String.valueOf(signatureConfig.getKeyVersion());
         String algorithm = signatureConfig.getAlgorithm();
         String contentDigest = contentDigestCalculator.calculate(bodyBytes);
         String canonicalRequest = canonicalRequestBuilder.build(
@@ -80,7 +79,7 @@ public class RequestSigner {
                 algorithm);
         String signature = signatureAlgorithm.sign(
                 canonicalRequest,
-                signatureKey.getSecret());
+                signatureConfig.getSecret());
 
         Map<String, String> headers = new LinkedHashMap<>();
         headers.put(GatewaySignatureConstant.TIMESTAMP, timestamp);
@@ -113,40 +112,15 @@ public class RequestSigner {
     }
 
     /**
-     * 选择当前签名密钥；多密钥配置优先于兼容的单密钥配置。
+     * 校验当前唯一签名密钥配置。
      *
      * @param signatureConfig V3 签名配置
-     * @return 选中的签名密钥
      */
-    private SignatureKey selectSignatureKey(RegisteredClient.Signature signatureConfig) {
-        if (signatureConfig.getKeys() == null || signatureConfig.getKeys().isEmpty()) {
-            if (signatureConfig.getKeyVersion() == null || signatureConfig.getKeyVersion() <= 0
-                    || !isValidSecret(signatureConfig.getSecret())) {
-                throw new IllegalArgumentException("V3 signature key configuration is invalid");
-            }
-            return new SignatureKey(signatureConfig.getKeyVersion(), signatureConfig.getSecret());
+    private void validateSignatureKey(RegisteredClient.Signature signatureConfig) {
+        if (signatureConfig.getKeyVersion() == null || signatureConfig.getKeyVersion() <= 0
+                || !isValidSecret(signatureConfig.getSecret())) {
+            throw new IllegalArgumentException("V3 signature key configuration is invalid");
         }
-
-        Map<Integer, String> keys = new HashMap<>();
-        for (RegisteredClient.Signature.Key key : signatureConfig.getKeys()) {
-            if (key == null || key.getKeyVersion() == null || key.getKeyVersion() <= 0
-                    || !isValidSecret(key.getSecret())) {
-                throw new IllegalArgumentException("V3 signature key configuration is invalid");
-            }
-            if (keys.put(key.getKeyVersion(), key.getSecret()) != null) {
-                throw new IllegalArgumentException("V3 signature key version is duplicated");
-            }
-        }
-
-        Integer activeKeyVersion = signatureConfig.getActiveKeyVersion();
-        if (activeKeyVersion == null) {
-            activeKeyVersion = keys.keySet().stream().max(Integer::compare).get();
-        }
-        String secret = keys.get(activeKeyVersion);
-        if (secret == null) {
-            throw new IllegalArgumentException("V3 active signature key is not configured");
-        }
-        return new SignatureKey(activeKeyVersion, secret);
     }
 
     /**
@@ -197,42 +171,4 @@ public class RequestSigner {
         }
     }
 
-    /**
-     * 参与本次签名的密钥版本和密钥。
-     */
-    private static final class SignatureKey {
-
-        private final Integer keyVersion;
-
-        private final String secret;
-
-        /**
-         * 创建签名密钥。
-         *
-         * @param keyVersion 密钥版本
-         * @param secret HMAC 密钥
-         */
-        private SignatureKey(Integer keyVersion, String secret) {
-            this.keyVersion = keyVersion;
-            this.secret = secret;
-        }
-
-        /**
-         * 获取密钥版本。
-         *
-         * @return 密钥版本
-         */
-        private Integer getKeyVersion() {
-            return keyVersion;
-        }
-
-        /**
-         * 获取 HMAC 密钥。
-         *
-         * @return HMAC 密钥
-         */
-        private String getSecret() {
-            return secret;
-        }
-    }
 }

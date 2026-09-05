@@ -1,6 +1,6 @@
 # OpenAPI V3 签名与加密实施计划
 
-> **文档定位**　类型：实施计划 · 受众：后端、SDK、前端配置页与测试维护者 · 状态：阶段 1-7 已实施，阶段 8 发布物料与指标已具备、灰度退役待推进，响应签名为非目标
+> **文档定位**　类型：实施计划 · 受众：后端、SDK、前端配置页与测试维护者 · 状态：阶段 1-6 已实施，阶段 7 密钥轮换已按决策移除，阶段 8 发布物料与指标已具备、灰度退役待推进，响应签名为非目标
 > **协议原则**　签名协议放 Header；请求体只保留业务字段；签名覆盖最终发送的完整 body 字节；签名与解密职责分离。
 
 ## 1. 背景
@@ -35,7 +35,7 @@ RequestApplicationApiFilter
 6. `RequestDataDecryptApiFilter` 保持只负责解密，不感知签名。
 7. SDK 自动完成加密、body 序列化、摘要计算和签名，不要求业务代码手工拼 Header。
 8. 服务端应用只需配置签名相关信息，不再依赖请求里的 `verifySign/addSign` 过渡字段。
-9. 支持时间窗口校验、nonce 防重放、密钥版本和后续密钥轮换。
+9. 支持时间窗口校验、nonce 防重放和当前密钥版本一致性校验。
 10. 保持 V1/V2 兼容，旧接口不强制升级签名协议。
 
 ## 3. 非目标
@@ -239,7 +239,7 @@ V3 语义：
 
 1. 缺少任一签名 Header。
 2. 算法不支持。
-3. key version 不存在或已撤销。
+3. key version 与服务端当前配置不一致。
 4. 时间戳格式错误。
 5. 时间戳超出允许窗口。
 6. nonce 格式错误。
@@ -724,50 +724,15 @@ ALTER TABLE sys_application_signature
    - 同一应用只能有一组当前签名配置。
 5. 页面不再展示 `verifySign/addSign`。
 
-### 7.2 第二阶段密钥轮换
+### 7.2 单一当前密钥
 
-新增表：
+第一版不做密钥轮换、撤销、多版本重叠窗口或独立密钥表：
 
-```text
-sys_application_signature_key
-```
-
-建议字段：
-
-```text
-id
-tenant_id
-app_id
-key_version
-algorithm
-secret_key / public_key
-key_type
-status
-activated_at
-expired_at
-created_at
-created_by
-updated_at
-updated_by
-```
-
-状态：
-
-```text
-ACTIVE
-ROTATING
-REVOKED
-```
-
-轮换规则：
-
-1. 同一应用同一版本唯一。
-2. `ACTIVE` 只允许一把验签密钥。
-3. `ROTATING` 只允许在重叠窗口内验签。
-4. 新请求 SDK 使用新 key version。
-5. 服务端可按 Header 的 key version 查找 `ACTIVE` 或 `ROTATING` 密钥。
-6. 超过重叠窗口后将旧密钥标记为 `REVOKED`。
-7. 撤销密钥立即失效，不接受过渡。
+1. `sys_application_signature` 保存唯一当前 `key_version + app_secret`。
+2. 服务端使用 `app_secret` 验 HMAC。
+3. Header `X-Gateway-Key-Version` 必须等于服务端当前版本。
+4. SDK 配置同名 `key-version + secret`。
+5. 如未来必须更换密钥，应停机或按发布窗口同步更新服务端与调用方配置。
 
 ### 7.3 密钥安全
 
@@ -857,12 +822,8 @@ apollo:
         signature:
           algorithm: HMAC-SHA256
           app-key: external-app
-          active-key-version: 2
-          keys:
-            - key-version: 1
-              secret: ${EXTERNAL_APP_V1_SECRET}
-            - key-version: 2
-              secret: ${EXTERNAL_APP_V2_SECRET}
+          key-version: 1
+          secret: ${EXTERNAL_APP_SECRET}
         apis:
           - code: xe_push_enterprise
             encryption:
@@ -880,8 +841,7 @@ apollo:
 3. SDK 与服务端配置不一致时，请求会失败，失败信息以服务端为准。
 4. `RegisteredClient` 中的 `verifySign/addSign` 删除，改为 `signature` 配置。
 5. 现有 `sm4Key/sm4Iv` 保留为第一阶段兼容，后续替换为密文信封和随机 IV。
-6. 多密钥配置通过 `active-key-version` 选择发送密钥；未配置时选择最大版本。
-7. 仅配置 `key-version + secret` 的旧单密钥格式继续兼容，用于尚未进入轮换窗口的调用方。
+6. SDK 只配置一把当前签名密钥；`key-version` 未配置时默认为 `1`。
 
 ### 8.5 V1/V2 SDK 兼容
 
@@ -1210,23 +1170,15 @@ Boot 3 starter: class version 65
 
 本阶段从实施范围移除。V3 仅保护请求方向：服务端验证调用方身份、请求完整性与防重放；响应不加签，SDK 不验签，传输层继续依赖 HTTPS。
 
-### 阶段 7：密钥轮换与管理端完善（已实施）
+### 阶段 7：密钥轮换与管理端完善（不实施）
 
-改造：
+本阶段按产品决策从实施范围移除：
 
-1. 引入签名密钥表。
-2. 管理端支持新增版本、轮换、撤销。
-3. SDK 支持配置多个 key version。
-4. 配置导出时密钥脱敏。
-5. 增加轮换集成测试。
-
-完成标准：
-
-- 新旧密钥重叠窗口可验证。
-- 撤销立即生效。
-- 管理端不再展示 `verifySign/addSign`。
-
-当前落地方式：`sys_application_signature_key` 保存多版本密钥；管理端提供 `/application-signature-key/rotate` 与 `/application-signature-key/revoke`；运行时按 Header 密钥版本查询 `ACTIVE` 或重叠窗口内的 `ROTATING` 密钥，`REVOKED` 与已过期版本立即失效。轮换通过签名配置行锁串行化，新旧密钥重叠窗口由旧密钥 `expired_at` 控制。
+1. 不引入独立签名密钥表。
+2. 不提供密钥轮换、撤销或多版本重叠窗口。
+3. 运行时直接使用 `sys_application_signature.app_secret`。
+4. Header 密钥版本只做当前版本一致性校验。
+5. 管理端继续脱敏 `appSecret`，并清理 `verifySign/addSign` 展示。
 
 ### 阶段 8：上线与旧协议退役
 
@@ -1292,8 +1244,8 @@ sql/{branch}-mysql-dml.sql
 内容：
 
 1. `sys_application_signature` 增加 `key_version`。
-2. 阶段 7 增加 `sys_application_signature_key`。
-3. `sdk-sign-mysql-dml.sql` 将既有合法 HMAC-SHA256 配置初始化为新表的 `ACTIVE` 首版本密钥。
+2. 第一版无额外密钥表和数据迁移。
+3. 如早期环境已创建 `sys_application_signature_key`，确认无回滚需求后可手工清理。
 4. 如确认字段未对外发布，直接删除 `verify_sign/add_sign`。
 5. 如已对外发布，先保留数据库字段并在代码层废弃。
 
@@ -1306,7 +1258,7 @@ sql/{branch}-mysql-dml.sql
 | 全局缓存 body | 内存压力、影响上传流式接口 | 只挂 `/openapi/V3/*` 并限制大小 |
 | Redis 故障 | V3 请求不可用 | fail closed，监控告警，Redis 高可用 |
 | nonce 先写 Redis | 假签名可消耗 Redis | 验签成功后再原子写入 |
-| 密钥泄露 | 身份伪造 | 密钥脱敏、KMS、轮换和审计 |
+| 密钥泄露 | 身份伪造 | 密钥脱敏、KMS 和审计；如需更换密钥，按发布窗口同步更新服务端与调用方配置 |
 | 旧客户端发送 body 签名字段 | 字段成为未知字段 | 显式 ignore unknown，文档标记无效 |
 | 签名与加密耦合 | 后续难扩展 | 独立 Filter 与独立组件 |
 | 时间不同步 | 误拒绝 | ±5 分钟窗口、监控客户端偏移 |

@@ -3,9 +3,6 @@ package org.apollo.data.gateway.infrastructure.framework.signature;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
-import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureKeyRepository;
-import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignatureKey;
-import org.apollo.data.gateway.infrastructure.framework.signature.SignatureKeyStatus;
 import org.apollo.gateway.common.constant.GatewaySignatureConstant;
 import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.gateway.common.exception.DataGatewaySignatureException;
@@ -23,7 +20,6 @@ import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.List;
@@ -31,8 +27,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -44,8 +38,6 @@ class RequestSignatureVerifyExecutorTest {
     private static final long NOW_MILLIS = 1_789_000_000_000L;
 
     private final NonceStore nonceStore = mock(NonceStore.class);
-    private final ApplicationSignatureKeyRepository signatureKeyRepository =
-            mock(ApplicationSignatureKeyRepository.class);
     private final SignatureMetricsService signatureMetricsService = mock(SignatureMetricsService.class);
     private final CanonicalRequestBuilder canonicalRequestBuilder = new CanonicalRequestBuilder();
     private final ContentDigestCalculator contentDigestCalculator = new ContentDigestCalculator();
@@ -63,15 +55,12 @@ class RequestSignatureVerifyExecutorTest {
                 nonceStore,
                 Clock.fixed(Instant.ofEpochMilli(NOW_MILLIS), ZoneOffset.UTC),
                 properties,
-                signatureKeyRepository,
                 signatureMetricsService);
     }
 
     @Test
     void validSignaturePassesAndWritesNonceAfterVerification() throws Exception {
         SignedRequest signedRequest = signedRequest(APP_ID, NOW_MILLIS, body());
-        when(signatureKeyRepository.findVerifiableKey(eq(APP_ID), eq(1), any(LocalDateTime.class)))
-                .thenReturn(signatureKey(1, SignatureKeyStatus.ACTIVE, SECRET));
         when(nonceStore.tryAcquire(APP_ID, signedRequest.nonce(), Duration.ofMinutes(10))).thenReturn(true);
 
         executor.verify(signedRequest.exchange(), applicationApiData());
@@ -107,8 +96,6 @@ class RequestSignatureVerifyExecutorTest {
     @Test
     void modifiedAppIdFailsSignatureVerificationBeforeNonceWrite() throws Exception {
         SignedRequest signedRequest = signedRequest("other-app", NOW_MILLIS, body());
-        when(signatureKeyRepository.findVerifiableKey(eq(APP_ID), eq(1), any(LocalDateTime.class)))
-                .thenReturn(signatureKey(1, SignatureKeyStatus.ACTIVE, SECRET));
         RequestDataParam requestDataParam = signedRequest.exchange().getRequestDataParam();
         assertThat(requestDataParam.getAppId()).isEqualTo(APP_ID);
 
@@ -134,8 +121,6 @@ class RequestSignatureVerifyExecutorTest {
     @Test
     void replayedNonceIsRejectedAfterSignatureVerification() throws Exception {
         SignedRequest signedRequest = signedRequest(APP_ID, NOW_MILLIS, body());
-        when(signatureKeyRepository.findVerifiableKey(eq(APP_ID), eq(1), any(LocalDateTime.class)))
-                .thenReturn(signatureKey(1, SignatureKeyStatus.ACTIVE, SECRET));
         when(nonceStore.tryAcquire(APP_ID, signedRequest.nonce(), Duration.ofMinutes(10))).thenReturn(false);
 
         assertThatThrownBy(() -> executor.verify(signedRequest.exchange(), applicationApiData()))
@@ -145,30 +130,11 @@ class RequestSignatureVerifyExecutorTest {
     }
 
     /**
-     * 验证轮换窗口内旧版本密钥仍可验签。
+     * 验证 Header 密钥版本必须与服务端当前配置一致。
      */
     @Test
-    void rotatingKeyRemainsValidDuringOverlapWindow() throws Exception {
-        String rotatingSecret = "rotating-secret-0123456789abcdef";
-        SignedRequest signedRequest = signedRequest(APP_ID, NOW_MILLIS, body(), 2, rotatingSecret);
-        when(signatureKeyRepository.findVerifiableKey(eq(APP_ID), eq(2), any(LocalDateTime.class)))
-                .thenReturn(signatureKey(2, SignatureKeyStatus.ROTATING, rotatingSecret));
-        when(nonceStore.tryAcquire(eq(APP_ID), eq(signedRequest.nonce()), eq(Duration.ofMinutes(10))))
-                .thenReturn(true);
-
-        executor.verify(signedRequest.exchange(), applicationApiData());
-
-        verify(nonceStore).tryAcquire(APP_ID, signedRequest.nonce(), Duration.ofMinutes(10));
-    }
-
-    /**
-     * 验证已撤销或已过期的版本不会被运行时接受。
-     */
-    @Test
-    void revokedOrExpiredKeyFailsClosed() throws Exception {
-        SignedRequest signedRequest = signedRequest(APP_ID, NOW_MILLIS, body());
-        when(signatureKeyRepository.findVerifiableKey(eq(APP_ID), eq(1), any(LocalDateTime.class)))
-                .thenReturn(null);
+    void mismatchedKeyVersionFailsClosed() throws Exception {
+        SignedRequest signedRequest = signedRequest(APP_ID, NOW_MILLIS, body(), 2, SECRET);
 
         assertThatThrownBy(() -> executor.verify(signedRequest.exchange(), applicationApiData()))
                 .isInstanceOf(DataGatewaySignatureException.class)
@@ -212,6 +178,23 @@ class RequestSignatureVerifyExecutorTest {
     void incompleteServerConfigurationFailsClosed() {
         ApplicationData applicationData = applicationData();
         applicationData.setSignAlgorithm(" ");
+        ApplicationAPIData applicationApiData = new ApplicationAPIData();
+        applicationApiData.setApplicationData(applicationData);
+
+        assertThatThrownBy(() -> executor.verify(new DefaultServerApiDataExchange(
+                new RequestDataParam().setAppId(APP_ID), null, null), applicationApiData))
+                .isInstanceOf(DataGatewaySignatureException.class)
+                .extracting("signatureErrorCode")
+                .isEqualTo(DataGatewaySignatureException.ErrorCode.KEY_INVALID);
+    }
+
+    /**
+     * 验证运行时当前密钥缺失或过短时 fail closed。
+     */
+    @Test
+    void incompleteCurrentSecretFailsClosed() {
+        ApplicationData applicationData = applicationData();
+        applicationData.setAppSecret("short-secret");
         ApplicationAPIData applicationApiData = new ApplicationAPIData();
         applicationApiData.setApplicationData(applicationData);
 
@@ -281,15 +264,6 @@ class RequestSignatureVerifyExecutorTest {
                 .setAppKey("external-app-key")
                 .setAppSecret(SECRET)
                 .setKeyVersion(1);
-    }
-
-    private ApplicationSignatureKey signatureKey(int version, SignatureKeyStatus status, String secret) {
-        return new ApplicationSignatureKey()
-                .setKeyVersion(version)
-                .setAlgorithm("HMAC-SHA256")
-                .setSecretKey(secret)
-                .setKeyType("SYMMETRIC")
-                .setStatus(status.name());
     }
 
     private String body() {

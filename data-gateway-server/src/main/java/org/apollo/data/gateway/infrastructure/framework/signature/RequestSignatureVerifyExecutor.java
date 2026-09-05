@@ -3,8 +3,6 @@ package org.apollo.data.gateway.infrastructure.framework.signature;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
-import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureKeyRepository;
-import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignatureKey;
 import org.apollo.gateway.common.constant.GatewaySignatureConstant;
 import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.gateway.common.exception.DataGatewaySignatureException;
@@ -17,7 +15,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -44,7 +41,6 @@ public class RequestSignatureVerifyExecutor {
     private final NonceStore nonceStore;
     private final Clock clock;
     private final SignatureProperties properties;
-    private final ApplicationSignatureKeyRepository applicationSignatureKeyRepository;
     private final SignatureMetricsService signatureMetricsService;
 
     public RequestSignatureVerifyExecutor(SignatureAlgorithmFactory algorithmFactory,
@@ -53,7 +49,6 @@ public class RequestSignatureVerifyExecutor {
                                            NonceStore nonceStore,
                                            Clock clock,
                                            SignatureProperties properties,
-                                           ApplicationSignatureKeyRepository applicationSignatureKeyRepository,
                                            SignatureMetricsService signatureMetricsService) {
         this.algorithmFactory = algorithmFactory;
         this.canonicalRequestBuilder = canonicalRequestBuilder;
@@ -61,7 +56,6 @@ public class RequestSignatureVerifyExecutor {
         this.nonceStore = nonceStore;
         this.clock = clock;
         this.properties = properties;
-        this.applicationSignatureKeyRepository = applicationSignatureKeyRepository;
         this.signatureMetricsService = signatureMetricsService;
     }
 
@@ -110,7 +104,8 @@ public class RequestSignatureVerifyExecutor {
         }
 
         String keyVersion = signatureHeaders.get(GatewaySignatureConstant.KEY_VERSION);
-        if (!KEY_VERSION_PATTERN.matcher(keyVersion).matches()) {
+        if (!KEY_VERSION_PATTERN.matcher(keyVersion).matches()
+                || !applicationData.getKeyVersion().equals(Integer.valueOf(keyVersion))) {
             throw invalid(DataGatewaySignatureException.ErrorCode.KEY_INVALID);
         }
         String timestamp = signatureHeaders.get(GatewaySignatureConstant.TIMESTAMP);
@@ -130,16 +125,6 @@ public class RequestSignatureVerifyExecutor {
             throw invalid(DataGatewaySignatureException.ErrorCode.BODY_DIGEST_INVALID);
         }
 
-        ApplicationSignatureKey key = applicationSignatureKeyRepository.findVerifiableKey(
-                requestDataParam.getAppId(), Integer.valueOf(keyVersion), LocalDateTime.now(clock));
-        if (key == null
-                || !key.getAlgorithm().equals(algorithmName)
-                || !"SYMMETRIC".equals(key.getKeyType())
-                || (SignatureKeyStatus.ACTIVE.name().equals(key.getStatus())
-                && !applicationData.getKeyVersion().equals(key.getKeyVersion()))) {
-            throw invalid(DataGatewaySignatureException.ErrorCode.KEY_INVALID);
-        }
-
         String canonicalRequest = canonicalRequestBuilder.build(
                 requestDataParam.getAppId(),
                 exchange.getRequest().getMethod(),
@@ -152,7 +137,7 @@ public class RequestSignatureVerifyExecutor {
                 algorithmName);
 
         byte[] signature = decodeBase64(signatureHeaders.get(GatewaySignatureConstant.SIGNATURE));
-        boolean verified = verifySignature(algorithm, canonicalRequest, key.getSecretKey(), signature);
+        boolean verified = verifySignature(algorithm, canonicalRequest, applicationData.getAppSecret(), signature);
         if (!verified) {
             throw invalid(DataGatewaySignatureException.ErrorCode.SIGNATURE_INVALID);
         }
@@ -226,6 +211,8 @@ public class RequestSignatureVerifyExecutor {
     private void validateServerConfiguration(ApplicationData applicationData) {
         if (!StringUtils.hasText(applicationData.getSignAlgorithm())
                 || !StringUtils.hasText(applicationData.getAppKey())
+                || !StringUtils.hasText(applicationData.getAppSecret())
+                || applicationData.getAppSecret().getBytes(StandardCharsets.UTF_8).length < 32
                 || applicationData.getKeyVersion() == null
                 || applicationData.getKeyVersion() <= 0
                 || properties.getNonceTtl() == null

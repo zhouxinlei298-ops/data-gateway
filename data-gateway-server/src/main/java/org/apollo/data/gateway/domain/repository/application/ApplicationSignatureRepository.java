@@ -21,13 +21,5 @@ public interface ApplicationSignatureRepository extends IService<ApplicationSign
      */
     ApplicationSignature getByAppId(String appId);
 
-    /**
-     * 以行锁方式查询应用签名配置，用于串行化密钥轮换。
-     *
-     * @param appId 应用ID
-     * @return 应用签名配置
-     */
-    ApplicationSignature getByAppIdForUpdate(String appId);
-
     void deleteByTenantId(String tenantId);
 }

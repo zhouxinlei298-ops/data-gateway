@@ -108,7 +108,7 @@ signature = HMAC-SHA256(secretKey, UTF8(canonicalRequest))
 X-Gateway-Signature: Base64(signature)
 ```
 
-密钥应为至少 32 字节的随机字符串，服务端按 `appId + keyVersion` 查找密钥。Base64 使用标准字母表，不使用 URL-safe 变体。
+密钥应为至少 32 字节的随机字符串。服务端按 `appId` 读取 `sys_application_signature.app_secret`，并要求 `X-Gateway-Key-Version` 等于该配置的当前 `key_version`。Base64 使用标准字母表，不使用 URL-safe 变体。
 
 ## 5. 时间窗口与防重放
 
@@ -117,17 +117,16 @@ X-Gateway-Signature: Base64(signature)
 3. 服务端仅在摘要与签名验证通过后，用 Redis `SET NX PX` 写入 nonce；默认保留 10 分钟。
 4. 同一 nonce 的第二次请求会被拒绝。nonce 只用于一次请求，不能用于重试；调用方重试时必须生成新的 nonce 和签名。
 
-## 6. 密钥状态与轮换
+## 6. 密钥模型
 
-服务端密钥状态：
+每个应用只有一把当前签名密钥：
 
-| 状态 | 说明 |
-| --- | --- |
-| `ACTIVE` | 当前密钥 |
-| `ROTATING` | 轮换重叠窗口内的旧密钥，未过期时仍可验签 |
-| `REVOKED` | 已撤销，立即失效 |
+1. 服务端保存 `key_version + app_secret`。
+2. SDK 配置同名 `key-version + secret`。
+3. Header 版本与服务端当前版本不一致时拒绝请求。
+4. 第一版不做轮换、撤销、多版本重叠窗口或独立密钥表。
 
-轮换时，调用方应切换到管理端指定的新的 `X-Gateway-Key-Version`。旧版本仅在重叠窗口内可用；过期或撤销后，使用旧版本的请求会失败。密钥泄露时先撤销旧版本，再分发新版本。
+如未来必须更换密钥，应停机或按发布窗口同步更新服务端与调用方配置；这是明确的运维边界，不在当前协议状态机内表达。
 
 ## 7. 服务端限制
 
@@ -144,7 +143,7 @@ X-Gateway-Signature: Base64(signature)
 
 SDK 的 `pushDataV3(appId, OpenApiV3DataRequest)` 会自动完成参数加密、最终 body 单次序列化、摘要计算、签名生成和 Header 设置。推荐使用 SDK，避免手工实现字节一致性与 canonical 规则。
 
-多版本密钥配置示例：
+签名配置示例：
 
 ```yaml
 apollo:
@@ -154,15 +153,12 @@ apollo:
       - app-id: external-app
         signature:
           algorithm: HMAC-SHA256
-          active-key-version: 2
-          keys:
-            - key-version: 1
-              secret: old-secret-at-least-32-bytes
-            - key-version: 2
-              secret: new-secret-at-least-32-bytes
+          app-key: external-app
+          key-version: 1
+          secret: current-secret-at-least-32-bytes
 ```
 
-未指定 `active-key-version` 时，SDK 选择配置中的最大版本。旧的单密钥 `key-version + secret` 配置仍可使用，但新接入应优先使用多版本配置。
+SDK 只接受单一 `key-version + secret` 配置；`key-version` 未配置时默认为 `1`。
 
 ## 9. 响应与兼容性
 

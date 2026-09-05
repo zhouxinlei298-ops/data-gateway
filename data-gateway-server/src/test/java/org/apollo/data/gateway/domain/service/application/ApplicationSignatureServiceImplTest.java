@@ -5,14 +5,10 @@ import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignature
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignatureUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationSignatureVO;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
-import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureKeyRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
-import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignatureKey;
-import org.apollo.data.gateway.infrastructure.framework.signature.SignatureKeyStatus;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
@@ -20,14 +16,9 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -47,26 +38,11 @@ class ApplicationSignatureServiceImplTest {
     @Mock
     private ApplicationSignatureRepository applicationSignatureRepository;
 
-    @Mock
-    private ApplicationSignatureKeyRepository applicationSignatureKeyRepository;
-
-    @Mock
-    private Clock clock;
-
     @InjectMocks
     private ApplicationSignatureServiceImpl applicationSignatureService;
 
     @Captor
     private ArgumentCaptor<ApplicationSignature> signatureCaptor;
-
-    @Captor
-    private ArgumentCaptor<ApplicationSignatureKey> signatureKeyCaptor;
-
-    @BeforeEach
-    void setUp() {
-        org.mockito.Mockito.lenient().when(clock.instant()).thenReturn(Instant.EPOCH);
-        org.mockito.Mockito.lenient().when(clock.getZone()).thenReturn(ZoneOffset.UTC);
-    }
 
     /**
      * 验证合法配置会清理旧协议开关并落库。
@@ -76,7 +52,6 @@ class ApplicationSignatureServiceImplTest {
         when(applicationRepository.getByAppId(APP_ID)).thenReturn(new Application());
         when(applicationSignatureRepository.count(any())).thenReturn(0L);
         when(applicationSignatureRepository.save(any(ApplicationSignature.class))).thenReturn(true);
-        when(applicationSignatureKeyRepository.save(any(ApplicationSignatureKey.class))).thenReturn(true);
 
         assertThat(applicationSignatureService.save(validSaveDTO())).isTrue();
 
@@ -88,11 +63,6 @@ class ApplicationSignatureServiceImplTest {
         assertThat(saved.getKeyVersion()).isEqualTo(2);
         assertThat(saved.getVerifySign()).isNull();
         assertThat(saved.getAddSign()).isNull();
-        verify(applicationSignatureKeyRepository).save(signatureKeyCaptor.capture());
-        ApplicationSignatureKey savedKey = signatureKeyCaptor.getValue();
-        assertThat(savedKey.getAppId()).isEqualTo(APP_ID);
-        assertThat(savedKey.getKeyVersion()).isEqualTo(2);
-        assertThat(savedKey.getStatus()).isEqualTo(SignatureKeyStatus.ACTIVE.name());
     }
 
     /**
@@ -123,10 +93,6 @@ class ApplicationSignatureServiceImplTest {
         when(applicationSignatureRepository.count(any())).thenReturn(0L);
         when(applicationSignatureRepository.update(any(ApplicationSignature.class), any(Wrapper.class)))
                 .thenReturn(true);
-        when(applicationSignatureKeyRepository.findVerifiableKey(eq(APP_ID), eq(1), any()))
-                .thenReturn(new ApplicationSignatureKey().setId(10L));
-        when(applicationSignatureKeyRepository.update(any(ApplicationSignatureKey.class), any(Wrapper.class)))
-                .thenReturn(true);
 
         ApplicationSignatureUpdateDTO updateDTO = new ApplicationSignatureUpdateDTO();
         updateDTO.setId(1L);
@@ -142,7 +108,7 @@ class ApplicationSignatureServiceImplTest {
         ApplicationSignature updated = signatureCaptor.getValue();
         assertThat(updated.getAppSecret()).isEqualTo(SECRET);
         assertThat(updated.getSignAlgorithm()).isEqualTo("HMAC-SHA256");
-        assertThat(updated.getKeyVersion()).isEqualTo(1);
+        assertThat(updated.getKeyVersion()).isEqualTo(3);
     }
 
     /**
@@ -176,7 +142,7 @@ class ApplicationSignatureServiceImplTest {
         signature.setSignAlgorithm("HMAC-SHA256");
         signature.setAppKey("signature-key");
         signature.setAppSecret(SECRET);
-        signature.setKeyVersion(1);
+        signature.setKeyVersion(3);
         return signature;
     }
 }

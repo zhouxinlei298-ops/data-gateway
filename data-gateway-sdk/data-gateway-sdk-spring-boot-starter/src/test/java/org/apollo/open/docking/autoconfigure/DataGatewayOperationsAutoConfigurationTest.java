@@ -39,12 +39,7 @@ class DataGatewayOperationsAutoConfigurationTest {
                         "apollo.data-gateway.registered-clients[0].signature.algorithm=HMAC-SHA256",
                         "apollo.data-gateway.registered-clients[0].signature.key-version=2",
                         "apollo.data-gateway.registered-clients[0].signature.app-key=client-key",
-                        "apollo.data-gateway.registered-clients[0].signature.secret=client-secret",
-                        "apollo.data-gateway.registered-clients[0].signature.active-key-version=2",
-                        "apollo.data-gateway.registered-clients[0].signature.keys[0].key-version=1",
-                        "apollo.data-gateway.registered-clients[0].signature.keys[0].secret=0123456789abcdef0123456789abcdef",
-                        "apollo.data-gateway.registered-clients[0].signature.keys[1].key-version=2",
-                        "apollo.data-gateway.registered-clients[0].signature.keys[1].secret=fedcba9876543210fedcba9876543210")
+                        "apollo.data-gateway.registered-clients[0].signature.secret=client-secret")
                 .run(context -> {
                     assertThat(context).hasSingleBean(DataGatewayOperations.class);
                     assertThat(context.getBean(DataGatewayOperations.class))
@@ -57,13 +52,6 @@ class DataGatewayOperationsAutoConfigurationTest {
                             .isEqualTo(2);
                     assertThat(PlatformSecurityContextHolder.get("client-a").getSignature().getSecret())
                             .isEqualTo("client-secret");
-                    assertThat(PlatformSecurityContextHolder.get("client-a").getSignature().getActiveKeyVersion())
-                            .isEqualTo(2);
-                    assertThat(PlatformSecurityContextHolder.get("client-a").getSignature().getKeys())
-                            .hasSize(2);
-                    assertThat(PlatformSecurityContextHolder.get("client-a").getSignature().getKeys().get(1)
-                            .getSecret())
-                            .isEqualTo("fedcba9876543210fedcba9876543210");
                     assertThat(PlatformSecurityContextHolder.get("client-a").getApis().get(0)
                             .getEncryption().getAlgorithmName())
                             .isEqualTo("SM4/CBC/PKCS5PADDING");

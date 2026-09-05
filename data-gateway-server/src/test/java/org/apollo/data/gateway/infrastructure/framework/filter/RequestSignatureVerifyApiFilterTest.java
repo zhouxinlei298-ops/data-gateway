@@ -106,7 +106,6 @@ class RequestSignatureVerifyApiFilterTest {
                     null,
                     Clock.systemUTC(),
                     new SignatureProperties(),
-                    null,
                     null);
             this.valid = valid;
         }

@@ -14,12 +14,9 @@ import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignature
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignatureUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationSignatureVO;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
-import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureKeyRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
-import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignatureKey;
-import org.apollo.data.gateway.infrastructure.framework.signature.SignatureKeyStatus;
 import org.apollo.gateway.common.constant.GatewaySignatureConstant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -27,8 +24,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
-import java.time.Clock;
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -52,8 +47,6 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
 
     private final ApplicationSignatureRepository applicationSignatureRepository;
     private final ApplicationRepository applicationRepository;
-    private final ApplicationSignatureKeyRepository applicationSignatureKeyRepository;
-    private final Clock clock;
 
     /**
      * 分页条件查询
@@ -270,7 +263,6 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
         applicationRepository.clearApplicationDataCache(applicationSignature.getAppId());
         boolean saved = applicationSignatureRepository.save(applicationSignature);
         ArgumentAssert.isTrue(saved, "应用签名配置保存失败");
-        saveCurrentSignatureKey(applicationSignature);
         return true;
     }
 
@@ -324,7 +316,6 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
         applicationRepository.clearApplicationDataCache(applicationSignature.getAppId());
         boolean updated = applicationSignatureRepository.update(applicationSignature, lambdaUpdateWrapper);
         ArgumentAssert.isTrue(updated, "应用签名配置更新失败");
-        upsertCurrentSignatureKey(applicationSignature);
         return true;
     }
 
@@ -336,17 +327,13 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
      * @since 2025-06-09
      */
     private void updateCheck(ApplicationSignatureUpdateDTO applicationSignatureUpdateDto) {
-        if (applicationSignatureUpdateDto.getKeyVersion() == null) {
-            applicationSignatureUpdateDto.setKeyVersion(1);
-        }
         ApplicationSignature existingSignature =
                 applicationSignatureRepository.getById(applicationSignatureUpdateDto.getId());
         ArgumentAssert.notNull(existingSignature, "应用签名配置不存在，无法更新");
         if (applicationSignatureUpdateDto.getKeyVersion() == null) {
-            applicationSignatureUpdateDto.setKeyVersion(existingSignature.getKeyVersion());
+            applicationSignatureUpdateDto.setKeyVersion(
+                    existingSignature.getKeyVersion() == null ? 1 : existingSignature.getKeyVersion());
         }
-        ArgumentAssert.isTrue(applicationSignatureUpdateDto.getKeyVersion().equals(existingSignature.getKeyVersion()),
-                "签名密钥版本变更必须使用密钥轮换功能");
         String effectiveSecret =
                 ApplicationSignatureSecretMasker.isMasked(applicationSignatureUpdateDto.getAppSecret())
                         ? existingSignature.getAppSecret()
@@ -449,42 +436,6 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
         }
         applicationSignature.setVerifySign(null);
         applicationSignature.setAddSign(null);
-    }
-
-    /**
-     * 保存签名配置时同步创建首个 ACTIVE 密钥版本。
-     */
-    private void saveCurrentSignatureKey(ApplicationSignature signature) {
-        boolean saved = applicationSignatureKeyRepository.save(new ApplicationSignatureKey()
-                .setAppId(signature.getAppId())
-                .setKeyVersion(signature.getKeyVersion())
-                .setAlgorithm(signature.getSignAlgorithm())
-                .setSecretKey(signature.getAppSecret())
-                .setKeyType("SYMMETRIC")
-                .setStatus(SignatureKeyStatus.ACTIVE.name())
-                .setActivatedAt(LocalDateTime.now(clock)));
-        ArgumentAssert.isTrue(saved, "应用签名密钥保存失败");
-    }
-
-    /**
-     * 更新签名配置时保持当前版本密钥与配置一致，版本变更只能通过轮换接口完成。
-     */
-    private void upsertCurrentSignatureKey(ApplicationSignature signature) {
-        ApplicationSignatureKey existingKey = applicationSignatureKeyRepository.findVerifiableKey(
-                signature.getAppId(), signature.getKeyVersion(), LocalDateTime.now(clock));
-        if (existingKey == null) {
-            saveCurrentSignatureKey(signature);
-            return;
-        }
-        boolean updated = applicationSignatureKeyRepository.update(
-                new ApplicationSignatureKey()
-                        .setAlgorithm(signature.getSignAlgorithm())
-                        .setSecretKey(signature.getAppSecret())
-                        .setKeyType("SYMMETRIC")
-                        .setStatus(SignatureKeyStatus.ACTIVE.name()),
-                new LambdaUpdateWrapper<ApplicationSignatureKey>()
-                        .eq(ApplicationSignatureKey::getId, existingKey.getId()));
-        ArgumentAssert.isTrue(updated, "应用签名密钥更新失败");
     }
 
     private void maskSecret(ApplicationSignatureVO applicationSignatureVO) {

@@ -65,8 +65,6 @@ class HttpDataGatewayOperationsTest {
 
     private static final String SECRET = "0123456789abcdef0123456789abcdef";
 
-    private static final String ROTATED_SECRET = "fedcba9876543210fedcba9876543210";
-
     private static final String SM4_KEY = "0123456789abcdef";
 
     private static final String SM4_IV = "abcdef9876543210";
@@ -212,46 +210,6 @@ class HttpDataGatewayOperationsTest {
                 "HMAC-SHA256");
         assertThat(headers.getFirst(GatewaySignatureConstant.SIGNATURE))
                 .isEqualTo(new HmacSha256SignatureAlgorithm().sign(canonicalRequest, SECRET));
-    }
-
-    /**
-     * 验证多密钥配置会使用 active-key-version 指定的密钥加签。
-     */
-    @Test
-    void pushDataV3UsesConfiguredActiveSignatureKey() {
-        RegisteredClient registeredClient = registeredClient(APP_ID, SECRET);
-        RegisteredClient.Signature signature = registeredClient.getSignature();
-        signature.getKeys().add(signatureKey(1, SECRET));
-        signature.getKeys().add(signatureKey(2, ROTATED_SECRET));
-        signature.setActiveKeyVersion(2);
-        PlatformSecurityContextHolder.clear();
-        PlatformSecurityContextHolder.add(registeredClient);
-
-        OpenApiV3DataRequest request = new OpenApiV3DataRequest();
-        request.setCode("xe_push_enterprise");
-        request.setParam("rotated key");
-
-        DR<String> response = client.pushDataV3(APP_ID, request);
-
-        assertThat(response.getResult()).isEqualTo("ok");
-        Invocation invocation = recordingRestOperations.invocations.get(0);
-        HttpHeaders headers = invocation.getEntity().getHeaders();
-        assertThat(headers.getFirst(GatewaySignatureConstant.KEY_VERSION)).isEqualTo("2");
-
-        byte[] bodyBytes = (byte[]) invocation.getEntity().getBody();
-        String contentDigest = new ContentDigestCalculator().calculate(bodyBytes);
-        String canonicalRequest = new CanonicalRequestBuilder().build(
-                APP_ID,
-                "POST",
-                invocation.getUri(),
-                headers.getContentType().toString(),
-                contentDigest,
-                String.valueOf(NOW_MILLIS),
-                "0123456789abcdef0123456789abcdef",
-                "2",
-                "HMAC-SHA256");
-        assertThat(headers.getFirst(GatewaySignatureConstant.SIGNATURE))
-                .isEqualTo(new HmacSha256SignatureAlgorithm().sign(canonicalRequest, ROTATED_SECRET));
     }
 
     /**
@@ -464,20 +422,6 @@ class HttpDataGatewayOperationsTest {
         registeredClient.setAppId(appId);
         registeredClient.setSignature(signature);
         return registeredClient;
-    }
-
-    /**
-     * 创建测试用多版本签名密钥。
-     *
-     * @param keyVersion 密钥版本
-     * @param secret HMAC 密钥
-     * @return 多版本签名密钥
-     */
-    private static RegisteredClient.Signature.Key signatureKey(int keyVersion, String secret) {
-        RegisteredClient.Signature.Key key = new RegisteredClient.Signature.Key();
-        key.setKeyVersion(keyVersion);
-        key.setSecret(secret);
-        return key;
     }
 
     /**
