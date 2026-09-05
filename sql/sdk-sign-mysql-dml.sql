@@ -1,1 +1,0 @@
--- V3 第一版使用 sys_application_signature.app_secret 作为唯一当前签名密钥，无数据迁移。
