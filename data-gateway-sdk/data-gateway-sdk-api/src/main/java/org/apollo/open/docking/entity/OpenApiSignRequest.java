@@ -74,36 +74,36 @@ public class OpenApiSignRequest extends OpenApiBasicRequest {
     }
 
     /**
-     * 判断服务端是否校验签名。
+     * 获取预留的服务端验签开关。
      *
-     * @return 需要校验签名时返回 {@code true}
+     * @return 预留的服务端验签开关
      */
     public Boolean getVerifySign() {
         return verifySign;
     }
 
     /**
-     * 设置服务端是否校验签名。
+     * 设置预留的服务端验签开关。
      *
-     * @param verifySign 服务端是否校验签名
+     * @param verifySign 预留的服务端验签开关
      */
     public void setVerifySign(Boolean verifySign) {
         this.verifySign = verifySign;
     }
 
     /**
-     * 判断是否自动生成签名。
+     * 获取预留的自动生成签名开关。
      *
-     * @return 需要自动生成签名时返回 {@code true}
+     * @return 预留的自动生成签名开关
      */
     public Boolean getAddSign() {
         return addSign;
     }
 
     /**
-     * 设置是否自动生成签名。
+     * 设置预留的自动生成签名开关。
      *
-     * @param addSign 是否自动生成签名
+     * @param addSign 预留的自动生成签名开关
      */
     public void setAddSign(Boolean addSign) {
         this.addSign = addSign;

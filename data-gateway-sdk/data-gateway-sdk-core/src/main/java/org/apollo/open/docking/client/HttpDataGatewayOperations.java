@@ -163,8 +163,10 @@ public class HttpDataGatewayOperations implements DataGatewayOperations {
     /**
      * 推送单条数据到数据网关 V2 接口。
      *
+     * <p>当前版本的签名相关字段仅透传，SDK 不自动生成签名。
+     *
      * @param appId 应用标识
-     * @param request 带签名信息的数据推送请求
+     * @param request 带预留签名信息的数据推送请求
      * @return 数据网关响应
      */
     @Override
