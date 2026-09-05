@@ -11,6 +11,7 @@
 ## 不可违背的硬约定（详见 CLAUDE.md）
 
 - **JDK 21**：编译与运行均不可降级到 8/17；Spring Boot 3.x 使用 `jakarta.*`，禁止回退 `javax.*`。
+- **SDK 发布矩阵例外**：`data-gateway-sdk-api`、`data-gateway-sdk-core`、`data-gateway-sdk-spring-boot-starter` 保持 Java 8 字节码；`data-gateway-sdk-spring-boot3-starter` 保持 Java 21 字节码。
 - **热点链路（`/openapi/**`）禁止 `.block()`**：`ApiFilter` / `ApiFilterChain` / `ApiDataHandler` 必须返回 `Mono<Object>`；同步的 MyBatis / Mongo / CPU 密集转换经 `ApiFilterExecutionSupport.callBlocking(...)` / `runBlocking(...)` 切到 `boundedElastic`。
 - **不要全量 WebFlux 化 `data-gateway-server`**：后台 CRUD、Excel 导入导出、管理页面继续用 MVC / Servlet / Undertow。
 - **注解区分**：MVC 入口用 `@HttpRequestLog`；WebFlux / Mono 入口用 `@ServerRequestLog`；不要批量替换后台 controller 的 `@HttpRequestLog`。
@@ -29,6 +30,7 @@ mvn clean package -pl data-gateway-server      # 打包 server 模块
 cd data-gateway-server && mvn spring-boot:run  # 运行（默认端口 8090）
 mvn spring-boot:run -Dspring-boot.run.profiles=dev
 mvn test                                        # 运行测试
+cd data-gateway-sdk && mvn test                 # 构建双版本 SDK
 cd code-generator && mvn exec:java -Dexec.mainClass="org.apollo.data.gateway.generator.MybatisPlusGenerator"  # MyBatis Plus 代码生成
 ```
 
@@ -46,7 +48,7 @@ mvn test -pl data-gateway-server -am \
 data-gateway/
 ├── code-generator/        # MyBatis Plus 代码生成器
 ├── data-gateway-common/   # 共享实体、常量、异常
-├── data-gateway-sdk/      # 外部客户端 SDK（基于 Retrofit；面向 Java 8 客户端，独立以 Java 8 编译发布，不纳入 Java 21 聚合 pom）
+├── data-gateway-sdk/      # SDK 聚合模块（契约/核心 Java 8 + Boot 2/Java 8 与 Boot 3/Java 21 starter）
 └── data-gateway-server/   # 主 Spring Boot 应用（DDD 分层）
 ```
 
