@@ -287,7 +287,7 @@ apollo:
           secret: ${EXTERNAL_APP_SECRET}
 ```
 
-随后直接注入 `DataGatewayOperations`。V3 调用 `pushDataV3(appId, OpenApiV3DataRequest)`，SDK 会按 `appId + code` 匹配 API 加密策略，先加密 `param`，再生成 Header 签名材料，并把同一份序列化 bytes 用于摘要、签名和 HTTP 发送；core 会传递 Bouncy Castle SM4 依赖。SDK 使用单一 `key-version + secret` 配置。V2 新调用使用 `pushDataV2(appId, OpenApiBasicRequest)`；`OpenApiSignRequest` 与 `verifySign/addSign` 已废弃。starter 优先复用容器中的 `RestOperations` bean，否则按超时配置创建默认 `RestTemplate`；`registered-clients` 会在启动时写入 `PlatformSecurityContextHolder`。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障；非 Boot 应用可构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)` 并自行调用 `PlatformSecurityContextHolder.addAll(...)`。
+随后直接注入 `DataGatewayOperations`。V3 调用 `pushDataV3(appId, OpenApiV3DataRequest)`，SDK 会按 `appId + code` 匹配 API 加密策略，先加密 `param`，再生成 Header 签名材料，并把同一份序列化 bytes 用于摘要、签名和 HTTP 发送；core 会传递 Bouncy Castle SM4 依赖。SDK 使用单一 `key-version + secret` 配置。V1/V2 接口继续可用；V2 调用请使用 `pushDataV2(appId, OpenApiBasicRequest)`，`OpenApiSignRequest` 与 `verifySign/addSign` 不再使用。starter 优先复用容器中的 `RestOperations` bean，否则按超时配置创建默认 `RestTemplate`；`registered-clients` 会在启动时写入 `PlatformSecurityContextHolder`。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障；非 Boot 应用可构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)` 并自行调用 `PlatformSecurityContextHolder.addAll(...)`。
 服务端 V3 直接使用 `sys_application_signature.app_secret` 作为唯一当前签名密钥，并要求 Header `key-version` 与服务端当前配置一致；不提供密钥轮换与撤销接口。
 
 发布产物验证：

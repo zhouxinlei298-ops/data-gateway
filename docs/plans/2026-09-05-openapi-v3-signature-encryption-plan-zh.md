@@ -1,6 +1,6 @@
 # OpenAPI V3 签名与加密实施计划
 
-> **文档定位**　类型：实施计划 · 受众：后端、SDK、前端配置页与测试维护者 · 状态：阶段 1-6 已实施，阶段 7 密钥轮换已按决策移除，阶段 8 发布物料与指标已具备、灰度退役待推进，响应签名为非目标
+> **文档定位**　类型：实施计划 · 受众：后端、SDK、前端配置页与测试维护者 · 状态：阶段 1-6 已实施，阶段 7 密钥轮换已按决策移除，阶段 8 灰度与默认启用策略待推进，V1/V2 继续保留，响应签名为非目标
 > **协议原则**　签名协议放 Header；请求体只保留业务字段；签名覆盖最终发送的完整 body 字节；签名与解密职责分离。
 
 ## 1. 背景
@@ -545,7 +545,7 @@ nonce
 sign
 ```
 
-如果 V1/V2 清理分阶段执行，可以先标记 `@Deprecated`，待旧客户端迁移后删除。
+V1/V2 端点继续保留；这里只清理请求 body 中从未参与验签的伪协议字段。
 
 ### 6.5 签名配置读取
 
@@ -843,18 +843,18 @@ apollo:
 5. 现有 `sm4Key/sm4Iv` 保留为第一阶段兼容，后续替换为密文信封和随机 IV。
 6. SDK 只配置一把当前签名密钥；`key-version` 未配置时默认为 `1`。
 
-### 8.5 V1/V2 SDK 兼容
+### 8.5 V1/V2 SDK 兼容共存
 
 处理方式：
 
-1. `OpenApiSignRequest` 标记 `@Deprecated`。
+1. 保留 `OpenApiSignRequest` 兼容已有调用方。
 2. 新增或复用只含 `code/param` 的请求对象。
 3. 保留 `pushDataV2(String appId, OpenApiSignRequest request)` 方法，兼容已有调用方。
 4. 新增 `pushDataV2(String appId, OpenApiBasicRequest request)` 重载。
 5. V2 继续不生成签名。
-6. 新业务默认使用 V3。
+6. 需要请求签名的新业务使用 V3；V1/V2 继续可用，不设置废弃期限。
 
-## 9. V1/V2 无效字段清理
+## 9. V1/V2 body 伪签名字段清理
 
 ### 9.1 服务端
 
@@ -866,7 +866,7 @@ RequestDataParam
 RequestAPIServiceImpl
 ```
 
-移除或废弃：
+移除：
 
 ```text
 timestamp
@@ -874,10 +874,7 @@ nonce
 sign
 ```
 
-建议分两步：
-
-1. 第一步：DTO 字段标记 `@Deprecated`，运行时完全忽略，OpenAPI 文档不再作为有效输入展示。
-2. 第二步：确认无调用方依赖后删除字段。
+V1/V2 端点本身继续保留；Spring Jackson 忽略未知字段，旧客户端如果仍发送这些无效字段，不会影响调用。
 
 ### 9.2 SDK
 
@@ -900,7 +897,7 @@ verifySign
 addSign
 ```
 
-当前 SDK 发布前可直接删除；若版本已经对外发布，则保留一个废弃版本，下个大版本删除。
+SDK 不再生成或解释这些字段；`OpenApiSignRequest` 仅作为已发布调用的兼容载体保留。
 
 ### 9.3 兼容策略
 
@@ -1089,7 +1086,7 @@ Boot 3 starter: class version 65
 1. 新增 `OpenApiDataRequest`。
 2. `DataController` 新增 V3 endpoint。
 3. `RequestAPIService` 支持 V3 入参。
-4. V1/V2 无效字段标记废弃或删除。
+4. 清理 V1/V2 body 中的无效伪签名字段，接口本身继续保留。
 5. 补齐中文注释与 OpenAPI 说明。
 
 完成标准：
@@ -1180,19 +1177,19 @@ Boot 3 starter: class version 65
 4. Header 密钥版本只做当前版本一致性校验。
 5. 管理端继续脱敏 `appSecret`，并清理 `verifySign/addSign` 展示。
 
-### 阶段 8：上线与旧协议退役
+### 阶段 8：上线与协议共存
 
 步骤：
 
 1. 发布 V3 协议文档。
-2. 内部应用先切换 V3。
-3. 灰度外部应用。
+2. 内部需要请求签名的应用先切换 V3。
+3. 外部应用按需灰度 V3。
 4. 观察签名失败、replay、性能指标。
 5. 稳定后默认新应用启用签名。
-6. V1/V2 标记废弃。
-7. 最后删除 body 中无效签名字段和相关兼容代码。
+6. V1/V2 继续保留，不标记废弃。
+7. 保留 V1/V2 业务语义与兼容代码，仅不再生效 body 内伪签名字段。
 
-当前状态：对外协议文档已发布至 `docs/contract/openapi-v3-signature-encryption-protocol-zh.md`，签名失败原因与各阶段耗时指标已接入。内部应用切换、外部灰度、默认启用策略、V1/V2 废弃标记和兼容代码删除仍需按发布窗口执行。
+当前状态：对外协议文档已发布至 `docs/contract/openapi-v3-signature-encryption-protocol-zh.md`，签名失败原因与各阶段耗时指标已接入。按最新兼容决策，V1/V2 继续保留且不标记废弃；内部应用切换、外部灰度和默认启用策略需按发布窗口执行，不推进旧协议删除。
 
 ## 13. 主要改动文件清单
 
@@ -1246,8 +1243,8 @@ sql/{branch}-mysql-dml.sql
 1. `sys_application_signature` 增加 `key_version`。
 2. 第一版无额外密钥表和数据迁移。
 3. 如早期环境已创建 `sys_application_signature_key`，确认无回滚需求后可手工清理。
-4. 如确认字段未对外发布，直接删除 `verify_sign/add_sign`。
-5. 如已对外发布，先保留数据库字段并在代码层废弃。
+4. `verify_sign/add_sign` 不再作为运行时配置，历史数据库字段可保留。
+5. 数据库历史字段仅在做存储清理时评估删除，不与 V1/V2 接口退役绑定。
 
 ## 14. 风险与应对
 
