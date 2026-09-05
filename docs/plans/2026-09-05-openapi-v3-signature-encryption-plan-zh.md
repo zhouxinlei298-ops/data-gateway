@@ -1,6 +1,6 @@
 # OpenAPI V3 签名与加密实施计划
 
-> **文档定位**　类型：实施计划 · 受众：后端、SDK、前端配置页与测试维护者 · 状态：待实施  
+> **文档定位**　类型：实施计划 · 受众：后端、SDK、前端配置页与测试维护者 · 状态：阶段 1-7 已实施，阶段 8 发布物料与指标已具备、灰度退役待推进，响应签名为非目标
 > **协议原则**　签名协议放 Header；请求体只保留业务字段；签名覆盖最终发送的完整 body 字节；签名与解密职责分离。
 
 ## 1. 背景
@@ -49,6 +49,7 @@ RequestApplicationApiFilter
 5. 不把应用密钥写入请求体或 URL Query。
 6. 不通过客户端传入的开关决定服务端是否验签。
 7. 不做跨进程本地 nonce 去重，防重放必须使用 Redis 原子操作。
+8. 不对响应加签，SDK 不校验响应签名；响应传输完整性由 HTTPS 保障，除非未来出现明确的端到端防篡改或抗抵赖诉求再重新评审。
 
 ## 4. 关键设计决策
 
@@ -494,7 +495,7 @@ public Mono<R> pushDataV3(@RequestHeader(value = AppConstant.APP_ID) String appI
 
 Controller 只做入口适配，不计算签名。
 
-由于服务端当前是 Servlet MVC 返回 `Mono<R>` 的异步写回模型，响应阶段如果做签名，相关 Servlet Filter 必须显式覆盖 ASYNC dispatch，确保业务结果完成序列化后再计算最终响应签名。
+V3 不对响应加签，因此不需要引入响应缓存包装器或额外的 ASYNC dispatch 处理。
 
 ### 6.3 请求服务
 
@@ -684,48 +685,11 @@ REQUEST_DATA_DECRYPT_FILTER(Integer.MIN_VALUE + 3, ...)
 RequestApplicationApiFilter < RequestSignatureVerifyApiFilter < RequestDataDecryptApiFilter
 ```
 
-### 6.9 响应签名
+### 6.9 响应签名边界
 
-响应签名建议放在独立阶段实现，不复用请求签名过滤器。
+V3 只对请求做身份认证、完整性校验与防重放；服务端不生成响应签名，SDK 也不校验响应签名。请求签名解决的是服务端确认调用方身份和入站 body 完整性的问题，响应传输完整性依赖 HTTPS。
 
-目标：
-
-```text
-签名最终序列化后的完整响应 body bytes
-```
-
-推荐 Servlet 层新增：
-
-```text
-CachingResponseBodyFilter
-ResponseSignatureFilter
-```
-
-只对 `/openapi/V3/*` 生效。
-
-实现要求：
-
-1. `CachingResponseBodyFilter` 需要兼容 Servlet async dispatch。
-2. 只能在最终响应 bytes 准备完成后计算 Header。
-3. Header 必须在响应提交前写入。
-4. 响应包装器输出时必须复用被签名的 bytes，不能重新序列化。
-
-流程：
-
-```text
-业务生成响应对象
-  -> Spring 序列化响应 body
-  -> CachingResponseBodyFilter 捕获最终响应 bytes
-  -> ResponseSignatureFilter 计算 Content-Digest 与 Signature
-  -> 写入响应 Header
-  -> 输出同一份响应 bytes
-```
-
-如果第一阶段暂不实现响应签名，需要在文档和 SDK 返回值语义中明确：
-
-```text
-V3 第一阶段保护请求完整性和调用方身份，不保护响应完整性
-```
+除非未来出现明确的端到端防篡改、代理不可信或响应抗抵赖诉求，否则不新增 `CachingResponseBodyFilter`、`ResponseSignatureFilter` 或 SDK 响应验签逻辑。
 
 ## 7. 应用签名配置与密钥设计
 
@@ -892,9 +856,13 @@ apollo:
         tenant-id: tenant-id
         signature:
           algorithm: HMAC-SHA256
-          key-version: 1
           app-key: external-app
-          secret: ${EXTERNAL_APP_SECRET}
+          active-key-version: 2
+          keys:
+            - key-version: 1
+              secret: ${EXTERNAL_APP_V1_SECRET}
+            - key-version: 2
+              secret: ${EXTERNAL_APP_V2_SECRET}
         apis:
           - code: xe_push_enterprise
             encryption:
@@ -912,6 +880,8 @@ apollo:
 3. SDK 与服务端配置不一致时，请求会失败，失败信息以服务端为准。
 4. `RegisteredClient` 中的 `verifySign/addSign` 删除，改为 `signature` 配置。
 5. 现有 `sm4Key/sm4Iv` 保留为第一阶段兼容，后续替换为密文信封和随机 IV。
+6. 多密钥配置通过 `active-key-version` 选择发送密钥；未配置时选择最大版本。
+7. 仅配置 `key-version + secret` 的旧单密钥格式继续兼容，用于尚未进入轮换窗口的调用方。
 
 ### 8.5 V1/V2 SDK 兼容
 
@@ -1115,12 +1085,13 @@ Boot 3 starter: class version 65
 4. 摘要只计算一次，不在多个组件重复计算。
 5. nonce Redis 操作必须在验签成功后执行。
 6. signature filter 中不做业务查库。
-7. 记录以下指标：
-   - body 缓存耗时
-   - digest 计算耗时
-   - 验签耗时
-   - nonce 写入耗时
-   - 签名失败原因分布
+7. 记录以下指标（由 `SignatureMetricsService` 输出，标签只包含固定结果值，不包含 appId、nonce、body 或密钥）：
+   - `data_gateway_signature_body_cache_duration`
+   - `data_gateway_signature_digest_duration`
+   - `data_gateway_signature_signature_duration`
+   - `data_gateway_signature_nonce_duration`
+   - `data_gateway_signature_verify_duration`
+   - `data_gateway_signature_failures_total`
 8. 压测对比 V2 与 V3 的 P95/P99 和吞吐。
 
 验收建议：
@@ -1235,21 +1206,11 @@ Boot 3 starter: class version 65
 - 服务端先验签后解密。
 - `RequestDataDecryptApiFilter` 无签名相关改动。
 
-### 阶段 6：响应签名与验签
+### 阶段 6：响应签名与验签（非目标）
 
-改造：
+本阶段从实施范围移除。V3 仅保护请求方向：服务端验证调用方身份、请求完整性与防重放；响应不加签，SDK 不验签，传输层继续依赖 HTTPS。
 
-1. 新增响应 body 缓存与签名输出。
-2. SDK 校验响应 Header。
-3. 响应验签失败抛安全异常。
-4. 增加响应签名测试。
-
-完成标准：
-
-- 响应完整 body 被签名覆盖。
-- SDK 返回 `DR<T>` 前完成验签。
-
-### 阶段 7：密钥轮换与管理端完善
+### 阶段 7：密钥轮换与管理端完善（已实施）
 
 改造：
 
@@ -1265,6 +1226,8 @@ Boot 3 starter: class version 65
 - 撤销立即生效。
 - 管理端不再展示 `verifySign/addSign`。
 
+当前落地方式：`sys_application_signature_key` 保存多版本密钥；管理端提供 `/application-signature-key/rotate` 与 `/application-signature-key/revoke`；运行时按 Header 密钥版本查询 `ACTIVE` 或重叠窗口内的 `ROTATING` 密钥，`REVOKED` 与已过期版本立即失效。轮换通过签名配置行锁串行化，新旧密钥重叠窗口由旧密钥 `expired_at` 控制。
+
 ### 阶段 8：上线与旧协议退役
 
 步骤：
@@ -1276,6 +1239,8 @@ Boot 3 starter: class version 65
 5. 稳定后默认新应用启用签名。
 6. V1/V2 标记废弃。
 7. 最后删除 body 中无效签名字段和相关兼容代码。
+
+当前状态：对外协议文档已发布至 `docs/contract/openapi-v3-signature-encryption-protocol-zh.md`，签名失败原因与各阶段耗时指标已接入。内部应用切换、外部灰度、默认启用策略、V1/V2 废弃标记和兼容代码删除仍需按发布窗口执行。
 
 ## 13. 主要改动文件清单
 
@@ -1328,8 +1293,9 @@ sql/{branch}-mysql-dml.sql
 
 1. `sys_application_signature` 增加 `key_version`。
 2. 阶段 7 增加 `sys_application_signature_key`。
-3. 如确认字段未对外发布，直接删除 `verify_sign/add_sign`。
-4. 如已对外发布，先保留数据库字段并在代码层废弃。
+3. `sdk-sign-mysql-dml.sql` 将既有合法 HMAC-SHA256 配置初始化为新表的 `ACTIVE` 首版本密钥。
+4. 如确认字段未对外发布，直接删除 `verify_sign/add_sign`。
+5. 如已对外发布，先保留数据库字段并在代码层废弃。
 
 ## 14. 风险与应对
 
@@ -1344,7 +1310,7 @@ sql/{branch}-mysql-dml.sql
 | 旧客户端发送 body 签名字段 | 字段成为未知字段 | 显式 ignore unknown，文档标记无效 |
 | 签名与加密耦合 | 后续难扩展 | 独立 Filter 与独立组件 |
 | 时间不同步 | 误拒绝 | ±5 分钟窗口、监控客户端偏移 |
-| 响应签名实现过晚 | 响应完整性缺失 | 文档明确阶段边界，后续独立实现 |
+| 调用方误期待响应防篡改能力 | 协议理解偏差 | 文档明确响应签名为非目标，传输完整性依赖 HTTPS |
 
 ## 15. 上线检查清单
 

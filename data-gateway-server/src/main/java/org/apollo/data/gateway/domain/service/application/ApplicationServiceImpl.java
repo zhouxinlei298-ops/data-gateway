@@ -461,16 +461,18 @@ public class ApplicationServiceImpl implements ApplicationService {
                 finalApplicationCryptoList.add(applicationCrypto);
             }
             ApplicationSignatureExportVO signature = applicationExportVo.getSignature();
-            if (ObjectUtils.isNotEmpty(signature)) {
+            // 导出中的签名密钥已脱敏；导入时不落库，需在新环境单独配置真实密钥。
+            if (ObjectUtils.isNotEmpty(signature)
+                    && !ApplicationSignatureSecretMasker.isMasked(signature.getAppSecret())
+                    && ObjectUtils.isNotEmpty(signature.getAppSecret())) {
                 ApplicationSignature applicationSignature = new ApplicationSignature();
                 applicationSignature.setAppId(appId);
                 applicationSignature.setSignType(signature.getSignType());
                 applicationSignature.setSignAlgorithm(signature.getSignAlgorithm());
                 applicationSignature.setAppKey(signature.getAppKey());
                 applicationSignature.setAppSecret(signature.getAppSecret());
-                applicationSignature.setVerifySign(signature.getVerifySign());
-                applicationSignature.setAddSign(signature.getAddSign());
                 applicationSignature.setAlgorithmName(signature.getAlgorithmName());
+                applicationSignature.setKeyVersion(signature.getKeyVersion());
                 finalApplicationSignatureList.add(applicationSignature);
             }
             List<EnvironmentVariableExportVO> environmentVariableList = applicationExportVo.getEnvironmentVariableList();
@@ -659,6 +661,9 @@ public class ApplicationServiceImpl implements ApplicationService {
                 applicationExportVo.setCrypto(crypto);
                 ApplicationSignature applicationSignature = applicationSignatureRepository.getByAppId(appId);
                 ApplicationSignatureExportVO signature = ApplicationSignatureConvert.INSTANCE.convertApplicationSignatureExportVo(applicationSignature);
+                if (signature != null) {
+                    signature.setAppSecret(ApplicationSignatureSecretMasker.mask(signature.getAppSecret()));
+                }
                 applicationExportVo.setSignature(signature);
                 List<EnvironmentVariable> environmentVariableList = environmentVariableRepository.listByAppId(appId);
                 List<EnvironmentVariableExportVO> environmentVariableExportList = EnvironmentVariableConvert.INSTANCE.convertEnvironmentVariableExportVoList(environmentVariableList);

@@ -249,7 +249,7 @@ mvn test -pl data-gateway-server -am \
 
 `data-gateway-sdk` 提供协议无关的 `DataGatewayOperations`，供外部系统调用：
 
-- **数据推送**：`/openapi/pushData`、`/openapi/V2/pushData`
+- **数据推送**：`/openapi/pushData`、`/openapi/V2/pushData`、`/openapi/V3/pushData`
 - **短信发送**：`/sms/sendVerificationCode`、`/sms/sendMessage`、`/sms/sendBatchMessage`
 
 **发布矩阵**
@@ -260,7 +260,7 @@ mvn test -pl data-gateway-server -am \
 | Spring Boot 3 / Java 21 | `org.apollo.gateway:data-gateway-sdk-spring-boot3-starter` | Java 21 |
 | 非 Boot 应用 | `org.apollo.gateway:data-gateway-sdk-core` | Java 8 |
 
-SDK 共享的 `data-gateway-sdk-api` 与 `data-gateway-sdk-core` 均为 Java 8 字节码，Java 21 应用可直接消费。core 通过 `RestOperations` 发起 HTTP 调用，并默认创建 UTF-8 String converter 的 `RestTemplate`；直用 core 时需自行提供 `org.springframework:spring-web`。Spring 应用配置：
+SDK 共享的 `data-gateway-sdk-api` 与 `data-gateway-sdk-core` 均为 Java 8 字节码，Java 21 应用可直接消费。core 通过 `RestOperations` 发起 HTTP 调用，并默认创建 UTF-8 String 与 byte array converter 的 `RestTemplate`；直用 core 时需自行提供 `org.springframework:spring-web`。Spring 应用配置：
 
 ```yaml
 apollo:
@@ -274,11 +274,25 @@ apollo:
         sm4-key: sm4-key
         sm4-iv: sm4-iv
         algorithm: SM4
-        verify-sign: true
-        add-sign: false
+        apis:
+          - code: xe_push_enterprise
+            encryption:
+              enabled: true
+              type: SM4
+              algorithm-name: SM4/CBC/PKCS5PADDING
+        signature:
+          algorithm: HMAC-SHA256
+          app-key: external-app
+          active-key-version: 2
+          keys:
+            - key-version: 1
+              secret: ${EXTERNAL_APP_V1_SECRET}
+            - key-version: 2
+              secret: ${EXTERNAL_APP_V2_SECRET}
 ```
 
-随后直接注入 `DataGatewayOperations`。starter 优先复用容器中的 `RestOperations` bean，否则按超时配置创建默认 `RestTemplate`；`registered-clients` 会在启动时写入 `PlatformSecurityContextHolder`。当前版本不会自动生成 `timestamp`、`nonce`、`sign`，也未实现自动加密、验签或防重放，相关字段和配置仅作为后续安全扩展的承载。数据推送方法通过参数传入 `appId`；非 Boot 应用可构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)` 并自行调用 `PlatformSecurityContextHolder.addAll(...)`。
+随后直接注入 `DataGatewayOperations`。V3 调用 `pushDataV3(appId, OpenApiV3DataRequest)`，SDK 会按 `appId + code` 匹配 API 加密策略，先加密 `param`，再生成 Header 签名材料，并把同一份序列化 bytes 用于摘要、签名和 HTTP 发送；core 会传递 Bouncy Castle SM4 依赖。多版本密钥通过 `signature.active-key-version` 指定发送版本，未指定时选择最大版本；仅配置 `key-version + secret` 的旧单密钥格式继续兼容。V2 新调用使用 `pushDataV2(appId, OpenApiBasicRequest)`；`OpenApiSignRequest` 与 `verifySign/addSign` 已废弃。starter 优先复用容器中的 `RestOperations` bean，否则按超时配置创建默认 `RestTemplate`；`registered-clients` 会在启动时写入 `PlatformSecurityContextHolder`。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障；非 Boot 应用可构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)` 并自行调用 `PlatformSecurityContextHolder.addAll(...)`。
+服务端密钥轮换通过 `/application-signature-key/rotate` 新增版本并把旧版本置为 `ROTATING`；`/application-signature-key/revoke` 立即撤销指定版本。V3 验签接受当前 `ACTIVE` 密钥和未过期 `ROTATING` 密钥，管理端查询不会返回真实 `secretKey`。
 
 发布产物验证：
 

@@ -1,11 +1,12 @@
 package org.apollo.open.docking.entity;
 
 /**
- * 数据网关带签名信息的开放接口请求。
+ * 数据网关带废弃签名字段的开放接口请求。
  *
- * <p>当前版本中的 {@code timestamp}、{@code nonce}、{@code sign} 仅作为请求字段透传，
- * SDK 不会自动生成，服务端也未实现验签和防重放校验。
+ * @deprecated V3 签名材料只放在 Header，请使用 {@link OpenApiBasicRequest} 调用 V2，
+ * 或使用 {@link OpenApiV3DataRequest} 调用 V3。
  */
+@Deprecated
 public class OpenApiSignRequest extends OpenApiBasicRequest {
 
     private static final long serialVersionUID = 6070859667205120868L;

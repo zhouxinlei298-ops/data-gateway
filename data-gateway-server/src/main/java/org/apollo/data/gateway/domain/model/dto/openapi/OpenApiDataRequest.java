@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.model.dto.openapi;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -22,6 +23,7 @@ import java.io.Serializable;
 @Accessors(chain = true)
 @EqualsAndHashCode(callSuper = false)
 @Schema(description = "对外统一接口DTO对象")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class OpenApiDataRequest implements Serializable {
 
     @Serial

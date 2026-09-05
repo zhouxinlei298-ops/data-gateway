@@ -12,7 +12,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.openapi.RequestAPIService;
-import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
+import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataRequest;
 import org.apollo.data.gateway.infrastructure.framework.web.ServletServerHttpRequestAdapter;
 import org.apollo.data.gateway.infrastructure.framework.web.ServletServerHttpResponseAdapter;
 import org.apollo.gateway.common.constant.AppConstant;
@@ -39,7 +39,7 @@ public class DataController {
     @Operation(summary = "第三方推送数据到数据网关")
     @HttpRequestLog(value = "第三方推送数据到数据网关")
     public Mono<R> pushData(@RequestHeader(value = AppConstant.APP_ID) String appId,
-                            @Valid @RequestBody OpenApiDataSignRequest dataRequest,
+                            @Valid @RequestBody OpenApiDataRequest dataRequest,
                             HttpServletRequest request,
                             HttpServletResponse response) {
         return Mono.defer(() -> {
@@ -58,7 +58,7 @@ public class DataController {
     @Operation(summary = "第三方推送数据到数据网关V2")
     @HttpRequestLog(value = "第三方推送数据到数据网关V2")
     public Mono<R> pushDataV2(@RequestHeader(value = AppConstant.APP_ID) String appId,
-                              @Valid @RequestBody OpenApiDataSignRequest signRequest,
+                              @Valid @RequestBody OpenApiDataRequest dataRequest,
                               HttpServletRequest request,
                               HttpServletResponse response) {
         return Mono.defer(() -> {
@@ -66,7 +66,34 @@ public class DataController {
             RequestLocalContextHolder.setName("openapi");
             return requestAPIService.transformRequest(
                     appId,
-                    signRequest,
+                    dataRequest,
+                    new ServletServerHttpRequestAdapter(request),
+                    new ServletServerHttpResponseAdapter(response));
+        });
+    }
+
+    /**
+     * V3 推送入口。签名材料只存在于 Header，body 仅保留 code 与 param。
+     *
+     * @param appId 应用ID
+     * @param dataRequest 仅包含接口编码与请求参数的 DTO
+     * @param request Servlet请求，用于桥接原始 body bytes
+     * @param response Servlet响应
+     * @return Mono 包装的处理结果
+     */
+    @PostMapping("/V3/pushData")
+    @Operation(summary = "第三方推送数据到数据网关V3")
+    @HttpRequestLog(value = "第三方推送数据到数据网关V3")
+    public Mono<R> pushDataV3(@RequestHeader(value = AppConstant.APP_ID) String appId,
+                              @Valid @RequestBody OpenApiDataRequest dataRequest,
+                              HttpServletRequest request,
+                              HttpServletResponse response) {
+        return Mono.defer(() -> {
+            RequestLocalContextHolder.setUserId(0L);
+            RequestLocalContextHolder.setName("openapi");
+            return requestAPIService.transformRequest(
+                    appId,
+                    dataRequest,
                     new ServletServerHttpRequestAdapter(request),
                     new ServletServerHttpResponseAdapter(response));
         });

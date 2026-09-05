@@ -212,7 +212,10 @@ mvn test -pl data-gateway-server -am -Dtest=DefaultApiFilterChainTest,ApiFilterI
 ## 通过 SDK 进行外部集成
 
 `data-gateway-sdk` 提供协议无关的 `DataGatewayOperations`，供外部系统：
-- 通过 `/openapi/pushData` 或 `/openapi/V2/pushData` 推送数据
+- 通过 `/openapi/pushData`、`/openapi/V2/pushData` 或 `/openapi/V3/pushData` 推送数据
 - 通过 `/sms/sendVerificationCode`、`/sms/sendMessage`、`/sms/sendBatchMessage` 发送短信
 
-Spring Boot 2 / Java 8 消费方引入 `data-gateway-sdk-spring-boot-starter`；Spring Boot 3 / Java 21 消费方引入 `data-gateway-sdk-spring-boot3-starter`。两者均通过 `apollo.data-gateway.url` 创建 `DataGatewayOperations`，并支持 `apollo.data-gateway.connect-timeout`、`apollo.data-gateway.read-timeout`、`apollo.data-gateway.registered-clients[*]`（绑定 `appId`、`tenantId`、`sm4Key`、`sm4Iv`、`algorithm`、`verifySign`、`addSign`）。starter 优先复用容器中的 `RestOperations` bean，否则创建默认 `RestTemplate`，并在启动时把已注册客户端写入 `PlatformSecurityContextHolder`。当前版本不会自动生成 `timestamp`、`nonce`、`sign`，也未实现自动加密、验签或防重放，相关字段和配置仅作为后续安全扩展的承载。数据推送方法在参数中传入 `appId`；非 Boot 应用可依赖 `data-gateway-sdk-core`（自备 `spring-web`）并构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)`。
+Spring Boot 2 / Java 8 消费方引入 `data-gateway-sdk-spring-boot-starter`；Spring Boot 3 / Java 21 消费方引入 `data-gateway-sdk-spring-boot3-starter`。两者均通过 `apollo.data-gateway.url` 创建 `DataGatewayOperations`，并支持 `apollo.data-gateway.connect-timeout`、`apollo.data-gateway.read-timeout`、`apollo.data-gateway.registered-clients[*]`（绑定 `appId`、`tenantId`、加密配置和 V3 `signature` 配置）。starter 优先复用容器中的 `RestOperations` bean，否则创建默认 `RestTemplate`，并在启动时把已注册客户端写入 `PlatformSecurityContextHolder`。
+
+V3 使用 `pushDataV3(appId, OpenApiV3DataRequest)`。SDK 会按 `appId + code` 匹配 API 加密策略，先使用配置的 SM4 算法加密 `param`，再把最终 body 只序列化一次，基于同一份 bytes 计算 `Content-Digest` 和 `HMAC-SHA256` 签名，并把时间戳、nonce、密钥版本、算法与签名全部放入 Header 后发送；不会在 body 中生成 `timestamp`、`nonce`、`sign`。签名密钥支持 `signature.keys[*]` 多版本配置，`signature.active-key-version` 指定发送版本，未指定时选择最大版本；旧单密钥 `key-version + secret` 配置继续兼容。`verifySign/addSign` 与 `OpenApiSignRequest` 已废弃，V2 新调用请使用 `pushDataV2(appId, OpenApiBasicRequest)`。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障。数据推送方法在参数中传入 `appId`；非 Boot 应用可依赖 `data-gateway-sdk-core`（自备 `spring-web`，core 传递 Bouncy Castle SM4 依赖）并构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)`。
+服务端 V3 验签密钥来自 `sys_application_signature_key`，按 Header 版本接受当前 `ACTIVE` 密钥和重叠窗口内的 `ROTATING` 密钥；撤销或过期版本立即失效。密钥轮换与撤销入口为 `/application-signature-key/rotate`、`/application-signature-key/revoke`，查询返回始终脱敏 `secretKey`。

@@ -7,6 +7,7 @@
 ## 接口契约（活文档）
 
 - [`contract/mapping-field-save-contract.md`](./contract/mapping-field-save-contract.md) — 任务字段映射保存接口契约
+- [`contract/openapi-v3-signature-encryption-protocol-zh.md`](./contract/openapi-v3-signature-encryption-protocol-zh.md) — OpenAPI V3 请求签名与加密协议
 
 ## 操作指南（活文档）
 

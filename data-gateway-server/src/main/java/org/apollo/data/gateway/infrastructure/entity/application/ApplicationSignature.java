@@ -65,6 +65,10 @@ public class ApplicationSignature implements Serializable {
     @TableField("algorithm_name")
     private String algorithmName;
 
+    @Schema(description = "签名密钥版本")
+    @TableField("key_version")
+    private Integer keyVersion;
+
     @Schema(description = "创建时间")
     @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createdAt;

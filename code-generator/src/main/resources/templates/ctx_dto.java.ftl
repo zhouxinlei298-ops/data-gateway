@@ -76,11 +76,11 @@ public class ${entity}DTO {
     </#if>
     <#if field.comment!?length gt 0>
         <#if swagger && (field.propertyType == "Integer" || field.propertyType == "Long")>
-    @Schema(description = ""${field.comment}", example = "1")
+    @Schema(description = "${field.comment}", example = "1")
         <#elseif swagger && field.propertyType == "BigDecimal" >
-    @Schema(description = ""${field.comment}", example = "1.00")
+    @Schema(description = "${field.comment}", example = "1.00")
         <#elseif swagger>
-    @Schema(description = ""${field.comment}")
+    @Schema(description = "${field.comment}")
         <#else>
     /**
      * ${field.comment}

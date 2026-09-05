@@ -3,10 +3,11 @@ package org.apollo.open.docking.entity;
 import java.io.Serializable;
 
 /**
- * 数据网关单对象推送请求。
+ * 历史遗留的单对象推送请求。
  *
  * @param <T> 业务数据类型
  */
+@Deprecated
 public class OpenApiDataRequest<T> implements Serializable {
 
     private static final long serialVersionUID = 1L;

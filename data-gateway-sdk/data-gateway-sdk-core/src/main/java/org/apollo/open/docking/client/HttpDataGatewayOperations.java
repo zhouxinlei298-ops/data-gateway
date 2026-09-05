@@ -11,9 +11,15 @@ import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import org.apollo.open.docking.entity.DR;
 import org.apollo.open.docking.entity.OpenApiBasicRequest;
 import org.apollo.open.docking.entity.OpenApiSignRequest;
+import org.apollo.open.docking.entity.OpenApiV3DataRequest;
 import org.apollo.open.docking.entity.SmsRecordResponse;
 import org.apollo.open.docking.entity.SmsSendBatchRequest;
 import org.apollo.open.docking.entity.SmsSendRequest;
+import org.apollo.open.docking.client.security.RequestSigner;
+import org.apollo.open.docking.client.security.Sm4PayloadCipher;
+import org.apollo.open.docking.config.PlatformSecurityContextHolder;
+import org.apollo.open.docking.config.RegisteredClient;
+import org.apollo.open.docking.security.GatewaySignatureConstant;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -21,6 +27,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.http.converter.HttpMessageConverter;
+import org.springframework.http.converter.ByteArrayHttpMessageConverter;
 import org.springframework.http.converter.StringHttpMessageConverter;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.ResourceAccessException;
@@ -33,6 +40,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -47,11 +55,18 @@ public class HttpDataGatewayOperations implements DataGatewayOperations {
 
     private static final int DEFAULT_TIMEOUT_MS = 15_000;
 
+    private static final MediaType V3_JSON_CONTENT_TYPE =
+            MediaType.parseMediaType("application/json;charset=UTF-8");
+
     private final String baseUrl;
 
     private final ObjectMapper objectMapper;
 
     private final RestOperations restOperations;
+
+    private final RequestSigner requestSigner;
+
+    private final Sm4PayloadCipher payloadCipher;
 
     /**
      * 创建默认超时配置的数据网关操作对象。
@@ -84,6 +99,34 @@ public class HttpDataGatewayOperations implements DataGatewayOperations {
      */
     public HttpDataGatewayOperations(String baseUrl, ObjectMapper objectMapper,
                                      RestOperations restOperations) {
+        this(baseUrl, objectMapper, restOperations, new RequestSigner());
+    }
+
+    /**
+     * 创建使用指定 HTTP 操作对象和签名器的数据网关操作对象。
+     *
+     * @param baseUrl 数据网关基础地址
+     * @param objectMapper JSON 处理器
+     * @param restOperations HTTP 操作对象
+     * @param requestSigner V3 请求签名器
+     */
+    HttpDataGatewayOperations(String baseUrl, ObjectMapper objectMapper,
+                              RestOperations restOperations, RequestSigner requestSigner) {
+        this(baseUrl, objectMapper, restOperations, requestSigner, new Sm4PayloadCipher());
+    }
+
+    /**
+     * 创建使用指定 HTTP 操作对象、签名器和参数加密器的数据网关操作对象。
+     *
+     * @param baseUrl 数据网关基础地址
+     * @param objectMapper JSON 处理器
+     * @param restOperations HTTP 操作对象
+     * @param requestSigner V3 请求签名器
+     * @param payloadCipher V3 参数加密器
+     */
+    HttpDataGatewayOperations(String baseUrl, ObjectMapper objectMapper,
+                              RestOperations restOperations, RequestSigner requestSigner,
+                              Sm4PayloadCipher payloadCipher) {
         if (baseUrl == null || baseUrl.trim().isEmpty()) {
             throw new IllegalArgumentException("baseUrl must not be blank");
         }
@@ -99,6 +142,8 @@ public class HttpDataGatewayOperations implements DataGatewayOperations {
                 : normalizedBaseUrl;
         this.objectMapper = objectMapper;
         this.restOperations = restOperations;
+        this.requestSigner = requestSigner;
+        this.payloadCipher = payloadCipher;
     }
 
     /**
@@ -133,7 +178,8 @@ public class HttpDataGatewayOperations implements DataGatewayOperations {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(connectTimeout);
         requestFactory.setReadTimeout(readTimeout);
-        RestTemplate restTemplate = new RestTemplate(Collections.<HttpMessageConverter<?>>singletonList(
+        RestTemplate restTemplate = new RestTemplate(Arrays.<HttpMessageConverter<?>>asList(
+                new ByteArrayHttpMessageConverter(),
                 new StringHttpMessageConverter(StandardCharsets.UTF_8)));
         restTemplate.setRequestFactory(requestFactory);
         return restTemplate;
@@ -172,6 +218,63 @@ public class HttpDataGatewayOperations implements DataGatewayOperations {
     @Override
     public DR<String> pushDataV2(String appId, OpenApiSignRequest request) {
         return post("/openapi/V2/pushData", appId, request, objectMapper.constructType(String.class));
+    }
+
+    /**
+     * 推送单条数据到数据网关 V2 接口。
+     *
+     * @param appId 应用标识
+     * @param request 仅包含业务字段的数据推送请求
+     * @return 数据网关响应
+     */
+    @Override
+    public DR<String> pushDataV2(String appId, OpenApiBasicRequest request) {
+        return post("/openapi/V2/pushData", appId, request, objectMapper.constructType(String.class));
+    }
+
+    /**
+     * 推送单条数据到数据网关 V3 接口。
+     *
+     * <p>请求 body 只会序列化一次；摘要与签名均基于这份 byte array，HTTP 也发送同一份 byte array。</p>
+     *
+     * @param appId 应用标识
+     * @param request V3 数据推送请求
+     * @return 数据网关响应
+     */
+    @Override
+    public DR<String> pushDataV3(String appId, OpenApiV3DataRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("request must not be null");
+        }
+        RegisteredClient registeredClient = PlatformSecurityContextHolder.get(appId);
+        String encryptedParam = payloadCipher.encrypt(
+                request.getCode(), registeredClient, request.getParam());
+        OpenApiV3DataRequest payloadRequest = new OpenApiV3DataRequest();
+        payloadRequest.setCode(request.getCode());
+        payloadRequest.setParam(encryptedParam);
+        byte[] payload;
+        try {
+            payload = objectMapper.writeValueAsBytes(payloadRequest);
+        } catch (JsonProcessingException e) {
+            throw new DataGatewayHttpException("Request serialization failed", e);
+        }
+        URI uri = buildUri("/openapi/V3/pushData", Collections.emptyMap());
+        RequestSigner.SignedRequest signedRequest = requestSigner.sign(
+                appId,
+                uri,
+                V3_JSON_CONTENT_TYPE.toString(),
+                payload,
+                registeredClient.getSignature());
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
+        headers.set("appId", appId);
+        headers.setContentType(V3_JSON_CONTENT_TYPE);
+        for (Map.Entry<String, String> entry : signedRequest.getHeaders().entrySet()) {
+            headers.set(entry.getKey(), entry.getValue());
+        }
+        return exchangeEntity(HttpMethod.POST, uri, new HttpEntity<>(payload, headers),
+                objectMapper.constructType(String.class));
     }
 
     /**
@@ -264,6 +367,20 @@ public class HttpDataGatewayOperations implements DataGatewayOperations {
                                String appId, String payload, JavaType resultType) {
         URI uri = buildUri(path, query);
         HttpEntity<String> entity = buildEntity(appId, payload);
+        return exchangeEntity(method, uri, entity, resultType);
+    }
+
+    /**
+     * 执行 HTTP 请求并统一处理状态码、网络异常与响应反序列化。
+     *
+     * @param method HTTP 方法
+     * @param uri 完整请求地址
+     * @param entity HTTP 请求实体
+     * @param resultType 响应结果类型
+     * @param <T> 响应结果类型
+     * @return 数据网关响应
+     */
+    private <T> DR<T> exchangeEntity(HttpMethod method, URI uri, HttpEntity<?> entity, JavaType resultType) {
         try {
             ResponseEntity<String> response =
                     restOperations.exchange(uri, method, entity, String.class);

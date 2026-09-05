@@ -57,13 +57,16 @@ public class MybatisPlusGenerator {
 
         // 数据源配置
         DataSourceConfig.Builder dataSourceBuilder = new DataSourceConfig
-                .Builder("jdbc:mysql://172.16.200.248:3306/apollo_dev_data_gateway?serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&useUnicode=true&useSSL=false&tinyInt1isBit=true",
-                "apollo-user",
+                .Builder("jdbc:mysql://127.0.0.1:3306/apollo_dev_data_gateway?serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&useUnicode=true&useSSL=false&tinyInt1isBit=true",
+                "root",
                 "123456").typeConvertHandler((globalConfig, typeRegistry, metaInfo) -> {
             // 兼容旧版本转换成Integer
             JdbcType jdbcType = metaInfo.getJdbcType();
             String remarks = metaInfo.getRemarks();
-            if (remarks != null && (remarks.contains("状态") || remarks.contains("删除"))) {
+            // 仅数值型状态/删除列按布尔语义处理，VARCHAR 枚举状态保持字符串。
+            if (remarks != null
+                    && (remarks.contains("状态") || remarks.contains("删除"))
+                    && JdbcType.TINYINT == jdbcType) {
                 return DbColumnType.BOOLEAN;
             }
             if (JdbcType.TINYINT == jdbcType) {

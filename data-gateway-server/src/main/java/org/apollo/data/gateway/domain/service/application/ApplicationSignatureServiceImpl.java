@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.domain.service.application;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -13,13 +14,21 @@ import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignature
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignatureUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationSignatureVO;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
+import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureKeyRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureRepository;
+import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
+import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignatureKey;
+import org.apollo.data.gateway.infrastructure.framework.signature.SignatureKeyStatus;
+import org.apollo.gateway.common.constant.GatewaySignatureConstant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -35,8 +44,16 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ApplicationSignatureServiceImpl implements ApplicationSignatureService {
 
+    /**
+     * 第一版 V3 仅开放 HMAC-SHA256，管理端保存时提前拒绝未支持算法。
+     */
+    private static final String SUPPORTED_SIGN_ALGORITHM =
+            GatewaySignatureConstant.HMAC_SHA256_ALGORITHM;
+
     private final ApplicationSignatureRepository applicationSignatureRepository;
     private final ApplicationRepository applicationRepository;
+    private final ApplicationSignatureKeyRepository applicationSignatureKeyRepository;
+    private final Clock clock;
 
     /**
      * 分页条件查询
@@ -101,8 +118,7 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
      * @since 2025-06-09
      */
     private Page<ApplicationSignatureVO> assignment(Page<ApplicationSignatureVO> applicationSignatureVOPage) {
-        applicationSignatureVOPage.getRecords().forEach(applicationSignatureVO -> {
-        });
+        applicationSignatureVOPage.getRecords().forEach(this::maskSecret);
         return applicationSignatureVOPage;
     }
 
@@ -193,8 +209,7 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
      * @since 2025-06-09
      */
     private List<ApplicationSignatureVO> assignment(List<ApplicationSignatureVO> applicationSignatureVoList) {
-        applicationSignatureVoList.forEach(applicationSignatureVO -> {
-        });
+        applicationSignatureVoList.forEach(this::maskSecret);
         return applicationSignatureVoList;
     }
 
@@ -234,6 +249,7 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
      * @since 2025-06-09
      */
     private ApplicationSignatureVO assignment(ApplicationSignatureVO applicationSignatureVO) {
+        maskSecret(applicationSignatureVO);
         return applicationSignatureVO;
     }
 
@@ -250,8 +266,12 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     public boolean save(ApplicationSignatureSaveDTO applicationSignatureSaveDto) {
         saveCheck(applicationSignatureSaveDto);
         ApplicationSignature applicationSignature = convertApplicationSignatureSaveModel(applicationSignatureSaveDto);
+        normalize(applicationSignature);
         applicationRepository.clearApplicationDataCache(applicationSignature.getAppId());
-        return applicationSignatureRepository.save(applicationSignature);
+        boolean saved = applicationSignatureRepository.save(applicationSignature);
+        ArgumentAssert.isTrue(saved, "应用签名配置保存失败");
+        saveCurrentSignatureKey(applicationSignature);
+        return true;
     }
 
     /**
@@ -262,7 +282,15 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
      * @since 2025-06-09
      */
     private void saveCheck(ApplicationSignatureSaveDTO applicationSignatureSaveDto) {
-
+        if (applicationSignatureSaveDto.getKeyVersion() == null) {
+            applicationSignatureSaveDto.setKeyVersion(1);
+        }
+        validateSignatureConfiguration(
+                applicationSignatureSaveDto.getAppId(),
+                applicationSignatureSaveDto.getSignAlgorithm(),
+                applicationSignatureSaveDto.getAppSecret(),
+                applicationSignatureSaveDto.getKeyVersion(),
+                null);
     }
 
     /**
@@ -290,10 +318,14 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     public boolean updateById(ApplicationSignatureUpdateDTO applicationSignatureUpdateDto) {
         updateCheck(applicationSignatureUpdateDto);
         ApplicationSignature applicationSignature = convertUpdateApplicationSignatureModel(applicationSignatureUpdateDto);
+        normalize(applicationSignature);
         LambdaUpdateWrapper<ApplicationSignature> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(applicationSignature, lambdaUpdateWrapper);
         applicationRepository.clearApplicationDataCache(applicationSignature.getAppId());
-        return applicationSignatureRepository.update(applicationSignature, lambdaUpdateWrapper);
+        boolean updated = applicationSignatureRepository.update(applicationSignature, lambdaUpdateWrapper);
+        ArgumentAssert.isTrue(updated, "应用签名配置更新失败");
+        upsertCurrentSignatureKey(applicationSignature);
+        return true;
     }
 
     /**
@@ -304,7 +336,28 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
      * @since 2025-06-09
      */
     private void updateCheck(ApplicationSignatureUpdateDTO applicationSignatureUpdateDto) {
-
+        if (applicationSignatureUpdateDto.getKeyVersion() == null) {
+            applicationSignatureUpdateDto.setKeyVersion(1);
+        }
+        ApplicationSignature existingSignature =
+                applicationSignatureRepository.getById(applicationSignatureUpdateDto.getId());
+        ArgumentAssert.notNull(existingSignature, "应用签名配置不存在，无法更新");
+        if (applicationSignatureUpdateDto.getKeyVersion() == null) {
+            applicationSignatureUpdateDto.setKeyVersion(existingSignature.getKeyVersion());
+        }
+        ArgumentAssert.isTrue(applicationSignatureUpdateDto.getKeyVersion().equals(existingSignature.getKeyVersion()),
+                "签名密钥版本变更必须使用密钥轮换功能");
+        String effectiveSecret =
+                ApplicationSignatureSecretMasker.isMasked(applicationSignatureUpdateDto.getAppSecret())
+                        ? existingSignature.getAppSecret()
+                        : applicationSignatureUpdateDto.getAppSecret();
+        applicationSignatureUpdateDto.setAppSecret(effectiveSecret);
+        validateSignatureConfiguration(
+                applicationSignatureUpdateDto.getAppId(),
+                applicationSignatureUpdateDto.getSignAlgorithm(),
+                effectiveSecret,
+                applicationSignatureUpdateDto.getKeyVersion(),
+                applicationSignatureUpdateDto.getId());
     }
 
     /**
@@ -356,5 +409,92 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
         ApplicationSignatureVO applicationSignatureVo = convertApplicationSignatureVo(applicationSignature);
         return assignment(applicationSignatureVo);
     }
-}
 
+    /**
+     * 校验管理端提交的签名配置，避免无效配置进入运行时验签链路。
+     */
+    private void validateSignatureConfiguration(String appId,
+                                                String signAlgorithm,
+                                                String appSecret,
+                                                Integer keyVersion,
+                                                Long excludeId) {
+        String normalizedAppId = trim(appId);
+        String normalizedAlgorithm = trim(signAlgorithm);
+        String normalizedSecret = trim(appSecret);
+        ArgumentAssert.notNull(applicationRepository.getByAppId(normalizedAppId), "应用数据不存在");
+        ArgumentAssert.isTrue(SUPPORTED_SIGN_ALGORITHM.equals(normalizedAlgorithm),
+                "签名算法【{}】暂不支持", normalizedAlgorithm);
+        ArgumentAssert.isTrue(normalizedSecret != null
+                        && normalizedSecret.getBytes(StandardCharsets.UTF_8).length >= 32,
+                "签名密钥长度至少32字节");
+        ArgumentAssert.isTrue(keyVersion != null && keyVersion > 0, "签名密钥版本必须为正整数");
+        LambdaQueryWrapper<ApplicationSignature> uniqueWrapper = new LambdaQueryWrapper<ApplicationSignature>()
+                .eq(ApplicationSignature::getAppId, normalizedAppId);
+        if (excludeId != null) {
+            uniqueWrapper.ne(ApplicationSignature::getId, excludeId);
+        }
+        ArgumentAssert.isTrue(applicationSignatureRepository.count(uniqueWrapper) == 0,
+                "应用【{}】已存在签名配置", normalizedAppId);
+    }
+
+    private void normalize(ApplicationSignature applicationSignature) {
+        applicationSignature.setAppId(trim(applicationSignature.getAppId()));
+        applicationSignature.setSignType(trim(applicationSignature.getSignType()));
+        applicationSignature.setSignAlgorithm(trim(applicationSignature.getSignAlgorithm()));
+        applicationSignature.setAppKey(trim(applicationSignature.getAppKey()));
+        applicationSignature.setAppSecret(trim(applicationSignature.getAppSecret()));
+        applicationSignature.setAlgorithmName(trim(applicationSignature.getAlgorithmName()));
+        if (applicationSignature.getKeyVersion() == null) {
+            applicationSignature.setKeyVersion(1);
+        }
+        applicationSignature.setVerifySign(null);
+        applicationSignature.setAddSign(null);
+    }
+
+    /**
+     * 保存签名配置时同步创建首个 ACTIVE 密钥版本。
+     */
+    private void saveCurrentSignatureKey(ApplicationSignature signature) {
+        boolean saved = applicationSignatureKeyRepository.save(new ApplicationSignatureKey()
+                .setAppId(signature.getAppId())
+                .setKeyVersion(signature.getKeyVersion())
+                .setAlgorithm(signature.getSignAlgorithm())
+                .setSecretKey(signature.getAppSecret())
+                .setKeyType("SYMMETRIC")
+                .setStatus(SignatureKeyStatus.ACTIVE.name())
+                .setActivatedAt(LocalDateTime.now(clock)));
+        ArgumentAssert.isTrue(saved, "应用签名密钥保存失败");
+    }
+
+    /**
+     * 更新签名配置时保持当前版本密钥与配置一致，版本变更只能通过轮换接口完成。
+     */
+    private void upsertCurrentSignatureKey(ApplicationSignature signature) {
+        ApplicationSignatureKey existingKey = applicationSignatureKeyRepository.findVerifiableKey(
+                signature.getAppId(), signature.getKeyVersion(), LocalDateTime.now(clock));
+        if (existingKey == null) {
+            saveCurrentSignatureKey(signature);
+            return;
+        }
+        boolean updated = applicationSignatureKeyRepository.update(
+                new ApplicationSignatureKey()
+                        .setAlgorithm(signature.getSignAlgorithm())
+                        .setSecretKey(signature.getAppSecret())
+                        .setKeyType("SYMMETRIC")
+                        .setStatus(SignatureKeyStatus.ACTIVE.name()),
+                new LambdaUpdateWrapper<ApplicationSignatureKey>()
+                        .eq(ApplicationSignatureKey::getId, existingKey.getId()));
+        ArgumentAssert.isTrue(updated, "应用签名密钥更新失败");
+    }
+
+    private void maskSecret(ApplicationSignatureVO applicationSignatureVO) {
+        if (applicationSignatureVO != null) {
+            applicationSignatureVO.setAppSecret(
+                    ApplicationSignatureSecretMasker.mask(applicationSignatureVO.getAppSecret()));
+        }
+    }
+
+    private String trim(String value) {
+        return value == null ? null : value.trim();
+    }
+}

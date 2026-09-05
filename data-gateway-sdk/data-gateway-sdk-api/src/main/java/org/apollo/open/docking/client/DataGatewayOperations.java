@@ -3,6 +3,7 @@ package org.apollo.open.docking.client;
 import org.apollo.open.docking.entity.DR;
 import org.apollo.open.docking.entity.OpenApiBasicRequest;
 import org.apollo.open.docking.entity.OpenApiSignRequest;
+import org.apollo.open.docking.entity.OpenApiV3DataRequest;
 import org.apollo.open.docking.entity.SmsRecordResponse;
 import org.apollo.open.docking.entity.SmsSendBatchRequest;
 import org.apollo.open.docking.entity.SmsSendRequest;
@@ -31,13 +32,34 @@ public interface DataGatewayOperations {
     /**
      * 推送单条数据到数据网关 V2 接口。
      *
-     * <p>当前版本的签名相关字段仅透传，SDK 不自动生成签名。
+     * <p>V2 不生成签名；旧请求对象中的签名相关字段已废弃。
      *
      * @param appId 应用标识
      * @param request 带预留签名信息的数据推送请求
      * @return 数据网关响应
      */
     DR<String> pushDataV2(String appId, OpenApiSignRequest request);
+
+    /**
+     * 推送单条数据到数据网关 V2 接口。
+     *
+     * @param appId 应用标识
+     * @param request 仅包含业务字段的数据推送请求
+     * @return 数据网关响应
+     */
+    DR<String> pushDataV2(String appId, OpenApiBasicRequest request);
+
+    /**
+     * 推送单条数据到数据网关 V3 接口。
+     *
+     * <p>SDK 会序列化一次最终 body bytes，基于同一份 bytes 计算摘要和 HMAC-SHA256 签名，
+     * 并把全部签名材料放入 Header 后发送。
+     *
+     * @param appId 应用标识
+     * @param request V3 数据推送请求
+     * @return 数据网关响应
+     */
+    DR<String> pushDataV3(String appId, OpenApiV3DataRequest request);
 
     /**
      * 发送短信验证码。

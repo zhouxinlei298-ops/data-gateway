@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.application.service.openapi;
 
 import com.github.sparkzxl.core.base.result.R;
-import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
+import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataRequest;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.http.server.reactive.ServerHttpResponse;
 import reactor.core.publisher.Mono;
@@ -18,13 +18,13 @@ public interface RequestAPIService {
      * 发送请求
      *
      * @param appId       应用ID
-     * @param signRequest 请求参数
+     * @param dataRequest 请求参数
      * @param request     请求
      * @param response    响应
      * @return Mono<R>
      */
     Mono<R> transformRequest(String appId,
-                             OpenApiDataSignRequest signRequest,
+                             OpenApiDataRequest dataRequest,
                              ServerHttpRequest request,
                              ServerHttpResponse response);
 }
