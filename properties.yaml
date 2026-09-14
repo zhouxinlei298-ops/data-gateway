@@ -27,8 +27,8 @@ docker:
   dockerfilePath: Dockerfile
   buildContext: .
 
-deploy:
-  enabled: true
-  branches:
-    test:
-      - test
+# deploy:
+#   enabled: true
+#   branches:
+#     test:
+#       - test
