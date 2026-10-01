@@ -1,9 +1,12 @@
 package org.apollo.data.gateway.application.service.mapping;
 
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemBatchSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.ValueMappingItemVO;
+import org.apollo.data.gateway.infrastructure.entity.mapping.ValueMappingItem;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import java.util.List;
 
@@ -22,6 +25,15 @@ public interface ValueMappingItemService {
      * @return List<ValueMappingItemVO>
      */
     List<ValueMappingItemVO> listByValueMappingId(Long valueMappingId);
+
+    /**
+     * 值映射项分页查询
+     *
+     * @param page 分页参数
+     * @param dto 值映射项查询对象
+     * @return 值映射项VO分页对象
+     */
+    Page<ValueMappingItemVO> page(Page<ValueMappingItem> page, ValueMappingItemDTO dto);
 
     /**
      * 值映射项详情查询
