@@ -164,18 +164,23 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
 
     @Override
     public void deleteByTenantId(String tenantId) {
+        clearApiDataCacheByTenantId(tenantId);
+        baseMapper.deleteByTenantId(tenantId);
+    }
+
+    @Override
+    public void clearApiDataCacheByTenantId(String tenantId) {
         // 清除该租户的API数据缓存
         String apiDataCacheId = StrUtil.format(CacheKeyDefinition.API_DATA_TENANT, tenantId);
         Set<String> apiDataKeys = cacheService.keys(apiDataCacheId);
         if (CollectionUtils.isNotEmpty(apiDataKeys)) {
-            apiDataKeys.forEach(key -> cacheService.del(key));
+            apiDataKeys.forEach(cacheService::del);
         }
         // 清除该租户的API接口定义缓存
         String apiCacheId = StrUtil.format(CacheKeyDefinition.API_TENANT, tenantId);
         Set<String> apiKeys = cacheService.keys(apiCacheId);
         if (CollectionUtils.isNotEmpty(apiKeys)) {
-            apiKeys.forEach(key -> cacheService.del(key));
+            apiKeys.forEach(cacheService::del);
         }
-        baseMapper.deleteByTenantId(tenantId);
     }
 }

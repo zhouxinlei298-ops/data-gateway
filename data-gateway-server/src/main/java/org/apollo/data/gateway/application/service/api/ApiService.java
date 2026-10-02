@@ -95,13 +95,14 @@ public interface ApiService {
 
 
     /**
-     * Excel导入
+     * JSON API配置导入；导入方式为空时默认覆盖导入。
      *
-     * @param multipartFile 文件
+     * @param multipartFile JSON配置文件
+     * @param importMode    FULL_COVER / UPDATE_COVER，为空时默认 UPDATE_COVER
      * @return Boolean
      * @throws IOException IOException
      */
-    Boolean importExcel(MultipartFile multipartFile) throws IOException;
+    Boolean importExcel(MultipartFile multipartFile, String importMode) throws IOException;
 
 
     /**

@@ -2,7 +2,6 @@ package org.apollo.data.gateway.domain.service.task;
 
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.IdUtil;
-import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONArray;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -13,6 +12,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.lock.annotation.DistributedLock;
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -54,9 +54,8 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.*;
 import org.apollo.data.gateway.infrastructure.framework.mapping.mode.MappingModePluginRegistry;
 import org.apollo.data.gateway.infrastructure.framework.mapping.skeleton.RuleTemplateBindingContext;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
+import org.apollo.data.gateway.infrastructure.framework.importsupport.ImportLockFailureStrategy;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -69,7 +68,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -104,15 +102,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
 
     private static final int MAX_IMPORT_FIELD_MAPPING_COUNT = 5_000;
 
-    private static final Duration IMPORT_LOCK_TTL = Duration.ofSeconds(360);
-
-    private static final DefaultRedisScript<Long> RELEASE_IMPORT_LOCK_SCRIPT = new DefaultRedisScript<>("""
-            if redis.call('get', KEYS[1]) == ARGV[1] then
-                return redis.call('del', KEYS[1])
-            end
-            return 0
-            """, Long.class);
-
     private final TransformTaskRepository transformTaskRepository;
     private final DataMappingRepository dataMappingRepository;
     private final FieldMappingRepository fieldMappingRepository;
@@ -125,8 +114,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     private final MappingRuleConfigParser mappingRuleConfigParser;
     private final MappingRuleSkeletonProvider mappingRuleSkeletonProvider;
     private final MappingModePluginRegistry mappingModePluginRegistry;
-    private final StringRedisTemplate stringRedisTemplate;
-
     /**
      * 分页条件查询
      *
@@ -1337,6 +1324,13 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * @since 2025-06-09
      */
     @Override
+    @DistributedLock(
+            name = "transform-task-import",
+            keys = "T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId()",
+            expire = 360_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ImportLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public Boolean importExcel(MultipartFile multipartFile, String importMode) throws IOException {
         String tenantId = RequestLocalContextHolder.getTenantId();
@@ -1344,12 +1338,10 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         String normalizedImportMode = ObjectUtils.isEmpty(importMode) ? IMPORT_MODE_UPDATE_COVER : importMode;
         ArgumentAssert.isTrue(IMPORT_MODE_FULL_COVER.equals(normalizedImportMode)
                 || IMPORT_MODE_UPDATE_COVER.equals(normalizedImportMode), "导入方式不正确");
-        return executeWithImportLock(tenantId, () -> {
-            if (IMPORT_MODE_UPDATE_COVER.equals(normalizedImportMode)) {
-                return doImportExcelCoverTask(multipartFile);
-            }
-            return doImportExcelFullCover(multipartFile);
-        });
+        return switch (normalizedImportMode) {
+            case IMPORT_MODE_UPDATE_COVER -> doImportExcelCoverTask(multipartFile);
+            default -> doImportExcelFullCover(multipartFile);
+        };
     }
 
     /**
@@ -1360,11 +1352,16 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * @throws IOException IOException
      */
     @Override
+    @DistributedLock(
+            name = "transform-task-import",
+            keys = "T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId()",
+            expire = 360_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ImportLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public Boolean importExcelCoverTask(MultipartFile multipartFile) throws IOException {
-        String tenantId = RequestLocalContextHolder.getTenantId();
-        ArgumentAssert.notEmpty(tenantId, "租户上下文不能为空");
-        return executeWithImportLock(tenantId, () -> doImportExcelCoverTask(multipartFile));
+        return doImportExcelCoverTask(multipartFile);
     }
 
     private Boolean doImportExcelFullCover(MultipartFile multipartFile) throws IOException {
@@ -1400,57 +1397,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 originalFieldMappingIds,
                 importedData.fieldMappingList());
         return Boolean.TRUE;
-    }
-
-    private Boolean executeWithImportLock(String tenantId, ImportAction importAction) throws IOException {
-        ImportLock importLock = acquireImportLock(tenantId);
-        boolean transactionSynchronizationActive = TransactionSynchronizationManager.isSynchronizationActive();
-        try {
-            if (transactionSynchronizationActive) {
-                registerImportLockRelease(importLock);
-            }
-            return importAction.execute();
-        } finally {
-            if (!transactionSynchronizationActive) {
-                releaseImportLockQuietly(importLock);
-            }
-        }
-    }
-
-    private ImportLock acquireImportLock(String tenantId) {
-        String lockKey = StrUtil.format(CacheKeyDefinition.TRANSFORM_TASK_IMPORT_LOCK, tenantId);
-        String ownerToken = IdUtil.fastSimpleUUID();
-        try {
-            Boolean acquired = stringRedisTemplate.opsForValue()
-                    .setIfAbsent(lockKey, ownerToken, IMPORT_LOCK_TTL);
-            if (!Boolean.TRUE.equals(acquired)) {
-                throw new IllegalArgumentException("同一租户的任务配置正在导入，请稍后重试");
-            }
-            return new ImportLock(lockKey, ownerToken);
-        } catch (IllegalArgumentException ex) {
-            throw ex;
-        } catch (Exception ex) {
-            log.error("获取任务配置导入锁失败：tenantId={}", tenantId, ex);
-            throw new IllegalArgumentException("获取任务配置导入锁失败，请稍后重试", ex);
-        }
-    }
-
-    private void registerImportLockRelease(ImportLock importLock) {
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCompletion(int status) {
-                releaseImportLockQuietly(importLock);
-            }
-        });
-    }
-
-    private void releaseImportLockQuietly(ImportLock importLock) {
-        try {
-            stringRedisTemplate.execute(RELEASE_IMPORT_LOCK_SCRIPT,
-                    List.of(importLock.key()), importLock.ownerToken());
-        } catch (Exception ex) {
-            log.error("释放任务配置导入锁失败：lockKey={}", importLock.key(), ex);
-        }
     }
 
     /**
@@ -1585,14 +1531,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                                        Model sourceModel,
                                        Model targetModel,
                                        ApiBindingPair apiBindingPair) {
-    }
-
-    @FunctionalInterface
-    private interface ImportAction {
-        Boolean execute() throws IOException;
-    }
-
-    private record ImportLock(String key, String ownerToken) {
     }
 
     private record ImportedTransformTaskData(String tenantId,

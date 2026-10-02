@@ -102,12 +102,6 @@ public interface CacheKeyDefinition {
     String TRANSFORM_TASK_LIST_TENANT = UNIFORM_PREFIX + "transform_task_list:{}:*";
 
     /**
-     * 数据转换任务导入分布式锁
-     * 完整key: data-gateway:transform_task_import_lock:{tenantId} -> ownerToken
-     */
-    String TRANSFORM_TASK_IMPORT_LOCK = UNIFORM_PREFIX + "transform_task_import_lock:{}";
-
-    /**
      * API接口定义 前缀
      * 完整key: data-gateway:api:{tenantId}:{appId}:{modelCode} -> obj
      */
