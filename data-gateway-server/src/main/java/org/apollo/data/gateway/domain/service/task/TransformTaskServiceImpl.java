@@ -2,6 +2,7 @@ package org.apollo.data.gateway.domain.service.task;
 
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONArray;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -53,6 +54,9 @@ import org.apollo.data.gateway.infrastructure.framework.mapping.*;
 import org.apollo.data.gateway.infrastructure.framework.mapping.mode.MappingModePluginRegistry;
 import org.apollo.data.gateway.infrastructure.framework.mapping.skeleton.RuleTemplateBindingContext;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequestResolver;
+import org.apollo.gateway.common.constant.CacheKeyDefinition;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -65,6 +69,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -99,6 +104,15 @@ public class TransformTaskServiceImpl implements TransformTaskService {
 
     private static final int MAX_IMPORT_FIELD_MAPPING_COUNT = 5_000;
 
+    private static final Duration IMPORT_LOCK_TTL = Duration.ofSeconds(360);
+
+    private static final DefaultRedisScript<Long> RELEASE_IMPORT_LOCK_SCRIPT = new DefaultRedisScript<>("""
+            if redis.call('get', KEYS[1]) == ARGV[1] then
+                return redis.call('del', KEYS[1])
+            end
+            return 0
+            """, Long.class);
+
     private final TransformTaskRepository transformTaskRepository;
     private final DataMappingRepository dataMappingRepository;
     private final FieldMappingRepository fieldMappingRepository;
@@ -111,6 +125,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     private final MappingRuleConfigParser mappingRuleConfigParser;
     private final MappingRuleSkeletonProvider mappingRuleSkeletonProvider;
     private final MappingModePluginRegistry mappingModePluginRegistry;
+    private final StringRedisTemplate stringRedisTemplate;
 
     /**
      * 分页条件查询
@@ -888,16 +903,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         return hasText(name) ? name : "system";
     }
 
-    private Long resolveRequestFieldId(Api api, ApiRequestField exportedField, String errorMessage) {
-        ArgumentAssert.notNull(api, "API接口不存在");
-        ArgumentAssert.notNull(exportedField, errorMessage);
-        ApiRequestField field = apiRequestFieldRepository.getOne(new LambdaQueryWrapper<ApiRequestField>()
-                .eq(ApiRequestField::getApiId, api.getId())
-                .eq(ApiRequestField::getFieldPath, exportedField.getFieldPath()));
-        ArgumentAssert.notNull(field, errorMessage);
-        return field.getId();
-    }
-
     private ImportedTransformTaskData buildImportedTransformTaskData(MultipartFile multipartFile) throws IOException {
         validateImportFile(multipartFile);
         String apiJson = IoUtil.read(multipartFile.getInputStream(), StandardCharsets.UTF_8);
@@ -922,6 +927,9 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 Application::getAppType, Function.identity(), (k1, k2) -> {
                     throw new IllegalArgumentException("应用类型存在重复配置：" + k1.getAppType());
                 }));
+        List<ImportedTaskContext> taskContextList = new ArrayList<>();
+        Set<ApiFieldKey> requestFieldKeys = new HashSet<>();
+        Set<ApiFieldKey> responseFieldKeys = new HashSet<>();
         for (int index = 0; index < transformTaskExportVoList.size(); index++) {
             TransformTaskExportVO taskExportVo = transformTaskExportVoList.get(index);
             String taskLabel = importTaskLabel(index, taskExportVo);
@@ -963,6 +971,38 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             transformTask.setRequestShouldReEncrypt(taskExportVo.getRequestShouldReEncrypt());
             transformTask.setResponseShouldReEncrypt(taskExportVo.getResponseShouldReEncrypt());
             transformTask.setResponseTransform(taskExportVo.getResponseTransform());
+            if (Boolean.TRUE.equals(transformTask.getRequestTransform())
+                    && CollectionUtils.isNotEmpty(taskExportVo.getRequestFieldMappingList())) {
+                taskExportVo.getRequestFieldMappingList().stream()
+                        .filter(Objects::nonNull)
+                        .forEach(fieldMappingExportVo -> {
+                            addApiFieldKey(requestFieldKeys, apiBindingPair.sourceApi(), fieldMappingExportVo.getSourceFieldPath());
+                            addApiFieldKey(requestFieldKeys, apiBindingPair.targetApi(), fieldMappingExportVo.getTargetFieldPath());
+                        });
+            }
+            if (Boolean.TRUE.equals(transformTask.getResponseTransform())
+                    && CollectionUtils.isNotEmpty(taskExportVo.getResponseFieldMappingList())) {
+                taskExportVo.getResponseFieldMappingList().stream()
+                        .filter(Objects::nonNull)
+                        .forEach(fieldMappingExportVo -> {
+                            addApiFieldKey(responseFieldKeys, apiBindingPair.sourceApi(), fieldMappingExportVo.getSourceFieldPath());
+                            addApiFieldKey(responseFieldKeys, apiBindingPair.targetApi(), fieldMappingExportVo.getTargetFieldPath());
+                        });
+            }
+            taskContextList.add(new ImportedTaskContext(
+                    taskExportVo, taskLabel, transformTask, sourceModel, targetModel, apiBindingPair));
+        }
+
+        Map<ApiFieldKey, Long> requestFieldIdMap = loadApiRequestFieldIds(requestFieldKeys);
+        Map<ApiFieldKey, Long> responseFieldIdMap = loadApiResponseFieldIds(responseFieldKeys);
+        for (int index = 0; index < taskContextList.size(); index++) {
+            ImportedTaskContext taskContext = taskContextList.get(index);
+            TransformTaskExportVO taskExportVo = taskContext.exportVo();
+            String taskLabel = taskContext.taskLabel();
+            TransformTask transformTask = taskContext.transformTask();
+            Model sourceModel = taskContext.sourceModel();
+            Model targetModel = taskContext.targetModel();
+            ApiBindingPair apiBindingPair = taskContext.apiBindingPair();
             if (Boolean.TRUE.equals(transformTask.getRequestTransform())) {
                 TaskDataMappingExportVO requestMappingExport = taskExportVo.getRequestDataMapping();
                 ArgumentAssert.notNull(requestMappingExport, taskLabel + "请求数据映射不能为空");
@@ -978,7 +1018,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 for (TaskFieldMappingExportVO fieldMappingExportVo : requestFieldMappingList) {
                     TaskFieldMappingDTO fieldMappingDto = toImportedFieldMappingDto(
                             fieldMappingExportVo, apiBindingPair.sourceApi(), apiBindingPair.targetApi(),
-                            MappingTypeEnum.REQUEST, taskLabel);
+                            MappingTypeEnum.REQUEST, requestFieldIdMap, taskLabel);
                     FieldMapping fieldMapping = new FieldMapping();
                     resetImportedFieldMapping(fieldMapping, requestDataMappingId, tenantId);
                     fillFieldMappingConfig(fieldMapping, fieldMappingDto);
@@ -1005,7 +1045,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 for (TaskFieldMappingExportVO fieldMappingExportVo : responseFieldMappingList) {
                     TaskFieldMappingDTO fieldMappingDto = toImportedFieldMappingDto(
                             fieldMappingExportVo, apiBindingPair.sourceApi(), apiBindingPair.targetApi(),
-                            MappingTypeEnum.RESPONSE, taskLabel);
+                            MappingTypeEnum.RESPONSE, responseFieldIdMap, taskLabel);
                     FieldMapping fieldMapping = new FieldMapping();
                     resetImportedFieldMapping(fieldMapping, responseDataMappingId, tenantId);
                     fillFieldMappingConfig(fieldMapping, fieldMappingDto);
@@ -1101,6 +1141,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                                                           Api sourceApi,
                                                           Api targetApi,
                                                           MappingTypeEnum mappingType,
+                                                          Map<ApiFieldKey, Long> fieldIdMap,
                                                           String taskLabel) {
         ArgumentAssert.notNull(exportVo, taskLabel + "字段映射不能为空");
         ArgumentAssert.notEmpty(exportVo.getSourceFieldPath(), taskLabel + "源字段路径不能为空");
@@ -1116,31 +1157,90 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         fieldMappingDto.setTypeConversionRuleId(exportVo.getTypeConversionRuleId());
         fieldMappingDto.setTransformExpr(exportVo.getTransformExpr());
         if (MappingTypeEnum.REQUEST.equals(mappingType)) {
-            fieldMappingDto.setSourceFieldId(resolveRequestFieldId(
-                    sourceApi, new ApiRequestField().setFieldPath(exportVo.getSourceFieldPath()),
+            fieldMappingDto.setSourceFieldId(resolveApiFieldId(
+                    fieldIdMap, sourceApi, exportVo.getSourceFieldPath(),
                     taskLabel + "源API请求字段定义不存在"));
-            fieldMappingDto.setTargetFieldId(resolveRequestFieldId(
-                    targetApi, new ApiRequestField().setFieldPath(exportVo.getTargetFieldPath()),
+            fieldMappingDto.setTargetFieldId(resolveApiFieldId(
+                    fieldIdMap, targetApi, exportVo.getTargetFieldPath(),
                     taskLabel + "目标API请求字段定义不存在"));
         } else {
-            fieldMappingDto.setSourceFieldId(resolveResponseFieldId(
-                    sourceApi, new ApiRequestField().setFieldPath(exportVo.getSourceFieldPath()),
+            fieldMappingDto.setSourceFieldId(resolveApiFieldId(
+                    fieldIdMap, sourceApi, exportVo.getSourceFieldPath(),
                     taskLabel + "源API响应字段定义不存在"));
-            fieldMappingDto.setTargetFieldId(resolveResponseFieldId(
-                    targetApi, new ApiRequestField().setFieldPath(exportVo.getTargetFieldPath()),
+            fieldMappingDto.setTargetFieldId(resolveApiFieldId(
+                    fieldIdMap, targetApi, exportVo.getTargetFieldPath(),
                     taskLabel + "目标API响应字段定义不存在"));
         }
         return fieldMappingDto;
     }
 
-    private Long resolveResponseFieldId(Api api, ApiRequestField exportedField, String errorMessage) {
+    private void addApiFieldKey(Set<ApiFieldKey> fieldKeys, Api api, String fieldPath) {
+        if (ObjectUtils.isNotEmpty(api) && ObjectUtils.isNotEmpty(api.getId()) && hasText(fieldPath)) {
+            fieldKeys.add(new ApiFieldKey(api.getId(), fieldPath));
+        }
+    }
+
+    private Long resolveApiFieldId(Map<ApiFieldKey, Long> fieldIdMap,
+                                   Api api,
+                                   String fieldPath,
+                                   String errorMessage) {
         ArgumentAssert.notNull(api, "API接口不存在");
-        ArgumentAssert.notNull(exportedField, errorMessage);
-        ApiResponseField field = apiResponseFieldRepository.getOne(new LambdaQueryWrapper<ApiResponseField>()
-                .eq(ApiResponseField::getApiId, api.getId())
-                .eq(ApiResponseField::getFieldPath, exportedField.getFieldPath()));
-        ArgumentAssert.notNull(field, errorMessage);
-        return field.getId();
+        ArgumentAssert.notEmpty(fieldPath, errorMessage);
+        Long fieldId = fieldIdMap.get(new ApiFieldKey(api.getId(), fieldPath));
+        ArgumentAssert.notNull(fieldId, errorMessage);
+        return fieldId;
+    }
+
+    private Map<ApiFieldKey, Long> loadApiRequestFieldIds(Set<ApiFieldKey> fieldKeys) {
+        if (CollectionUtils.isEmpty(fieldKeys)) {
+            return Map.of();
+        }
+        List<Long> apiIds = fieldKeys.stream().map(ApiFieldKey::apiId).distinct().toList();
+        List<String> fieldPaths = fieldKeys.stream().map(ApiFieldKey::fieldPath).distinct().toList();
+        List<ApiRequestField> fieldList = apiRequestFieldRepository.list(new LambdaQueryWrapper<ApiRequestField>()
+                .in(ApiRequestField::getApiId, apiIds)
+                .in(ApiRequestField::getFieldPath, fieldPaths));
+        return toApiFieldIdMap(fieldKeys, fieldList,
+                ApiRequestField::getApiId, ApiRequestField::getFieldPath, ApiRequestField::getId,
+                "API请求字段定义");
+    }
+
+    private Map<ApiFieldKey, Long> loadApiResponseFieldIds(Set<ApiFieldKey> fieldKeys) {
+        if (CollectionUtils.isEmpty(fieldKeys)) {
+            return Map.of();
+        }
+        List<Long> apiIds = fieldKeys.stream().map(ApiFieldKey::apiId).distinct().toList();
+        List<String> fieldPaths = fieldKeys.stream().map(ApiFieldKey::fieldPath).distinct().toList();
+        List<ApiResponseField> fieldList = apiResponseFieldRepository.list(new LambdaQueryWrapper<ApiResponseField>()
+                .in(ApiResponseField::getApiId, apiIds)
+                .in(ApiResponseField::getFieldPath, fieldPaths));
+        return toApiFieldIdMap(fieldKeys, fieldList,
+                ApiResponseField::getApiId, ApiResponseField::getFieldPath, ApiResponseField::getId,
+                "API响应字段定义");
+    }
+
+    private <T> Map<ApiFieldKey, Long> toApiFieldIdMap(Set<ApiFieldKey> requestedKeys,
+                                                       List<T> fieldList,
+                                                       Function<T, Long> apiIdGetter,
+                                                       Function<T, String> fieldPathGetter,
+                                                       Function<T, Long> idGetter,
+                                                       String fieldLabel) {
+        Map<ApiFieldKey, List<T>> fieldGroupMap = fieldList.stream()
+                .filter(field -> ObjectUtils.isNotEmpty(apiIdGetter.apply(field))
+                        && hasText(fieldPathGetter.apply(field))
+                        && ObjectUtils.isNotEmpty(idGetter.apply(field)))
+                .collect(Collectors.groupingBy(field ->
+                        new ApiFieldKey(apiIdGetter.apply(field), fieldPathGetter.apply(field))));
+        fieldGroupMap.forEach((fieldKey, fields) -> {
+            if (fields.size() > 1) {
+                throw new IllegalArgumentException(fieldLabel + "存在重复配置：apiId=" + fieldKey.apiId()
+                        + ", fieldPath=" + fieldKey.fieldPath());
+            }
+        });
+        return fieldGroupMap.entrySet().stream()
+                .filter(entry -> requestedKeys.contains(entry.getKey()))
+                .collect(Collectors.toMap(Map.Entry::getKey,
+                        entry -> idGetter.apply(entry.getValue().get(0))));
     }
 
     private void saveImportedTransformTaskData(ImportedTransformTaskData importedData) {
@@ -1239,12 +1339,35 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public Boolean importExcel(MultipartFile multipartFile, String importMode) throws IOException {
+        String tenantId = RequestLocalContextHolder.getTenantId();
+        ArgumentAssert.notEmpty(tenantId, "租户上下文不能为空");
         String normalizedImportMode = ObjectUtils.isEmpty(importMode) ? IMPORT_MODE_UPDATE_COVER : importMode;
         ArgumentAssert.isTrue(IMPORT_MODE_FULL_COVER.equals(normalizedImportMode)
                 || IMPORT_MODE_UPDATE_COVER.equals(normalizedImportMode), "导入方式不正确");
-        if (IMPORT_MODE_UPDATE_COVER.equals(normalizedImportMode)) {
-            return importExcelCoverTask(multipartFile);
-        }
+        return executeWithImportLock(tenantId, () -> {
+            if (IMPORT_MODE_UPDATE_COVER.equals(normalizedImportMode)) {
+                return doImportExcelCoverTask(multipartFile);
+            }
+            return doImportExcelFullCover(multipartFile);
+        });
+    }
+
+    /**
+     * JSON任务配置覆盖导入，只覆盖导入文件中的任务。
+     *
+     * @param multipartFile JSON配置文件
+     * @return Boolean
+     * @throws IOException IOException
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public Boolean importExcelCoverTask(MultipartFile multipartFile) throws IOException {
+        String tenantId = RequestLocalContextHolder.getTenantId();
+        ArgumentAssert.notEmpty(tenantId, "租户上下文不能为空");
+        return executeWithImportLock(tenantId, () -> doImportExcelCoverTask(multipartFile));
+    }
+
+    private Boolean doImportExcelFullCover(MultipartFile multipartFile) throws IOException {
         ImportedTransformTaskData importedData = buildImportedTransformTaskData(multipartFile);
         List<TransformTask> originalTransformTaskList = transformTaskRepository.list();
         List<Long> originalFieldMappingIds = originalTransformTaskList.stream()
@@ -1263,16 +1386,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         return Boolean.TRUE;
     }
 
-    /**
-     * JSON任务配置覆盖导入，只覆盖导入文件中的任务。
-     *
-     * @param multipartFile JSON配置文件
-     * @return Boolean
-     * @throws IOException IOException
-     */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public Boolean importExcelCoverTask(MultipartFile multipartFile) throws IOException {
+    private Boolean doImportExcelCoverTask(MultipartFile multipartFile) throws IOException {
         ImportedTransformTaskData importedData = buildImportedTransformTaskData(multipartFile);
         List<TransformTask> originalTransformTaskList = clearImportedTaskMatches(importedData.transformTaskList());
         List<Long> originalFieldMappingIds = originalTransformTaskList.stream()
@@ -1286,6 +1400,57 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 originalFieldMappingIds,
                 importedData.fieldMappingList());
         return Boolean.TRUE;
+    }
+
+    private Boolean executeWithImportLock(String tenantId, ImportAction importAction) throws IOException {
+        ImportLock importLock = acquireImportLock(tenantId);
+        boolean transactionSynchronizationActive = TransactionSynchronizationManager.isSynchronizationActive();
+        try {
+            if (transactionSynchronizationActive) {
+                registerImportLockRelease(importLock);
+            }
+            return importAction.execute();
+        } finally {
+            if (!transactionSynchronizationActive) {
+                releaseImportLockQuietly(importLock);
+            }
+        }
+    }
+
+    private ImportLock acquireImportLock(String tenantId) {
+        String lockKey = StrUtil.format(CacheKeyDefinition.TRANSFORM_TASK_IMPORT_LOCK, tenantId);
+        String ownerToken = IdUtil.fastSimpleUUID();
+        try {
+            Boolean acquired = stringRedisTemplate.opsForValue()
+                    .setIfAbsent(lockKey, ownerToken, IMPORT_LOCK_TTL);
+            if (!Boolean.TRUE.equals(acquired)) {
+                throw new IllegalArgumentException("同一租户的任务配置正在导入，请稍后重试");
+            }
+            return new ImportLock(lockKey, ownerToken);
+        } catch (IllegalArgumentException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            log.error("获取任务配置导入锁失败：tenantId={}", tenantId, ex);
+            throw new IllegalArgumentException("获取任务配置导入锁失败，请稍后重试", ex);
+        }
+    }
+
+    private void registerImportLockRelease(ImportLock importLock) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                releaseImportLockQuietly(importLock);
+            }
+        });
+    }
+
+    private void releaseImportLockQuietly(ImportLock importLock) {
+        try {
+            stringRedisTemplate.execute(RELEASE_IMPORT_LOCK_SCRIPT,
+                    List.of(importLock.key()), importLock.ownerToken());
+        } catch (Exception ex) {
+            log.error("释放任务配置导入锁失败：lockKey={}", importLock.key(), ex);
+        }
     }
 
     /**
@@ -1409,6 +1574,25 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     }
 
     private record ApiBindingPair(Api sourceApi, Api targetApi) {
+    }
+
+    private record ApiFieldKey(Long apiId, String fieldPath) {
+    }
+
+    private record ImportedTaskContext(TransformTaskExportVO exportVo,
+                                       String taskLabel,
+                                       TransformTask transformTask,
+                                       Model sourceModel,
+                                       Model targetModel,
+                                       ApiBindingPair apiBindingPair) {
+    }
+
+    @FunctionalInterface
+    private interface ImportAction {
+        Boolean execute() throws IOException;
+    }
+
+    private record ImportLock(String key, String ownerToken) {
     }
 
     private record ImportedTransformTaskData(String tenantId,

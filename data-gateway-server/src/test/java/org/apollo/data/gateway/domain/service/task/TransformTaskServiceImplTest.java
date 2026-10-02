@@ -29,8 +29,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionSynchronization;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,6 +53,15 @@ class TransformTaskServiceImplTest {
     @AfterEach
     void clearTenantContext() {
         RequestLocalContextHolder.remove();
+    }
+
+    private StringRedisTemplate redisTemplate() {
+        StringRedisTemplate stringRedisTemplate = mock(StringRedisTemplate.class);
+        @SuppressWarnings("unchecked")
+        ValueOperations<String, String> valueOperations = mock(ValueOperations.class);
+        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(true);
+        return stringRedisTemplate;
     }
 
     @Test
@@ -102,8 +117,12 @@ class TransformTaskServiceImplTest {
                 .setSourceAppId("source-app")
                 .setSourceModelCode("source-model")
                 .setRequestMappingId(901L)));
-        when(apiRequestFieldRepository.getOne(any())).thenReturn(new ApiRequestField().setId(11L));
-        when(apiResponseFieldRepository.getOne(any())).thenReturn(new ApiResponseField().setId(21L));
+        when(apiRequestFieldRepository.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(
+                new ApiRequestField().setId(11L).setApiId(101L).setFieldPath("$.source"),
+                new ApiRequestField().setId(12L).setApiId(202L).setFieldPath("$.target")));
+        when(apiResponseFieldRepository.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(
+                new ApiResponseField().setId(21L).setApiId(101L).setFieldPath("$.source"),
+                new ApiResponseField().setId(22L).setApiId(202L).setFieldPath("$.target")));
         MockMultipartFile file = new MockMultipartFile(
                 "file", "tasks.json", "application/json", importJson().getBytes(StandardCharsets.UTF_8));
 
@@ -137,6 +156,10 @@ class TransformTaskServiceImplTest {
         verify(transformTaskRepository, atLeastOnce()).clearTransformTaskListCache("source-app", "source-model");
         verify(fieldMappingRepository).clearFieldMappingCache(901L);
         verify(fieldMappingRepository, atLeast(3)).clearFieldMappingCache(anyLong());
+        verify(apiRequestFieldRepository, times(1)).list(any(LambdaQueryWrapper.class));
+        verify(apiResponseFieldRepository, times(1)).list(any(LambdaQueryWrapper.class));
+        verify(apiRequestFieldRepository, never()).getOne(any());
+        verify(apiResponseFieldRepository, never()).getOne(any());
     }
 
     @Test
@@ -170,8 +193,12 @@ class TransformTaskServiceImplTest {
         TransformTaskServiceImpl service = importService(transformTaskRepository,
                 dataMappingRepository, fieldMappingRepository,
                 apiRequestFieldRepository, apiResponseFieldRepository);
-        when(apiRequestFieldRepository.getOne(any())).thenReturn(new ApiRequestField().setId(11L));
-        when(apiResponseFieldRepository.getOne(any())).thenReturn(new ApiResponseField().setId(21L));
+        when(apiRequestFieldRepository.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(
+                new ApiRequestField().setId(11L).setApiId(101L).setFieldPath("$.source"),
+                new ApiRequestField().setId(12L).setApiId(202L).setFieldPath("$.target")));
+        when(apiResponseFieldRepository.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(
+                new ApiResponseField().setId(21L).setApiId(101L).setFieldPath("$.source"),
+                new ApiResponseField().setId(22L).setApiId(202L).setFieldPath("$.target")));
         TransformTask existingTask = new TransformTask()
                 .setId(55L)
                 .setTaskId("existing-task-id")
@@ -192,6 +219,65 @@ class TransformTaskServiceImplTest {
         assertThat(taskCaptor.getValue().get(0).getTaskId()).isEqualTo("existing-task-id");
         verify(transformTaskRepository, never()).removeById(anyLong());
         verify(transformTaskRepository, atLeastOnce()).clearTransformTaskListCache("source-app", "source-model");
+    }
+
+    @Test
+    void concurrentImportIsRejectedBeforeChangingTenantData() {
+        TransformTaskRepository transformTaskRepository = mock(TransformTaskRepository.class);
+        DataMappingRepository dataMappingRepository = mock(DataMappingRepository.class);
+        FieldMappingRepository fieldMappingRepository = mock(FieldMappingRepository.class);
+        StringRedisTemplate stringRedisTemplate = mock(StringRedisTemplate.class);
+        @SuppressWarnings("unchecked")
+        ValueOperations<String, String> valueOperations = mock(ValueOperations.class);
+        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(false);
+        TransformTaskServiceImpl service = importService(transformTaskRepository,
+                dataMappingRepository, fieldMappingRepository,
+                mock(ApiRequestFieldRepository.class), mock(ApiResponseFieldRepository.class),
+                stringRedisTemplate);
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "tasks.json", "application/json", "[]".getBytes(StandardCharsets.UTF_8));
+
+        assertThatThrownBy(() -> service.importExcelCoverTask(file))
+                .hasMessageContaining("同一租户的任务配置正在导入");
+
+        verify(transformTaskRepository, never()).deleteByTenantId(any());
+        verify(transformTaskRepository, never()).saveOrUpdateBatch(any());
+    }
+
+    @Test
+    void importLockIsReleasedAfterTransactionCompletion() throws Exception {
+        TransformTaskRepository transformTaskRepository = mock(TransformTaskRepository.class);
+        DataMappingRepository dataMappingRepository = mock(DataMappingRepository.class);
+        FieldMappingRepository fieldMappingRepository = mock(FieldMappingRepository.class);
+        ApiRequestFieldRepository apiRequestFieldRepository = mock(ApiRequestFieldRepository.class);
+        ApiResponseFieldRepository apiResponseFieldRepository = mock(ApiResponseFieldRepository.class);
+        StringRedisTemplate stringRedisTemplate = redisTemplate();
+        TransformTaskServiceImpl service = importService(transformTaskRepository,
+                dataMappingRepository, fieldMappingRepository,
+                apiRequestFieldRepository, apiResponseFieldRepository, stringRedisTemplate);
+        when(transformTaskRepository.list(any(LambdaQueryWrapper.class))).thenReturn(List.of());
+        when(apiRequestFieldRepository.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(
+                new ApiRequestField().setId(11L).setApiId(101L).setFieldPath("$.source"),
+                new ApiRequestField().setId(12L).setApiId(202L).setFieldPath("$.target")));
+        when(apiResponseFieldRepository.list(any(LambdaQueryWrapper.class))).thenReturn(List.of(
+                new ApiResponseField().setId(21L).setApiId(101L).setFieldPath("$.source"),
+                new ApiResponseField().setId(22L).setApiId(202L).setFieldPath("$.target")));
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "tasks.json", "application/json", importJson().getBytes(StandardCharsets.UTF_8));
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            Boolean imported = service.importExcelCoverTask(file);
+
+            assertThat(imported).isTrue();
+            assertThat(TransactionSynchronizationManager.getSynchronizations()).hasSize(2);
+            TransactionSynchronizationManager.getSynchronizations().get(0)
+                    .afterCompletion(TransactionSynchronization.STATUS_COMMITTED);
+            verify(stringRedisTemplate).execute(any(DefaultRedisScript.class),
+                    eq(List.of("data-gateway:transform_task_import_lock:tenant-1")), anyString());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 
     private String importJson() {
@@ -239,6 +325,16 @@ class TransformTaskServiceImplTest {
                                                    FieldMappingRepository fieldMappingRepository,
                                                    ApiRequestFieldRepository apiRequestFieldRepository,
                                                    ApiResponseFieldRepository apiResponseFieldRepository) {
+        return importService(transformTaskRepository, dataMappingRepository, fieldMappingRepository,
+                apiRequestFieldRepository, apiResponseFieldRepository, redisTemplate());
+    }
+
+    private TransformTaskServiceImpl importService(TransformTaskRepository transformTaskRepository,
+                                                   DataMappingRepository dataMappingRepository,
+                                                   FieldMappingRepository fieldMappingRepository,
+                                                   ApiRequestFieldRepository apiRequestFieldRepository,
+                                                   ApiResponseFieldRepository apiResponseFieldRepository,
+                                                   StringRedisTemplate stringRedisTemplate) {
         Application sourceApplication = new Application()
                 .setAppId("source-app").setAppType("source-app-type").setAppName("source");
         Application targetApplication = new Application()
@@ -271,7 +367,8 @@ class TransformTaskServiceImplTest {
                 mock(MappingRuleRepository.class),
                 new MappingRuleConfigParser(skeletonProvider),
                 skeletonProvider,
-                new MappingModePluginRegistry());
+                new MappingModePluginRegistry(),
+                stringRedisTemplate);
     }
 
     private TransformTaskServiceImpl service(TransformTaskRepository transformTaskRepository,
@@ -288,6 +385,7 @@ class TransformTaskServiceImplTest {
                 mock(MappingRuleRepository.class),
                 mock(MappingRuleConfigParser.class),
                 mock(MappingRuleSkeletonProvider.class),
-                mock(MappingModePluginRegistry.class));
+                mock(MappingModePluginRegistry.class),
+                mock(StringRedisTemplate.class));
     }
 }
