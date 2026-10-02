@@ -129,27 +129,28 @@ public class TransformTaskController {
     }
 
     /**
-     * Excel导入
+     * JSON任务配置导入；未传导入方式时默认按覆盖导入执行。
      *
-     * @param multipartFile: 文件
-     * @return Integer
+     * @param multipartFile: JSON配置文件
+     * @return Boolean
      */
-    @Operation(summary = "Excel导入", method = "POST")
-    @HttpRequestLog(value = "Excel导入")
+    @Operation(summary = "任务配置JSON导入", method = "POST")
+    @HttpRequestLog(value = "任务配置JSON导入")
     @PostMapping("/import")
     public Boolean importData(@RequestParam("file") MultipartFile multipartFile,
-                              @RequestParam(value = "importMode", required = false) String importMode) throws IOException {
+                              @RequestParam(value = "importMode", required = false)
+                              @Parameter(description = "导入方式：FULL_COVER-全量覆盖；不传默认UPDATE_COVER") String importMode) throws IOException {
         return transformTaskService.importExcel(multipartFile, importMode);
     }
 
     /**
-     * Excel导入，覆盖更新
+     * JSON任务配置覆盖导入
      *
-     * @param multipartFile 文件
+     * @param multipartFile JSON配置文件
      * @return Boolean
      */
-    @Operation(summary = "Excel导入，覆盖更新", method = "POST")
-    @HttpRequestLog(value = "Excel导入，覆盖更新")
+    @Operation(summary = "任务配置JSON覆盖导入", method = "POST")
+    @HttpRequestLog(value = "任务配置JSON覆盖导入")
     @PostMapping("/import/task-cover")
     public Boolean importDataCoverTask(@RequestParam("file") MultipartFile multipartFile) throws IOException {
         return transformTaskService.importExcelCoverTask(multipartFile);

@@ -5,6 +5,7 @@ import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.mapping.ValueMappingItemUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.mapping.ValueMappingItemVO;
 import org.apollo.data.gateway.infrastructure.entity.mapping.ValueMappingItem;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 
@@ -44,6 +45,14 @@ public interface ValueMappingItemConvert {
      * @return List<ValueMappingItemVO>
      */
     List<ValueMappingItemVO> convertVoList(List<ValueMappingItem> entities);
+
+    /**
+     * 值映射项分页转换为值映射项VO分页
+     *
+     * @param page 值映射项分页对象
+     * @return 值映射项VO分页对象
+     */
+    Page<ValueMappingItemVO> convertValueMappingItemVoPage(Page<ValueMappingItem> page);
 
     /**
      * 值映射项保存对象转换为ValueMappingItem

@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.lock.annotation.DistributedLock;
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.compress.utils.FileNameUtils;
 import org.apache.commons.compress.utils.Lists;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.entity.ContentType;
 import org.apollo.data.gateway.application.service.api.ApiService;
@@ -43,6 +45,7 @@ import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.enums.ApiRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.importsupport.ImportLockFailureStrategy;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.HeaderData;
 import org.apollo.gateway.common.entity.RequestFieldData;
@@ -51,6 +54,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -58,10 +63,15 @@ import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Set;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * <p>
@@ -76,6 +86,16 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ApiServiceImpl implements ApiService {
 
+    private static final String IMPORT_MODE_FULL_COVER = "FULL_COVER";
+
+    private static final String IMPORT_MODE_UPDATE_COVER = "UPDATE_COVER";
+
+    private static final long MAX_IMPORT_FILE_SIZE = 10L * 1024L * 1024L;
+
+    private static final int MAX_IMPORT_API_COUNT = 1_000;
+
+    private static final int MAX_IMPORT_CHILD_COUNT = 5_000;
+
     private final ApiRepository apiRepository;
     private final ApiHeaderRepository apiHeaderRepository;
     private final ApiRequestFieldRepository apiRequestFieldRepository;
@@ -83,7 +103,6 @@ public class ApiServiceImpl implements ApiService {
     private final ApplicationRepository applicationRepository;
     private final TransformTaskRepository transformTaskRepository;
     private final ModelScopeRefreshService modelScopeRefreshService;
-
     /**
      * 分页条件查询
      *
@@ -527,35 +546,98 @@ public class ApiServiceImpl implements ApiService {
     }
 
     /**
-     * Excel导入
+     * JSON API配置导入；导入方式为空时默认覆盖导入。
      *
-     * @param multipartFile: 文件
-     * @return Integer
+     * @param multipartFile JSON配置文件
+     * @param importMode    FULL_COVER / UPDATE_COVER，为空时默认 UPDATE_COVER
+     * @return Boolean
      * @author zhouxinlei
      * @since 2025-06-09
      */
     @Override
+    @DistributedLock(
+            name = "api-import",
+            keys = "T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId()",
+            expire = 360_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ImportLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public Boolean importExcel(MultipartFile multipartFile) throws IOException {
-        String originalFilename = multipartFile.getOriginalFilename();
-        String extension = FileNameUtils.getExtension(originalFilename);
-        ArgumentAssert.isTrue("json".equals(extension), "不是json文件,校验失败");
+    public Boolean importExcel(MultipartFile multipartFile, String importMode) throws IOException {
+        String tenantId = RequestLocalContextHolder.getTenantId();
+        ArgumentAssert.notEmpty(tenantId, "租户上下文不能为空");
+        String normalizedImportMode = ObjectUtils.isEmpty(importMode) ? IMPORT_MODE_UPDATE_COVER : importMode;
+        ArgumentAssert.isTrue(IMPORT_MODE_FULL_COVER.equals(normalizedImportMode)
+                || IMPORT_MODE_UPDATE_COVER.equals(normalizedImportMode), "导入方式不正确");
+        return doImportExcel(multipartFile, normalizedImportMode);
+    }
+
+    private Boolean doImportExcel(MultipartFile multipartFile, String importMode) throws IOException {
+        boolean fullImport = IMPORT_MODE_FULL_COVER.equals(importMode);
+        ImportedApiData importedData = buildImportedApiData(multipartFile, fullImport);
+        if (fullImport) {
+            apiRepository.deleteByTenantId(importedData.tenantId());
+        } else {
+            clearMatchedApiChildData(importedData.apiList());
+        }
+        saveImportedApiData(importedData, fullImport);
+        registerImportedCacheInvalidation(importedData.apiList(), fullImport, importedData.tenantId());
+        return Boolean.TRUE;
+    }
+
+    private ImportedApiData buildImportedApiData(MultipartFile multipartFile, boolean fullImport) throws IOException {
+        validateImportFile(multipartFile);
         String apiJson = IoUtil.read(multipartFile.getInputStream(), StandardCharsets.UTF_8);
         List<ApiData> apiDataList = JSONArray.parseArray(apiJson, ApiData.class);
-        List<ApiRequestField> finalRequestFieldList = Lists.newArrayList();
+        ArgumentAssert.notEmpty(apiDataList, "导入数据不能为空");
+        ArgumentAssert.isTrue(apiDataList.size() <= MAX_IMPORT_API_COUNT,
+                "导入接口数量不能超过" + MAX_IMPORT_API_COUNT + "条");
+        validateUniqueImportedApis(apiDataList);
         List<Api> finalApiList = Lists.newArrayList();
         List<ApiHeader> finalApiHeaderList = Lists.newArrayList();
+        List<ApiRequestField> finalRequestFieldList = Lists.newArrayList();
         List<ApiResponseField> finalResponseFieldList = Lists.newArrayList();
         String tenantId = RequestLocalContextHolder.getTenantId();
-        List<String> appTypeList = apiDataList.stream().map(ApiData::getAppType).distinct().collect(Collectors.toList());
+        ArgumentAssert.notEmpty(tenantId, "租户上下文不能为空");
+        List<String> appTypeList = apiDataList.stream()
+                .map(ApiData::getAppType)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
         List<Application> applicationList = applicationRepository.listByAppTypeList(appTypeList);
-        Map<String, Application> applicationMap = applicationList.stream().collect(Collectors.toMap(Application::getAppType, Function.identity(), (k1, k2) -> k2));
-        for (ApiData apiData : apiDataList) {
+        Map<String, Application> applicationMap = applicationList.stream().collect(Collectors.toMap(
+                Application::getAppType,
+                Function.identity(),
+                (left, right) -> {
+                    throw new IllegalArgumentException("应用类型存在重复配置：" + left.getAppType());
+                }));
+        Map<String, List<Api>> existingApiMap = fullImport ? Map.of() : loadExistingApiMap(apiDataList, applicationMap);
+        Map<Long, Map<String, ApiHeader>> existingHeaderMap =
+                fullImport ? Map.of() : loadExistingHeaderMap(existingApiMap);
+        Map<Long, Map<String, ApiRequestField>> existingRequestFieldMap =
+                fullImport ? Map.of() : loadExistingRequestFieldMap(existingApiMap);
+        Map<Long, Map<String, ApiResponseField>> existingResponseFieldMap =
+                fullImport ? Map.of() : loadExistingResponseFieldMap(existingApiMap);
+        String importUser = currentImportUser();
+        for (int index = 0; index < apiDataList.size(); index++) {
+            ApiData apiData = apiDataList.get(index);
+            String apiLabel = importedApiLabel(index, apiData);
+            validateImportedApiHeader(apiData, apiLabel);
+            Application application = applicationMap.get(apiData.getAppType());
+            ArgumentAssert.notNull(application, apiLabel + "应用不存在");
             long apiId = IdUtil.getSnowflakeNextId();
             Api api = new Api();
             api.setId(apiId);
-            Application application = applicationMap.get(apiData.getAppType());
-            ArgumentAssert.notNull(application, "应用不存在");
+            String apiBusinessKey = apiBusinessKey(application.getAppId(), apiData.getModelCode());
+            List<Api> matchedApiList = existingApiMap.get(apiBusinessKey);
+            if (CollectionUtils.isNotEmpty(matchedApiList)) {
+                ArgumentAssert.isTrue(matchedApiList.size() == 1, apiLabel + "每个应用目前仅支持配置一个模型接口");
+                Api matchedApi = matchedApiList.get(0);
+                ArgumentAssert.isTrue(StringUtils.equals(matchedApi.getApiRole(), apiData.getApiRole()),
+                        apiLabel + "接口用途角色不允许修改");
+                apiId = matchedApi.getId();
+                api.setId(apiId);
+            }
             api.setTenantId(tenantId);
             api.setAppId(application.getAppId());
             api.setAppType(application.getAppType());
@@ -580,69 +662,355 @@ public class ApiServiceImpl implements ApiService {
             api.setRateLimit(apiData.getRateLimit());
             api.setRequestExample(apiData.getRequestExample());
             api.setResponseExample(apiData.getResponseExample());
+            api.setStatus(apiData.getStatus());
+            ArgumentAssert.notNull(api.getStatus(), apiLabel + "接口状态不能为空");
+            api.setDescription(apiData.getDescription());
             normalizeRoleOwnedFields(api);
+            api.setCreatedBy(importUser);
+            api.setUpdatedBy(importUser);
             finalApiList.add(api);
-            List<HeaderData> headerDataList = apiData.getHeaders();
+
+            List<HeaderData> headerDataList = validateImportedChildList(
+                    apiData.getHeaders(), apiLabel + "请求头", MAX_IMPORT_CHILD_COUNT);
             List<ApiHeader> apiHeaders = ApiHeaderConvert.INSTANCE.convertApiHeaderList(headerDataList);
             if (CollectionUtils.isNotEmpty(apiHeaders)) {
+                validateUniqueHeaderKeys(apiHeaders, apiLabel);
                 for (ApiHeader apiHeader : apiHeaders) {
-                    apiHeader.setId(null);
+                    ApiHeader existingHeader = existingHeaderMap.getOrDefault(apiId, Map.of())
+                            .get(apiHeader.getHeaderKey());
+                    apiHeader.setId(existingHeader == null ? IdUtil.getSnowflakeNextId() : existingHeader.getId());
                     apiHeader.setTenantId(tenantId);
                     apiHeader.setApiId(apiId);
-                    apiHeader.setCreatedBy("admin");
+                    apiHeader.setCreatedBy(importUser);
                     apiHeader.setCreatedAt(null);
-                    apiHeader.setUpdatedBy("admin");
+                    apiHeader.setUpdatedBy(importUser);
                     apiHeader.setUpdatedAt(null);
                     finalApiHeaderList.add(apiHeader);
                 }
             }
-            List<RequestFieldData> requestFieldList = apiData.getRequestFields();
+
+            List<RequestFieldData> requestFieldList = validateImportedChildList(
+                    apiData.getRequestFields(), apiLabel + "请求字段", MAX_IMPORT_CHILD_COUNT);
             List<ApiRequestField> requestFields = ApiRequestFieldConvert.INSTANCE.convertApiRequestFieldList(requestFieldList);
             if (CollectionUtils.isNotEmpty(requestFields)) {
+                validateUniqueRequestFieldPaths(requestFields, apiLabel);
                 for (ApiRequestField requestField : requestFields) {
-                    requestField.setId(null);
+                    ApiRequestField existingField = existingRequestFieldMap.getOrDefault(apiId, Map.of())
+                            .get(requestField.getFieldPath());
+                    requestField.setId(existingField == null ? IdUtil.getSnowflakeNextId() : existingField.getId());
                     requestField.setTenantId(tenantId);
                     requestField.setApiId(apiId);
-                    requestField.setCreatedBy("admin");
+                    requestField.setCreatedBy(importUser);
                     requestField.setCreatedAt(null);
-                    requestField.setUpdatedBy("admin");
+                    requestField.setUpdatedBy(importUser);
                     requestField.setUpdatedAt(null);
                     finalRequestFieldList.add(requestField);
                 }
             }
-            List<ResponseFieldData> responseFieldDataList = apiData.getResponseFields();
+
+            List<ResponseFieldData> responseFieldDataList = validateImportedChildList(
+                    apiData.getResponseFields(), apiLabel + "响应字段", MAX_IMPORT_CHILD_COUNT);
             List<ApiResponseField> responseFields = ApiResponseFieldConvert.INSTANCE.convertApiResponseFieldList(responseFieldDataList);
             if (CollectionUtils.isNotEmpty(responseFields)) {
+                validateUniqueResponseFieldPaths(responseFields, apiLabel);
                 for (ApiResponseField responseField : responseFields) {
-                    responseField.setId(null);
+                    ApiResponseField existingField = existingResponseFieldMap.getOrDefault(apiId, Map.of())
+                            .get(responseField.getFieldPath());
+                    responseField.setId(existingField == null ? IdUtil.getSnowflakeNextId() : existingField.getId());
                     responseField.setTenantId(tenantId);
                     responseField.setApiId(apiId);
-                    responseField.setCreatedBy("admin");
+                    responseField.setCreatedBy(importUser);
                     responseField.setCreatedAt(null);
-                    responseField.setUpdatedBy("admin");
+                    responseField.setUpdatedBy(importUser);
                     responseField.setUpdatedAt(null);
                     finalResponseFieldList.add(responseField);
                 }
             }
         }
-        apiRepository.deleteByTenantId(tenantId);
-        apiRequestFieldRepository.deleteByTenantId(tenantId);
-        apiHeaderRepository.deleteByTenantId(tenantId);
-        apiResponseFieldRepository.deleteByTenantId(tenantId);
+        return new ImportedApiData(
+                tenantId, finalApiList, finalApiHeaderList, finalRequestFieldList, finalResponseFieldList);
+    }
 
-        if (CollectionUtils.isNotEmpty(finalApiList)) {
-            apiRepository.saveBatch(finalApiList);
+    private void saveImportedApiData(ImportedApiData importedData, boolean fullImport) {
+        if (CollectionUtils.isNotEmpty(importedData.apiList())) {
+            if (fullImport) {
+                apiRepository.saveBatch(importedData.apiList());
+            } else {
+                apiRepository.saveOrUpdateBatch(importedData.apiList());
+            }
         }
-        if (CollectionUtils.isNotEmpty(finalRequestFieldList)) {
-            apiRequestFieldRepository.saveBatch(finalRequestFieldList);
+        if (CollectionUtils.isNotEmpty(importedData.headerList())) {
+            if (fullImport) {
+                apiHeaderRepository.saveBatch(importedData.headerList());
+            } else {
+                apiHeaderRepository.saveOrUpdateBatch(importedData.headerList());
+            }
         }
-        if (CollectionUtils.isNotEmpty(finalApiHeaderList)) {
-            apiHeaderRepository.saveBatch(finalApiHeaderList);
+        if (CollectionUtils.isNotEmpty(importedData.requestFieldList())) {
+            if (fullImport) {
+                apiRequestFieldRepository.saveBatch(importedData.requestFieldList());
+            } else {
+                apiRequestFieldRepository.saveOrUpdateBatch(importedData.requestFieldList());
+            }
         }
-        if (CollectionUtils.isNotEmpty(finalResponseFieldList)) {
-            apiResponseFieldRepository.saveBatch(finalResponseFieldList);
+        if (CollectionUtils.isNotEmpty(importedData.responseFieldList())) {
+            if (fullImport) {
+                apiResponseFieldRepository.saveBatch(importedData.responseFieldList());
+            } else {
+                apiResponseFieldRepository.saveOrUpdateBatch(importedData.responseFieldList());
+            }
         }
-        return Boolean.TRUE;
+    }
+
+    private void clearMatchedApiChildData(List<Api> apiList) {
+        if (CollectionUtils.isEmpty(apiList)) {
+            return;
+        }
+        List<Long> apiIds = apiList.stream().map(Api::getId).filter(Objects::nonNull).toList();
+        apiHeaderRepository.remove(new LambdaQueryWrapper<ApiHeader>().in(ApiHeader::getApiId, apiIds));
+        apiRequestFieldRepository.remove(new LambdaQueryWrapper<ApiRequestField>().in(ApiRequestField::getApiId, apiIds));
+        apiResponseFieldRepository.remove(new LambdaQueryWrapper<ApiResponseField>().in(ApiResponseField::getApiId, apiIds));
+    }
+
+    private void registerImportedCacheInvalidation(List<Api> importedApiList,
+                                                   boolean fullImport,
+                                                   String tenantId) {
+        Runnable cacheInvalidation = () -> {
+            if (fullImport) {
+                apiRepository.clearApiDataCacheByTenantId(tenantId);
+                return;
+            }
+            importedApiList.forEach(api -> {
+                if (api.getId() != null) {
+                    apiRepository.clearApiDataCache(api.getId());
+                }
+            });
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    cacheInvalidation.run();
+                }
+            });
+        } else {
+            cacheInvalidation.run();
+        }
+    }
+
+    private void validateImportFile(MultipartFile multipartFile) {
+        ArgumentAssert.notNull(multipartFile, "导入文件不能为空");
+        ArgumentAssert.isTrue(!multipartFile.isEmpty(), "导入文件不能为空");
+        ArgumentAssert.isTrue(multipartFile.getSize() <= MAX_IMPORT_FILE_SIZE, "导入文件大小不能超过10MB");
+        String extension = FileNameUtils.getExtension(multipartFile.getOriginalFilename()).toLowerCase();
+        ArgumentAssert.isTrue("json".equals(extension), "不是json文件,校验失败");
+    }
+
+    private void validateUniqueImportedApis(List<ApiData> apiDataList) {
+        Set<String> apiKeys = new HashSet<>();
+        for (int index = 0; index < apiDataList.size(); index++) {
+            ApiData apiData = apiDataList.get(index);
+            String apiKey = apiBusinessKey(apiData.getAppType(), apiData.getModelCode());
+            if (!apiKeys.add(apiKey)) {
+                throw new IllegalArgumentException(importedApiLabel(index, apiData) + "接口业务键重复");
+            }
+        }
+    }
+
+    private void validateImportedApiHeader(ApiData apiData, String apiLabel) {
+        ArgumentAssert.notEmpty(apiData.getAppType(), apiLabel + "应用不能为空");
+        ArgumentAssert.notEmpty(apiData.getModelCode(), apiLabel + "模型不能为空");
+        ArgumentAssert.notEmpty(apiData.getApiName(), apiLabel + "接口名称不能为空");
+        ArgumentAssert.notEmpty(apiData.getApiPath(), apiLabel + "接口路径不能为空");
+        ArgumentAssert.notEmpty(apiData.getApiType(), apiLabel + "接口类型不能为空");
+        ArgumentAssert.notEmpty(apiData.getRpcType(), apiLabel + "RPC类型不能为空");
+        ArgumentAssert.notEmpty(apiData.getRequestFormat(), apiLabel + "请求格式不能为空");
+        ArgumentAssert.notNull(apiData.getAuthType(), apiLabel + "认证类型不能为空");
+        ArgumentAssert.notNull(apiData.getRateLimit(), apiLabel + "限流值不能为空");
+        if (RpcTypeEnum.HTTP.getCode().equals(apiData.getRpcType())) {
+            ArgumentAssert.notEmpty(apiData.getRequestMethod(), apiLabel + "HTTP方法不能为空");
+        }
+    }
+
+    private <T> List<T> validateImportedChildList(List<T> childList, String childLabel, int maxCount) {
+        if (CollectionUtils.isEmpty(childList)) {
+            return Lists.newArrayList();
+        }
+        ArgumentAssert.isTrue(childList.size() <= maxCount,
+                childLabel + "数量不能超过" + maxCount + "条");
+        return childList;
+    }
+
+    private void validateUniqueHeaderKeys(List<ApiHeader> headerList, String apiLabel) {
+        Set<String> headerKeys = new HashSet<>();
+        for (ApiHeader header : headerList) {
+            ArgumentAssert.notEmpty(header.getHeaderKey(), apiLabel + "请求头键名不能为空");
+            if (!headerKeys.add(header.getHeaderKey())) {
+                throw new IllegalArgumentException(apiLabel + "请求头键名重复：" + header.getHeaderKey());
+            }
+        }
+    }
+
+    private void validateUniqueRequestFieldPaths(List<ApiRequestField> requestFieldList, String apiLabel) {
+        Set<String> fieldPaths = new HashSet<>();
+        for (ApiRequestField requestField : requestFieldList) {
+            ArgumentAssert.notEmpty(requestField.getFieldPath(), apiLabel + "请求字段路径不能为空");
+            if (!fieldPaths.add(requestField.getFieldPath())) {
+                throw new IllegalArgumentException(apiLabel + "请求字段路径重复：" + requestField.getFieldPath());
+            }
+        }
+    }
+
+    private void validateUniqueResponseFieldPaths(List<ApiResponseField> responseFieldList, String apiLabel) {
+        Set<String> fieldPaths = new HashSet<>();
+        for (ApiResponseField responseField : responseFieldList) {
+            ArgumentAssert.notEmpty(responseField.getFieldPath(), apiLabel + "响应字段路径不能为空");
+            if (!fieldPaths.add(responseField.getFieldPath())) {
+                throw new IllegalArgumentException(apiLabel + "响应字段路径重复：" + responseField.getFieldPath());
+            }
+        }
+    }
+
+    private Map<String, List<Api>> loadExistingApiMap(List<ApiData> apiDataList,
+                                                      Map<String, Application> applicationMap) {
+        List<ApiData> resolvableApiDataList = apiDataList.stream()
+                .filter(apiData -> applicationMap.containsKey(apiData.getAppType())
+                        && StringUtils.isNotBlank(apiData.getModelCode()))
+                .toList();
+        if (CollectionUtils.isEmpty(resolvableApiDataList)) {
+            return Map.of();
+        }
+        List<String> appIds = resolvableApiDataList.stream()
+                .map(apiData -> applicationMap.get(apiData.getAppType()).getAppId())
+                .filter(StringUtils::isNotBlank)
+                .distinct()
+                .collect(Collectors.toList());
+        List<String> modelCodes = resolvableApiDataList.stream()
+                .map(ApiData::getModelCode)
+                .filter(StringUtils::isNotBlank)
+                .distinct()
+                .collect(Collectors.toList());
+        if (CollectionUtils.isEmpty(appIds) || CollectionUtils.isEmpty(modelCodes)) {
+            return Map.of();
+        }
+        List<Api> apiList = apiRepository.list(new LambdaQueryWrapper<Api>()
+                .in(Api::getAppId, appIds)
+                .in(Api::getModelCode, modelCodes));
+        return apiList.stream().collect(Collectors.groupingBy(
+                api -> apiBusinessKey(api.getAppId(), api.getModelCode())));
+    }
+
+    private Map<Long, Map<String, ApiHeader>> loadExistingHeaderMap(Map<String, List<Api>> existingApiMap) {
+        List<Long> apiIds = existingApiIds(existingApiMap);
+        if (CollectionUtils.isEmpty(apiIds)) {
+            return Map.of();
+        }
+        List<ApiHeader> headerList = apiHeaderRepository.list(new LambdaQueryWrapper<ApiHeader>()
+                .in(ApiHeader::getApiId, apiIds));
+        Map<Long, List<ApiHeader>> grouped = headerList.stream()
+                .collect(Collectors.groupingBy(ApiHeader::getApiId));
+        Map<Long, Map<String, ApiHeader>> result = new LinkedHashMap<>();
+        grouped.forEach((apiId, headers) -> {
+            Map<String, List<ApiHeader>> duplicateMap = headers.stream()
+                    .filter(header -> StringUtils.isNotBlank(header.getHeaderKey()))
+                    .collect(Collectors.groupingBy(ApiHeader::getHeaderKey));
+            duplicateMap.forEach((headerKey, duplicatedHeaders) -> {
+                if (duplicatedHeaders.size() > 1) {
+                    throw new IllegalArgumentException("API请求头存在重复配置：apiId=" + apiId + ", headerKey=" + headerKey);
+                }
+            });
+            result.put(apiId, duplicateMap.keySet().stream().collect(Collectors.toMap(
+                    Function.identity(),
+                    key -> duplicateMap.get(key).get(0),
+                    (left, right) -> left,
+                    LinkedHashMap::new)));
+        });
+        return result;
+    }
+
+    private Map<Long, Map<String, ApiRequestField>> loadExistingRequestFieldMap(Map<String, List<Api>> existingApiMap) {
+        List<Long> apiIds = existingApiIds(existingApiMap);
+        if (CollectionUtils.isEmpty(apiIds)) {
+            return Map.of();
+        }
+        List<ApiRequestField> fieldList = apiRequestFieldRepository.list(new LambdaQueryWrapper<ApiRequestField>()
+                .in(ApiRequestField::getApiId, apiIds));
+        Map<Long, List<ApiRequestField>> grouped = fieldList.stream()
+                .collect(Collectors.groupingBy(ApiRequestField::getApiId));
+        Map<Long, Map<String, ApiRequestField>> result = new LinkedHashMap<>();
+        grouped.forEach((apiId, fields) -> result.put(apiId,
+                toUniqueFieldMap(fields, ApiRequestField::getFieldPath,
+                        "API请求字段存在重复配置：apiId=" + apiId + ", fieldPath=")));
+        return result;
+    }
+
+    private Map<Long, Map<String, ApiResponseField>> loadExistingResponseFieldMap(Map<String, List<Api>> existingApiMap) {
+        List<Long> apiIds = existingApiIds(existingApiMap);
+        if (CollectionUtils.isEmpty(apiIds)) {
+            return Map.of();
+        }
+        List<ApiResponseField> fieldList = apiResponseFieldRepository.list(new LambdaQueryWrapper<ApiResponseField>()
+                .in(ApiResponseField::getApiId, apiIds));
+        Map<Long, List<ApiResponseField>> grouped = fieldList.stream()
+                .collect(Collectors.groupingBy(ApiResponseField::getApiId));
+        Map<Long, Map<String, ApiResponseField>> result = new LinkedHashMap<>();
+        grouped.forEach((apiId, fields) -> result.put(apiId,
+                toUniqueFieldMap(fields, ApiResponseField::getFieldPath,
+                        "API响应字段存在重复配置：apiId=" + apiId + ", fieldPath=")));
+        return result;
+    }
+
+    private List<Long> existingApiIds(Map<String, List<Api>> existingApiMap) {
+        return existingApiMap.values().stream()
+                .flatMap(List::stream)
+                .map(Api::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+    }
+
+    private <T> Map<String, T> toUniqueFieldMap(List<T> fieldList,
+                                                Function<T, String> fieldPathGetter,
+                                                String duplicateMessagePrefix) {
+        Map<String, List<T>> grouped = fieldList.stream()
+                .filter(field -> StringUtils.isNotBlank(fieldPathGetter.apply(field)))
+                .collect(Collectors.groupingBy(fieldPathGetter));
+        grouped.forEach((fieldPath, fields) -> {
+            if (fields.size() > 1) {
+                throw new IllegalArgumentException(duplicateMessagePrefix + fieldPath);
+            }
+        });
+        return grouped.entrySet().stream().collect(Collectors.toMap(
+                Map.Entry::getKey,
+                entry -> entry.getValue().get(0),
+                (left, right) -> left,
+                LinkedHashMap::new));
+    }
+
+    private String apiBusinessKey(String appId, String modelCode) {
+        return Stream.of(appId, modelCode)
+                .map(value -> value == null ? "" : value)
+                .collect(Collectors.joining("|"));
+    }
+
+    private String importedApiLabel(int index, ApiData apiData) {
+        return "第" + (index + 1) + "条接口[" + Objects.requireNonNullElse(apiData.getModelCode(), "") + "]";
+    }
+
+    private record ImportedApiData(String tenantId,
+                                   List<Api> apiList,
+                                   List<ApiHeader> headerList,
+                                   List<ApiRequestField> requestFieldList,
+                                   List<ApiResponseField> responseFieldList) {
+    }
+
+    private String currentImportUser() {
+        String account = RequestLocalContextHolder.getAccount();
+        if (StringUtils.isNotBlank(account)) {
+            return account;
+        }
+        String name = RequestLocalContextHolder.getName();
+        return StringUtils.isNotBlank(name) ? name : "system";
     }
 
     /**

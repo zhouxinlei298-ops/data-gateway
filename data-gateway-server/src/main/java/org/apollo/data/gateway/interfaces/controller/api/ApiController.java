@@ -150,25 +150,28 @@ public class ApiController {
     }
 
     /**
-     * Excel导入
+     * JSON API配置导入；未传导入方式时默认按覆盖导入执行。
      *
-     * @param multipartFile: 文件
-     * @return Integer
+     * @param multipartFile JSON配置文件
+     * @param importMode    导入方式
+     * @return Boolean
      */
-    @Operation(summary = "Excel导入", method = "POST")
-    @HttpRequestLog(value = "Excel导入")
+    @Operation(summary = "API配置JSON导入", method = "POST")
+    @HttpRequestLog(value = "API配置JSON导入")
     @PostMapping("/import")
-    public Boolean importData(@RequestParam("file") MultipartFile multipartFile) throws IOException {
-        return apiService.importExcel(multipartFile);
+    public Boolean importData(@RequestParam("file") MultipartFile multipartFile,
+                              @RequestParam(value = "importMode", required = false)
+                              @Parameter(description = "导入方式：FULL_COVER-全量导入；不传默认UPDATE_COVER") String importMode) throws IOException {
+        return apiService.importExcel(multipartFile, importMode);
     }
 
     /**
-     * Excel导出
+     * API配置JSON导出
      *
      * @param apiDto API接口定义导出DTO
      */
-    @Operation(summary = "Excel导出", method = "POST")
-    @HttpRequestLog(value = "Excel导出")
+    @Operation(summary = "API配置JSON导出", method = "POST")
+    @HttpRequestLog(value = "API配置JSON导出")
     @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
     public void exportData(@RequestBody ApiDTO apiDto, HttpServletResponse response) {
         apiService.exportData(apiDto, response);

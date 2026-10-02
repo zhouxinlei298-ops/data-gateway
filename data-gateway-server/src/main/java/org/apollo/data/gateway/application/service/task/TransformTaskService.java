@@ -76,16 +76,17 @@ public interface TransformTaskService {
     boolean deleteById(Long id);
 
     /**
-     * Excel导入
+     * JSON任务配置导入；导入方式为空时默认覆盖导入。
      *
-     * @param multipartFile 文件
+     * @param multipartFile JSON配置文件
+     * @param importMode    FULL_COVER / UPDATE_COVER，为空时默认 UPDATE_COVER
      * @return Boolean
      * @throws IOException IOException
      */
     Boolean importExcel(MultipartFile multipartFile, String importMode) throws IOException;
 
     /**
-     * Excel导入，覆盖更新导入文件中的任务。
+     * JSON任务配置覆盖导入，只覆盖文件中的任务。
      *
      * @param multipartFile 文件
      * @return Boolean
@@ -95,7 +96,7 @@ public interface TransformTaskService {
 
 
     /**
-     * Excel导出
+     * JSON任务配置导出
      *
      * @param transformTaskDto 数据转换任务表导出DTO
      * @param response         http response

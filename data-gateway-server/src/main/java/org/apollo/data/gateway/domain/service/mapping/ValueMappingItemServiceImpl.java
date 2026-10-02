@@ -3,6 +3,7 @@ package org.apollo.data.gateway.domain.service.mapping;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,6 +52,33 @@ public class ValueMappingItemServiceImpl implements ValueMappingItemService {
     @Override
     public List<ValueMappingItemVO> listByValueMappingId(Long valueMappingId) {
         return list(new ValueMappingItemDTO().setValueMappingId(valueMappingId));
+    }
+
+    /**
+     * 分页条件查询
+     *
+     * @param page 分页参数
+     * @param dto 值映射项DTO查询对象
+     * @return 值映射项VO分页对象
+     */
+    @Override
+    public Page<ValueMappingItemVO> page(Page<ValueMappingItem> page, ValueMappingItemDTO dto) {
+        LambdaQueryWrapper<ValueMappingItem> queryWrapper = new LambdaQueryWrapper<>();
+        if (dto.getValueMappingId() != null) {
+            queryWrapper.eq(ValueMappingItem::getValueMappingId, dto.getValueMappingId());
+        }
+        if (dto.getSourceValue() != null) {
+            queryWrapper.like(ValueMappingItem::getSourceValue, dto.getSourceValue());
+        }
+        if (dto.getTargetValue() != null) {
+            queryWrapper.like(ValueMappingItem::getTargetValue, dto.getTargetValue());
+        }
+        if (dto.getSort() != null) {
+            queryWrapper.eq(ValueMappingItem::getSort, dto.getSort());
+        }
+        queryWrapper.orderByAsc(ValueMappingItem::getSort).orderByAsc(ValueMappingItem::getId);
+        Page<ValueMappingItem> resultPage = valueMappingItemRepository.page(page, queryWrapper);
+        return ValueMappingItemConvert.INSTANCE.convertValueMappingItemVoPage(resultPage);
     }
 
     /**
