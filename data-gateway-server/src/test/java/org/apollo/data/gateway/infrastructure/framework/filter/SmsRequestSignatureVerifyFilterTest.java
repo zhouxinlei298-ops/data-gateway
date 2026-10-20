@@ -4,11 +4,12 @@ import java.io.IOException;
 import java.time.Clock;
 
 import com.github.sparkzxl.signature.core.NonceStore;
-import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
+import org.apollo.data.gateway.domain.repository.system.TenantSignatureRepository;
+import org.apollo.data.gateway.infrastructure.entity.system.TenantSignature;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.signature.RequestSignatureVerifyExecutor;
 import org.apollo.data.gateway.infrastructure.framework.signature.SignatureProperties;
-import org.apollo.gateway.common.entity.ApplicationData;
+import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
 import org.apollo.gateway.common.exception.DataGatewaySignatureException;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -21,61 +22,71 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * 短信签名过滤器入口路由测试。
+ * 短信租户签名过滤器入口测试。
  *
  * @author zhouxinlei
  * @since 2026-10-20
  */
 class SmsRequestSignatureVerifyFilterTest {
 
-    private final ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
+    private final TenantSignatureRepository repository = mock(TenantSignatureRepository.class);
 
     private final RecordingExecutor executor = new RecordingExecutor();
 
-    private final SmsRequestSignatureVerifyFilter filter =
-            new SmsRequestSignatureVerifyFilter(applicationRepository, executor);
+    private final SmsRequestSignatureVerifyFilter filter = new SmsRequestSignatureVerifyFilter(repository, executor);
 
     @Test
-    void verifiesConfiguredSignatureApplication() throws Exception {
-        ApplicationData applicationData = new ApplicationData()
-                .setAppId("signed-app")
-                .setSignAlgorithm("SPARK1-HMAC-SHA256")
-                .setAppKey("signed-key")
-                .setAppSecret("0123456789abcdef0123456789abcdef")
-                .setKeyVersion(1);
-        when(applicationRepository.getApplicationDataByAppId("signed-app")).thenReturn(applicationData);
+    void verifiesEnabledTenantSignature() throws Exception {
+        when(repository.getByTenantId("tenant-a")).thenReturn(enabledSignature());
 
-        filter.doFilter(request(), new MockHttpServletResponse(), (currentRequest, currentResponse) -> {
+        filter.doFilter(request("tenant-a"), new MockHttpServletResponse(), (currentRequest, currentResponse) -> {
         });
 
         assertThat(executor.verified).isTrue();
-        assertThat(executor.verifiedAppId).isEqualTo("signed-app");
+        assertThat(executor.verifiedTenantId).isEqualTo("tenant-a");
     }
 
     @Test
-    void skipsLegacyUnsignedApplication() throws Exception {
-        when(applicationRepository.getApplicationDataByAppId("legacy-app"))
-            .thenReturn(new ApplicationData().setAppId("legacy-app"));
+    void allowsUnsignedRequestWhenTenantIsNotRegistered() throws Exception {
+        when(repository.getByTenantId("tenant-a")).thenReturn(null);
 
-        filter.doFilter(request(), new MockHttpServletResponse(), (currentRequest, currentResponse) -> {
+        filter.doFilter(request("tenant-a"), new MockHttpServletResponse(), (currentRequest, currentResponse) -> {
         });
 
         assertThat(executor.verified).isFalse();
     }
 
     @Test
-    void propagatesSignatureFailureBeforeController() {
-        ApplicationData applicationData = new ApplicationData()
-                .setAppId("signed-app")
-                .setSignAlgorithm("INVALID");
-        when(applicationRepository.getApplicationDataByAppId("signed-app")).thenReturn(applicationData);
+    void rejectsDisabledTenantSignature() {
+        TenantSignature signature = enabledSignature().setStatus(false);
+        when(repository.getByTenantId("tenant-a")).thenReturn(signature);
 
-        assertThatThrownBy(() -> filter.doFilter(request(), new MockHttpServletResponse(),
+        assertThatThrownBy(() -> filter.doFilter(request("tenant-a"), new MockHttpServletResponse(),
                 (currentRequest, currentResponse) -> {
-                    throw new IllegalStateException("controller must not run");
                 }))
             .isInstanceOf(DataGatewaySignatureException.class);
-        assertThat(executor.verified).isTrue();
+        assertThat(executor.verified).isFalse();
+    }
+
+    @Test
+    void rejectsDeletedTenantSignature() {
+        TenantSignature signature = enabledSignature().setIsDelete(true);
+        when(repository.getByTenantId("tenant-a")).thenReturn(signature);
+
+        assertThatThrownBy(() -> filter.doFilter(request("tenant-a"), new MockHttpServletResponse(),
+                (currentRequest, currentResponse) -> {
+                }))
+            .isInstanceOf(DataGatewaySignatureException.class);
+        assertThat(executor.verified).isFalse();
+    }
+
+    @Test
+    void rejectsMissingTenantIdentity() {
+        assertThatThrownBy(() -> filter.doFilter(request(null), new MockHttpServletResponse(),
+                (currentRequest, currentResponse) -> {
+                }))
+            .isInstanceOf(DataGatewaySignatureException.class);
+        verifyNoInteractions(repository);
     }
 
     @Test
@@ -85,8 +96,8 @@ class SmsRequestSignatureVerifyFilterTest {
     }
 
     @Test
-    void ignoresNonSmsPathEvenWhenAppIdIsPresent() throws Exception {
-        MockHttpServletRequest request = request();
+    void ignoresNonSmsPathEvenWhenTenantIdIsPresent() throws Exception {
+        MockHttpServletRequest request = request("tenant-a");
         request.setRequestURI("/openapi/V3/pushData");
         request.setServletPath("/openapi/V3/pushData");
 
@@ -94,35 +105,47 @@ class SmsRequestSignatureVerifyFilterTest {
         });
 
         assertThat(executor.verified).isFalse();
-        verifyNoInteractions(applicationRepository);
+        verifyNoInteractions(repository);
     }
 
-    private MockHttpServletRequest request() {
+    private MockHttpServletRequest request(String tenantId) {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/sms/sendMessage");
         request.setServletPath("/sms/sendMessage");
-        request.addHeader("appId", "signed-app");
+        if (tenantId != null) {
+            request.addHeader("X-Data-Gateway-Tenant-Id", tenantId);
+        }
         request.setContent("{}".getBytes());
         return request;
     }
 
+    private TenantSignature enabledSignature() {
+        return new TenantSignature()
+                .setTenantId("tenant-a")
+                .setAccessKeyId("tenant-a-key")
+                .setAccessKeySecret("0123456789abcdef0123456789abcdef")
+                .setSignAlgorithm("SPARK1-HMAC-SHA256")
+                .setKeyVersion(1)
+                .setStatus(true)
+                .setIsDelete(false);
+    }
+
     /**
-     * 记录验签调用的测试执行器。
+     * 记录租户验签调用的测试执行器。
      */
     private static final class RecordingExecutor extends RequestSignatureVerifyExecutor {
 
         private boolean verified;
 
-        private String verifiedAppId;
+        private String verifiedTenantId;
 
         private RecordingExecutor() {
             super((NonceStore) null, Clock.systemUTC(), new SignatureProperties(), null);
         }
 
         @Override
-        public void verify(org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange exchange,
-                ApplicationAPIData applicationApiData) {
+        public void verifyTenant(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData) {
             verified = true;
-            verifiedAppId = applicationApiData.getApplicationData().getAppId();
+            verifiedTenantId = applicationApiData.getApplicationData().getAppId();
             if (!"SPARK1-HMAC-SHA256".equals(applicationApiData.getApplicationData().getSignAlgorithm())) {
                 throw new DataGatewaySignatureException(DataGatewaySignatureException.ErrorCode.KEY_INVALID);
             }

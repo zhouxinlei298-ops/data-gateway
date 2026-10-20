@@ -25,7 +25,7 @@ public interface DataGatewayOperations {
     /**
      * 推送单条数据到数据网关。
      *
-     * @param appId 应用标识
+     * @param tenantId 租户ID
      * @param request 数据推送请求
      * @return 数据网关响应
      */
@@ -73,34 +73,34 @@ public interface DataGatewayOperations {
      * @return 数据网关响应
      * @deprecated 使用
      * {@link DataSmsOperations#sendVerificationCode(String, String, String)}；
-     * 旧方法保留兼容契约，并继续通过数据网关地址调用。
+     * 旧方法已废弃，仅保留二进制兼容。
      */
     @Deprecated
-    DR<String> sendVerificationCode(String appId, String mobile, String smsType);
+    DR<String> sendVerificationCode(String tenantId, String mobile, String smsType);
 
     /**
      * 发送单条短信。
      *
-     * @param appId 应用标识
+     * @param tenantId 租户ID
      * @param request 短信发送请求
      * @return 短信发送记录
      * @deprecated 使用 {@link DataSmsOperations#sendMessage(String, SmsSendRequest)}；
-     * 旧方法保留兼容契约，并继续通过数据网关地址调用。
+     * 旧方法已废弃，仅保留二进制兼容。
      */
     @Deprecated
-    DR<SmsRecordResponse> sendMessage(String appId, SmsSendRequest request);
+    DR<SmsRecordResponse> sendMessage(String tenantId, SmsSendRequest request);
 
     /**
      * 批量发送短信。
      *
-     * @param appId 应用标识
+     * @param tenantId 租户ID
      * @param batchRequest 批量短信发送请求
      * @return 短信发送记录列表
      * @deprecated 使用
      * {@link DataSmsOperations#sendBatchMessage(String, SmsSendBatchRequest)}；
-     * 旧方法保留兼容契约，并继续通过数据网关地址调用。
+     * 旧方法已废弃，仅保留二进制兼容。
      */
     @Deprecated
-    DR<List<SmsRecordResponse>> sendBatchMessage(String appId, SmsSendBatchRequest batchRequest);
+    DR<List<SmsRecordResponse>> sendBatchMessage(String tenantId, SmsSendBatchRequest batchRequest);
 
 }

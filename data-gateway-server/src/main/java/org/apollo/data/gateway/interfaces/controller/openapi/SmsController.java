@@ -11,6 +11,7 @@ import org.apollo.data.gateway.application.service.openapi.SmsApiService;
 import org.apollo.data.gateway.domain.model.dto.system.SmsSendBatchDTO;
 import org.apollo.data.gateway.domain.model.dto.system.SmsSendDTO;
 import org.apollo.data.gateway.infrastructure.entity.system.SmsRecord;
+import org.apollo.gateway.common.constant.GatewaySignatureConstant;
 import org.apollo.gateway.common.enums.SmsTemplateEnum;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -36,9 +37,9 @@ public class SmsController {
     private SmsApiService smsApiService;
 
     /**
-     * 按应用所属租户发送指定用途的短信验证码。
+     * 按显式租户发送指定用途的短信验证码。
      *
-     * @param appId 业务应用标识
+     * @param tenantId 租户ID
      * @param mobile 接收手机号
      * @param smsType 业务短信模板枚举
      * @return 短信发送结果
@@ -46,40 +47,43 @@ public class SmsController {
     @Operation(summary = "发送验证码")
     @HttpRequestLog(value = "发送验证码")
     @GetMapping("/sendVerificationCode")
-    public R<String> sendVerificationCode(@RequestHeader("appId") String appId,
+    public R<String> sendVerificationCode(
+            @RequestHeader(GatewaySignatureConstant.SIGNATURE_TENANT_ID_HEADER) String tenantId,
                                           @RequestParam String mobile,
                                           @RequestParam SmsTemplateEnum smsType) {
-        return R.success(smsApiService.sendVerificationCode(appId, mobile, smsType));
+        return R.success(smsApiService.sendVerificationCode(tenantId, mobile, smsType));
     }
 
     /**
-     * 按应用所属租户发送单条短信。
+     * 按显式租户发送单条短信。
      *
-     * @param appId 业务应用标识
+     * @param tenantId 租户ID
      * @param smsTemplateDTO 短信模板条件或变更数据
      * @return 短信发送结果
      */
     @Operation(summary = "发送短信")
     @HttpRequestLog(value = "发送短信")
     @PostMapping("/sendMessage")
-    public R<SmsRecord> sendMessage(@RequestHeader("appId") String appId,
+    public R<SmsRecord> sendMessage(
+            @RequestHeader(GatewaySignatureConstant.SIGNATURE_TENANT_ID_HEADER) String tenantId,
                                     @RequestBody SmsSendDTO smsTemplateDTO) {
-        return R.success(smsApiService.sendMessage(appId, smsTemplateDTO));
+        return R.success(smsApiService.sendMessage(tenantId, smsTemplateDTO));
     }
 
     /**
-     * 按应用所属租户批量发送短信。
+     * 按显式租户批量发送短信。
      *
-     * @param appId 业务应用标识
+     * @param tenantId 租户ID
      * @param smsSendBatchDto 批量短信发送请求
      * @return 短信发送结果
      */
     @Operation(summary = "批量发送短信")
     @HttpRequestLog(value = "批量发送短信")
     @PostMapping("/sendBatchMessage")
-    public R<List<SmsRecord>> sendBatchMessage(@RequestHeader("appId") String appId,
+    public R<List<SmsRecord>> sendBatchMessage(
+            @RequestHeader(GatewaySignatureConstant.SIGNATURE_TENANT_ID_HEADER) String tenantId,
                                                @Validated @RequestBody SmsSendBatchDTO smsSendBatchDto) {
-        return R.success(smsApiService.sendBatchMessage(appId, smsSendBatchDto));
+        return R.success(smsApiService.sendBatchMessage(tenantId, smsSendBatchDto));
     }
 
 }

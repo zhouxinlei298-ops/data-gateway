@@ -12,7 +12,7 @@ import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apollo.data.gateway.client.security.RequestSigner;
 import org.apollo.data.gateway.config.PlatformSecurityContextHolder;
-import org.apollo.data.gateway.config.RegisteredClient;
+import org.apollo.data.gateway.config.RegisteredTenant;
 import org.apollo.data.gateway.entity.DR;
 import org.apollo.data.gateway.entity.SmsRecordResponse;
 import org.apollo.data.gateway.entity.SmsSendBatchRequest;
@@ -92,7 +92,7 @@ public class HttpDataSmsOperations extends AbstractHttpDataGatewayOperations imp
      * @param baseUrl 短信服务基础地址
      * @param objectMapper JSON 处理器
      * @param restOperations HTTP 操作对象
-     * @param requestSigner Spark 签名器；传入后要求 appId 已登记 V3 签名配置
+     * @param requestSigner Spark 签名器；传入后要求 tenantId 已登记签名配置
      */
     public HttpDataSmsOperations(String baseUrl, ObjectMapper objectMapper, RestOperations restOperations,
             RequestSigner requestSigner) {
@@ -130,64 +130,67 @@ public class HttpDataSmsOperations extends AbstractHttpDataGatewayOperations imp
     /**
      * 发送短信验证码。
      *
-     * @param appId 应用标识，用于解析租户
+     * @param tenantId 租户ID
      * @param mobile 手机号
      * @param smsType 短信类型
      * @return 数据网关响应
      */
     @Override
-    public DR<String> sendVerificationCode(String appId, String mobile, String smsType) {
+    public DR<String> sendVerificationCode(String tenantId, String mobile, String smsType) {
         Map<String, String> query = new LinkedHashMap<>();
         query.put("mobile", mobile);
         query.put("smsType", smsType);
         if (requestSigner != null) {
             return exchangeSigned(HttpMethod.GET, "/sms/sendVerificationCode", query, null,
-                    getObjectMapper().constructType(String.class), requireAppId(appId));
+                    getObjectMapper().constructType(String.class), requireTenantId(tenantId));
         }
-        return exchange(HttpMethod.GET, "/sms/sendVerificationCode", query, requireAppId(appId), null,
+        return exchange(HttpMethod.GET, "/sms/sendVerificationCode", query, RegisteredTenant.TENANT_ID_HEADER,
+                requireTenantId(tenantId), null,
                 getObjectMapper().constructType(String.class));
     }
 
     /**
      * 发送单条短信。
      *
-     * @param appId 应用标识，用于解析租户
+     * @param tenantId 租户ID
      * @param request 短信发送请求
      * @return 短信发送记录
      */
     @Override
-    public DR<SmsRecordResponse> sendMessage(String appId, SmsSendRequest request) {
-        return post("/sms/sendMessage", appId, request, getObjectMapper().constructType(SmsRecordResponse.class));
+    public DR<SmsRecordResponse> sendMessage(String tenantId, SmsSendRequest request) {
+        return post("/sms/sendMessage", tenantId, request, getObjectMapper().constructType(SmsRecordResponse.class));
     }
 
     /**
      * 批量发送短信。
      *
-     * @param appId 应用标识，用于解析租户
+     * @param tenantId 租户ID
      * @param batchRequest 批量短信发送请求
      * @return 短信发送记录列表
      */
     @Override
-    public DR<List<SmsRecordResponse>> sendBatchMessage(String appId, SmsSendBatchRequest batchRequest) {
+    public DR<List<SmsRecordResponse>> sendBatchMessage(String tenantId, SmsSendBatchRequest batchRequest) {
         JavaType resultType = getObjectMapper().getTypeFactory()
             .constructCollectionType(List.class, SmsRecordResponse.class);
-        return post("/sms/sendBatchMessage", appId, batchRequest, resultType);
+        return post("/sms/sendBatchMessage", tenantId, batchRequest, resultType);
     }
 
-    private <T> DR<T> post(String path, String appId, Object requestBody, JavaType resultType) {
+    private <T> DR<T> post(String path, String tenantId, Object requestBody, JavaType resultType) {
         if (requestSigner != null) {
             return exchangeSigned(HttpMethod.POST, path, Collections.emptyMap(), requestBody, resultType,
-                    requireAppId(appId));
+                    requireTenantId(tenantId));
         }
-        return exchange(HttpMethod.POST, path, Collections.emptyMap(), requireAppId(appId), requestBody,
+        return exchange(HttpMethod.POST, path, Collections.emptyMap(), RegisteredTenant.TENANT_ID_HEADER,
+                requireTenantId(tenantId), requestBody,
                 resultType);
     }
 
     private <T> DR<T> exchangeSigned(HttpMethod method, String path, Map<String, String> query, Object requestBody,
-            JavaType resultType, String appId) {
-        RegisteredClient registeredClient = PlatformSecurityContextHolder.findRegisteredClient(appId);
-        if (registeredClient == null || registeredClient.getSignature() == null) {
-            return exchange(method, path, query, appId, requestBody, resultType);
+            JavaType resultType, String tenantId) {
+        RegisteredTenant registeredTenant = PlatformSecurityContextHolder.findRegisteredTenant(tenantId);
+        if (registeredTenant == null || registeredTenant.getSignature() == null) {
+            return exchange(method, path, query, RegisteredTenant.TENANT_ID_HEADER, tenantId, requestBody,
+                    resultType);
         }
 
         byte[] bodyBytes = null;
@@ -201,13 +204,13 @@ public class HttpDataSmsOperations extends AbstractHttpDataGatewayOperations imp
         }
 
         URI uri = buildUri(path, query);
-        RegisteredClient.Signature signatureConfig = registeredClient.getSignature();
-        RequestSigner.SignedRequest signedRequest = requestSigner.sign(method.name(), appId, uri,
+        RegisteredTenant.Signature signatureConfig = registeredTenant.getSignature();
+        RequestSigner.SignedRequest signedRequest = requestSigner.signTenant(method.name(), tenantId, uri,
                 bodyBytes == null ? null : JSON_CONTENT_TYPE.toString(), bodyBytes, signatureConfig);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
-        headers.set("appId", appId);
+        headers.set(RegisteredTenant.TENANT_ID_HEADER, tenantId);
         if (bodyBytes != null) {
             headers.setContentType(JSON_CONTENT_TYPE);
         }

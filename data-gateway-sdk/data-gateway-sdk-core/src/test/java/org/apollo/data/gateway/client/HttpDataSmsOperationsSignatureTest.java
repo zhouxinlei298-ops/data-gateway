@@ -16,7 +16,7 @@ import java.util.TreeMap;
 import com.github.sparkzxl.signature.core.NonceGenerator;
 import org.apollo.data.gateway.client.security.RequestSigner;
 import org.apollo.data.gateway.config.PlatformSecurityContextHolder;
-import org.apollo.data.gateway.config.RegisteredClient;
+import org.apollo.data.gateway.config.RegisteredTenant;
 import org.apollo.data.gateway.entity.DR;
 import org.apollo.data.gateway.entity.SmsSendRequest;
 import org.junit.jupiter.api.AfterAll;
@@ -37,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class HttpDataSmsOperationsSignatureTest {
 
-    private static final String APP_ID = "signed-sms-app";
+    private static final String TENANT_ID = "signed-sms-tenant";
 
     private static final String SECRET = "0123456789abcdef0123456789abcdef";
 
@@ -51,35 +51,35 @@ class HttpDataSmsOperationsSignatureTest {
             HttpDataSmsOperations.defaultObjectMapper(), restOperations.asRestOperations(), fixedRequestSigner());
 
     /**
-     * 登记可重复验证的 V3 签名客户端。
+     * 登记可重复验证的租户签名配置。
      */
     @BeforeAll
-    static void registerSignedClient() {
-        RegisteredClient.Signature signature = new RegisteredClient.Signature();
+    static void registerSignedTenant() {
+        RegisteredTenant.Signature signature = new RegisteredTenant.Signature();
         signature.setAlgorithm("SPARK1-HMAC-SHA256");
-        signature.setAppKey("signed-sms-key");
+        signature.setAppKey("signed-sms-tenant-key");
         signature.setSecret(SECRET);
-        RegisteredClient registeredClient = new RegisteredClient();
-        registeredClient.setAppId(APP_ID);
-        registeredClient.setSignature(signature);
+        RegisteredTenant registeredTenant = new RegisteredTenant();
+        registeredTenant.setTenantId(TENANT_ID);
+        registeredTenant.setSignature(signature);
         PlatformSecurityContextHolder.clear();
-        PlatformSecurityContextHolder.add(registeredClient);
+        PlatformSecurityContextHolder.addTenant(registeredTenant);
     }
 
     /**
      * 清理静态签名上下文，避免污染其他测试。
      */
     @AfterAll
-    static void clearSignedClient() {
+    static void clearSignedTenant() {
         PlatformSecurityContextHolder.clear();
     }
 
     /**
-     * 验证无请求体的验证码 GET 请求会签名最终 URI 和 appId Header。
+     * 验证无请求体的验证码 GET 请求会签名最终 URI 和租户身份 Header。
      */
     @Test
     void signsVerificationCodeGetRequest() {
-        DR<String> response = operations.sendVerificationCode(APP_ID, "13800138000", "REGISTER");
+        DR<String> response = operations.sendVerificationCode(TENANT_ID, "13800138000", "REGISTER");
 
         assertThat(response.getCode()).isEqualTo(200);
         Invocation invocation = restOperations.invocations.get(0);
@@ -101,7 +101,7 @@ class HttpDataSmsOperationsSignatureTest {
         templateParams.put("code", "123456");
         request.setTemplateParams(templateParams);
 
-        DR<?> response = operations.sendMessage(APP_ID, request);
+        DR<?> response = operations.sendMessage(TENANT_ID, request);
 
         assertThat(response.getCode()).isEqualTo(200);
         Invocation invocation = restOperations.invocations.get(0);
@@ -113,18 +113,18 @@ class HttpDataSmsOperationsSignatureTest {
     }
 
     /**
-     * 验证未登记签名配置的应用保持原有无签名请求，便于多应用灰度。
+     * 验证未登记租户或租户未配置签名时保持无签名请求，便于灰度迁移。
      */
     @Test
-    void sendsUnsignedRequestWhenRegisteredClientIsMissingOrHasNoSignature() {
-        RegisteredClient legacyClient = new RegisteredClient();
-        legacyClient.setAppId("legacy-sms-app");
-        PlatformSecurityContextHolder.add(legacyClient);
+    void sendsUnsignedRequestWhenRegisteredTenantIsMissingOrHasNoSignature() {
+        RegisteredTenant unsignedTenant = new RegisteredTenant();
+        unsignedTenant.setTenantId("unsigned-sms-tenant");
+        PlatformSecurityContextHolder.addTenant(unsignedTenant);
 
-        DR<?> legacyResponse = operations.sendMessage("legacy-sms-app", new SmsSendRequest());
-        DR<?> unknownResponse = operations.sendMessage("unknown-app", new SmsSendRequest());
+        DR<?> unsignedResponse = operations.sendMessage("unsigned-sms-tenant", new SmsSendRequest());
+        DR<?> unknownResponse = operations.sendMessage("unknown-tenant", new SmsSendRequest());
 
-        assertThat(legacyResponse.getCode()).isEqualTo(200);
+        assertThat(unsignedResponse.getCode()).isEqualTo(200);
         assertThat(unknownResponse.getCode()).isEqualTo(200);
         assertThat(restOperations.invocations).hasSize(2);
         assertThat(restOperations.invocations).allSatisfy(invocation ->
@@ -133,7 +133,7 @@ class HttpDataSmsOperationsSignatureTest {
 
     private void assertSignedHeaders(Invocation invocation, String method, String contentType, byte[] bodyBytes) {
         RequestSigner.SignedRequest expected = fixedRequestSigner()
-            .sign(method, APP_ID, invocation.getUri(), contentType, bodyBytes, signature());
+            .signTenant(method, TENANT_ID, invocation.getUri(), contentType, bodyBytes, signature());
         for (Map.Entry<String, String> entry : expected.getHeaders().entrySet()) {
             assertThat(invocation.getEntity().getHeaders().getFirst(entry.getKey())).isEqualTo(entry.getValue());
         }
@@ -143,10 +143,10 @@ class HttpDataSmsOperationsSignatureTest {
         return new RequestSigner(Clock.fixed(NOW, ZoneOffset.UTC), new FixedNonceGenerator());
     }
 
-    private static RegisteredClient.Signature signature() {
-        RegisteredClient.Signature signature = new RegisteredClient.Signature();
+    private static RegisteredTenant.Signature signature() {
+        RegisteredTenant.Signature signature = new RegisteredTenant.Signature();
         signature.setAlgorithm("SPARK1-HMAC-SHA256");
-        signature.setAppKey("signed-sms-key");
+        signature.setAppKey("signed-sms-tenant-key");
         signature.setSecret(SECRET);
         return signature;
     }

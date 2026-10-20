@@ -76,9 +76,24 @@ public class RequestSignatureVerifyExecutor {
      * @param applicationApiData 当前请求匹配的应用及 API 配置
      */
     public void verify(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData) {
+        verify(exchange, applicationApiData, GatewaySignatureConstant.APP_ID_HEADER);
+    }
+
+    /**
+     * 验证短信租户签名请求。
+     *
+     * @param exchange 包含最终请求字节及业务上下文的服务端交换对象
+     * @param applicationApiData 当前租户签名配置
+     */
+    public void verifyTenant(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData) {
+        verify(exchange, applicationApiData, GatewaySignatureConstant.SIGNATURE_TENANT_ID_HEADER);
+    }
+
+    private void verify(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData,
+            String identityHeader) {
         Timer.Sample verifyTimer = signatureMetricsService.startTimer();
         try {
-            doVerify(exchange, applicationApiData);
+            doVerify(exchange, applicationApiData, identityHeader);
             signatureMetricsService.stopVerifyTimer(verifyTimer, "success");
         }
         catch (DataGatewaySignatureException e) {
@@ -93,13 +108,13 @@ public class RequestSignatureVerifyExecutor {
         }
     }
 
-    private void doVerify(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData) {
+    private void doVerify(ServerApiDataExchange exchange, ApplicationAPIData applicationApiData,
+            String identityHeader) {
         ApplicationData applicationData = applicationApiData.getApplicationData();
         validateConfiguration(applicationData);
 
         byte[] bodyBytes = exchange.getRequiredAttribute(GatewaySignatureConstant.GATEWAY_RAW_REQUEST_BODY);
-        String requestAppId = requiredSingleHeader(exchange.getRequest().getHeaders(),
-                GatewaySignatureConstant.APP_ID_HEADER);
+        String requestAppId = requiredSingleHeader(exchange.getRequest().getHeaders(), identityHeader);
         SignRequest request = new SignRequest(exchange.getRequest().getMethod().name(), exchange.getRequest().getURI(),
                 headerFields(exchange.getRequest().getHeaders()), bodyBytes);
 
@@ -115,8 +130,8 @@ public class RequestSignatureVerifyExecutor {
             throw translate(e);
         }
 
-        // The signed appId is the authorization boundary; the AK identity must match both
-        // it and the application configuration loaded for the requested resource.
+        // The signed identity is the authorization boundary; the AK identity must match both
+        // it and the configuration loaded for the requested resource.
         if (!requestAppId.equals(identity.getAppId()) || !requestAppId.equals(applicationData.getAppId())) {
             throw invalid(DataGatewaySignatureException.ErrorCode.SIGNATURE_INVALID);
         }

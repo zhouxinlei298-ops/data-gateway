@@ -77,20 +77,20 @@ class DataSmsOperationsAutoConfigurationTest {
     }
 
     /**
-     * 验证已配置 V3 签名客户端时短信请求启用签名校验路径。
+     * 验证已配置租户签名时短信请求启用签名校验路径。
      */
     @Test
-    void createsSigningSmsOperationsWhenSignatureClientConfigured() {
+    void createsSigningSmsOperationsWhenSignatureTenantConfigured() {
         contextRunner
             .withPropertyValues("apollo.data-sms.url=http://sms.test:8091",
-                    "apollo.data-gateway.registered-clients[0].app-id=signed-sms",
-                    "apollo.data-gateway.registered-clients[0].signature.app-key=signed-key",
-                    "apollo.data-gateway.registered-clients[0].signature.secret=short")
+                    "apollo.data-sms.registered-tenants[0].tenant-id=signed-tenant",
+                    "apollo.data-sms.registered-tenants[0].signature.app-key=signed-key",
+                    "apollo.data-sms.registered-tenants[0].signature.secret=short")
             .run(context -> {
                 assertThat(context).hasSingleBean(DataSmsOperations.class);
                 assertThat(context).doesNotHaveBean(DataGatewayOperations.class);
                 assertThatThrownBy(() -> context.getBean(DataSmsOperations.class)
-                        .sendMessage("signed-sms", new SmsSendRequest()))
+                        .sendMessage("signed-tenant", new SmsSendRequest()))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("Invalid Spark Signature configuration");
             });

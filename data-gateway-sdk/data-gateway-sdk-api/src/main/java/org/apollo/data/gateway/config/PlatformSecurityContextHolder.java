@@ -16,6 +16,8 @@ public final class PlatformSecurityContextHolder {
 
     private static final Map<String, PlatformConfig.Config> CONFIG_MAP = new ConcurrentHashMap<>();
 
+    private static final Map<String, RegisteredTenant> TENANT_CONFIG_MAP = new ConcurrentHashMap<>();
+
     private PlatformSecurityContextHolder() {
     }
 
@@ -128,6 +130,41 @@ public final class PlatformSecurityContextHolder {
      */
     public static void clear() {
         CONFIG_MAP.clear();
+        TENANT_CONFIG_MAP.clear();
+    }
+
+    /**
+     * 注册租户签名配置。
+     *
+     * @param config 租户配置，租户ID为空时忽略
+     */
+    public static void addTenant(RegisteredTenant config) {
+        if (config == null || config.getTenantId() == null || config.getTenantId().trim().isEmpty()) {
+            return;
+        }
+        TENANT_CONFIG_MAP.put(config.getTenantId(), config);
+    }
+
+    /**
+     * 批量注册租户签名配置。
+     *
+     * @param configList 配置列表，空列表忽略
+     */
+    public static void addAllTenants(List<RegisteredTenant> configList) {
+        if (configList == null) {
+            return;
+        }
+        configList.forEach(PlatformSecurityContextHolder::addTenant);
+    }
+
+    /**
+     * 按租户查找签名配置。
+     *
+     * @param tenantId 租户ID
+     * @return 租户配置；未登记时返回 {@code null}
+     */
+    public static RegisteredTenant findRegisteredTenant(String tenantId) {
+        return tenantId == null ? null : TENANT_CONFIG_MAP.get(tenantId);
     }
 
 }

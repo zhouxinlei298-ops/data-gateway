@@ -19,15 +19,15 @@ import jakarta.servlet.ServletException;
 import org.apollo.data.gateway.client.HttpDataSmsOperations;
 import org.apollo.data.gateway.client.security.RequestSigner;
 import org.apollo.data.gateway.config.PlatformSecurityContextHolder;
-import org.apollo.data.gateway.config.RegisteredClient;
-import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
+import org.apollo.data.gateway.config.RegisteredTenant;
+import org.apollo.data.gateway.domain.repository.system.TenantSignatureRepository;
 import org.apollo.data.gateway.entity.DR;
 import org.apollo.data.gateway.entity.SmsSendRequest;
 import org.apollo.data.gateway.infrastructure.framework.signature.RequestSignatureVerifyExecutor;
 import org.apollo.data.gateway.infrastructure.framework.signature.SignatureMetricsService;
 import org.apollo.data.gateway.infrastructure.framework.signature.SignatureProperties;
+import org.apollo.data.gateway.infrastructure.entity.system.TenantSignature;
 import org.apollo.gateway.common.constant.GatewaySignatureConstant;
-import org.apollo.gateway.common.entity.ApplicationData;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -55,9 +55,9 @@ import static org.mockito.Mockito.when;
  */
 class SmsSignatureContractTest {
 
-    private static final String APP_ID = "sms-contract-app";
+    private static final String TENANT_ID = "sms-contract-tenant";
 
-    private static final String APP_KEY = "sms-contract-key";
+    private static final String ACCESS_KEY_ID = "sms-contract-key";
 
     private static final String SECRET = "0123456789abcdef0123456789abcdef";
 
@@ -65,7 +65,7 @@ class SmsSignatureContractTest {
 
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
 
-    private final ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
+    private final TenantSignatureRepository tenantSignatureRepository = mock(TenantSignatureRepository.class);
 
     private final NonceStore nonceStore = mock(NonceStore.class);
 
@@ -75,22 +75,22 @@ class SmsSignatureContractTest {
             HttpDataSmsOperations.defaultObjectMapper(), restOperations.asRestOperations(), fixedRequestSigner());
 
     /**
-     * 登记与网关验签配置一致的客户端签名凭据。
+     * 登记与网关验签配置一致的租户签名凭据。
      */
     @BeforeAll
-    static void registerSignedClient() {
-        RegisteredClient client = new RegisteredClient();
-        client.setAppId(APP_ID);
-        client.setSignature(signatureConfig());
+    static void registerSignedTenant() {
+        RegisteredTenant tenant = new RegisteredTenant();
+        tenant.setTenantId(TENANT_ID);
+        tenant.setSignature(signatureConfig());
         PlatformSecurityContextHolder.clear();
-        PlatformSecurityContextHolder.add(client);
+        PlatformSecurityContextHolder.addTenant(tenant);
     }
 
     /**
      * 清理共享签名上下文。
      */
     @AfterAll
-    static void clearSignedClient() {
+    static void clearSignedTenant() {
         PlatformSecurityContextHolder.clear();
     }
 
@@ -99,7 +99,7 @@ class SmsSignatureContractTest {
      */
     @Test
     void verifiesSdkSignedGetVerificationCodeRequest() throws Exception {
-        DR<String> response = operations.sendVerificationCode(APP_ID, "13800138000", "REGISTER");
+        DR<String> response = operations.sendVerificationCode(TENANT_ID, "13800138000", "REGISTER");
 
         assertThat(response.getCode()).isEqualTo(200);
         verifySdkRequestPassesGateway(restOperations.invocations.get(0), new byte[0]);
@@ -118,7 +118,7 @@ class SmsSignatureContractTest {
         templateParams.put("code", "123456");
         request.setTemplateParams(templateParams);
 
-        DR<?> response = operations.sendMessage(APP_ID, request);
+        DR<?> response = operations.sendMessage(TENANT_ID, request);
 
         assertThat(response.getCode()).isEqualTo(200);
         verifySdkRequestPassesGateway(restOperations.invocations.get(0),
@@ -127,13 +127,13 @@ class SmsSignatureContractTest {
 
     private void verifySdkRequestPassesGateway(Invocation invocation, byte[] expectedBodyBytes)
             throws IOException, ServletException {
-        when(applicationRepository.getApplicationDataByAppId(APP_ID)).thenReturn(applicationData());
+        when(tenantSignatureRepository.getByTenantId(TENANT_ID)).thenReturn(tenantSignature());
         when(nonceStore.claim(anyString(), anyLong())).thenReturn(true);
 
         SignatureProperties properties = new SignatureProperties();
         RequestSignatureVerifyExecutor executor = new RequestSignatureVerifyExecutor(nonceStore, CLOCK, properties,
                 new SignatureMetricsService(null));
-        SmsRequestSignatureVerifyFilter smsFilter = new SmsRequestSignatureVerifyFilter(applicationRepository,
+        SmsRequestSignatureVerifyFilter smsFilter = new SmsRequestSignatureVerifyFilter(tenantSignatureRepository,
                 executor);
         CachingRequestBodyFilter cachingFilter = new CachingRequestBodyFilter(properties,
                 new SignatureMetricsService(null));
@@ -173,21 +173,23 @@ class SmsSignatureContractTest {
         return new RequestSigner(CLOCK, nonceGenerator);
     }
 
-    private static RegisteredClient.Signature signatureConfig() {
-        RegisteredClient.Signature signature = new RegisteredClient.Signature();
+    private static RegisteredTenant.Signature signatureConfig() {
+        RegisteredTenant.Signature signature = new RegisteredTenant.Signature();
         signature.setAlgorithm(GatewaySignatureConstant.SPARK1_HMAC_SHA256_ALGORITHM);
-        signature.setAppKey(APP_KEY);
+        signature.setAppKey(ACCESS_KEY_ID);
         signature.setSecret(SECRET);
         return signature;
     }
 
-    private ApplicationData applicationData() {
-        return new ApplicationData().setAppId(APP_ID)
-            .setSignType("STANDARD_SIGNATURE")
+    private TenantSignature tenantSignature() {
+        return new TenantSignature()
+            .setTenantId(TENANT_ID)
+            .setAccessKeyId(ACCESS_KEY_ID)
+            .setAccessKeySecret(SECRET)
             .setSignAlgorithm(GatewaySignatureConstant.SPARK1_HMAC_SHA256_ALGORITHM)
-            .setAppKey(APP_KEY)
-            .setAppSecret(SECRET)
-            .setKeyVersion(1);
+            .setKeyVersion(1)
+            .setStatus(true)
+            .setIsDelete(false);
     }
 
     /**

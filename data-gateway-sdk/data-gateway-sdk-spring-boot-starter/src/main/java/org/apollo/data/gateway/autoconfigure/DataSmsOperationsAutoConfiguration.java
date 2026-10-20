@@ -9,7 +9,7 @@ import org.apollo.data.gateway.client.DataSmsOperations;
 import org.apollo.data.gateway.client.HttpDataGatewayOperations;
 import org.apollo.data.gateway.client.HttpDataSmsOperations;
 import org.apollo.data.gateway.config.PlatformSecurityContextHolder;
-import org.apollo.data.gateway.config.RegisteredClient;
+import org.apollo.data.gateway.config.RegisteredTenant;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.ObjectProvider;
@@ -65,44 +65,44 @@ public class DataSmsOperationsAutoConfiguration {
     }
 
     /**
-     * 短信独立装配时注册签名客户端；网关装配已存在时由网关生命周期统一管理。
+     * 短信独立装配时注册租户签名；网关装配已存在时由网关生命周期统一管理。
      *
      * @param environment Spring 环境
      * @return 客户端注册生命周期组件
      */
     @Bean
     @ConditionalOnExpression("'${apollo.data-gateway.url:}'.isEmpty() && '${platform.url:}'.isEmpty()")
-    public InitializingBean smsRegisteredClientInitializer(Environment environment) {
-        List<RegisteredClient> registeredClients = Binder.get(environment)
-            .bind("apollo.data-gateway.registered-clients", Bindable.listOf(RegisteredClient.class))
+    public InitializingBean smsTenantSignatureInitializer(Environment environment) {
+        List<RegisteredTenant> registeredTenants = Binder.get(environment)
+            .bind("apollo.data-sms.registered-tenants", Bindable.listOf(RegisteredTenant.class))
             .orElse(Collections.emptyList());
-        return new RegisteredClientContextInitializer(registeredClients);
+        return new RegisteredTenantContextInitializer(registeredTenants);
     }
 
     private RequestSigner resolveSmsSigner(Environment environment) {
-        List<RegisteredClient> registeredClients = Binder.get(environment)
-            .bind("apollo.data-gateway.registered-clients", Bindable.listOf(RegisteredClient.class))
+        List<RegisteredTenant> registeredTenants = Binder.get(environment)
+            .bind("apollo.data-sms.registered-tenants", Bindable.listOf(RegisteredTenant.class))
             .orElse(Collections.emptyList());
-        boolean hasSignatureConfig = registeredClients.stream()
-            .anyMatch(client -> client.getSignature() != null);
+        boolean hasSignatureConfig = registeredTenants.stream()
+            .anyMatch(tenant -> tenant.getSignature() != null);
         return hasSignatureConfig ? new RequestSigner() : null;
     }
 
     /**
-     * 短信独立部署时的客户端签名上下文生命周期。
+     * 短信独立部署时的租户签名上下文生命周期。
      */
-    private static final class RegisteredClientContextInitializer implements InitializingBean, DisposableBean {
+    private static final class RegisteredTenantContextInitializer implements InitializingBean, DisposableBean {
 
-        private final List<RegisteredClient> registeredClients;
+        private final List<RegisteredTenant> registeredTenants;
 
-        private RegisteredClientContextInitializer(List<RegisteredClient> registeredClients) {
-            this.registeredClients = registeredClients;
+        private RegisteredTenantContextInitializer(List<RegisteredTenant> registeredTenants) {
+            this.registeredTenants = registeredTenants;
         }
 
         @Override
         public void afterPropertiesSet() {
             PlatformSecurityContextHolder.clear();
-            PlatformSecurityContextHolder.addAll(registeredClients);
+            PlatformSecurityContextHolder.addAllTenants(registeredTenants);
         }
 
         @Override

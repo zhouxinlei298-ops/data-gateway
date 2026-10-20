@@ -147,7 +147,7 @@ class HttpDataGatewayOperationsTest {
                     URI.create("http://unit.test/sms/sendVerificationCode?mobile=138%2000138000&smsType=REGISTER"),
                     URI.create("http://unit.test/sms/sendMessage"),
                     URI.create("http://unit.test/sms/sendBatchMessage"));
-        assertThat(recordingRestOperations.invocations).extracting(Invocation::getAppId)
+        assertThat(recordingRestOperations.invocations).extracting(Invocation::getIdentity)
             .containsExactly("app-basic", "app-sign", "sms-app", "sms-app", "sms-app");
 
         HttpEntity<?> basicInvocation = recordingRestOperations.invocations.get(0).getEntity();
@@ -478,12 +478,14 @@ class HttpDataGatewayOperationsTest {
         }
 
         /**
-         * 获取请求头中的应用标识。
+         * 获取请求头中的调用方身份。
          *
-         * @return 应用标识，未设置时返回 {@code null}
+         * @return 调用方身份，未设置时返回 {@code null}
          */
-        private String getAppId() {
-            return entity.getHeaders().getFirst("appId");
+        private String getIdentity() {
+            return entity.getHeaders().getFirst("appId") == null
+                    ? entity.getHeaders().getFirst("X-Data-Gateway-Tenant-Id")
+                    : entity.getHeaders().getFirst("appId");
         }
 
         /**

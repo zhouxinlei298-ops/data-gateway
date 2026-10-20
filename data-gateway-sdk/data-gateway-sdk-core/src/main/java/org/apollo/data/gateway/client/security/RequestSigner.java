@@ -20,6 +20,7 @@ import com.github.sparkzxl.signature.core.SignatureHeaderNames;
 import com.github.sparkzxl.signature.core.SignatureProfile;
 import com.github.sparkzxl.signature.core.SignatureResult;
 import org.apollo.data.gateway.config.RegisteredClient;
+import org.apollo.data.gateway.config.RegisteredTenant;
 
 /**
  * 将数据网关 V3 请求适配到 Spark Signature v1。
@@ -128,9 +129,62 @@ public class RequestSigner {
         }
     }
 
+    /**
+     * 对最终 URI、租户身份头及实际发送的请求字节签名。
+     *
+     * @param method 最终发送的 HTTP 方法
+     * @param tenantId 已登记租户ID，将作为已签名身份头发送
+     * @param uri 最终发送的请求 URI
+     * @param contentType 最终发送的请求体媒体类型，无请求体时可为空
+     * @param bodyBytes 最终发送的请求体字节，签名后不得重新序列化；可为 {@code null}
+     * @param signatureConfig 租户签名凭据登记配置
+     * @return 待附加到最终 HTTP 请求的不可变签名请求头
+     */
+    public SignedRequest signTenant(String method, String tenantId, URI uri, String contentType, byte[] bodyBytes,
+            RegisteredTenant.Signature signatureConfig) {
+        if (method == null || method.trim().isEmpty() || tenantId == null || tenantId.trim().isEmpty()
+                || uri == null) {
+            throw new IllegalArgumentException("Tenant signature request is incomplete");
+        }
+        validateTenantConfiguration(signatureConfig);
+        byte[] secret = signatureConfig.getSecret().getBytes(StandardCharsets.UTF_8);
+        try (ByteArraySigningKeyProvider keys = new ByteArraySigningKeyProvider(signatureConfig.getAppKey(), secret)) {
+            com.github.sparkzxl.signature.core.RequestSigner signer = new com.github.sparkzxl.signature.core.RequestSigner(
+                    profile(), keys, clock, nonceGenerator);
+            List<HeaderField> headerFields = new ArrayList<>();
+            headerFields.add(new HeaderField("Host", uri.getRawAuthority()));
+            if (contentType != null && !contentType.trim().isEmpty()) {
+                headerFields.add(new HeaderField("Content-Type", contentType));
+            }
+            headerFields.add(new HeaderField(RegisteredTenant.TENANT_ID_HEADER, tenantId));
+            byte[] payload = bodyBytes == null ? new byte[0] : bodyBytes;
+            SignatureResult result = signer
+                .sign(new SignRequest(method.trim().toUpperCase(Locale.ROOT), uri, headerFields, payload));
+            Map<String, String> headers = new LinkedHashMap<>();
+            for (HeaderField field : result.getHeadersToApply()) {
+                headers.put(field.getName(), field.getValue());
+            }
+            return new SignedRequest(headers);
+        }
+        finally {
+            Arrays.fill(secret, (byte) 0);
+        }
+    }
+
     private void validateConfiguration(RegisteredClient.Signature signatureConfig) {
         if (signatureConfig == null) {
             throw new IllegalArgumentException("V3 signature configuration is required");
+        }
+        if (!SignatureProfile.SCHEME.equals(signatureConfig.getAlgorithm()) || signatureConfig.getAppKey() == null
+                || signatureConfig.getAppKey().trim().isEmpty() || signatureConfig.getSecret() == null
+                || signatureConfig.getSecret().getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalArgumentException("Invalid Spark Signature configuration");
+        }
+    }
+
+    private void validateTenantConfiguration(RegisteredTenant.Signature signatureConfig) {
+        if (signatureConfig == null) {
+            throw new IllegalArgumentException("Tenant signature configuration is required");
         }
         if (!SignatureProfile.SCHEME.equals(signatureConfig.getAlgorithm()) || signatureConfig.getAppKey() == null
                 || signatureConfig.getAppKey().trim().isEmpty() || signatureConfig.getSecret() == null

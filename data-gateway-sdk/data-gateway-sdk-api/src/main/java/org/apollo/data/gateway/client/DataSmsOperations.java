@@ -20,29 +20,29 @@ public interface DataSmsOperations {
     /**
      * 发送短信验证码。
      *
-     * @param appId 应用标识，用于解析租户
+     * @param tenantId 租户ID
      * @param mobile 手机号
      * @param smsType 短信类型
      * @return 数据网关响应
      */
-    DR<String> sendVerificationCode(String appId, String mobile, String smsType);
+    DR<String> sendVerificationCode(String tenantId, String mobile, String smsType);
 
     /**
      * 发送单条短信。
      *
-     * @param appId 应用标识，用于解析租户
+     * @param tenantId 租户ID
      * @param request 短信发送请求
      * @return 短信发送记录
      */
-    DR<SmsRecordResponse> sendMessage(String appId, SmsSendRequest request);
+    DR<SmsRecordResponse> sendMessage(String tenantId, SmsSendRequest request);
 
     /**
      * 批量发送短信。
      *
-     * @param appId 应用标识，用于解析租户
+     * @param tenantId 租户ID
      * @param batchRequest 批量短信发送请求
      * @return 短信发送记录列表
      */
-    DR<List<SmsRecordResponse>> sendBatchMessage(String appId, SmsSendBatchRequest batchRequest);
+    DR<List<SmsRecordResponse>> sendBatchMessage(String tenantId, SmsSendBatchRequest batchRequest);
 
 }

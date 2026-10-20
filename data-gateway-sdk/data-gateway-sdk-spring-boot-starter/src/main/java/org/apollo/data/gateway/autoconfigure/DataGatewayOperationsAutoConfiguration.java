@@ -7,6 +7,7 @@ import org.apollo.data.gateway.client.DataGatewayOperations;
 import org.apollo.data.gateway.client.HttpDataGatewayOperations;
 import org.apollo.data.gateway.config.PlatformConfig;
 import org.apollo.data.gateway.config.PlatformSecurityContextHolder;
+import org.apollo.data.gateway.config.RegisteredTenant;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.ObjectProvider;
@@ -116,6 +117,9 @@ public class DataGatewayOperationsAutoConfiguration {
                 .bind("platform.configs", Bindable.listOf(PlatformConfig.Config.class))
                 .orElse(Collections.emptyList()));
             PlatformSecurityContextHolder.addAll(properties.getRegisteredClients());
+            PlatformSecurityContextHolder.addAllTenants(Binder.get(environment)
+                .bind("apollo.data-sms.registered-tenants", Bindable.listOf(RegisteredTenant.class))
+                .orElse(Collections.emptyList()));
         }
 
         /**

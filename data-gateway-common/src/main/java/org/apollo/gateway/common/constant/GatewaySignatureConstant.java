@@ -15,6 +15,11 @@ public interface GatewaySignatureConstant {
     String APP_ID_HEADER = "appId";
 
     /**
+     * 数据网关签名租户身份请求头。
+     */
+    String SIGNATURE_TENANT_ID_HEADER = "X-Data-Gateway-Tenant-Id";
+
+    /**
      * Spark Signature v1 算法标识。
      */
     String SPARK1_HMAC_SHA256_ALGORITHM = "SPARK1-HMAC-SHA256";

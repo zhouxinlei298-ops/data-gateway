@@ -102,6 +102,11 @@ abstract class AbstractHttpDataGatewayOperations {
 
     <T> DR<T> exchange(HttpMethod method, String path, Map<String, String> query, String appId, Object requestBody,
             JavaType resultType) {
+        return exchange(method, path, query, "appId", appId, requestBody, resultType);
+    }
+
+    <T> DR<T> exchange(HttpMethod method, String path, Map<String, String> query, String identityHeader,
+            String identityValue, Object requestBody, JavaType resultType) {
         String payload = null;
         if (requestBody != null) {
             try {
@@ -112,7 +117,7 @@ abstract class AbstractHttpDataGatewayOperations {
             }
         }
         URI uri = buildUri(path, query);
-        return exchangeEntity(method, uri, buildEntity(appId, payload), resultType);
+        return exchangeEntity(method, uri, buildEntity(identityHeader, identityValue, payload), resultType);
     }
 
     <T> DR<T> exchangeEntity(HttpMethod method, URI uri, HttpEntity<?> entity, JavaType resultType) {
@@ -134,11 +139,19 @@ abstract class AbstractHttpDataGatewayOperations {
         }
     }
 
-    static String requireAppId(String appId) {
-        if (appId == null || appId.trim().isEmpty()) {
-            throw new IllegalArgumentException("appId must not be blank");
+    static String requireIdentity(String identityValue, String fieldName) {
+        if (identityValue == null || identityValue.trim().isEmpty()) {
+            throw new IllegalArgumentException(fieldName + " must not be blank");
         }
-        return appId;
+        return identityValue;
+    }
+
+    static String requireAppId(String appId) {
+        return requireIdentity(appId, "appId");
+    }
+
+    static String requireTenantId(String tenantId) {
+        return requireIdentity(tenantId, "tenantId");
     }
 
     protected URI buildUri(String path, Map<String, String> query) {
@@ -152,11 +165,11 @@ abstract class AbstractHttpDataGatewayOperations {
         return builder.build().encode().toUri();
     }
 
-    private static HttpEntity<String> buildEntity(String appId, String payload) {
+    private static HttpEntity<String> buildEntity(String identityHeader, String identityValue, String payload) {
         HttpHeaders headers = new HttpHeaders();
         headers.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
-        if (appId != null) {
-            headers.set("appId", appId);
+        if (identityValue != null) {
+            headers.set(identityHeader, identityValue);
         }
         if (payload != null) {
             headers.setContentType(MediaType.parseMediaType("application/json; charset=UTF-8"));

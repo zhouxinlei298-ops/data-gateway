@@ -19,9 +19,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.application.service.openapi.SmsApiService;
 import org.apollo.data.gateway.domain.model.dto.system.SmsSendBatchDTO;
 import org.apollo.data.gateway.domain.model.dto.system.SmsSendDTO;
-import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.system.SmsRecordRepository;
-import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.system.SmsRecord;
 import org.apollo.data.gateway.infrastructure.entity.system.SmsTemplate;
 import org.apollo.data.gateway.infrastructure.framework.sms.TenantSmsClientProvider;
@@ -57,37 +55,31 @@ public class SmsApiServiceImpl implements SmsApiService {
     private SmsRecordRepository smsRecordRepository;
 
     @Autowired
-    private ApplicationRepository applicationRepository;
-
-    @Autowired
     private TenantSmsClientProvider tenantSmsClientProvider;
 
-    private TenantSmsService resolveSmsService(String appId) {
-        ArgumentAssert.notEmpty(appId, "应用ID不能为空");
-        Application application = applicationRepository.getDbByAppId(appId);
-        ArgumentAssert.notNull(application, "未找到应用[{}]", appId);
-        ArgumentAssert.notEmpty(application.getTenantId(), "应用[{}]租户ID不能为空", appId);
+    private TenantSmsService resolveSmsService(String tenantId) {
+        ArgumentAssert.notEmpty(tenantId, "租户ID不能为空");
         String contextTenantId = RequestLocalContextHolder.getTenantId();
         ArgumentAssert.isFalse(
-                StrUtil.isNotBlank(contextTenantId) && !StrUtil.equals(contextTenantId, application.getTenantId()),
-                "应用[{}]与当前租户不匹配", appId);
-        return tenantSmsClientProvider.get(application.getTenantId());
+                StrUtil.isNotBlank(contextTenantId) && !StrUtil.equals(contextTenantId, tenantId),
+                "请求租户与当前租户不匹配");
+        return tenantSmsClientProvider.get(tenantId);
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public String sendVerificationCode(String appId, String mobile, SmsTemplateEnum smsType) {
+    public String sendVerificationCode(String tenantId, String mobile, SmsTemplateEnum smsType) {
         ArgumentAssert.notNull(smsType, "验证码类型不为空");
-        TenantSmsService tenantSmsService = resolveSmsService(appId);
+        TenantSmsService tenantSmsService = resolveSmsService(tenantId);
         SmsProperties tenantSmsProperties = tenantSmsService.getProperties();
         ISmsService tenantSmsSender = tenantSmsService.getService();
         SmsTemplate smsTemplate = tenantSmsService.getTemplate(smsType);
         SendSmsReq sendSmsReq = new SendSmsReq();
         sendSmsReq.setPhones(Sets.newHashSet(mobile));
-        String tenantId = tenantSmsService.getTenantId();
-        String cacheKey = StrFormatter.format("{}:{}:{}:{}", tenantId, MessageCacheConstants.SMS_CACHE_PREFIX_KEY,
+        String smsTenantId = tenantSmsService.getTenantId();
+        String cacheKey = StrFormatter.format("{}:{}:{}:{}", smsTenantId, MessageCacheConstants.SMS_CACHE_PREFIX_KEY,
                 mobile, smsType.name());
         boolean isExists = cacheService.exists(cacheKey);
         ArgumentAssert.isFalse(isExists, "验证码已发送，有效期1分钟，请耐心等待，勿重复点击。");
@@ -125,14 +117,14 @@ public class SmsApiServiceImpl implements SmsApiService {
      * {@inheritDoc}
      */
     @Override
-    public SmsRecord sendMessage(String appId, SmsSendDTO smsSendDto) {
+    public SmsRecord sendMessage(String tenantId, SmsSendDTO smsSendDto) {
         try {
             ArgumentAssert.notNull(smsSendDto, "短信发送对象不为空");
             Set<String> phones = smsSendDto.getPhones();
             ArgumentAssert.notEmpty(phones, "手机号不为空");
             SmsTemplateEnum smsTemplateEnum = SmsTemplateEnum.getByName(smsSendDto.getSmsTemplate());
             ArgumentAssert.notNull(smsTemplateEnum, "短信模板不为空");
-            TenantSmsService tenantSmsService = resolveSmsService(appId);
+            TenantSmsService tenantSmsService = resolveSmsService(tenantId);
             SmsTemplate smsTemplate = tenantSmsService.getTemplate(smsTemplateEnum);
             SmsProperties tenantSmsProperties = tenantSmsService.getProperties();
             ISmsService tenantSmsSender = tenantSmsService.getService();
@@ -189,11 +181,11 @@ public class SmsApiServiceImpl implements SmsApiService {
      * {@inheritDoc}
      */
     @Override
-    public List<SmsRecord> sendBatchMessage(String appId, SmsSendBatchDTO smsSendBatchDto) {
+    public List<SmsRecord> sendBatchMessage(String tenantId, SmsSendBatchDTO smsSendBatchDto) {
         List<SmsSendDTO> smsSendList = smsSendBatchDto.getSmsSendList();
         List<SmsRecord> smsRecords = Lists.newArrayList();
         for (SmsSendDTO smsSendDto : smsSendList) {
-            SmsRecord smsRecord = sendMessage(appId, smsSendDto);
+            SmsRecord smsRecord = sendMessage(tenantId, smsSendDto);
             if (ObjectUtils.isNotEmpty(smsRecord)) {
                 smsRecords.add(smsRecord);
             }

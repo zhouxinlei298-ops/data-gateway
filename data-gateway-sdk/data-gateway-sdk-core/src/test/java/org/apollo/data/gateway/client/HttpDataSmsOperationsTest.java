@@ -38,7 +38,7 @@ class HttpDataSmsOperationsTest {
             HttpDataSmsOperations.defaultObjectMapper(), restOperations.asRestOperations());
 
     /**
-     * 验证短信接口使用独立地址，并继续通过 appId Header 传递租户解析依据。
+     * 验证短信接口使用独立地址，并通过租户身份 Header 传递租户。
      */
     @Test
     void sendsAllSmsEndpointsToIndependentBaseUrl() {
@@ -73,7 +73,7 @@ class HttpDataSmsOperationsTest {
                             + "?mobile=138%2000138000&smsType=REGISTER"),
                     URI.create("http://sms.unit.test/sms/sendMessage"),
                     URI.create("http://sms.unit.test/sms/sendBatchMessage"));
-        assertThat(restOperations.invocations).extracting(Invocation::getAppId)
+        assertThat(restOperations.invocations).extracting(Invocation::getTenantId)
             .containsExactly("tenant-app", "tenant-app", "tenant-app");
         HttpEntity<?> singleInvocation = restOperations.invocations.get(1).getEntity();
         assertThat(singleInvocation.getHeaders().getContentType())
@@ -82,10 +82,10 @@ class HttpDataSmsOperationsTest {
     }
 
     /**
-     * 验证缺少租户解析参数时快速失败。
+     * 验证缺少租户身份时快速失败。
      */
     @Test
-    void rejectsBlankAppIdBeforeHttpRequest() {
+    void rejectsBlankTenantIdBeforeHttpRequest() {
         assertThatIllegalArgumentException().isThrownBy(() -> operations.sendMessage(" ", new SmsSendRequest()));
         assertThat(restOperations.invocations).isEmpty();
     }
@@ -164,8 +164,8 @@ class HttpDataSmsOperationsTest {
             return method;
         }
 
-        private String getAppId() {
-            return entity.getHeaders().getFirst("appId");
+        private String getTenantId() {
+            return entity.getHeaders().getFirst("X-Data-Gateway-Tenant-Id");
         }
 
         private HttpEntity<?> getEntity() {

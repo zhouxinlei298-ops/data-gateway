@@ -144,7 +144,7 @@ public class HttpDataGatewayOperations extends AbstractHttpDataGatewayOperations
     /**
      * 推送单条数据到数据网关。
      *
-     * @param appId 应用标识
+     * @param tenantId 租户ID
      * @param request 数据推送请求
      * @return 数据网关响应
      */
@@ -234,36 +234,36 @@ public class HttpDataGatewayOperations extends AbstractHttpDataGatewayOperations
      */
     @Deprecated
     @Override
-    public DR<String> sendVerificationCode(String appId, String mobile, String smsType) {
-        return legacySmsOperations.sendVerificationCode(appId, mobile, smsType);
+    public DR<String> sendVerificationCode(String tenantId, String mobile, String smsType) {
+        return legacySmsOperations.sendVerificationCode(tenantId, mobile, smsType);
     }
 
     /**
      * 发送单条短信。
      *
-     * @param appId 应用标识
+     * @param tenantId 租户ID
      * @param request 短信发送请求
      * @return 短信发送记录
      * @deprecated 使用 {@link HttpDataSmsOperations} 和独立短信配置
      */
     @Deprecated
     @Override
-    public DR<SmsRecordResponse> sendMessage(String appId, SmsSendRequest request) {
-        return legacySmsOperations.sendMessage(appId, request);
+    public DR<SmsRecordResponse> sendMessage(String tenantId, SmsSendRequest request) {
+        return legacySmsOperations.sendMessage(tenantId, request);
     }
 
     /**
      * 批量发送短信。
      *
-     * @param appId 应用标识
+     * @param tenantId 租户ID
      * @param batchRequest 批量短信发送请求
      * @return 短信发送记录列表
      * @deprecated 使用 {@link HttpDataSmsOperations} 和独立短信配置
      */
     @Deprecated
     @Override
-    public DR<List<SmsRecordResponse>> sendBatchMessage(String appId, SmsSendBatchRequest batchRequest) {
-        return legacySmsOperations.sendBatchMessage(appId, batchRequest);
+    public DR<List<SmsRecordResponse>> sendBatchMessage(String tenantId, SmsSendBatchRequest batchRequest) {
+        return legacySmsOperations.sendBatchMessage(tenantId, batchRequest);
     }
 
     /**
