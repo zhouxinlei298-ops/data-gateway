@@ -125,7 +125,7 @@ public class HttpDataSmsOperations extends AbstractHttpDataGatewayOperations imp
     }
 
     private <T> DR<T> post(String path, String appId, Object requestBody, JavaType resultType) {
-        return exchange(HttpMethod.POST, path, Collections.<String, String>emptyMap(), requireAppId(appId), requestBody,
+        return exchange(HttpMethod.POST, path, Collections.emptyMap(), requireAppId(appId), requestBody,
                 resultType);
     }
 
