@@ -21,9 +21,8 @@
                app_sign.sign_algorithm,
                app_sign.app_key,
                app_sign.app_secret,
-               app_sign.verify_sign,
-               app_sign.add_sign,
-               app_sign.algorithm_name AS signAlgorithmName
+               app_sign.algorithm_name AS signAlgorithmName,
+               app_sign.key_version
         FROM sys_application app
                  LEFT JOIN sys_application_crypto app_c ON app_c.app_id = app.app_id
                  LEFT JOIN sys_application_signature app_sign ON app_sign.app_id = app.app_id

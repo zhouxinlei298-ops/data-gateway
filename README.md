@@ -126,7 +126,7 @@ ApiFilter 是数据网关的核心请求处理管道，采用**自定义责任�
 - **缓存**：Redis（缓存 + 分布式锁）
 - **消息队列**：RabbitMQ（异步任务与运行数据持久化）
 - **弹性**：Sentinel（限流熔断）、Resilience4j（熔断器）
-- **HTTP 客户端**：WebClient（热点链路 / 目标应用 RPC，Mono 响应式）、Retrofit（SDK / 存量外部集成）
+- **HTTP 客户端**：WebClient（热点链路 / 目标应用 RPC，Mono 响应式）、RestOperations / RestTemplate（SDK 外部集成）
 - **认证**：JWT（nimbus-jose-jwt 9.39.3）
 - **对象映射**：MapStruct 1.6.3
 - **监控**：Micrometer + Prometheus
@@ -137,7 +137,7 @@ ApiFilter 是数据网关的核心请求处理管道，采用**自定义责任�
 data-gateway/
 ├── code-generator/          # MyBatis Plus 代码生成器
 ├── data-gateway-common/     # 共享实体、常量、异常
-├── data-gateway-sdk/        # 外部客户端 SDK（基于 Retrofit）
+├── data-gateway-sdk/        # 双 Java 版本外部客户端 SDK
 └── data-gateway-server/     # 主 Spring Boot 应用
 ```
 
@@ -197,6 +197,9 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev
 
 # 运行测试
 mvn test
+
+# 构建 / 测试双版本 SDK
+cd data-gateway-sdk && mvn test
 ```
 
 > 本目录提供 `Dockerfile` 与 `settings.xml`（Maven 私有仓库配置），支持容器化构建与私有依赖拉取。
@@ -244,12 +247,55 @@ mvn test -pl data-gateway-server -am \
 
 ## 通过 SDK 进行外部集成
 
-`data-gateway-sdk` 模块提供 `ApiDockingClient`（基于 Retrofit），供外部系统调用：
+`data-gateway-sdk` 提供协议无关的 `DataGatewayOperations`，供外部系统调用：
 
-- **数据推送**：`/openapi/pushData`、`/openapi/V2/pushData`
+- **数据推送**：`/openapi/pushData`、`/openapi/V2/pushData`、`/openapi/V3/pushData`
 - **短信发送**：`/sms/sendVerificationCode`、`/sms/sendMessage`、`/sms/sendBatchMessage`
 
-调用需携带 `appId` 请求头，并配置 `platform.url`。
+**发布矩阵**
+
+| 消费方 | artifact | bytecode |
+| --- | --- | --- |
+| Spring Boot 2 / Java 8 | `org.apollo.gateway:data-gateway-sdk-spring-boot-starter` | Java 8 |
+| Spring Boot 3 / Java 21 | `org.apollo.gateway:data-gateway-sdk-spring-boot3-starter` | Java 21 |
+| 非 Boot 应用 | `org.apollo.gateway:data-gateway-sdk-core` | Java 8 |
+
+SDK 共享的 `data-gateway-sdk-api` 与 `data-gateway-sdk-core` 均为 Java 8 字节码，Java 21 应用可直接消费。core 通过 `RestOperations` 发起 HTTP 调用，并默认创建 UTF-8 String 与 byte array converter 的 `RestTemplate`；直用 core 时需自行提供 `org.springframework:spring-web`。Spring 应用配置：
+
+```yaml
+apollo:
+  data-gateway:
+    url: https://data-gateway.example.com
+    connect-timeout: 15000
+    read-timeout: 15000
+    registered-clients:
+      - app-id: external-app
+        tenant-id: tenant-id
+        sm4-key: sm4-key
+        sm4-iv: sm4-iv
+        algorithm: SM4
+        apis:
+          - code: xe_push_enterprise
+            encryption:
+              enabled: true
+              type: SM4
+              algorithm-name: SM4/CBC/PKCS5PADDING
+        signature:
+          algorithm: HMAC-SHA256
+          app-key: external-app
+          key-version: 1
+          secret: ${EXTERNAL_APP_SECRET}
+```
+
+随后直接注入 `DataGatewayOperations`。V3 调用 `pushDataV3(appId, OpenApiV3DataRequest)`，SDK 会按 `appId + code` 匹配 API 加密策略，先加密 `param`，再生成 Header 签名材料，并把同一份序列化 bytes 用于摘要、签名和 HTTP 发送；core 会传递 Bouncy Castle SM4 依赖。SDK 使用单一 `key-version + secret` 配置。V1/V2 接口继续可用；V2 调用请使用 `pushDataV2(appId, OpenApiBasicRequest)`，`OpenApiSignRequest` 与 `verifySign/addSign` 不再使用。starter 优先复用容器中的 `RestOperations` bean，否则按超时配置创建默认 `RestTemplate`；`registered-clients` 会在启动时写入 `PlatformSecurityContextHolder`。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障；非 Boot 应用可构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)` 并自行调用 `PlatformSecurityContextHolder.addAll(...)`。
+服务端 V3 直接使用 `sys_application_signature.app_secret` 作为唯一当前签名密钥，并要求 Header `key-version` 与服务端当前配置一致；不提供密钥轮换与撤销接口。
+
+发布产物验证：
+
+```bash
+cd data-gateway-sdk
+mvn package -P release
+```
 
  ## 路线图（演进方向）
  

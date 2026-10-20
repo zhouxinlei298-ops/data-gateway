@@ -19,6 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - **JDK**: Java 21
 - 编译和运行均基于 Java 21，不要使用 Java 8/17 编译
+- SDK 例外：`data-gateway-sdk-api`、`data-gateway-sdk-core`、`data-gateway-sdk-spring-boot-starter` 显式以 Java 8 为 bytecode 目标，供 Java 8 消费方使用
 - Spring Boot 3.x 代码使用 `jakarta.*` 包，不要回退到 `javax.*`
 
 ## 构建与开发命令
@@ -39,6 +40,10 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev
 # 运行测试
 mvn test
 
+# 构建 / 测试双版本 SDK
+cd data-gateway-sdk && mvn test
+cd data-gateway-sdk && mvn package -P release
+
 # 从数据库生成代码（使用 MyBatis Plus 生成器）
 cd code-generator && mvn exec:java -Dexec.mainClass="org.apollo.data.gateway.generator.MybatisPlusGenerator"
 ```
@@ -51,7 +56,11 @@ cd code-generator && mvn exec:java -Dexec.mainClass="org.apollo.data.gateway.gen
 data-gateway/
 ├── code-generator/        # MyBatis Plus 代码生成器
 ├── data-gateway-common/   # 共享实体、常量、异常
-├── data-gateway-sdk/      # 外部客户端 SDK（基于 Retrofit；面向 Java 8 客户端，独立以 Java 8 编译发布，故不纳入 Java 21 聚合 pom）
+├── data-gateway-sdk/      # SDK 聚合模块
+│   ├── data-gateway-sdk-api/                    # 协议无关契约与模型（Java 8）
+│   ├── data-gateway-sdk-core/                   # RestOperations + Jackson 实现（Java 8）
+│   ├── data-gateway-sdk-spring-boot-starter/    # Spring Boot 2 / Java 8 starter
+│   └── data-gateway-sdk-spring-boot3-starter/   # Spring Boot 3 / Java 21 starter
 └── data-gateway-server/   # 主 Spring Boot 应用
 ```
 
@@ -97,7 +106,7 @@ org.apollo.data.gateway/
 - **数据库**: MySQL + MyBatis Plus
 - **文档存储**: MongoDB（动态数据源）
 - **弹性**: Sentinel（限流熔断）, Resilience4j（熔断器）
-- **HTTP 客户端**: WebClient（热点链路/目标应用 RPC），Retrofit（SDK/存量外部集成）
+- **HTTP 客户端**: WebClient（热点链路/目标应用 RPC），RestOperations / RestTemplate（SDK 外部集成）
 - **认证**: JWT（nimbus-jose-jwt 9.39.3）
 - **监控**: Micrometer + Prometheus
 - **对象映射**: MapStruct 1.6.3
@@ -202,8 +211,11 @@ mvn test -pl data-gateway-server -am -Dtest=DefaultApiFilterChainTest,ApiFilterI
 
 ## 通过 SDK 进行外部集成
 
-`data-gateway-sdk` 模块提供 `ApiDockingClient`（基于 Retrofit），供外部系统：
-- 通过 `/openapi/pushData` 或 `/openapi/V2/pushData` 推送数据
+`data-gateway-sdk` 提供协议无关的 `DataGatewayOperations`，供外部系统：
+- 通过 `/openapi/pushData`、`/openapi/V2/pushData` 或 `/openapi/V3/pushData` 推送数据
 - 通过 `/sms/sendVerificationCode`、`/sms/sendMessage`、`/sms/sendBatchMessage` 发送短信
 
-需要 `appId` 请求头和配置的 `platform.url`。
+Spring Boot 2 / Java 8 消费方引入 `data-gateway-sdk-spring-boot-starter`；Spring Boot 3 / Java 21 消费方引入 `data-gateway-sdk-spring-boot3-starter`。两者均通过 `apollo.data-gateway.url` 创建 `DataGatewayOperations`，并支持 `apollo.data-gateway.connect-timeout`、`apollo.data-gateway.read-timeout`、`apollo.data-gateway.registered-clients[*]`（绑定 `appId`、`tenantId`、加密配置和 V3 `signature` 配置）。starter 优先复用容器中的 `RestOperations` bean，否则创建默认 `RestTemplate`，并在启动时把已注册客户端写入 `PlatformSecurityContextHolder`。
+
+V3 使用 `pushDataV3(appId, OpenApiV3DataRequest)`。SDK 会按 `appId + code` 匹配 API 加密策略，先使用配置的 SM4 算法加密 `param`，再把最终 body 只序列化一次，基于同一份 bytes 计算 `Content-Digest` 和 `HMAC-SHA256` 签名，并把时间戳、nonce、密钥版本、算法与签名全部放入 Header 后发送；不会在 body 中生成 `timestamp`、`nonce`、`sign`。SDK 签名配置使用单一 `key-version + secret`。V1/V2 接口继续可用；V2 调用请使用 `pushDataV2(appId, OpenApiBasicRequest)`，`verifySign/addSign` 与 `OpenApiSignRequest` 不再使用。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障。数据推送方法在参数中传入 `appId`；非 Boot 应用可依赖 `data-gateway-sdk-core`（自备 `spring-web`，core 传递 Bouncy Castle SM4 依赖）并构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)`。
+服务端 V3 验签密钥来自 `sys_application_signature.app_secret`，Header `key-version` 必须等于服务端当前 `key_version`；不做密钥轮换、撤销和多密钥表，管理端查询始终脱敏 `appSecret`。

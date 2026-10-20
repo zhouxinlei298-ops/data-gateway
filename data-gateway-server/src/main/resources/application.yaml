@@ -1,5 +1,11 @@
 nacos:
   group: DEFAULT_GROUP
+apollo:
+  data-gateway:
+    signature:
+      timestamp-skew: 5m
+      nonce-ttl: 10m
+      max-body-size: 1MB
 server:
   shutdown: graceful
   port: 8090

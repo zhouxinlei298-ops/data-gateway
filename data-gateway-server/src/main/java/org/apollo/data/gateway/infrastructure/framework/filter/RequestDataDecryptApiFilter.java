@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
 /**
- * 请求数据解密过滤器，链路中第三个执行的过滤器，负责解密加密的请求参数。
+ * 请求数据解密过滤器，链路中第四个执行的过滤器，负责解密加密的请求参数。
  * <p>
  * 该过滤器从 {@link ServerApiDataExchange} 属性上下文中获取前置过滤器
  * ({@link RequestApplicationApiFilter}) 存入的应用API数据，判断API是否配置了请求加密。

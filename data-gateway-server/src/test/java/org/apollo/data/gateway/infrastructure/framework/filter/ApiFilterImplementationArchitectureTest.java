@@ -29,6 +29,26 @@ class ApiFilterImplementationArchitectureTest {
     }
 
     @Test
+    void signatureVerificationIsIndependentAndOrderedBeforeDecryption() throws IOException {
+        Path signatureFilter = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/filter/RequestSignatureVerifyApiFilter.java");
+        Path decryptFilter = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/filter/RequestDataDecryptApiFilter.java");
+
+        org.assertj.core.api.Assertions.assertThat(
+                        org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum.REQUEST_SIGNATURE_VERIFY_FILTER.getOrder())
+                .isGreaterThan(org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum.REQUEST_APPLICATION_FILTER.getOrder())
+                .isLessThan(org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum.REQUEST_DATA_DECRYPT_FILTER.getOrder());
+        org.assertj.core.api.Assertions.assertThat(Files.readString(signatureFilter))
+                .contains("RequestSignatureVerifyExecutor")
+                .contains("REQUEST_SIGNATURE_VERIFY_FILTER")
+                .doesNotContain("ApiDataDecryptExecutor");
+        org.assertj.core.api.Assertions.assertThat(Files.readString(decryptFilter))
+                .doesNotContain("GatewaySignatureConstant")
+                .doesNotContain("RequestSignatureVerify")
+                .doesNotContain("nonceStore")
+                .contains("REQUEST_DATA_DECRYPT_FILTER");
+    }
+
+    @Test
     void filterImplementationsDoNotUseParallelStream() throws IOException {
         Path filterDir = Path.of("src/main/java/org/apollo/data/gateway/infrastructure/framework/filter");
 

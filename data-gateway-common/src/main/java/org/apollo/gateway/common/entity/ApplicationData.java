@@ -84,4 +84,10 @@ public class ApplicationData implements Serializable {
     @Schema(description = "签名算法名称")
     private String signAlgorithmName;
 
+    /**
+     * 签名密钥版本，用于后续多版本密钥与轮换。
+     */
+    @Schema(description = "签名密钥版本")
+    private Integer keyVersion;
+
 }

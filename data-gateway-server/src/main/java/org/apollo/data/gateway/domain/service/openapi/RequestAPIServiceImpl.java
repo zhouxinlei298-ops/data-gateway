@@ -5,7 +5,7 @@ import com.github.sparkzxl.core.base.result.R;
 import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.apollo.data.gateway.application.service.openapi.RequestAPIService;
-import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataSignRequest;
+import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataRequest;
 import org.apollo.data.gateway.infrastructure.framework.context.ReactorRequestContextHolder;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.handler.ApiDataHandler;
@@ -34,23 +34,20 @@ public class RequestAPIServiceImpl implements RequestAPIService {
 
     @Override
     public Mono<R> transformRequest(String appId,
-                                    OpenApiDataSignRequest signRequest,
+                                    OpenApiDataRequest dataRequest,
                                     ServerHttpRequest request,
                                     ServerHttpResponse response) {
         return Mono.defer(() -> {
             // 参数校验
             ArgumentAssert.notEmpty(appId, "应用ID不能为空");
-            ArgumentAssert.notEmpty(signRequest.getCode(), "接口编码不能为空");
-            ArgumentAssert.notEmpty(signRequest.getParam(), "请求数据不能为空");
+            ArgumentAssert.notEmpty(dataRequest.getCode(), "接口编码不能为空");
+            ArgumentAssert.notEmpty(dataRequest.getParam(), "请求数据不能为空");
 
             // 设置请求参数
             RequestDataParam requestDataParam = new RequestDataParam()
-                    .setTimestamp(signRequest.getTimestamp())
-                    .setNonce(signRequest.getNonce())
-                    .setSign(signRequest.getSign())
                     .setAppId(appId)
-                    .setCode(signRequest.getCode())
-                    .setParam(signRequest.getParam());
+                    .setCode(dataRequest.getCode())
+                    .setParam(dataRequest.getParam());
             ServerApiDataExchange exchange = new DefaultServerApiDataExchange(
                     requestDataParam,
                     request,

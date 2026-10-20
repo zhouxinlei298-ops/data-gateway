@@ -7,6 +7,7 @@
 ## 接口契约（活文档）
 
 - [`contract/mapping-field-save-contract.md`](./contract/mapping-field-save-contract.md) — 任务字段映射保存接口契约
+- [`contract/openapi-v3-signature-encryption-protocol-zh.md`](./contract/openapi-v3-signature-encryption-protocol-zh.md) — OpenAPI V3 请求签名与加密协议
 
 ## 操作指南（活文档）
 
@@ -25,6 +26,7 @@
 
 > 已归档至 `archive/plans/`，不再更新；实施情况以代码为准。`plans/` 活文档区仅保留"进行中"规划。
 
+- [`plans/2026-09-05-openapi-v3-signature-encryption-plan-zh.md`](./plans/2026-09-05-openapi-v3-signature-encryption-plan-zh.md) — OpenAPI V3 全 body 签名与加密实施计划
 - [`plans/2026-06-14-mapping-mode-pluginization-plan.md`](./plans/2026-06-14-mapping-mode-pluginization-plan.md) — 映射模式与规则插件化实施计划
 - [`archive/plans/request-transform-mono-migration-plan.md`](./archive/plans/request-transform-mono-migration-plan.md) — 请求转换 Mono 化迁移
 - [`archive/plans/api-filter-blocking-optimization-plan.md`](./archive/plans/api-filter-blocking-optimization-plan.md) — ApiFilter 阻塞隔离优化

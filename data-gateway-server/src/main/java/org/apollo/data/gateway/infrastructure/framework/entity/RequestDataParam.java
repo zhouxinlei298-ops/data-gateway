@@ -20,14 +20,6 @@ import java.io.Serializable;
 public class RequestDataParam implements Serializable {
 
     private static final long serialVersionUID = -7766416235837573512L;
-    @Schema(description = "时间戳")
-    private String timestamp;
-
-    @Schema(description = "随机数")
-    private String nonce;
-
-    @Schema(description = "签名")
-    private String sign;
 
     @Schema(description = "应用ID")
     private String appId;

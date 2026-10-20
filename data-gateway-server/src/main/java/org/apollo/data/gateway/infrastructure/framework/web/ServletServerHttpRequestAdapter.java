@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.web;
 
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import org.apollo.gateway.common.constant.GatewaySignatureConstant;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpHeaders;
@@ -72,7 +73,7 @@ public class ServletServerHttpRequestAdapter implements ServerHttpRequest {
         this.uri = URI.create(request.getRequestURL().append(request.getQueryString() == null ? "" : "?" + request.getQueryString()).toString());
         this.queryParams = initQueryParams(request);
         this.cookies = initCookies(request);
-        this.attributes = new HashMap<>();
+        this.attributes = initAttributes(request);
     }
 
     private static HttpHeaders initHeaders(HttpServletRequest request) {
@@ -86,6 +87,18 @@ public class ServletServerHttpRequestAdapter implements ServerHttpRequest {
             headers.put(name, Collections.list(request.getHeaders(name)));
         }
         return headers;
+    }
+
+    /**
+     * 仅桥接 V3 原始 body bytes，避免把 Servlet 容器内部属性暴露到 ApiFilter 链路。
+     */
+    private static Map<String, Object> initAttributes(HttpServletRequest request) {
+        Map<String, Object> attributes = new HashMap<>();
+        Object rawRequestBody = request.getAttribute(GatewaySignatureConstant.GATEWAY_RAW_REQUEST_BODY);
+        if (rawRequestBody instanceof byte[] bodyBytes) {
+            attributes.put(GatewaySignatureConstant.GATEWAY_RAW_REQUEST_BODY, bodyBytes);
+        }
+        return attributes;
     }
 
     private static MultiValueMap<String, String> initQueryParams(HttpServletRequest request) {
