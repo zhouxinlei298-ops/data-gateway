@@ -2,33 +2,26 @@ package org.apollo.open.docking.entity;
 
 import java.io.Serializable;
 
+import lombok.*;
+import lombok.experimental.Accessors;
+
 /**
- * 历史遗留的单对象推送请求。
+ * 对外统一接口单一对象请求参数
  *
- * @param <T> 业务数据类型
+ * @author zhouxinlei
+ * @since 2023-12-18 14:14:26
+ * @see Serializable
  */
-@Deprecated
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Accessors(chain = true)
+@ToString(callSuper = true)
+@EqualsAndHashCode(callSuper = false)
 public class OpenApiDataRequest<T> implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
     private T dataInfo;
 
-    /**
-     * 获取业务数据。
-     *
-     * @return 业务数据
-     */
-    public T getDataInfo() {
-        return dataInfo;
-    }
-
-    /**
-     * 设置业务数据。
-     *
-     * @param dataInfo 业务数据
-     */
-    public void setDataInfo(T dataInfo) {
-        this.dataInfo = dataInfo;
-    }
 }

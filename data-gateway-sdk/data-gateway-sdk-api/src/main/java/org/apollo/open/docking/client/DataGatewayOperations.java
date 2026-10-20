@@ -1,5 +1,7 @@
 package org.apollo.open.docking.client;
 
+import java.util.List;
+
 import org.apollo.open.docking.entity.DR;
 import org.apollo.open.docking.entity.OpenApiBasicRequest;
 import org.apollo.open.docking.entity.OpenApiSignRequest;
@@ -8,15 +10,15 @@ import org.apollo.open.docking.entity.SmsRecordResponse;
 import org.apollo.open.docking.entity.SmsSendBatchRequest;
 import org.apollo.open.docking.entity.SmsSendRequest;
 
-import java.util.List;
-
 /**
  * <p>
  * 数据网关开放接口操作契约。
  * </p>
+ *
  * @author zhouxinlei
  * @since 2026-09-05 10:56:22
  * @version 1.0
+ * @see org.apollo.open.docking.entity.DR
  */
 public interface DataGatewayOperations {
 
@@ -32,7 +34,8 @@ public interface DataGatewayOperations {
     /**
      * 推送单条数据到数据网关 V2 接口。
      *
-     * <p>V2 不生成签名；旧请求对象中的签名相关字段已废弃。
+     * <p>
+     * V2 不生成签名；旧请求对象中的签名相关字段已废弃。
      *
      * @param appId 应用标识
      * @param request 带预留签名信息的数据推送请求
@@ -52,8 +55,8 @@ public interface DataGatewayOperations {
     /**
      * 推送单条数据到数据网关 V3 接口。
      *
-     * <p>SDK 会序列化一次最终 body bytes，基于同一份 bytes 计算摘要和 HMAC-SHA256 签名，
-     * 并把全部签名材料放入 Header 后发送。
+     * <p>
+     * SDK 会序列化一次最终 body bytes，并交给 Spark Signature v1 对最终 URI、 业务 Header 和同一份 bytes 签名。
      *
      * @param appId 应用标识
      * @param request V3 数据推送请求
@@ -64,25 +67,40 @@ public interface DataGatewayOperations {
     /**
      * 发送短信验证码。
      *
+     * @param appId 应用标识
      * @param mobile 手机号
      * @param smsType 短信类型
      * @return 数据网关响应
+     * @deprecated 使用
+     * {@link DataSmsOperations#sendVerificationCode(String, String, String)}；
+     * 旧方法保留兼容契约，并继续通过数据网关地址调用。
      */
-    DR<String> sendVerificationCode(String mobile, String smsType);
+    @Deprecated
+    DR<String> sendVerificationCode(String appId, String mobile, String smsType);
 
     /**
      * 发送单条短信。
      *
+     * @param appId 应用标识
      * @param request 短信发送请求
      * @return 短信发送记录
+     * @deprecated 使用 {@link DataSmsOperations#sendMessage(String, SmsSendRequest)}；
+     * 旧方法保留兼容契约，并继续通过数据网关地址调用。
      */
-    DR<SmsRecordResponse> sendMessage(SmsSendRequest request);
+    @Deprecated
+    DR<SmsRecordResponse> sendMessage(String appId, SmsSendRequest request);
 
     /**
      * 批量发送短信。
      *
+     * @param appId 应用标识
      * @param batchRequest 批量短信发送请求
      * @return 短信发送记录列表
+     * @deprecated 使用
+     * {@link DataSmsOperations#sendBatchMessage(String, SmsSendBatchRequest)}；
+     * 旧方法保留兼容契约，并继续通过数据网关地址调用。
      */
-    DR<List<SmsRecordResponse>> sendBatchMessage(SmsSendBatchRequest batchRequest);
+    @Deprecated
+    DR<List<SmsRecordResponse>> sendBatchMessage(String appId, SmsSendBatchRequest batchRequest);
+
 }

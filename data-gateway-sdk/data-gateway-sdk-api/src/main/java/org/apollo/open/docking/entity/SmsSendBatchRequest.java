@@ -3,30 +3,27 @@ package org.apollo.open.docking.entity;
 import java.io.Serializable;
 import java.util.List;
 
+import lombok.*;
+import lombok.experimental.Accessors;
+
 /**
- * 批量短信发送请求。
+ * 批量发送短信对象
+ *
+ * @author zhouxinlei
+ * @version 1.0
+ * @since 2026-03-05 13:58:12
+ * @see Serializable
  */
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Accessors(chain = true)
+@ToString(callSuper = true)
+@EqualsAndHashCode(callSuper = false)
 public class SmsSendBatchRequest implements Serializable {
 
     private static final long serialVersionUID = -5999042204872701286L;
 
     private List<SmsSendRequest> smsSendList;
 
-    /**
-     * 获取批量短信发送请求列表。
-     *
-     * @return 批量短信发送请求列表
-     */
-    public List<SmsSendRequest> getSmsSendList() {
-        return smsSendList;
-    }
-
-    /**
-     * 设置批量短信发送请求列表。
-     *
-     * @param smsSendList 批量短信发送请求列表
-     */
-    public void setSmsSendList(List<SmsSendRequest> smsSendList) {
-        this.smsSendList = smsSendList;
-    }
 }

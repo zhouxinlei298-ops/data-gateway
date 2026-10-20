@@ -1,22 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-
     <groupId>org.apollo.gateway</groupId>
-    <artifactId>data-gateway-sdk</artifactId>
+    <artifactId>data-gateway-sdk-parent</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <description>Data Gateway client SDK: shared Java 8 contract/core plus Java 8 and Java 21 starters</description>
-
     <modules>
         <module>data-gateway-sdk-api</module>
         <module>data-gateway-sdk-core</module>
         <module>data-gateway-sdk-spring-boot-starter</module>
         <module>data-gateway-sdk-spring-boot3-starter</module>
     </modules>
-
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
@@ -36,7 +31,6 @@
         <spring-boot2.version>2.7.18</spring-boot2.version>
         <spring-boot3.version>3.5.13</spring-boot3.version>
     </properties>
-
     <distributionManagement>
         <repository>
             <id>hznexus-releases</id>
@@ -47,7 +41,6 @@
             <url>http://t.cngongbao.com:10003/repository/maven-snapshots/</url>
         </snapshotRepository>
     </distributionManagement>
-
     <build>
         <pluginManagement>
             <plugins>
@@ -87,7 +80,6 @@
             </plugins>
         </pluginManagement>
     </build>
-
     <profiles>
         <profile>
             <id>release</id>

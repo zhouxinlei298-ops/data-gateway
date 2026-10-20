@@ -3,32 +3,26 @@ package org.apollo.open.docking.entity;
 import java.io.Serializable;
 import java.util.List;
 
+import lombok.*;
+import lombok.experimental.Accessors;
+
 /**
- * 数据网关列表数据推送请求。
+ * 对外统一接口集合请求参数
  *
- * @param <T> 列表元素类型
+ * @author zhouxinlei
+ * @since 2023-12-18 14:15:26
+ * @see Serializable
  */
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Accessors(chain = true)
+@ToString(callSuper = true)
+@EqualsAndHashCode(callSuper = false)
 public class OpenApiListRequest<T> implements Serializable {
 
-    private static final long serialVersionUID = -8999511137764336775L;
+    private static final long serialVersionUID = -8999511137764336776L;
 
     private List<T> dataList;
 
-    /**
-     * 获取业务数据列表。
-     *
-     * @return 业务数据列表
-     */
-    public List<T> getDataList() {
-        return dataList;
-    }
-
-    /**
-     * 设置业务数据列表。
-     *
-     * @param dataList 业务数据列表
-     */
-    public void setDataList(List<T> dataList) {
-        this.dataList = dataList;
-    }
 }

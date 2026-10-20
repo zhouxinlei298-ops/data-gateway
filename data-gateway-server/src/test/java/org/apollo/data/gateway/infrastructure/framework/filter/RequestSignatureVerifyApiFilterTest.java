@@ -1,10 +1,12 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
+import java.time.Clock;
+
+import com.github.sparkzxl.signature.core.NonceStore;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.signature.RequestSignatureVerifyExecutor;
-import org.apollo.data.gateway.infrastructure.framework.signature.SignatureAlgorithmFactory;
 import org.apollo.data.gateway.infrastructure.framework.signature.SignatureProperties;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.apollo.gateway.common.exception.DataGatewaySignatureException;
@@ -13,15 +15,18 @@ import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
-import java.time.Clock;
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
+/**
+ * V3 请求验签过滤器测试，验证调用链及异常传播。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-20
+ */
 class RequestSignatureVerifyApiFilterTest {
 
     @Test
@@ -47,21 +52,21 @@ class RequestSignatureVerifyApiFilterTest {
 
         Mono<Object> result = filter.filter(exchange(), chain);
 
-        StepVerifier.create(result)
-                .expectError(DataGatewaySignatureException.class)
-                .verify();
+        StepVerifier.create(result).expectError(DataGatewaySignatureException.class).verify();
         assertThat(executor.verified).isTrue();
         verifyNoInteractions(chain);
     }
 
     @Test
     void filterOrderIsAfterApplicationAndBeforeDecrypt() {
-        RequestSignatureVerifyApiFilter filter =
-                new RequestSignatureVerifyApiFilter(new RecordingExecutor(true));
+        RequestSignatureVerifyApiFilter filter = new RequestSignatureVerifyApiFilter(new RecordingExecutor(true));
 
         assertThat(filter.getOrder())
-                .isGreaterThan(org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum.REQUEST_APPLICATION_FILTER.getOrder())
-                .isLessThan(org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum.REQUEST_DATA_DECRYPT_FILTER.getOrder());
+            .isGreaterThan(
+                    org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum.REQUEST_APPLICATION_FILTER
+                        .getOrder())
+            .isLessThan(org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum.REQUEST_DATA_DECRYPT_FILTER
+                .getOrder());
     }
 
     /**
@@ -86,37 +91,41 @@ class RequestSignatureVerifyApiFilterTest {
     }
 
     private DefaultServerApiDataExchange exchange(String uri) {
-        DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(
-                null,
-                MockServerHttpRequest.post(uri).build(),
-                null);
+        DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(null,
+                MockServerHttpRequest.post(uri).build(), null);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA, new ApplicationAPIData());
         return exchange;
     }
 
+    /**
+     * 记录验签调用参数的测试替身。
+     *
+     * @author zhouxinlei
+     * @since 2026-10-20
+     */
     private static final class RecordingExecutor extends RequestSignatureVerifyExecutor {
 
         private boolean verified;
+
         private final boolean valid;
 
         private RecordingExecutor(boolean valid) {
-            super(new SignatureAlgorithmFactory(List.of()),
-                    null,
-                    null,
-                    null,
-                    Clock.systemUTC(),
-                    new SignatureProperties(),
-                    null);
+            super((NonceStore) null, Clock.systemUTC(), new SignatureProperties(), null);
             this.valid = valid;
         }
 
+        /**
+         * {@inheritDoc}
+         */
         @Override
         public void verify(org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange exchange,
-                           ApplicationAPIData applicationApiData) {
+                ApplicationAPIData applicationApiData) {
             verified = true;
             if (!valid) {
                 throw new DataGatewaySignatureException(DataGatewaySignatureException.ErrorCode.SIGNATURE_INVALID);
             }
         }
+
     }
+
 }

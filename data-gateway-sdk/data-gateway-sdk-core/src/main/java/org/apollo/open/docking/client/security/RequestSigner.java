@@ -1,174 +1,141 @@
 package org.apollo.open.docking.client.security;
 
-import org.apollo.open.docking.config.RegisteredClient;
-import org.apollo.open.docking.security.GatewaySignatureConstant;
-
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import com.github.sparkzxl.signature.core.ByteArraySigningKeyProvider;
+import com.github.sparkzxl.signature.core.HeaderField;
+import com.github.sparkzxl.signature.core.NonceGenerator;
+import com.github.sparkzxl.signature.core.SecureNonceGenerator;
+import com.github.sparkzxl.signature.core.SignRequest;
+import com.github.sparkzxl.signature.core.SignatureHeaderNames;
+import com.github.sparkzxl.signature.core.SignatureProfile;
+import com.github.sparkzxl.signature.core.SignatureResult;
+import org.apollo.open.docking.config.RegisteredClient;
+
 /**
- * V3 请求签名执行器。
+ * 将数据网关 V3 请求适配到 Spark Signature v1。
+ *
+ * <p>
+ * 规范请求构造、密钥派生及 HMAC 算法由 spark-signature-core 负责，避免在 SDK 内重复实现协议。 协议参见相邻 spark-signature
+ * 仓库的 PROTOCOL.md 第 2 至 6 节。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-20
+ * @see org.apollo.open.docking.config.RegisteredClient
  */
 public class RequestSigner {
 
-    private final CanonicalRequestBuilder canonicalRequestBuilder;
-
-    private final ContentDigestCalculator contentDigestCalculator;
-
-    private final HmacSha256SignatureAlgorithm signatureAlgorithm;
+    private final Clock clock;
 
     private final NonceGenerator nonceGenerator;
 
-    private final Clock clock;
-
-    /**
-     * 创建默认时间与安全随机源的签名执行器。
-     */
+    /** 使用 UTC 系统时钟和框架安全 nonce 生成器创建请求签名器。 */
     public RequestSigner() {
-        this(Clock.systemUTC(), new NonceGenerator());
+        this(Clock.systemUTC(), new SecureNonceGenerator());
     }
 
     /**
-     * 创建可注入时间与随机源的签名执行器。
+     * 使用指定时钟和 nonce 生成器创建签名器，支持可重复的协议测试。
      *
-     * @param clock 时钟
-     * @param nonceGenerator nonce 生成器
+     * @param clock 请求签名时钟
+     * @param nonceGenerator 每次调用生成 16 字节随机值的 nonce 生成器
      */
     public RequestSigner(Clock clock, NonceGenerator nonceGenerator) {
+        if (clock == null || nonceGenerator == null) {
+            throw new IllegalArgumentException("clock and nonceGenerator are required");
+        }
         this.clock = clock;
         this.nonceGenerator = nonceGenerator;
-        this.canonicalRequestBuilder = new CanonicalRequestBuilder();
-        this.contentDigestCalculator = new ContentDigestCalculator();
-        this.signatureAlgorithm = new HmacSha256SignatureAlgorithm();
     }
 
     /**
-     * 基于最终发送 body bytes 生成 V3 签名 Header。
+     * 获取数据网关固定的 Spark Signature 部署作用域。
      *
-     * @param appId 应用标识
-     * @param uri 完整请求地址
-     * @param contentType 实际发送的 Content-Type
-     * @param bodyBytes 最终发送 body bytes
-     * @param signatureConfig 应用签名配置
-     * @return 签名 Header
+     * @return 网关固定的签名请求头、地域和服务作用域
      */
-    public SignedRequest sign(String appId,
-                              URI uri,
-                              String contentType,
-                              byte[] bodyBytes,
-                              RegisteredClient.Signature signatureConfig) {
-        validate(appId, uri, contentType, bodyBytes, signatureConfig);
-        validateSignatureKey(signatureConfig);
-        String timestamp = String.valueOf(clock.millis());
-        String nonce = nonceGenerator.generate();
-        String keyVersion = String.valueOf(signatureConfig.getKeyVersion());
-        String algorithm = signatureConfig.getAlgorithm();
-        String contentDigest = contentDigestCalculator.calculate(bodyBytes);
-        String canonicalRequest = canonicalRequestBuilder.build(
-                appId,
-                "POST",
-                uri,
-                contentType,
-                contentDigest,
-                timestamp,
-                nonce,
-                keyVersion,
-                algorithm);
-        String signature = signatureAlgorithm.sign(
-                canonicalRequest,
-                signatureConfig.getSecret());
-
-        Map<String, String> headers = new LinkedHashMap<>();
-        headers.put(GatewaySignatureConstant.TIMESTAMP, timestamp);
-        headers.put(GatewaySignatureConstant.NONCE, nonce);
-        headers.put(GatewaySignatureConstant.KEY_VERSION, keyVersion);
-        headers.put(GatewaySignatureConstant.SIGNATURE_ALGORITHM, algorithm);
-        headers.put(GatewaySignatureConstant.CONTENT_DIGEST, contentDigest);
-        headers.put(GatewaySignatureConstant.SIGNATURE, signature);
-        return new SignedRequest(headers, canonicalRequest.getBytes(StandardCharsets.UTF_8));
+    public static SignatureProfile profile() {
+        return new SignatureProfile(new SignatureHeaderNames("X-Spark-Authorization", "X-Spark-"), "spark",
+                "data-gateway");
     }
 
-    private void validate(String appId,
-                          URI uri,
-                          String contentType,
-                          byte[] bodyBytes,
-                          RegisteredClient.Signature signatureConfig) {
-        if (appId == null || appId.trim().isEmpty()) {
-            throw new IllegalArgumentException("appId must not be blank");
-        }
-        if (uri == null || contentType == null || contentType.trim().isEmpty() || bodyBytes == null) {
+    /**
+     * 对最终 URI、业务请求头及实际发送的请求体字节签名。
+     *
+     * @param appId 已登记的业务应用标识，将作为已签名请求头发送
+     * @param uri 最终发送的请求 URI
+     * @param contentType 最终发送的请求体媒体类型
+     * @param bodyBytes 最终发送的请求体字节，签名后不得重新序列化
+     * @param signatureConfig Spark 签名凭据登记配置
+     * @return 待附加到最终 HTTP 请求的不可变签名请求头
+     */
+    public SignedRequest sign(String appId, URI uri, String contentType, byte[] bodyBytes,
+            RegisteredClient.Signature signatureConfig) {
+        if (appId == null || appId.trim().isEmpty() || uri == null || contentType == null
+                || contentType.trim().isEmpty() || bodyBytes == null) {
             throw new IllegalArgumentException("V3 signature request is incomplete");
         }
+        validateConfiguration(signatureConfig);
+        byte[] secret = signatureConfig.getSecret().getBytes(StandardCharsets.UTF_8);
+        try (ByteArraySigningKeyProvider keys = new ByteArraySigningKeyProvider(signatureConfig.getAppKey(), secret)) {
+            com.github.sparkzxl.signature.core.RequestSigner signer = new com.github.sparkzxl.signature.core.RequestSigner(
+                    profile(), keys, clock, nonceGenerator);
+            SignatureResult result = signer
+                .sign(new SignRequest("POST", uri,
+                        Arrays.asList(new HeaderField("Host", uri.getRawAuthority()),
+                                new HeaderField("Content-Type", contentType), new HeaderField("appId", appId)),
+                        bodyBytes));
+            Map<String, String> headers = new LinkedHashMap<>();
+            for (HeaderField field : result.getHeadersToApply()) {
+                headers.put(field.getName(), field.getValue());
+            }
+            return new SignedRequest(headers);
+        }
+        finally {
+            Arrays.fill(secret, (byte) 0);
+        }
+    }
+
+    private void validateConfiguration(RegisteredClient.Signature signatureConfig) {
         if (signatureConfig == null) {
             throw new IllegalArgumentException("V3 signature configuration is required");
         }
-        if (!HmacSha256SignatureAlgorithm.ALGORITHM_NAME.equals(signatureConfig.getAlgorithm())
-                || !hasText(signatureConfig.getAppKey())) {
-            throw new IllegalArgumentException("V3 signature configuration is invalid");
+        if (!SignatureProfile.SCHEME.equals(signatureConfig.getAlgorithm()) || signatureConfig.getAppKey() == null
+                || signatureConfig.getAppKey().trim().isEmpty() || signatureConfig.getSecret() == null
+                || signatureConfig.getSecret().getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalArgumentException("Invalid Spark Signature configuration");
         }
     }
 
     /**
-     * 校验当前唯一签名密钥配置。
+     * 不可变的 Spark Signature 请求头结果。
      *
-     * @param signatureConfig V3 签名配置
-     */
-    private void validateSignatureKey(RegisteredClient.Signature signatureConfig) {
-        if (signatureConfig.getKeyVersion() == null || signatureConfig.getKeyVersion() <= 0
-                || !isValidSecret(signatureConfig.getSecret())) {
-            throw new IllegalArgumentException("V3 signature key configuration is invalid");
-        }
-    }
-
-    /**
-     * 校验 HMAC 密钥必须非空且 UTF-8 编码后至少 32 字节。
-     *
-     * @param secret HMAC 密钥
-     * @return 是否有效
-     */
-    private boolean isValidSecret(String secret) {
-        return hasText(secret)
-                && secret.getBytes(StandardCharsets.UTF_8).length >= 32;
-    }
-
-    private boolean hasText(String value) {
-        return value != null && !value.trim().isEmpty();
-    }
-
-    /**
-     * V3 签名结果。
+     * @author zhouxinlei
+     * @since 2026-10-20
+     * @see org.apollo.open.docking.config.RegisteredClient
      */
     public static final class SignedRequest {
 
         private final Map<String, String> headers;
 
-        private final byte[] canonicalRequest;
-
-        private SignedRequest(Map<String, String> headers, byte[] canonicalRequest) {
-            this.headers = headers;
-            this.canonicalRequest = canonicalRequest;
+        private SignedRequest(Map<String, String> headers) {
+            this.headers = Collections.unmodifiableMap(new LinkedHashMap<>(headers));
         }
 
         /**
-         * 获取签名 Header。
+         * 获取需随最终请求体一同发送的签名请求头。
          *
-         * @return 签名 Header
+         * @return 完成签名后的请求头集合
          */
         public Map<String, String> getHeaders() {
             return headers;
         }
 
-        /**
-         * 获取 canonical request bytes，主要用于测试。
-         *
-         * @return canonical request bytes
-         */
-        public byte[] getCanonicalRequest() {
-            return canonicalRequest;
-        }
     }
 
 }

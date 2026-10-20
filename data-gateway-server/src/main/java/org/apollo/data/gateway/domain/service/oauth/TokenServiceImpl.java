@@ -1,5 +1,20 @@
 package org.apollo.data.gateway.domain.service.oauth;
 
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.Date;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import javax.imageio.ImageIO;
+
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import com.github.sparkzxl.cache.service.CacheService;
@@ -28,18 +43,6 @@ import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.imageio.ImageIO;
-import java.awt.*;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.security.SecureRandom;
-import java.time.Duration;
-import java.util.Base64;
-import java.util.Date;
-import java.util.Locale;
-import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
-
 /**
  * description: 登录认证 服务实现类
  *
@@ -50,21 +53,30 @@ import java.util.concurrent.ThreadLocalRandom;
 public class TokenServiceImpl implements TokenService {
 
     private static final String CAPTCHA_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
     private static final int CAPTCHA_LENGTH = 4;
+
     private static final int CAPTCHA_WIDTH = 120;
+
     private static final int CAPTCHA_HEIGHT = 42;
+
     private static final Duration CAPTCHA_EXPIRE = Duration.ofMinutes(5);
+
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     @Autowired
     private UserRepository userRepository;
+
     @Autowired
     private JwtProperties jwtProperties;
+
     @Autowired
     private JwtTokenService jwtTokenService;
+
     @Autowired
     private CacheService cacheService;
 
+    /** {@inheritDoc} */
     @Override
     public CaptchaData createCaptcha() {
         String captchaCode = randomCaptchaCode();
@@ -77,12 +89,14 @@ public class TokenServiceImpl implements TokenService {
         return captchaData;
     }
 
+    /** {@inheritDoc} */
     @Override
     public AccessTokenData login(AuthRequest authRequest) {
         verifyCaptcha(authRequest);
         String username = authRequest.getUsername();
         User user = userRepository.getByUsername(username);
         ArgumentAssert.notNull(user, "账户不存在");
+        ArgumentAssert.isTrue(Boolean.TRUE.equals(user.getStatus()), "账户已禁用");
         String decryptPassword = SecretUtil.decryptAesStr(user.getPassword());
         ArgumentAssert.isTrue(decryptPassword.equals(authRequest.getPassword()), "密码不正确");
         long seconds = TimeUtil.toSeconds(jwtProperties.getExpire(), jwtProperties.getUnit());
@@ -91,11 +105,12 @@ public class TokenServiceImpl implements TokenService {
         authUserInfo.setUsername(username);
         authUserInfo.setName(user.getName());
         authUserInfo.setStatus(Boolean.TRUE);
+        authUserInfo.setTenantId("master");
         AccessTokenData accessTokenData = new AccessTokenData();
         accessTokenData.setAccessToken(createJwtToken(authUserInfo));
         accessTokenData.setExpiresIn((int) seconds);
         accessTokenData.setTokenType(BaseContextConstants.BEARER_TOKEN);
-        //设置accessToken缓存
+        // 设置accessToken缓存
         settingCacheToken(accessTokenData, authUserInfo);
         return accessTokenData;
     }
@@ -107,7 +122,8 @@ public class TokenServiceImpl implements TokenService {
             ArgumentAssert.notEmpty(captchaCode, "验证码已过期，请刷新后重试");
             String inputCode = StrUtil.trim(authRequest.getCaptchaCode());
             ArgumentAssert.isTrue(Strings.CI.equals(captchaCode, inputCode), "验证码不正确");
-        } finally {
+        }
+        finally {
             cacheService.del(cacheKey);
         }
     }
@@ -141,13 +157,15 @@ public class TokenServiceImpl implements TokenService {
                 graphics.setColor(new Color(random.nextInt(20, 120), random.nextInt(40, 130), random.nextInt(80, 180)));
                 graphics.drawString(String.valueOf(captchaCode.charAt(i)), 18 + i * 24, 30 + random.nextInt(-3, 4));
             }
-        } finally {
+        }
+        finally {
             graphics.dispose();
         }
         try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
             ImageIO.write(image, "png", outputStream);
             return "data:image/png;base64," + Base64.getEncoder().encodeToString(outputStream.toByteArray());
-        } catch (Exception ex) {
+        }
+        catch (Exception ex) {
             throw new IllegalStateException("生成验证码失败", ex);
         }
     }
@@ -171,6 +189,7 @@ public class TokenServiceImpl implements TokenService {
                 authUserInfo, Duration.ofSeconds(accessTokenData.getExpiresIn()));
     }
 
+    /** {@inheritDoc} */
     @Override
     public LoginUserInfo userinfo(String accessToken) {
         String token = Strings.CS.removeStart(accessToken, BaseContextConstants.BEARER_TOKEN);
@@ -180,6 +199,7 @@ public class TokenServiceImpl implements TokenService {
         return loginUserInfo;
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean logout() {
         HttpServletRequest httpServletRequest = RequestContextHelper.currentHttpServletRequest();

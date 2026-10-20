@@ -10,6 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 这是 **Data Gateway（数据网关）** - 基于 Spring Boot 3.5.13 构建的多租户 API 网关和数据集成平台。提供 API 管理、数据转换、工作流执行和外部系统集成能力。
 
 **核心领域概念：**
+
 - **Application（应用）**: 表示租户应用，使用 appId/appSecret 认证
 - **API（接口）**: RESTful API 定义，包含请求/响应字段映射
 - **Transform Task（转换任务）**: 定时或触发的数据转换作业
@@ -92,6 +93,7 @@ org.apollo.data.gateway/
 ```
 
 **业务领域模块：**
+
 - `api/`: API 定义与执行
 - `application/`: 应用管理
 - `mapping/`: 数据/字段映射
@@ -161,23 +163,27 @@ org.apollo.data.gateway/
 ## 重要模式与约定
 
 ### 多租户
+
 - 所有表包含 `tenant_id` 用于租户隔离
 - 使用 `@InterceptorIgnore(tenantLine = "true")` 跳过租户过滤
 - 已在 `data-gateway-server/src/main/resources/config/application-mybatis.yaml` 的 `mybatis-plus.data.ignore-table` 中配置的全局忽略表，不要在 Mapper 或方法上重复添加 `@InterceptorIgnore(tenantLine = "true")`；当前 `sys_model`、`sys_model_data`、`sys_model_scope`、`sys_model_data_scope` 均走该配置。
-- 租户字段自动填充：`tenantId`、`createdAt`、`createdBy`、`updateTime`、`updateUser`
+- 租户字段自动填充：`tenantId`、`createdAt`、`createdBy`；更新字段按表结构匹配 `updatedAt/updatedBy` 或历史 `updateTime/updateUser`
 
 ### 命名约定
+
 - **表名**: 使用 `sys_` 前缀（如 `sys_application`）
 - **Mapper**: `{Name}Mapper` 继承 `BaseMapper<Entity>`
 - **Repository**: `{Name}Repository`（接口）、`{Name}RepositoryImpl`（实现）
 - **Controller**: `{Name}Controller` 使用 `@RestController` 和 `@RequestMapping`
 
 ### SQL 脚本约定
+
 - **目录**：SQL 脚本独立存放于 `data-gateway/sql/`，**不放在 `docs/` 下**（SQL 是数据库工件，非说明文档；且被测试当契约依赖，如 `FieldMappingPersistenceMetadataTest` 读取校验）。
 - **文件命名**：`{分支名}-{数据库类型}-{ddl|dml}.sql`。分支名为脚本所属 git 分支；数据库类型当前仅 `mysql`；`ddl` 为建表/改结构，`dml` 为数据初始化/迁移。示例：`feat-basic-mapping-mysql-ddl.sql`。
 - **DDL/DML 拆分**：同一分支的 SQL 按 ddl/dml 拆为两个文件；存在"加列 → 迁数据 → 删列"等跨文件顺序依赖时，DDL 文件分 Part 1（建表/加列）与 Part 2（删列），按 **Part 1 → DML → Part 2** 顺序执行。
 
 ### 配置
+
 - **激活 profile**: 通过 `bootstrap.yaml` 中的 `spring.profiles.active` 设置（默认: dev）
 - **环境配置**: `bootstrap-{profile}.yaml` 文件
 - **Nacos**: 共享配置 `redis.yaml`，按环境区分 namespace
@@ -185,6 +191,7 @@ org.apollo.data.gateway/
 - 全量测试若未设置 `nacos.url`，可能因 `http://${nacos.url}/redis-3.x.yaml...` 非法 URI 在 Spring 上下文启动阶段失败；这属于环境配置问题，不代表单元测试或 Mono 链路失败。
 
 ### 资源过滤
+
 - Maven 资源分隔符：`@`（非 `${}`）
 - 证书文件（`.pem`、`.pfx`、`.p12`、`.jks`、`.key`）不会被过滤
 
@@ -211,11 +218,24 @@ mvn test -pl data-gateway-server -am -Dtest=DefaultApiFilterChainTest,ApiFilterI
 
 ## 通过 SDK 进行外部集成
 
-`data-gateway-sdk` 提供协议无关的 `DataGatewayOperations`，供外部系统：
-- 通过 `/openapi/pushData`、`/openapi/V2/pushData` 或 `/openapi/V3/pushData` 推送数据
-- 通过 `/sms/sendVerificationCode`、`/sms/sendMessage`、`/sms/sendBatchMessage` 发送短信
+`data-gateway-sdk` 提供协议无关的操作契约：`DataGatewayOperations` 用于数据推送，`DataSmsOperations` 用于短信发送。数据推送覆盖 `/openapi/pushData`、`/openapi/V2/pushData` 和 `/openapi/V3/pushData`；短信覆盖验证码、单条和批量发送接口，SDK 同时发送 `appId` Header。
 
-Spring Boot 2 / Java 8 消费方引入 `data-gateway-sdk-spring-boot-starter`；Spring Boot 3 / Java 21 消费方引入 `data-gateway-sdk-spring-boot3-starter`。两者均通过 `apollo.data-gateway.url` 创建 `DataGatewayOperations`，并支持 `apollo.data-gateway.connect-timeout`、`apollo.data-gateway.read-timeout`、`apollo.data-gateway.registered-clients[*]`（绑定 `appId`、`tenantId`、加密配置和 V3 `signature` 配置）。starter 优先复用容器中的 `RestOperations` bean，否则创建默认 `RestTemplate`，并在启动时把已注册客户端写入 `PlatformSecurityContextHolder`。
+Spring Boot 2 / Java 8 消费方引入 `data-gateway-sdk-spring-boot-starter`；Spring Boot 3 / Java 21 消费方引入 `data-gateway-sdk-spring-boot3-starter`。两者通过 `apollo.data-gateway.url` 创建 `DataGatewayOperations`，通过独立的 `apollo.data-sms.url` 创建 `DataSmsOperations`，并复用容器中的 `RestOperations` 和 `ObjectMapper`。网关地址配置支持 `apollo.data-gateway.connect-timeout`、`apollo.data-gateway.read-timeout`、`apollo.data-gateway.registered-clients[*]`（绑定 `appId`、`tenantId`、加密配置和 V3 `signature` 配置）；短信地址配置支持 `apollo.data-sms.connect-timeout` 和 `apollo.data-sms.read-timeout`，也可用 `apollo.data-sms.enabled=false` 显式关闭。已注册客户端写入共享的 `PlatformSecurityContextHolder`。
 
-V3 使用 `pushDataV3(appId, OpenApiV3DataRequest)`。SDK 会按 `appId + code` 匹配 API 加密策略，先使用配置的 SM4 算法加密 `param`，再把最终 body 只序列化一次，基于同一份 bytes 计算 `Content-Digest` 和 `HMAC-SHA256` 签名，并把时间戳、nonce、密钥版本、算法与签名全部放入 Header 后发送；不会在 body 中生成 `timestamp`、`nonce`、`sign`。SDK 签名配置使用单一 `key-version + secret`。V1/V2 接口继续可用；V2 调用请使用 `pushDataV2(appId, OpenApiBasicRequest)`，`verifySign/addSign` 与 `OpenApiSignRequest` 不再使用。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障。数据推送方法在参数中传入 `appId`；非 Boot 应用可依赖 `data-gateway-sdk-core`（自备 `spring-web`，core 传递 Bouncy Castle SM4 依赖）并构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)`。
-服务端 V3 验签密钥来自 `sys_application_signature.app_secret`，Header `key-version` 必须等于服务端当前 `key_version`；不做密钥轮换、撤销和多密钥表，管理端查询始终脱敏 `appSecret`。
+V3 使用 `pushDataV3(appId, OpenApiV3DataRequest)` 和 Spark Signature v1。SDK 会按 `appId + code` 匹配 API 加密策略，先使用配置的 SM4 算法加密 `param`，再把最终 body 只序列化一次，交给 `spark-signature-core` 对最终 URI、业务 Header 和同一份 bytes 签名，并生成 `X-Spark-*` Header；不会在 body 中生成 `timestamp`、`nonce`、`sign`。部署 profile 固定为 carrier `X-Spark-Authorization`、前缀 `X-Spark-`、region `spark`、service `data-gateway`。SDK 签名配置使用 `app-key + secret`。V1/V2 接口继续可用；V2 调用请使用 `pushDataV2(appId, OpenApiBasicRequest)`，`verifySign/addSign` 与 `OpenApiSignRequest` 保留类型但不再使用。旧坐标 `data-gateway-sdk` 与 `ApiDockingClient` 已废弃移除。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障。数据推送方法在参数中传入 `appId`；非 Boot 应用可依赖 `data-gateway-sdk-core`（自备 `spring-web`，core 传递 Spark core 和 Bouncy Castle SM4 依赖）并构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)`。
+服务端 V3 使用 Spark core 验签和 Redis 原子 nonce store。密钥来自 `sys_application_signature` 当前 `app_key + app_secret + key_version`；Spark identity、已签名业务头 `appId` 和当前应用登记三者必须一致。不做密钥轮换、撤销和多密钥表，管理端查询始终脱敏 `appSecret`。
+短信调用应注入 `DataSmsOperations`。`DataGatewayOperations` 上的 `sendVerificationCode`、`sendMessage` 和 `sendBatchMessage` 已废弃，但签名和二进制契约保留；旧实现继续通过原网关地址委托短信路径。服务端先用 `appId` 解析应用所属租户，再按租户解析短信客户端；短信配置不绑定应用。表驱动模型由 `sys_tenant_sms_config` 找到租户默认启用的挂载，`sys_sms_config` 承载厂商、签名与密钥，`sys_sms_template` 挂载到短信配置并保存云厂商模板。`SmsTemplateEnum.name()` 是业务模板编码，枚举不再保存厂商模板 ID 或内容默认值；运行时模板缺失或禁用必须快速失败，模板每次发送时读取。短信客户端按租户、配置ID和 `config_version` 缓存，管理端更新短信配置时自动提升版本。
+
+### 短信管理契约
+
+短信业务编码由 `SmsTemplateEnum.name()` 表达；厂商模板 ID、内容归 `sys_sms_template`。全局配置归 `sys_sms_config`，租户关系归 `sys_tenant_sms_config`。不得恢复枚举内的厂商 ID 或内容兜底。管理接口统一位于 `/admin`；发送记录只读。Secret 仅写入，查询和导出均不可包含明文；更新空 Secret 表示不变。跨租户挂载管理必须显式使用目标 `tenantId`，默认切换通过租户行锁和事务完成。
+
+当前所有有效登录用户均可使用短信管理，不另设管理员角色或硬编码账号。`ManagementWebConfiguration` 固定保护全部 `/admin/**` 与 `/oauth/change-tenant`、`/oauth/context-tenant`，不依赖可选的 SPI `preAuth`；从既有 token 缓存校验用户存在、ID 非空且启用，缓存故障不回退放行。审计身份须由可信登录记录覆盖调用方请求头；专用过滤器清理请求前后线程上下文，包含同步异常路径。无效登录沿用现有 HTTP 200、响应体 `code=401` 契约。
+
+### 管理面租户上下文契约
+
+登录初始化服务端 `LoginUserInfo.tenantId=master`，缺失租户字段的旧登录缓存必须重新登录，不得在请求阶段静默回退。管理请求的租户和审计身份只从已认证 token 对应的登录缓存恢复；固定拦截器在框架 Header 上下文之后执行，外层过滤器负责同步正常/异常退出清理。当前租户每次请求需校验存在、启用且未过期；切换入口允许从已失效旧租户迁出，目标仍须校验可用。
+
+`POST /oauth/change-tenant` 更新当前 token 的选中租户；`GET /oauth/context-tenant` 返回租户 ID 和名称。更新必须 CAS、保留剩余 TTL、不续期、不创建会话，不能在并发退出或过期后复活登录。所有有效登录用户均可管理，不增加硬编码管理员或角色规则。前端不再注入租户 Header，显示状态来自服务端；显式跨租户业务参数不受影响。管理面不新增签名，数据面应用身份及既有签名契约保持不变。
+
+认证与租户恢复逻辑统一归 `PreAuthInterceptor`，不额外新增管理面认证拦截器类。`ManagementWebConfiguration` 仅负责管理路径的固定 MVC 适配注册和外层上下文清理；固定注册直接调用 `PreAuthInterceptor.doPreHandle`，不受远程 SPI include/exclude 配置影响。既有 SPI `preAuth` 描述符继续保留。

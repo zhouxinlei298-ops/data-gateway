@@ -1,36 +1,53 @@
 package org.apollo.data.gateway.infrastructure.framework.signature;
 
-import org.apollo.gateway.common.exception.DataGatewaySignatureException;
+import java.time.Duration;
+
+import com.github.sparkzxl.signature.core.NonceStore;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
-
 /**
- * 基于 Redis SET NX PX 的跨进程防重放存储。
+ * Spark Signature nonce 原子占位的 Redis 适配器。
+ *
+ * <p>
+ * Redis 依赖故障直接向上传播，由验签器映射为服务不可用；禁止回退到内存存储。
  *
  * @author zhouxinlei
- * @since 2026-09-05
+ * @since 2026-10-20
+ * @see NonceStore
  */
 @Component
 public class RedisNonceStore implements NonceStore {
 
-    private static final String NONCE_KEY_PATTERN = "data-gateway:signature:nonce:%s:%s";
+    private static final String NONCE_KEY_PATTERN = "data-gateway:spark-signature:nonce:%s";
 
     private final RedisTemplate<String, Object> redisTemplate;
 
+    /**
+     * 创建 RedisNonceStore 实例。
+     *
+     * @param redisTemplate 执行 Redis 原子占位的字符串操作模板
+     */
     public RedisNonceStore(RedisTemplate<String, Object> redisTemplate) {
         this.redisTemplate = redisTemplate;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
-    public boolean tryAcquire(String appId, String nonce, Duration ttl) {
-        String key = String.format(NONCE_KEY_PATTERN, appId, nonce);
+    public boolean claim(String key, long ttlSeconds) {
+        if (key == null || key.isEmpty() || ttlSeconds <= 0) {
+            throw new IllegalArgumentException("nonce key and positive ttl are required");
+        }
         try {
-            Boolean acquired = redisTemplate.opsForValue().setIfAbsent(key, "1", ttl);
-            return Boolean.TRUE.equals(acquired);
-        } catch (Exception e) {
-            throw new DataGatewaySignatureException(DataGatewaySignatureException.ErrorCode.SIGNATURE_INVALID);
+            Boolean claimed = redisTemplate.opsForValue()
+                .setIfAbsent(String.format(NONCE_KEY_PATTERN, key), "1", Duration.ofSeconds(ttlSeconds));
+            return Boolean.TRUE.equals(claimed);
+        }
+        catch (RuntimeException e) {
+            throw e;
         }
     }
+
 }

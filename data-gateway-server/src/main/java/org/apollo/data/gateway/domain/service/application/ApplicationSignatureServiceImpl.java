@@ -1,7 +1,10 @@
 package org.apollo.data.gateway.domain.service.application;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -23,9 +26,6 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-
 /**
  * <p>
  * 应用签名配置 服务实现类
@@ -33,6 +33,7 @@ import java.util.List;
  *
  * @author zhouxinlei
  * @since 2025-06-09
+ * @see ApplicationSignatureService
  */
 @Slf4j
 @Service
@@ -40,25 +41,26 @@ import java.util.List;
 public class ApplicationSignatureServiceImpl implements ApplicationSignatureService {
 
     /**
-     * 第一版 V3 仅开放 HMAC-SHA256，管理端保存时提前拒绝未支持算法。
+     * V3 仅开放 Spark Signature v1，管理端保存时提前拒绝未支持算法。
      */
-    private static final String SUPPORTED_SIGN_ALGORITHM =
-            GatewaySignatureConstant.HMAC_SHA256_ALGORITHM;
+    private static final String SUPPORTED_SIGN_ALGORITHM = GatewaySignatureConstant.SPARK1_HMAC_SHA256_ALGORITHM;
 
     private final ApplicationSignatureRepository applicationSignatureRepository;
+
     private final ApplicationRepository applicationRepository;
 
     /**
      * 分页条件查询
      *
-     * @param applicationSignatureDto: 应用签名配置DTO对象
-     * @param page:                    分页入参
-     * @return Page<ApplicationSignatureVO>
+     * @param applicationSignatureDto 应用签名配置DTO对象
+     * @param page 分页入参
+     * @return 匹配条件的分页查询结果
      * @author zhouxinlei
      * @since 2025-06-09
      */
     @Override
-    public Page<ApplicationSignatureVO> page(Page<ApplicationSignature> page, ApplicationSignatureDTO applicationSignatureDto) {
+    public Page<ApplicationSignatureVO> page(Page<ApplicationSignature> page,
+            ApplicationSignatureDTO applicationSignatureDto) {
         queryPageCheck(applicationSignatureDto);
         ApplicationSignature applicationSignature = convertPageQueryApplicationSignature(applicationSignatureDto);
         QueryWrapper<ApplicationSignature> queryWrapper = new QueryWrapper<>(applicationSignature);
@@ -70,7 +72,7 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     /**
      * 分页条件检查
      *
-     * @param applicationSignatureDto: 应用签名配置DTO对象
+     * @param applicationSignatureDto 应用签名配置DTO对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -81,8 +83,8 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     /**
      * 分页查询模型转换
      *
-     * @param applicationSignatureDto: 应用签名配置DTO对象
-     * @return ApplicationSignature
+     * @param applicationSignatureDto 应用签名配置DTO对象
+     * @return 转换后的ApplicationSignature 对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -93,20 +95,21 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     /**
      * 构建分页查询条件
      *
-     * @param applicationSignature: 应用签名配置
-     * @param queryWrapper:         查询Wrapper
+     * @param applicationSignature 应用签名配置
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void buildPageQueryWrapper(ApplicationSignature applicationSignature, QueryWrapper<ApplicationSignature> queryWrapper) {
+    private void buildPageQueryWrapper(ApplicationSignature applicationSignature,
+            QueryWrapper<ApplicationSignature> queryWrapper) {
 
     }
 
     /**
      * 分页,增强返回参数追加
      *
-     * @param applicationSignatureVOPage: 分页显示VO
-     * @return Page<ApplicationSignature>
+     * @param applicationSignatureVOPage 分页显示VO
+     * @return 完成字段补充后的分页记录
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -118,8 +121,8 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
-     * @return Page<ApplicationSignature>
+     * @param page 分页显示VO
+     * @return 转换后的Page<ApplicationSignatureVO> 对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -130,8 +133,8 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     /**
      * 集合条件查询
      *
-     * @param applicationSignatureDto: 应用签名配置DTO对象
-     * @return List<ApplicationSignatureVO>
+     * @param applicationSignatureDto 应用签名配置DTO对象
+     * @return 匹配条件的记录列表
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -142,14 +145,15 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
         QueryWrapper<ApplicationSignature> queryWrapper = new QueryWrapper<>(applicationSignature);
         buildListQueryWrapper(applicationSignature, queryWrapper);
         List<ApplicationSignature> applicationSignatureList = applicationSignatureRepository.list(queryWrapper);
-        List<ApplicationSignatureVO> applicationSignatureVoList = convertApplicationSignatureVoList(applicationSignatureList);
+        List<ApplicationSignatureVO> applicationSignatureVoList = convertApplicationSignatureVoList(
+                applicationSignatureList);
         return assignment(applicationSignatureVoList);
     }
 
     /**
      * 集合条件检查
      *
-     * @param applicationSignatureDto: 应用签名配置DTO对象
+     * @param applicationSignatureDto 应用签名配置DTO对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -160,8 +164,8 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     /**
      * 列表查询模型转换
      *
-     * @param applicationSignatureDto: 应用签名配置DTO对象
-     * @return Page<ApplicationSignature>
+     * @param applicationSignatureDto 应用签名配置DTO对象
+     * @return 转换后的ApplicationSignature 对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -172,32 +176,34 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     /**
      * 构建列表查询条件
      *
-     * @param applicationSignature: 应用签名配置
-     * @param queryWrapper:         查询Wrapper
+     * @param applicationSignature 应用签名配置
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void buildListQueryWrapper(ApplicationSignature applicationSignature, QueryWrapper<ApplicationSignature> queryWrapper) {
+    private void buildListQueryWrapper(ApplicationSignature applicationSignature,
+            QueryWrapper<ApplicationSignature> queryWrapper) {
 
     }
 
     /**
      * 列表显示模型转换
      *
-     * @param applicationSignatureList: 应用签名配置列表
-     * @return List<ApplicationSignatureVO>
+     * @param applicationSignatureList 应用签名配置列表
+     * @return 转换后的List<ApplicationSignatureVO> 对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    public List<ApplicationSignatureVO> convertApplicationSignatureVoList(List<ApplicationSignature> applicationSignatureList) {
+    public List<ApplicationSignatureVO> convertApplicationSignatureVoList(
+            List<ApplicationSignature> applicationSignatureList) {
         return ApplicationSignatureConvert.INSTANCE.convertApplicationSignatureVoList(applicationSignatureList);
     }
 
     /**
      * 集合,增强返回参数追加
      *
-     * @param applicationSignatureVoList: 应用签名配置VO列表
-     * @return List<ApplicationSignature>
+     * @param applicationSignatureVoList 应用签名配置VO列表
+     * @return 匹配条件的记录列表
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -209,8 +215,8 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     /**
      * 单条条件查询
      *
-     * @param id: id
-     * @return ApplicationSignatureVO
+     * @param id 记录标识
+     * @return 应用签名配置详情，密钥已脱敏
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -224,8 +230,8 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     /**
      * 详情显示模型转换
      *
-     * @param applicationSignature: 应用签名配置
-     * @return ApplicationSignatureVO
+     * @param applicationSignature 应用签名配置
+     * @return 转换后的ApplicationSignatureVO 对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -236,8 +242,8 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     /**
      * 单条，增强返回参数追加
      *
-     * @param applicationSignatureVO: 应用签名配置VO
-     * @return ApplicationSignature
+     * @param applicationSignatureVO 应用签名配置VO
+     * @return 应用签名配置详情，密钥已脱敏
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -250,12 +256,13 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
      * 新增应用签名配置
      *
      * @param applicationSignatureSaveDto 应用签名配置新增对象
-     * @return boolean
+     * @return 操作成功返回 {@code true}，否则返回 {@code false}
      * @author zhouxinlei
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300,
+            rollbackFor = Exception.class)
     public boolean save(ApplicationSignatureSaveDTO applicationSignatureSaveDto) {
         saveCheck(applicationSignatureSaveDto);
         ApplicationSignature applicationSignature = convertApplicationSignatureSaveModel(applicationSignatureSaveDto);
@@ -269,7 +276,7 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     /**
      * 保存检查
      *
-     * @param applicationSignatureSaveDto: 应用签名配置保存Dto
+     * @param applicationSignatureSaveDto 应用签名配置保存Dto
      * @author zhouxinlei
      * @since 2025-06-09
      */
@@ -277,23 +284,21 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
         if (applicationSignatureSaveDto.getKeyVersion() == null) {
             applicationSignatureSaveDto.setKeyVersion(1);
         }
-        validateSignatureConfiguration(
-                applicationSignatureSaveDto.getAppId(),
-                applicationSignatureSaveDto.getSignAlgorithm(),
-                applicationSignatureSaveDto.getAppSecret(),
-                applicationSignatureSaveDto.getKeyVersion(),
-                null);
+        validateSignatureConfiguration(applicationSignatureSaveDto.getAppId(),
+                applicationSignatureSaveDto.getSignAlgorithm(), applicationSignatureSaveDto.getAppSecret(),
+                applicationSignatureSaveDto.getKeyVersion(), null);
     }
 
     /**
      * 新增模型转换
      *
-     * @param applicationSignatureSaveDto: 应用签名配置保存Dto
-     * @return ApplicationSignature
+     * @param applicationSignatureSaveDto 应用签名配置保存Dto
+     * @return 转换后的ApplicationSignature 对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private ApplicationSignature convertApplicationSignatureSaveModel(ApplicationSignatureSaveDTO applicationSignatureSaveDto) {
+    private ApplicationSignature convertApplicationSignatureSaveModel(
+            ApplicationSignatureSaveDTO applicationSignatureSaveDto) {
         return ApplicationSignatureConvert.INSTANCE.convertApplicationSignature(applicationSignatureSaveDto);
     }
 
@@ -301,15 +306,17 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
      * 修改应用签名配置
      *
      * @param applicationSignatureUpdateDto 应用签名配置修改Dto
-     * @return boolean
+     * @return 操作成功返回 {@code true}，否则返回 {@code false}
      * @author zhouxinlei
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300,
+            rollbackFor = Exception.class)
     public boolean updateById(ApplicationSignatureUpdateDTO applicationSignatureUpdateDto) {
         updateCheck(applicationSignatureUpdateDto);
-        ApplicationSignature applicationSignature = convertUpdateApplicationSignatureModel(applicationSignatureUpdateDto);
+        ApplicationSignature applicationSignature = convertUpdateApplicationSignatureModel(
+                applicationSignatureUpdateDto);
         normalize(applicationSignature);
         LambdaUpdateWrapper<ApplicationSignature> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(applicationSignature, lambdaUpdateWrapper);
@@ -322,40 +329,36 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     /**
      * 更新检查
      *
-     * @param applicationSignatureUpdateDto: 应用签名配置更新对象
+     * @param applicationSignatureUpdateDto 应用签名配置更新对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
     private void updateCheck(ApplicationSignatureUpdateDTO applicationSignatureUpdateDto) {
-        ApplicationSignature existingSignature =
-                applicationSignatureRepository.getById(applicationSignatureUpdateDto.getId());
+        ApplicationSignature existingSignature = applicationSignatureRepository
+            .getById(applicationSignatureUpdateDto.getId());
         ArgumentAssert.notNull(existingSignature, "应用签名配置不存在，无法更新");
         if (applicationSignatureUpdateDto.getKeyVersion() == null) {
-            applicationSignatureUpdateDto.setKeyVersion(
-                    existingSignature.getKeyVersion() == null ? 1 : existingSignature.getKeyVersion());
+            applicationSignatureUpdateDto
+                .setKeyVersion(existingSignature.getKeyVersion() == null ? 1 : existingSignature.getKeyVersion());
         }
-        String effectiveSecret =
-                ApplicationSignatureSecretMasker.isMasked(applicationSignatureUpdateDto.getAppSecret())
-                        ? existingSignature.getAppSecret()
-                        : applicationSignatureUpdateDto.getAppSecret();
+        String effectiveSecret = ApplicationSignatureSecretMasker.isMasked(applicationSignatureUpdateDto.getAppSecret())
+                ? existingSignature.getAppSecret() : applicationSignatureUpdateDto.getAppSecret();
         applicationSignatureUpdateDto.setAppSecret(effectiveSecret);
-        validateSignatureConfiguration(
-                applicationSignatureUpdateDto.getAppId(),
-                applicationSignatureUpdateDto.getSignAlgorithm(),
-                effectiveSecret,
-                applicationSignatureUpdateDto.getKeyVersion(),
-                applicationSignatureUpdateDto.getId());
+        validateSignatureConfiguration(applicationSignatureUpdateDto.getAppId(),
+                applicationSignatureUpdateDto.getSignAlgorithm(), effectiveSecret,
+                applicationSignatureUpdateDto.getKeyVersion(), applicationSignatureUpdateDto.getId());
     }
 
     /**
      * 构建修改条件
      *
-     * @param applicationSignature: 应用签名配置
-     * @param updateWrapper:        更新Wrapper
+     * @param applicationSignature 应用签名配置
+     * @param updateWrapper 更新Wrapper
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void buildUpdateWrapper(ApplicationSignature applicationSignature, LambdaUpdateWrapper<ApplicationSignature> updateWrapper) {
+    private void buildUpdateWrapper(ApplicationSignature applicationSignature,
+            LambdaUpdateWrapper<ApplicationSignature> updateWrapper) {
         // 更新条件以及设值
         updateWrapper.eq(ApplicationSignature::getId, applicationSignature.getId());
     }
@@ -363,12 +366,13 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     /**
      * 修改模型转换
      *
-     * @param applicationSignatureUpdateDto: 应用签名配置更新对象
-     * @return ApplicationSignature
+     * @param applicationSignatureUpdateDto 应用签名配置更新对象
+     * @return 转换后的ApplicationSignature 对象
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    public ApplicationSignature convertUpdateApplicationSignatureModel(ApplicationSignatureUpdateDTO applicationSignatureUpdateDto) {
+    public ApplicationSignature convertUpdateApplicationSignatureModel(
+            ApplicationSignatureUpdateDTO applicationSignatureUpdateDto) {
         ArgumentAssert.notNull(applicationSignatureUpdateDto.getId(), "id不能为空");
         return ApplicationSignatureConvert.INSTANCE.convertApplicationSignature(applicationSignatureUpdateDto);
     }
@@ -376,13 +380,14 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     /**
      * 删除
      *
-     * @param id: id
-     * @return boolean
+     * @param id 记录标识
+     * @return 操作成功返回 {@code true}，否则返回 {@code false}
      * @author zhouxinlei
      * @since 2025-06-09
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300,
+            rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         ApplicationSignature applicationSignature = applicationSignatureRepository.getById(id);
         ArgumentAssert.notNull(applicationSignature, "应用签名配置为空，无法删除");
@@ -390,6 +395,9 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
         return applicationSignatureRepository.removeById(id);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public ApplicationSignatureVO getByAppId(String appId) {
         ApplicationSignature applicationSignature = applicationSignatureRepository.getByAppId(appId);
@@ -399,29 +407,32 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
 
     /**
      * 校验管理端提交的签名配置，避免无效配置进入运行时验签链路。
+     *
+     * @param appId 业务应用标识
+     * @param signAlgorithm 待保存的请求签名算法
+     * @param appSecret 应用签名密钥，禁止输出到日志
+     * @param keyVersion 当前签名密钥版本
+     * @param excludeId 唯一性校验时排除的当前记录标识
      */
-    private void validateSignatureConfiguration(String appId,
-                                                String signAlgorithm,
-                                                String appSecret,
-                                                Integer keyVersion,
-                                                Long excludeId) {
+    private void validateSignatureConfiguration(String appId, String signAlgorithm, String appSecret,
+            Integer keyVersion, Long excludeId) {
         String normalizedAppId = trim(appId);
         String normalizedAlgorithm = trim(signAlgorithm);
         String normalizedSecret = trim(appSecret);
         ArgumentAssert.notNull(applicationRepository.getByAppId(normalizedAppId), "应用数据不存在");
-        ArgumentAssert.isTrue(SUPPORTED_SIGN_ALGORITHM.equals(normalizedAlgorithm),
-                "签名算法【{}】暂不支持", normalizedAlgorithm);
-        ArgumentAssert.isTrue(normalizedSecret != null
-                        && normalizedSecret.getBytes(StandardCharsets.UTF_8).length >= 32,
+        ArgumentAssert.isTrue(SUPPORTED_SIGN_ALGORITHM.equals(normalizedAlgorithm), "签名算法【{}】暂不支持",
+                normalizedAlgorithm);
+        ArgumentAssert.isTrue(
+                normalizedSecret != null && normalizedSecret.getBytes(StandardCharsets.UTF_8).length >= 32,
                 "签名密钥长度至少32字节");
         ArgumentAssert.isTrue(keyVersion != null && keyVersion > 0, "签名密钥版本必须为正整数");
         LambdaQueryWrapper<ApplicationSignature> uniqueWrapper = new LambdaQueryWrapper<ApplicationSignature>()
-                .eq(ApplicationSignature::getAppId, normalizedAppId);
+            .eq(ApplicationSignature::getAppId, normalizedAppId);
         if (excludeId != null) {
             uniqueWrapper.ne(ApplicationSignature::getId, excludeId);
         }
-        ArgumentAssert.isTrue(applicationSignatureRepository.count(uniqueWrapper) == 0,
-                "应用【{}】已存在签名配置", normalizedAppId);
+        ArgumentAssert.isTrue(applicationSignatureRepository.count(uniqueWrapper) == 0, "应用【{}】已存在签名配置",
+                normalizedAppId);
     }
 
     private void normalize(ApplicationSignature applicationSignature) {
@@ -440,12 +451,13 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
 
     private void maskSecret(ApplicationSignatureVO applicationSignatureVO) {
         if (applicationSignatureVO != null) {
-            applicationSignatureVO.setAppSecret(
-                    ApplicationSignatureSecretMasker.mask(applicationSignatureVO.getAppSecret()));
+            applicationSignatureVO
+                .setAppSecret(ApplicationSignatureSecretMasker.mask(applicationSignatureVO.getAppSecret()));
         }
     }
 
     private String trim(String value) {
         return value == null ? null : value.trim();
     }
+
 }

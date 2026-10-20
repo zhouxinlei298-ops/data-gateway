@@ -3,187 +3,105 @@ package org.apollo.open.docking.entity;
 import java.io.Serializable;
 import java.util.Map;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.experimental.Accessors;
+
 /**
- * 数据网关统一响应模型。
+ * web接口响应结果
  *
- * @param <T> 业务结果类型
+ * @author zhouxinlei
+ * @since 2026-10-20
+ * @see Serializable
  */
+@Setter
+@Getter
+@Accessors(chain = true)
 public class DR<T> implements Serializable {
 
     private static final long serialVersionUID = 1814643020640157280L;
 
+    private static final int HTTP_OK = 200;
+
+    private static final int HTTP_INTERNAL_ERROR = 500;
+
+    /**
+     * 响应编码
+     */
+    @JsonProperty(index = 1)
     private int code;
 
+    /**
+     * 响应信息
+     */
+    @JsonProperty(index = 2)
     private String message;
 
+    /**
+     * 是否成功
+     */
+    @JsonProperty(index = 3)
     private boolean success;
 
+    /**
+     * 响应数据
+     */
+    @JsonProperty(index = 4)
     private T result;
 
+    /**
+     * 异常码
+     */
+    @JsonProperty(index = 5)
     private String errorCode;
 
+    /**
+     * 异常信息
+     */
+    @JsonProperty(index = 6)
     private String errorMessage;
 
+    /**
+     * 附加数据
+     */
+    @JsonProperty(index = 8)
     private Map<String, Object> extra;
 
     /**
-     * 创建一个空响应，供反序列化使用。
+     * 创建 DR 实例。
      */
     public DR() {
     }
 
     /**
-     * 创建数据网关响应。
+     * 创建 DR 实例。
      *
-     * @param code 响应码
-     * @param message 响应消息
-     * @param result 业务结果
-     * @param errorCode 错误编码
-     * @param errorMessage 错误详情
+     * @param code API 编码
+     * @param message 响应提示信息
+     * @param result 响应业务数据
+     * @param errorCode 业务异常编码
+     * @param errorMessage 业务异常描述
      */
     public DR(int code, String message, T result, String errorCode, String errorMessage) {
         this.code = code;
         this.message = message;
-        this.success = code == 200;
+        this.success = (code == 200);
         this.result = result;
         this.errorCode = errorCode;
         this.errorMessage = errorMessage;
+        this.extra = new java.util.HashMap<>();
     }
 
     /**
-     * 创建带错误详情的失败响应。
+     * 创建包含业务异常明细的失败响应。
      *
-     * @param errorCode 错误编码
-     * @param errorMessage 错误详情
-     * @return 失败响应
+     * @param errorCode 业务异常编码
+     * @param errorMessage 业务异常描述
+     * @return 包含异常编码和异常描述的失败响应
      */
-    public static DR<Void> failDetail(String errorCode, String errorMessage) {
-        return new DR<>(500, "请求失败", null, errorCode, errorMessage);
+    public static DR failDetail(String errorCode, String errorMessage) {
+        return new DR<>(HTTP_INTERNAL_ERROR, "请求失败", null, errorCode, errorMessage);
     }
 
-    /**
-     * 获取响应码。
-     *
-     * @return 响应码
-     */
-    public int getCode() {
-        return code;
-    }
-
-    /**
-     * 设置响应码。
-     *
-     * @param code 响应码
-     */
-    public void setCode(int code) {
-        this.code = code;
-    }
-
-    /**
-     * 获取响应消息。
-     *
-     * @return 响应消息
-     */
-    public String getMessage() {
-        return message;
-    }
-
-    /**
-     * 设置响应消息。
-     *
-     * @param message 响应消息
-     */
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
-    /**
-     * 判断请求是否成功。
-     *
-     * @return 请求成功时返回 {@code true}
-     */
-    public boolean isSuccess() {
-        return success;
-    }
-
-    /**
-     * 设置请求成功标记。
-     *
-     * @param success 请求成功标记
-     */
-    public void setSuccess(boolean success) {
-        this.success = success;
-    }
-
-    /**
-     * 获取业务结果。
-     *
-     * @return 业务结果
-     */
-    public T getResult() {
-        return result;
-    }
-
-    /**
-     * 设置业务结果。
-     *
-     * @param result 业务结果
-     */
-    public void setResult(T result) {
-        this.result = result;
-    }
-
-    /**
-     * 获取错误编码。
-     *
-     * @return 错误编码
-     */
-    public String getErrorCode() {
-        return errorCode;
-    }
-
-    /**
-     * 设置错误编码。
-     *
-     * @param errorCode 错误编码
-     */
-    public void setErrorCode(String errorCode) {
-        this.errorCode = errorCode;
-    }
-
-    /**
-     * 获取错误详情。
-     *
-     * @return 错误详情
-     */
-    public String getErrorMessage() {
-        return errorMessage;
-    }
-
-    /**
-     * 设置错误详情。
-     *
-     * @param errorMessage 错误详情
-     */
-    public void setErrorMessage(String errorMessage) {
-        this.errorMessage = errorMessage;
-    }
-
-    /**
-     * 获取扩展信息。
-     *
-     * @return 扩展信息
-     */
-    public Map<String, Object> getExtra() {
-        return extra;
-    }
-
-    /**
-     * 设置扩展信息。
-     *
-     * @param extra 扩展信息
-     */
-    public void setExtra(Map<String, Object> extra) {
-        this.extra = extra;
-    }
 }

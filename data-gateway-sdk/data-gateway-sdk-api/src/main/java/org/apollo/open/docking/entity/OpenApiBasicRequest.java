@@ -2,9 +2,22 @@ package org.apollo.open.docking.entity;
 
 import java.io.Serializable;
 
+import lombok.*;
+import lombok.experimental.Accessors;
+
 /**
- * 数据网关开放接口基础请求。
+ * 对外统一接口请求对象
+ *
+ * @author zhouxinlei
+ * @since 2023-12-18 14:14:12
+ * @see Serializable
  */
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Accessors(chain = true)
+@ToString(callSuper = true)
+@EqualsAndHashCode(callSuper = false)
 public class OpenApiBasicRequest implements Serializable {
 
     private static final long serialVersionUID = -4838798431516615292L;
@@ -13,39 +26,4 @@ public class OpenApiBasicRequest implements Serializable {
 
     private String param;
 
-    /**
-     * 获取开放接口编码。
-     *
-     * @return 开放接口编码
-     */
-    public String getCode() {
-        return code;
-    }
-
-    /**
-     * 设置开放接口编码。
-     *
-     * @param code 开放接口编码
-     */
-    public void setCode(String code) {
-        this.code = code;
-    }
-
-    /**
-     * 获取加密后的业务参数。
-     *
-     * @return 加密后的业务参数
-     */
-    public String getParam() {
-        return param;
-    }
-
-    /**
-     * 设置加密后的业务参数。
-     *
-     * @param param 加密后的业务参数
-     */
-    public void setParam(String param) {
-        this.param = param;
-    }
 }

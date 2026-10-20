@@ -6,47 +6,39 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * <p>
- * 平台安全配置持有器
- * 以应用标识为键维护数据网关安全配置，供运行期按应用或租户读取。
- * </p>
+ * 客户端配置上下文，保留旧版 {@link PlatformConfig.Config} 类型以兼容既有调用方。
  *
  * @author zhouxinlei
- * @version 1.0
- * @since 2026-09-05 11:02:19
+ * @since 2026-10-20
+ * @see RegisteredClient
  */
 public final class PlatformSecurityContextHolder {
 
-    private static final Map<String, RegisteredClient> CONFIG_MAP = new ConcurrentHashMap<>();
+    private static final Map<String, PlatformConfig.Config> CONFIG_MAP = new ConcurrentHashMap<>();
 
-    /**
-     * 工具类不允许实例化。
-     */
     private PlatformSecurityContextHolder() {
     }
 
     /**
-     * 批量添加应用安全配置。
+     * 批量注册旧契约配置。
      *
-     * @param configList 应用安全配置列表
+     * @param configList 配置列表，空列表忽略
      */
-    public static void addAll(List<RegisteredClient> configList) {
+    public static void addAll(List<? extends PlatformConfig.Config> configList) {
         if (configList == null) {
             return;
         }
-        for (RegisteredClient config : configList) {
+        for (PlatformConfig.Config config : configList) {
             add(config);
         }
     }
 
     /**
-     * 添加单个应用安全配置。
+     * 注册旧契约配置。
      *
-     * <p>配置为空或应用标识为空时将被忽略。
-     *
-     * @param config 应用安全配置
+     * @param config 配置，空对象或 appId 为空忽略
      */
-    public static void add(RegisteredClient config) {
+    public static void add(PlatformConfig.Config config) {
         if (config == null || config.getAppId() == null || config.getAppId().trim().isEmpty()) {
             return;
         }
@@ -54,49 +46,77 @@ public final class PlatformSecurityContextHolder {
     }
 
     /**
-     * 按应用标识获取安全配置。
+     * 兼容新版 Starter 的类型化注册入口。
+     *
+     * @param config 新版配置
+     */
+    public static void add(RegisteredClient config) {
+        add((PlatformConfig.Config) config);
+    }
+
+    /**
+     * 按 appId 获取旧契约配置。
      *
      * @param appId 应用标识
-     * @return 应用安全配置
-     * @throws IllegalStateException 配置不存在时抛出
+     * @return 原始配置
      */
-    public static RegisteredClient get(String appId) {
-        RegisteredClient config = CONFIG_MAP.get(appId);
+    public static PlatformConfig.Config get(String appId) {
+        PlatformConfig.Config config = CONFIG_MAP.get(appId);
         if (config == null) {
-            throw new IllegalStateException("未找到appId为[" + appId + "]的配置");
+            throw new IllegalArgumentException("未找到appId为[" + appId + "]的配置");
         }
         return config;
     }
 
     /**
-     * 按租户标识获取安全配置。
+     * 获取启用 V3 的现代配置；旧配置只支持 V1/V2 与短信契约。
+     *
+     * @param appId 应用标识
+     * @return 新版配置
+     */
+    public static RegisteredClient getRegisteredClient(String appId) {
+        PlatformConfig.Config config = get(appId);
+        if (!(config instanceof RegisteredClient)) {
+            throw new IllegalArgumentException("V3 signature configuration is required");
+        }
+        return (RegisteredClient) config;
+    }
+
+    /**
+     * 按租户获取配置，保持旧方法描述符和异常行为。
      *
      * @param tenantId 租户标识
-     * @return 应用安全配置
-     * @throws IllegalStateException 配置不存在时抛出
+     * @return 原始配置
      */
-    public static RegisteredClient getByTenantId(String tenantId) {
-        for (RegisteredClient config : CONFIG_MAP.values()) {
+    public static PlatformConfig.Config getByTenantId(String tenantId) {
+        for (PlatformConfig.Config config : CONFIG_MAP.values()) {
             if (tenantId != null && tenantId.equals(config.getTenantId())) {
                 return config;
             }
         }
-        throw new IllegalStateException("未找到tenantId[" + tenantId + "]对应appId的配置");
+        throw new IllegalArgumentException("未找到tenantId[" + tenantId + "]对应appId的配置");
     }
 
     /**
-     * 获取全部应用安全配置。
+     * 获取新版配置快照。
      *
-     * @return 应用安全配置列表
+     * @return 新版配置列表
      */
     public static List<RegisteredClient> configs() {
-        return new ArrayList<>(CONFIG_MAP.values());
+        List<RegisteredClient> clients = new ArrayList<>();
+        for (PlatformConfig.Config config : CONFIG_MAP.values()) {
+            if (config instanceof RegisteredClient) {
+                clients.add((RegisteredClient) config);
+            }
+        }
+        return clients;
     }
 
     /**
-     * 清空全部应用安全配置。
+     * 清空配置，仅供同上下文初始化和测试使用。
      */
     public static void clear() {
         CONFIG_MAP.clear();
     }
+
 }

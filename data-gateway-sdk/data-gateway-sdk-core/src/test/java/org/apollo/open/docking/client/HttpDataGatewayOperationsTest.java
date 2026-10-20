@@ -1,7 +1,31 @@
 package org.apollo.open.docking.client;
 
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.Security;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import javax.crypto.Cipher;
+import javax.crypto.spec.IvParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.sparkzxl.signature.core.NonceGenerator;
+import org.apollo.open.docking.client.security.RequestSigner;
+import org.apollo.open.docking.config.PlatformSecurityContextHolder;
+import org.apollo.open.docking.config.RegisteredClient;
 import org.apollo.open.docking.entity.DR;
 import org.apollo.open.docking.entity.OpenApiBasicRequest;
 import org.apollo.open.docking.entity.OpenApiSignRequest;
@@ -9,17 +33,9 @@ import org.apollo.open.docking.entity.OpenApiV3DataRequest;
 import org.apollo.open.docking.entity.SmsRecordResponse;
 import org.apollo.open.docking.entity.SmsSendBatchRequest;
 import org.apollo.open.docking.entity.SmsSendRequest;
-import org.apollo.open.docking.client.security.CanonicalRequestBuilder;
-import org.apollo.open.docking.client.security.ContentDigestCalculator;
-import org.apollo.open.docking.client.security.HmacSha256SignatureAlgorithm;
-import org.apollo.open.docking.client.security.NonceGenerator;
-import org.apollo.open.docking.client.security.RequestSigner;
-import org.apollo.open.docking.config.PlatformSecurityContextHolder;
-import org.apollo.open.docking.config.RegisteredClient;
-import org.apollo.open.docking.security.GatewaySignatureConstant;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -31,35 +47,19 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestOperations;
 import org.springframework.web.client.RestTemplate;
 
-import javax.crypto.Cipher;
-import javax.crypto.spec.IvParameterSpec;
-import javax.crypto.spec.SecretKeySpec;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
-import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.security.Security;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.Collections;
-import java.util.List;
-import java.util.TreeMap;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * {@link HttpDataGatewayOperations} 单元测试。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-20
  */
 class HttpDataGatewayOperationsTest {
 
-    private static final String SUCCESS_BODY =
-            "{\"code\":200,\"message\":\"ok\",\"success\":true,\"result\":\"ok\"}";
+    private static final String SUCCESS_BODY = "{\"code\":200,\"message\":\"ok\",\"success\":true,\"result\":\"ok\"}";
 
     private static final String APP_ID = "app-v3";
 
@@ -80,13 +80,9 @@ class HttpDataGatewayOperationsTest {
      */
     @BeforeEach
     void setUp() {
-        client = new HttpDataGatewayOperations(
-                "http://unit.test/",
-                HttpDataGatewayOperations.defaultObjectMapper(),
-                recordingRestOperations.asRestOperations(),
-                new RequestSigner(
-                        Clock.fixed(Instant.ofEpochMilli(NOW_MILLIS), ZoneOffset.UTC),
-                        new FixedNonceGenerator()));
+        client = new HttpDataGatewayOperations("http://unit.test/", HttpDataGatewayOperations.defaultObjectMapper(),
+                recordingRestOperations.asRestOperations(), new RequestSigner(
+                        Clock.fixed(Instant.ofEpochMilli(NOW_MILLIS), ZoneOffset.UTC), new FixedNonceGenerator()));
         PlatformSecurityContextHolder.clear();
         PlatformSecurityContextHolder.add(registeredClient(APP_ID, SECRET));
     }
@@ -117,52 +113,47 @@ class HttpDataGatewayOperationsTest {
         signRequest.setSign("signature");
         DR<String> signResponse = client.pushDataV2("app-sign", signRequest);
 
-        DR<String> verificationResponse =
-                client.sendVerificationCode("138 00138000", "REGISTER");
+        DR<String> verificationResponse = client.sendVerificationCode("sms-app", "138 00138000", "REGISTER");
 
         SmsSendRequest sendRequest = new SmsSendRequest();
         sendRequest.setRequestId("single-request");
         sendRequest.setPhones(Collections.singleton("13800138000"));
-        sendRequest.setSmsTemplate("SMS_217408224");
+        sendRequest.setSmsTemplate("REGISTER");
         TreeMap<String, Object> templateParams = new TreeMap<>();
         templateParams.put("code", "123456");
         sendRequest.setTemplateParams(templateParams);
 
         recordingRestOperations.nextBody = "{\"code\":200,\"message\":\"ok\",\"success\":true,"
                 + "\"result\":{\"id\":1,\"createTime\":\"2026-01-02 03:04:05\"}}";
-        DR<SmsRecordResponse> sendResponse = client.sendMessage(sendRequest);
+        DR<SmsRecordResponse> sendResponse = client.sendMessage("sms-app", sendRequest);
 
         recordingRestOperations.nextBody = "{\"code\":200,\"message\":\"ok\",\"success\":true,"
                 + "\"result\":[{\"id\":1,\"requestId\":\"single-request\"}]}";
-        DR<List<SmsRecordResponse>> batchResponse =
-                client.sendBatchMessage(new SmsSendBatchRequest());
+        DR<List<SmsRecordResponse>> batchResponse = client.sendBatchMessage("sms-app", new SmsSendBatchRequest());
 
         assertThat(basicResponse.getResult()).isEqualTo("ok");
         assertThat(signResponse.getResult()).isEqualTo("ok");
         assertThat(verificationResponse.getResult()).isEqualTo("ok");
         assertThat(sendResponse.getResult().getId()).isEqualTo(1L);
-        assertThat(sendResponse.getResult().getCreateTime())
-                .isEqualTo(LocalDateTime.of(2026, 1, 2, 3, 4, 5));
+        assertThat(sendResponse.getResult().getCreateTime()).isEqualTo(LocalDateTime.of(2026, 1, 2, 3, 4, 5));
         assertThat(batchResponse.getResult()).hasSize(1);
-        assertThat(batchResponse.getResult().get(0).getRequestId())
-                .isEqualTo("single-request");
+        assertThat(batchResponse.getResult().get(0).getRequestId()).isEqualTo("single-request");
 
-        assertThat(recordingRestOperations.invocations).extracting(Invocation::getMethod).containsExactly(
-                HttpMethod.POST, HttpMethod.POST, HttpMethod.GET, HttpMethod.POST, HttpMethod.POST);
-        assertThat(recordingRestOperations.invocations).extracting(Invocation::getUri).containsExactly(
-                URI.create("http://unit.test/openapi/pushData"),
-                URI.create("http://unit.test/openapi/V2/pushData"),
-                URI.create("http://unit.test/sms/sendVerificationCode?mobile=138%2000138000&smsType=REGISTER"),
-                URI.create("http://unit.test/sms/sendMessage"),
-                URI.create("http://unit.test/sms/sendBatchMessage"));
-        assertThat(recordingRestOperations.invocations).extracting(Invocation::getAppId).containsExactly(
-                "app-basic", "app-sign", null, null, null);
+        assertThat(recordingRestOperations.invocations).extracting(Invocation::getMethod)
+            .containsExactly(HttpMethod.POST, HttpMethod.POST, HttpMethod.GET, HttpMethod.POST, HttpMethod.POST);
+        assertThat(recordingRestOperations.invocations).extracting(Invocation::getUri)
+            .containsExactly(URI.create("http://unit.test/openapi/pushData"),
+                    URI.create("http://unit.test/openapi/V2/pushData"),
+                    URI.create("http://unit.test/sms/sendVerificationCode?mobile=138%2000138000&smsType=REGISTER"),
+                    URI.create("http://unit.test/sms/sendMessage"),
+                    URI.create("http://unit.test/sms/sendBatchMessage"));
+        assertThat(recordingRestOperations.invocations).extracting(Invocation::getAppId)
+            .containsExactly("app-basic", "app-sign", "sms-app", "sms-app", "sms-app");
 
         HttpEntity<?> basicInvocation = recordingRestOperations.invocations.get(0).getEntity();
-        assertThat(basicInvocation.getBody()).isEqualTo(
-                "{\"code\":\"xe_push_user\",\"param\":\"encrypted-user\"}");
+        assertThat(basicInvocation.getBody()).isEqualTo("{\"code\":\"xe_push_user\",\"param\":\"encrypted-user\"}");
         assertThat(basicInvocation.getHeaders().getContentType())
-                .isEqualTo(MediaType.parseMediaType("application/json; charset=UTF-8"));
+            .isEqualTo(MediaType.parseMediaType("application/json; charset=UTF-8"));
         assertThat(recordingRestOperations.invocations.get(2).getEntity().hasBody()).isFalse();
     }
 
@@ -181,35 +172,25 @@ class HttpDataGatewayOperationsTest {
         Invocation invocation = recordingRestOperations.invocations.get(0);
         assertThat(invocation.getUri()).isEqualTo(URI.create("http://unit.test/openapi/V3/pushData"));
         assertThat(invocation.getEntity().getBody())
-                .isEqualTo("{\"code\":\"xe_push_enterprise\",\"param\":\"中文 value\"}"
-                        .getBytes(StandardCharsets.UTF_8));
+            .isEqualTo("{\"code\":\"xe_push_enterprise\",\"param\":\"中文 value\"}".getBytes(StandardCharsets.UTF_8));
 
         HttpHeaders headers = invocation.getEntity().getHeaders();
         assertThat(headers.getContentType().toString()).isEqualTo("application/json;charset=UTF-8");
-        assertThat(headers.getFirst(GatewaySignatureConstant.TIMESTAMP))
-                .isEqualTo(String.valueOf(NOW_MILLIS));
-        assertThat(headers.getFirst(GatewaySignatureConstant.NONCE))
-                .isEqualTo("0123456789abcdef0123456789abcdef");
-        assertThat(headers.getFirst(GatewaySignatureConstant.KEY_VERSION)).isEqualTo("1");
-        assertThat(headers.getFirst(GatewaySignatureConstant.SIGNATURE_ALGORITHM))
-                .isEqualTo("HMAC-SHA256");
+        String signedDate = DateTimeFormatter.ofPattern("uuuuMMdd'T'HHmmss'Z'")
+            .withZone(ZoneOffset.UTC)
+            .format(Instant.ofEpochMilli(NOW_MILLIS));
+        String signedNonce = Base64.getUrlEncoder()
+            .withoutPadding()
+            .encodeToString("0123456789abcdef".getBytes(StandardCharsets.UTF_8));
+        assertThat(headers.getFirst("X-Spark-Date")).isEqualTo(signedDate);
+        assertThat(headers.getFirst("X-Spark-Nonce")).isEqualTo(signedNonce);
 
         byte[] bodyBytes = (byte[]) invocation.getEntity().getBody();
-        String contentDigest = new ContentDigestCalculator().calculate(bodyBytes);
-        assertThat(headers.getFirst(GatewaySignatureConstant.CONTENT_DIGEST)).isEqualTo(contentDigest);
-
-        String canonicalRequest = new CanonicalRequestBuilder().build(
-                APP_ID,
-                "POST",
-                invocation.getUri(),
-                headers.getContentType().toString(),
-                contentDigest,
-                String.valueOf(NOW_MILLIS),
-                "0123456789abcdef0123456789abcdef",
-                "1",
-                "HMAC-SHA256");
-        assertThat(headers.getFirst(GatewaySignatureConstant.SIGNATURE))
-                .isEqualTo(new HmacSha256SignatureAlgorithm().sign(canonicalRequest, SECRET));
+        Map<String, String> expectedHeaders = expectedSparkHeaders(invocation.getUri(),
+                headers.getContentType().toString(), bodyBytes)
+            .getHeaders();
+        expectedHeaders.forEach((name, value) -> assertThat(headers.getFirst(name)).isEqualTo(value));
+        assertThat(headers).doesNotContainKeys("X-Gateway-Timestamp", "X-Gateway-Nonce", "X-Gateway-Signature");
     }
 
     /**
@@ -249,20 +230,10 @@ class HttpDataGatewayOperationsTest {
         assertThat(decryptSm4(encryptedParam)).isEqualTo("中文 secret");
 
         HttpHeaders headers = invocation.getEntity().getHeaders();
-        String contentDigest = new ContentDigestCalculator().calculate(bodyBytes);
-        assertThat(headers.getFirst(GatewaySignatureConstant.CONTENT_DIGEST)).isEqualTo(contentDigest);
-        String canonicalRequest = new CanonicalRequestBuilder().build(
-                APP_ID,
-                "POST",
-                invocation.getUri(),
-                headers.getContentType().toString(),
-                contentDigest,
-                String.valueOf(NOW_MILLIS),
-                "0123456789abcdef0123456789abcdef",
-                "1",
-                "HMAC-SHA256");
-        assertThat(headers.getFirst(GatewaySignatureConstant.SIGNATURE))
-                .isEqualTo(new HmacSha256SignatureAlgorithm().sign(canonicalRequest, SECRET));
+        Map<String, String> expectedHeaders = expectedSparkHeaders(invocation.getUri(),
+                headers.getContentType().toString(), bodyBytes)
+            .getHeaders();
+        expectedHeaders.forEach((name, value) -> assertThat(headers.getFirst(name)).isEqualTo(value));
     }
 
     /**
@@ -279,13 +250,9 @@ class HttpDataGatewayOperationsTest {
         assertThat(response.getResult()).isEqualTo("ok");
         Invocation invocation = recordingRestOperations.invocations.get(0);
         assertThat(invocation.getUri()).isEqualTo(URI.create("http://unit.test/openapi/V2/pushData"));
-        assertThat(invocation.getEntity().getBody())
-                .isEqualTo("{\"code\":\"v2-code\",\"param\":\"v2-param\"}");
-        assertThat(invocation.getEntity().getHeaders())
-                .doesNotContainKeys(
-                        GatewaySignatureConstant.TIMESTAMP,
-                        GatewaySignatureConstant.NONCE,
-                        GatewaySignatureConstant.SIGNATURE);
+        assertThat(invocation.getEntity().getBody()).isEqualTo("{\"code\":\"v2-code\",\"param\":\"v2-param\"}");
+        assertThat(invocation.getEntity().getHeaders()).doesNotContainKeys("X-Gateway-Timestamp", "X-Gateway-Nonce",
+                "X-Gateway-Signature");
     }
 
     /**
@@ -299,8 +266,8 @@ class HttpDataGatewayOperationsTest {
         PlatformSecurityContextHolder.add(registeredClient);
 
         assertThatThrownBy(() -> client.pushDataV3("unsigned-app", new OpenApiV3DataRequest()))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("V3 signature configuration is required");
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("V3 signature configuration is required");
         assertThat(recordingRestOperations.invocations).isEmpty();
     }
 
@@ -309,8 +276,8 @@ class HttpDataGatewayOperationsTest {
      */
     @Test
     void createsDefaultRestTemplateWithTimeouts() {
-        HttpDataGatewayOperations defaultClient = new HttpDataGatewayOperations(
-                "http://unit.test", HttpDataGatewayOperations.defaultObjectMapper(), 100, 200);
+        HttpDataGatewayOperations defaultClient = new HttpDataGatewayOperations("http://unit.test",
+                HttpDataGatewayOperations.defaultObjectMapper(), 100, 200);
 
         assertThat(defaultClient.getRestOperations()).isInstanceOf(RestTemplate.class);
     }
@@ -320,10 +287,8 @@ class HttpDataGatewayOperationsTest {
      */
     @Test
     void rejectsBlankBaseUrl() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> new HttpDataGatewayOperations(
-                        " ", HttpDataGatewayOperations.defaultObjectMapper(),
-                        recordingRestOperations.asRestOperations()));
+        assertThatIllegalArgumentException().isThrownBy(() -> new HttpDataGatewayOperations(" ",
+                HttpDataGatewayOperations.defaultObjectMapper(), recordingRestOperations.asRestOperations()));
     }
 
     /**
@@ -331,17 +296,19 @@ class HttpDataGatewayOperationsTest {
      */
     @Test
     void wrapsNonSuccessfulHttpResponse() {
-        recordingRestOperations.failure = HttpClientErrorException.create(
-                HttpStatus.NOT_FOUND, "Not Found", null,
+        recordingRestOperations.failure = HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Not Found", null,
                 "not found".getBytes(StandardCharsets.UTF_8), null);
 
         assertThatThrownBy(() -> client.pushData("app-basic", new OpenApiBasicRequest()))
-                .isInstanceOf(DataGatewayHttpException.class)
-                .hasMessageContaining("HTTP 404");
+            .isInstanceOf(DataGatewayHttpException.class)
+            .hasMessageContaining("HTTP 404");
     }
 
     /**
      * 记录 HTTP 调用并返回预设响应的测试替身。
+     *
+     * @author zhouxinlei
+     * @since 2026-10-20
      */
     private static final class RecordingRestOperations {
 
@@ -357,10 +324,8 @@ class HttpDataGatewayOperationsTest {
          * @return HTTP 操作对象代理
          */
         private RestOperations asRestOperations() {
-            return (RestOperations) Proxy.newProxyInstance(
-                    RestOperations.class.getClassLoader(),
-                    new Class<?>[]{RestOperations.class},
-                    this::invoke);
+            return (RestOperations) Proxy.newProxyInstance(RestOperations.class.getClassLoader(),
+                    new Class<?>[] { RestOperations.class }, this::invoke);
         }
 
         /**
@@ -372,10 +337,9 @@ class HttpDataGatewayOperationsTest {
          * @return 方法返回值
          */
         private Object invoke(Object proxy, Method method, Object[] args) {
-            if ("exchange".equals(method.getName()) && args != null && args.length >= 4
-                    && args[0] instanceof URI && args[3] == String.class) {
-                invocations.add(new Invocation((URI) args[0], (HttpMethod) args[1],
-                        (HttpEntity<?>) args[2]));
+            if ("exchange".equals(method.getName()) && args != null && args.length >= 4 && args[0] instanceof URI
+                    && args[3] == String.class) {
+                invocations.add(new Invocation((URI) args[0], (HttpMethod) args[1], (HttpEntity<?>) args[2]));
                 if (failure != null) {
                     throw failure;
                 }
@@ -392,17 +356,46 @@ class HttpDataGatewayOperationsTest {
             }
             throw new UnsupportedOperationException(method.getName());
         }
+
     }
 
     /**
      * 固定 nonce 的测试生成器。
+     *
+     * @param uri 待验证的最终请求 URI
+     * @param contentType 请求体媒体类型
+     * @param bodyBytes 参与签名的最终请求体字节
+     * @return 用于断言的 Spark 签名请求头
      */
-    private static final class FixedNonceGenerator extends NonceGenerator {
+    private static RequestSigner.SignedRequest expectedSparkHeaders(URI uri, String contentType, byte[] bodyBytes) {
+        RequestSigner signer = new RequestSigner(Clock.fixed(Instant.ofEpochMilli(NOW_MILLIS), ZoneOffset.UTC),
+                new FixedNonceGenerator());
+        return signer.sign(APP_ID, uri, contentType, bodyBytes, signature());
+    }
 
+    private static RegisteredClient.Signature signature() {
+        RegisteredClient.Signature signature = new RegisteredClient.Signature();
+        signature.setAppKey(APP_ID + "-key");
+        signature.setSecret(SECRET);
+        return signature;
+    }
+
+    /**
+     * 提供固定 nonce 的测试生成器，确保签名结果可重复验证。
+     *
+     * @author zhouxinlei
+     * @since 2026-10-20
+     */
+    private static final class FixedNonceGenerator implements NonceGenerator {
+
+        /**
+         * {@inheritDoc}
+         */
         @Override
-        public String generate() {
-            return "0123456789abcdef0123456789abcdef";
+        public byte[] nextNonce() {
+            return "0123456789abcdef".getBytes(StandardCharsets.UTF_8);
         }
+
     }
 
     /**
@@ -414,8 +407,6 @@ class HttpDataGatewayOperationsTest {
      */
     private static RegisteredClient registeredClient(String appId, String secret) {
         RegisteredClient.Signature signature = new RegisteredClient.Signature();
-        signature.setAlgorithm("HMAC-SHA256");
-        signature.setKeyVersion(1);
         signature.setAppKey(appId + "-key");
         signature.setSecret(secret);
         RegisteredClient registeredClient = new RegisteredClient();
@@ -426,14 +417,16 @@ class HttpDataGatewayOperationsTest {
 
     /**
      * 使用与服务端一致的 SM4/CBC/PKCS5PADDING 方式解密请求参数。
+     *
+     * @param ciphertext 待解密的 SM4 密文
+     * @return SM4 解密后的 JSON 请求参数
      */
     private static String decryptSm4(String ciphertext) throws Exception {
         if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
             Security.addProvider(new BouncyCastleProvider());
         }
         Cipher cipher = Cipher.getInstance("SM4/CBC/PKCS5PADDING", BouncyCastleProvider.PROVIDER_NAME);
-        cipher.init(Cipher.DECRYPT_MODE,
-                new SecretKeySpec(SM4_KEY.getBytes(StandardCharsets.UTF_8), "SM4"),
+        cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(SM4_KEY.getBytes(StandardCharsets.UTF_8), "SM4"),
                 new IvParameterSpec(SM4_IV.getBytes(StandardCharsets.UTF_8)));
         byte[] plaintext = cipher.doFinal(Base64.getDecoder().decode(ciphertext));
         return new String(plaintext, StandardCharsets.UTF_8);
@@ -441,6 +434,9 @@ class HttpDataGatewayOperationsTest {
 
     /**
      * 已记录的 HTTP 调用信息。
+     *
+     * @author zhouxinlei
+     * @since 2026-10-20
      */
     private static final class Invocation {
 
@@ -498,5 +494,7 @@ class HttpDataGatewayOperationsTest {
         private HttpEntity<?> getEntity() {
             return entity;
         }
+
     }
+
 }

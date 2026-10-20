@@ -18,6 +18,8 @@ mybatis-plus:
       - sys_model_data_scope
       - sys_segment_sequence
       - sys_sms_record
+      - sys_sms_config
+      - sys_sms_template
       - tenant_info
       - sys_users
       - undo_log

@@ -1,5 +1,23 @@
 package org.apollo.data.gateway.infrastructure.framework.signature;
 
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.List;
+
+import com.github.sparkzxl.signature.core.ByteArraySigningKeyProvider;
+import com.github.sparkzxl.signature.core.HeaderField;
+import com.github.sparkzxl.signature.core.NonceGenerator;
+import com.github.sparkzxl.signature.core.NonceStore;
+import com.github.sparkzxl.signature.core.RequestSigner;
+import com.github.sparkzxl.signature.core.SignRequest;
+import com.github.sparkzxl.signature.core.SignatureHeaderNames;
+import com.github.sparkzxl.signature.core.SignatureProfile;
+import com.github.sparkzxl.signature.core.SignatureResult;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
@@ -8,246 +26,230 @@ import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.gateway.common.exception.DataGatewaySignatureException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.util.Base64;
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+/**
+ * V3 验签适配器测试，覆盖身份绑定、签名错误与防重放失败。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-20
+ */
 class RequestSignatureVerifyExecutorTest {
 
     private static final String APP_ID = "external-app";
+
+    private static final String APP_KEY = "external-app-key";
+
     private static final String SECRET = "0123456789abcdef0123456789abcdef";
-    private static final long NOW_MILLIS = 1_789_000_000_000L;
+
+    private static final URI REQUEST_URI = URI.create("https://example.com/openapi/V3/pushData?z=2&a=1");
 
     private final NonceStore nonceStore = mock(NonceStore.class);
+
     private final SignatureMetricsService signatureMetricsService = mock(SignatureMetricsService.class);
-    private final CanonicalRequestBuilder canonicalRequestBuilder = new CanonicalRequestBuilder();
-    private final ContentDigestCalculator contentDigestCalculator = new ContentDigestCalculator();
+
     private RequestSignatureVerifyExecutor executor;
 
     @BeforeEach
     void setUp() {
-        SignatureProperties properties = new SignatureProperties();
-        properties.setTimestampSkew(Duration.ofMinutes(5));
-        properties.setNonceTtl(Duration.ofMinutes(10));
-        executor = new RequestSignatureVerifyExecutor(
-                new SignatureAlgorithmFactory(List.of(new HmacSha256SignatureAlgorithm())),
-                canonicalRequestBuilder,
-                contentDigestCalculator,
-                nonceStore,
-                Clock.fixed(Instant.ofEpochMilli(NOW_MILLIS), ZoneOffset.UTC),
-                properties,
-                signatureMetricsService);
+        executor = executor(Clock.systemUTC());
     }
 
     @Test
-    void validSignaturePassesAndWritesNonceAfterVerification() throws Exception {
-        SignedRequest signedRequest = signedRequest(APP_ID, NOW_MILLIS, body());
-        when(nonceStore.tryAcquire(APP_ID, signedRequest.nonce(), Duration.ofMinutes(10))).thenReturn(true);
+    void validSignaturePassesAndClaimsNonceAfterVerification() {
+        when(nonceStore.claim(anyString(), anyLong())).thenReturn(true);
 
-        executor.verify(signedRequest.exchange(), applicationApiData());
+        executor.verify(
+                exchange(APP_ID, body(), sign(body(), APP_ID)),
+                applicationApiData());
 
-        verify(nonceStore).tryAcquire(APP_ID, signedRequest.nonce(), Duration.ofMinutes(10));
+        verify(nonceStore).claim(anyString(), anyLong());
         verify(signatureMetricsService).stopVerifyTimer(null, "success");
-        verify(signatureMetricsService).stopDigestTimer(null, "success");
-        verify(signatureMetricsService).stopSignatureTimer(null, "success");
-        verify(signatureMetricsService).stopNonceTimer(null, "acquired");
-
-        assertThat(new String(signedRequest.exchange()
-                .getRequiredAttribute(GatewaySignatureConstant.GATEWAY_RAW_REQUEST_BODY), StandardCharsets.UTF_8))
-                .isEqualTo(body());
     }
 
     @Test
-    void modifiedBodyFailsBeforeNonceWrite() throws Exception {
-        SignedRequest signedRequest = signedRequest(APP_ID, NOW_MILLIS, body());
-        signedRequest.exchange().getAttributes().put(
-                GatewaySignatureConstant.GATEWAY_RAW_REQUEST_BODY,
-                (body() + " ").getBytes(StandardCharsets.UTF_8));
+    void replayedSignatureFailsAfterFirstAtomicClaim() {
+        when(nonceStore.claim(anyString(), anyLong())).thenReturn(true, false);
+        DefaultServerApiDataExchange exchange =
+                exchange(APP_ID, body(), sign(body(), APP_ID));
 
-        assertThatThrownBy(() -> executor.verify(signedRequest.exchange(), applicationApiData()))
-                .isInstanceOf(DataGatewaySignatureException.class)
-                .extracting("signatureErrorCode")
-                .isEqualTo(DataGatewaySignatureException.ErrorCode.BODY_DIGEST_INVALID);
-        verify(signatureMetricsService).stopDigestTimer(null, "mismatch");
-        verify(signatureMetricsService).stopVerifyTimer(null, "failed");
-        verify(signatureMetricsService).recordFailure(DataGatewaySignatureException.ErrorCode.BODY_DIGEST_INVALID);
-        verifyNoInteractions(nonceStore);
-    }
-
-    @Test
-    void modifiedAppIdFailsSignatureVerificationBeforeNonceWrite() throws Exception {
-        SignedRequest signedRequest = signedRequest("other-app", NOW_MILLIS, body());
-        RequestDataParam requestDataParam = signedRequest.exchange().getRequestDataParam();
-        assertThat(requestDataParam.getAppId()).isEqualTo(APP_ID);
-
-        assertThatThrownBy(() -> executor.verify(signedRequest.exchange(), applicationApiData()))
-                .isInstanceOf(DataGatewaySignatureException.class)
-                .extracting("signatureErrorCode")
-                .isEqualTo(DataGatewaySignatureException.ErrorCode.SIGNATURE_INVALID);
-        verifyNoInteractions(nonceStore);
-    }
-
-    @Test
-    void expiredTimestampFailsBeforeNonceWrite() throws Exception {
-        SignedRequest signedRequest = signedRequest(
-                APP_ID, NOW_MILLIS - Duration.ofMinutes(6).toMillis(), body());
-
-        assertThatThrownBy(() -> executor.verify(signedRequest.exchange(), applicationApiData()))
-                .isInstanceOf(DataGatewaySignatureException.class)
-                .extracting("signatureErrorCode")
-                .isEqualTo(DataGatewaySignatureException.ErrorCode.SIGNATURE_EXPIRED);
-        verifyNoInteractions(nonceStore);
-    }
-
-    @Test
-    void replayedNonceIsRejectedAfterSignatureVerification() throws Exception {
-        SignedRequest signedRequest = signedRequest(APP_ID, NOW_MILLIS, body());
-        when(nonceStore.tryAcquire(APP_ID, signedRequest.nonce(), Duration.ofMinutes(10))).thenReturn(false);
-
-        assertThatThrownBy(() -> executor.verify(signedRequest.exchange(), applicationApiData()))
-                .isInstanceOf(DataGatewaySignatureException.class)
-                .extracting("signatureErrorCode")
-                .isEqualTo(DataGatewaySignatureException.ErrorCode.SIGNATURE_REPLAYED);
-    }
-
-    /**
-     * 验证 Header 密钥版本必须与服务端当前配置一致。
-     */
-    @Test
-    void mismatchedKeyVersionFailsClosed() throws Exception {
-        SignedRequest signedRequest = signedRequest(APP_ID, NOW_MILLIS, body(), 2, SECRET);
-
-        assertThatThrownBy(() -> executor.verify(signedRequest.exchange(), applicationApiData()))
-                .isInstanceOf(DataGatewaySignatureException.class)
-                .extracting("signatureErrorCode")
-                .isEqualTo(DataGatewaySignatureException.ErrorCode.KEY_INVALID);
-        verifyNoInteractions(nonceStore);
-    }
-
-    @Test
-    void missingHeadersFailClosed() {
-        DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(
-                new RequestDataParam().setAppId(APP_ID),
-                MockServerHttpRequest.post("https://example.com/openapi/V3/pushData").build(),
-                null);
-        exchange.getAttributes().put(GatewaySignatureConstant.GATEWAY_RAW_REQUEST_BODY, body().getBytes(StandardCharsets.UTF_8));
-
+        executor.verify(exchange, applicationApiData());
         assertThatThrownBy(() -> executor.verify(exchange, applicationApiData()))
                 .isInstanceOf(DataGatewaySignatureException.class)
                 .extracting("signatureErrorCode")
-                .isEqualTo(DataGatewaySignatureException.ErrorCode.SIGNATURE_MISSING);
+                .isEqualTo(DataGatewaySignatureException.ErrorCode.SIGNATURE_REPLAYED);
+        verify(signatureMetricsService).stopVerifyTimer(null, "failed");
+        verify(signatureMetricsService)
+                .recordFailure(DataGatewaySignatureException.ErrorCode.SIGNATURE_REPLAYED);
+    }
+
+    @Test
+    void modifiedBodyFailsBeforeNonceClaim() {
+        DefaultServerApiDataExchange exchange = exchange(APP_ID, body() + " ", sign(body(), APP_ID));
+
+        assertThatThrownBy(() -> executor.verify(exchange, applicationApiData()))
+            .isInstanceOf(DataGatewaySignatureException.class)
+            .extracting("signatureErrorCode")
+            .isEqualTo(DataGatewaySignatureException.ErrorCode.BODY_DIGEST_INVALID);
         verifyNoInteractions(nonceStore);
     }
 
     @Test
-    void absentServerConfigurationKeepsCompatibilityForUnsignedApplications() {
-        ApplicationData applicationData = new ApplicationData();
-        applicationData.setAppId(APP_ID);
-        ApplicationAPIData applicationApiData = new ApplicationAPIData();
-        applicationApiData.setApplicationData(applicationData);
-        DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(
-                new RequestDataParam().setAppId(APP_ID),
-                MockServerHttpRequest.post("https://example.com/openapi/V3/pushData").build(),
-                null);
+    void nonceStoreFailureFailsClosedAsServiceUnavailable() {
+        when(nonceStore.claim(anyString(), anyLong()))
+                .thenThrow(new IllegalStateException("redis unavailable"));
 
-        executor.verify(exchange, applicationApiData);
+        assertThatThrownBy(() -> executor.verify(
+                        exchange(APP_ID, body(), sign(body(), APP_ID)),
+                        applicationApiData()))
+                .isInstanceOf(DataGatewaySignatureException.class)
+                .extracting("signatureErrorCode")
+                .isEqualTo(DataGatewaySignatureException.ErrorCode.SERVICE_UNAVAILABLE);
+        verify(nonceStore).claim(anyString(), anyLong());
+    }
 
+    @Test
+    void expiredSignedRequestFailsBeforeSignatureAndNonceChecks() {
+        Instant signedAt = Instant.parse("2026-01-01T00:00:00Z");
+        RequestSignatureVerifyExecutor laterExecutor = executor(
+                Clock.fixed(signedAt.plus(Duration.ofMinutes(10)), ZoneOffset.UTC));
+        DefaultServerApiDataExchange exchange = exchange(APP_ID, body(),
+                sign(body(), APP_ID, Clock.fixed(signedAt, ZoneOffset.UTC)));
+
+        assertThatThrownBy(() -> laterExecutor.verify(exchange, applicationApiData()))
+            .isInstanceOf(DataGatewaySignatureException.class)
+            .extracting("signatureErrorCode")
+            .isEqualTo(DataGatewaySignatureException.ErrorCode.SIGNATURE_EXPIRED);
         verifyNoInteractions(nonceStore);
     }
 
     @Test
-    void incompleteServerConfigurationFailsClosed() {
-        ApplicationData applicationData = applicationData();
-        applicationData.setSignAlgorithm(" ");
-        ApplicationAPIData applicationApiData = new ApplicationAPIData();
-        applicationApiData.setApplicationData(applicationData);
+    void signedAppIdMismatchFailsAuthorizationAfterValidSignature() {
+        when(nonceStore.claim(anyString(), anyLong())).thenReturn(true);
 
-        assertThatThrownBy(() -> executor.verify(new DefaultServerApiDataExchange(
-                new RequestDataParam().setAppId(APP_ID), null, null), applicationApiData))
+        assertThatThrownBy(() -> executor.verify(
+						exchange("other-app", body(), sign(body(), "other-app")),
+                        applicationApiData()))
                 .isInstanceOf(DataGatewaySignatureException.class)
                 .extracting("signatureErrorCode")
-                .isEqualTo(DataGatewaySignatureException.ErrorCode.KEY_INVALID);
+                .isEqualTo(DataGatewaySignatureException.ErrorCode.SIGNATURE_INVALID);
+        verify(nonceStore).claim(anyString(), anyLong());
     }
 
-    /**
-     * 验证运行时当前密钥缺失或过短时 fail closed。
-     */
     @Test
-    void incompleteCurrentSecretFailsClosed() {
-        ApplicationData applicationData = applicationData();
-        applicationData.setAppSecret("short-secret");
+    void missingSignedAppIdFailsBeforeSignatureAndNonceChecks() {
+        DefaultServerApiDataExchange exchange = exchange(List.of(), APP_ID, body(), sign(body(), APP_ID));
+
+        assertThatThrownBy(() -> executor.verify(exchange, applicationApiData()))
+            .isInstanceOf(DataGatewaySignatureException.class)
+            .extracting("signatureErrorCode")
+            .isEqualTo(DataGatewaySignatureException.ErrorCode.SIGNATURE_INVALID);
+        verifyNoInteractions(nonceStore);
+    }
+
+    @Test
+    void duplicateSignedAppIdFailsBeforeSignatureAndNonceChecks() {
+        DefaultServerApiDataExchange exchange = exchange(List.of(APP_ID, APP_ID), APP_ID, body(), sign(body(), APP_ID));
+
+        assertThatThrownBy(() -> executor.verify(exchange, applicationApiData()))
+            .isInstanceOf(DataGatewaySignatureException.class)
+            .extracting("signatureErrorCode")
+            .isEqualTo(DataGatewaySignatureException.ErrorCode.SIGNATURE_INVALID);
+        verifyNoInteractions(nonceStore);
+    }
+
+    @Test
+    void missingApplicationConfigurationFailsClosed() {
+        ApplicationAPIData missing = new ApplicationAPIData();
+
+        assertThatThrownBy(() -> executor.verify(exchange(APP_ID, body(), sign(body(), APP_ID)), missing))
+            .isInstanceOf(DataGatewaySignatureException.class)
+            .extracting("signatureErrorCode")
+            .isEqualTo(DataGatewaySignatureException.ErrorCode.KEY_INVALID);
+        verifyNoInteractions(nonceStore);
+    }
+
+    @Test
+    void invalidCurrentSigningConfigurationFailsClosed() {
+        ApplicationData invalid = applicationData().setAppSecret("short-secret");
         ApplicationAPIData applicationApiData = new ApplicationAPIData();
-        applicationApiData.setApplicationData(applicationData);
+        applicationApiData.setApplicationData(invalid);
 
-        assertThatThrownBy(() -> executor.verify(new DefaultServerApiDataExchange(
-                new RequestDataParam().setAppId(APP_ID), null, null), applicationApiData))
-                .isInstanceOf(DataGatewaySignatureException.class)
-                .extracting("signatureErrorCode")
-                .isEqualTo(DataGatewaySignatureException.ErrorCode.KEY_INVALID);
+        assertThatThrownBy(() -> executor.verify(exchange(APP_ID, body(), sign(body(), APP_ID)), applicationApiData))
+            .isInstanceOf(DataGatewaySignatureException.class)
+            .extracting("signatureErrorCode")
+            .isEqualTo(DataGatewaySignatureException.ErrorCode.KEY_INVALID);
+        verifyNoInteractions(nonceStore);
     }
 
-    private SignedRequest signedRequest(String signedAppId, long timestamp, String body) throws Exception {
-        return signedRequest(signedAppId, timestamp, body, 1, SECRET);
+    private RequestSignatureVerifyExecutor executor(Clock clock) {
+        SignatureProperties properties = new SignatureProperties();
+        properties.setTimestampSkew(Duration.ofMinutes(5));
+        properties.setNonceTtl(Duration.ofMinutes(10));
+        return new RequestSignatureVerifyExecutor(nonceStore, clock, properties, signatureMetricsService);
     }
 
-    private SignedRequest signedRequest(String signedAppId,
-                                        long timestamp,
-                                        String body,
-                                        int keyVersion,
-                                        String secret) throws Exception {
-        byte[] bodyBytes = body.getBytes(StandardCharsets.UTF_8);
-        String nonce = "0123456789abcdef0123456789abcdef";
-        String keyVersionValue = String.valueOf(keyVersion);
-        String algorithm = "HMAC-SHA256";
-        String digest = contentDigestCalculator.calculate(bodyBytes);
-        URI uri = URI.create("https://example.com/openapi/V3/pushData?z=2&a=1");
-        String canonicalRequest = canonicalRequestBuilder.build(
-                signedAppId,
-                HttpMethod.POST,
-                uri,
-                MediaType.APPLICATION_JSON_VALUE,
-                digest,
-                String.valueOf(timestamp),
-                nonce,
-                keyVersionValue,
-                algorithm);
-        Mac mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-        String signature = Base64.getEncoder().encodeToString(mac.doFinal(canonicalRequest.getBytes(StandardCharsets.UTF_8)));
+    private SignatureResult sign(String body, String appId) {
+        return sign(body, appId, Clock.systemUTC());
+    }
 
+    private SignatureResult sign(String body, String appId, Clock clock) {
+        NonceGenerator nonceGenerator = new NonceGenerator() {
+            /**
+             * {@inheritDoc}
+             */
+            @Override
+            public byte[] nextNonce() {
+                return "0123456789abcdef".getBytes(StandardCharsets.UTF_8);
+            }
+        };
+        try (ByteArraySigningKeyProvider signingKeys = new ByteArraySigningKeyProvider(APP_KEY,
+                SECRET.getBytes(StandardCharsets.UTF_8))) {
+            return new RequestSigner(profile(), signingKeys, clock, nonceGenerator).sign(signRequest(body, appId));
+        }
+    }
+
+    private SignRequest signRequest(String body, String appId) {
+        return new SignRequest("POST", REQUEST_URI,
+                Arrays.asList(new HeaderField("Host", REQUEST_URI.getRawAuthority()),
+                        new HeaderField("Content-Type", MediaType.APPLICATION_JSON_VALUE),
+                        new HeaderField("appId", appId)),
+                body.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private DefaultServerApiDataExchange exchange(String appId, String body, SignatureResult signatureResult) {
+        return exchange(List.of(appId), appId, body, signatureResult);
+    }
+
+    private DefaultServerApiDataExchange exchange(List<String> requestAppIds, String configuredAppId, String body,
+            SignatureResult signatureResult) {
+        MockServerHttpRequest.BaseBuilder<?> request = MockServerHttpRequest.post(REQUEST_URI.toString())
+            .header("Host", REQUEST_URI.getRawAuthority())
+            .contentType(MediaType.APPLICATION_JSON);
+        requestAppIds.forEach(requestAppId -> request.header(GatewaySignatureConstant.APP_ID_HEADER, requestAppId));
+        for (HeaderField field : signatureResult.getHeadersToApply()) {
+            request.header(field.getName(), field.getValue());
+        }
         DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(
-                new RequestDataParam().setAppId(APP_ID).setCode("code").setParam(body),
-                MockServerHttpRequest.post(uri.toString())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .header(GatewaySignatureConstant.TIMESTAMP, String.valueOf(timestamp))
-                        .header(GatewaySignatureConstant.NONCE, nonce)
-                        .header(GatewaySignatureConstant.KEY_VERSION, keyVersionValue)
-                        .header(GatewaySignatureConstant.SIGNATURE_ALGORITHM, algorithm)
-                        .header(GatewaySignatureConstant.CONTENT_DIGEST, digest)
-                        .header(GatewaySignatureConstant.SIGNATURE, signature)
-                        .build(),
-                null);
-        exchange.getAttributes().put(GatewaySignatureConstant.GATEWAY_RAW_REQUEST_BODY, bodyBytes);
-        return new SignedRequest(exchange, nonce);
+                new RequestDataParam().setAppId(configuredAppId), request.build(), null);
+        exchange.getAttributes()
+            .put(GatewaySignatureConstant.GATEWAY_RAW_REQUEST_BODY, body.getBytes(StandardCharsets.UTF_8));
+        return exchange;
+    }
+
+    private SignatureProfile profile() {
+        return new SignatureProfile(new SignatureHeaderNames("X-Spark-Authorization", "X-Spark-"), "spark",
+                "data-gateway");
     }
 
     private ApplicationAPIData applicationApiData() {
@@ -257,19 +259,16 @@ class RequestSignatureVerifyExecutorTest {
     }
 
     private ApplicationData applicationData() {
-        return new ApplicationData()
-                .setAppId(APP_ID)
-                .setSignType("STANDARD_SIGNATURE")
-                .setSignAlgorithm("HMAC-SHA256")
-                .setAppKey("external-app-key")
-                .setAppSecret(SECRET)
-                .setKeyVersion(1);
+        return new ApplicationData().setAppId(APP_ID)
+            .setSignType("STANDARD_SIGNATURE")
+            .setSignAlgorithm(GatewaySignatureConstant.SPARK1_HMAC_SHA256_ALGORITHM)
+            .setAppKey(APP_KEY)
+            .setAppSecret(SECRET)
+            .setKeyVersion(1);
     }
 
     private String body() {
         return "{\"code\":\"code\",\"param\":\"中文 value\"}";
     }
 
-    private record SignedRequest(DefaultServerApiDataExchange exchange, String nonce) {
-    }
 }

@@ -1,27 +1,19 @@
 package org.apollo.data.gateway.domain.service.system;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.sparkzxl.core.util.ArgumentAssert;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.List;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.system.SmsRecordService;
 import org.apollo.data.gateway.domain.convert.system.SmsRecordConvert;
 import org.apollo.data.gateway.domain.model.dto.system.SmsRecordDTO;
-import org.apollo.data.gateway.domain.model.dto.system.SmsRecordSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.system.SmsRecordUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.system.SmsRecordVO;
 import org.apollo.data.gateway.domain.repository.system.SmsRecordRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.SmsRecord;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
-
-import java.util.List;
 
 /**
  * <p>
@@ -30,6 +22,7 @@ import java.util.List;
  *
  * @author zhouxinlei
  * @since 2025-06-23
+ * @see SmsRecordService
  */
 @Slf4j
 @Service
@@ -41,17 +34,30 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     /**
      * 分页条件查询
      *
-     * @param smsRecordDto: 短信消息记录DTO对象
-     * @param page:         分页入参
-     * @return Page<SmsRecordVO>
+     * @param smsRecordDto 短信消息记录DTO对象
+     * @param page 分页入参
+     * @return 匹配条件的分页查询结果
      * @author zhouxinlei
      * @since 2025-06-23
      */
     @Override
     public Page<SmsRecordVO> page(Page<SmsRecord> page, SmsRecordDTO smsRecordDto) {
+        return queryPageBeforeId(page, smsRecordDto, null);
+    }
+
+    /**
+     * 复用管理查询条件读取记录，导出时使用排他 ID 游标而非不断增加页码。
+     *
+     * @param page 分页参数，导出固定读取第一页且不执行总数查询
+     * @param smsRecordDto 记录筛选条件
+     * @param beforeId 只读取小于该 ID 的记录；为空时读取最新一批
+     * @return 按 ID 倒序排列的记录
+     */
+    private Page<SmsRecordVO> queryPageBeforeId(Page<SmsRecord> page, SmsRecordDTO smsRecordDto, Long beforeId) {
         queryPageCheck(smsRecordDto);
         SmsRecord smsRecord = convertPageQuerySmsRecord(smsRecordDto);
         QueryWrapper<SmsRecord> queryWrapper = new QueryWrapper<>(smsRecord);
+        queryWrapper.lt(beforeId != null, "id", beforeId).orderByDesc("id");
         buildPageQueryWrapper(smsRecord, queryWrapper);
         Page<SmsRecord> smsRecordPage = smsRecordRepository.page(page, queryWrapper);
         return assignment(convertSmsRecordVoPage(smsRecordPage));
@@ -60,7 +66,7 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     /**
      * 分页条件检查
      *
-     * @param smsRecordDto: 短信消息记录DTO对象
+     * @param smsRecordDto 短信消息记录DTO对象
      * @author zhouxinlei
      * @since 2025-06-23
      */
@@ -71,8 +77,8 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     /**
      * 分页查询模型转换
      *
-     * @param smsRecordDto: 短信消息记录DTO对象
-     * @return SmsRecord
+     * @param smsRecordDto 短信消息记录DTO对象
+     * @return 转换后的SmsRecord 对象
      * @author zhouxinlei
      * @since 2025-06-23
      */
@@ -83,8 +89,8 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     /**
      * 构建分页查询条件
      *
-     * @param smsRecord:    短信消息记录
-     * @param queryWrapper: 查询Wrapper
+     * @param smsRecord 短信消息记录
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2025-06-23
      */
@@ -95,8 +101,8 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     /**
      * 分页,增强返回参数追加
      *
-     * @param smsRecordVOPage: 分页显示VO
-     * @return Page<SmsRecord>
+     * @param smsRecordVOPage 分页显示VO
+     * @return 完成字段补充后的分页记录
      * @author zhouxinlei
      * @since 2025-06-23
      */
@@ -109,8 +115,8 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     /**
      * 分页显示模型转换
      *
-     * @param page: 分页显示VO
-     * @return Page<SmsRecord>
+     * @param page 分页显示VO
+     * @return 转换后的Page<SmsRecordVO> 对象
      * @author zhouxinlei
      * @since 2025-06-23
      */
@@ -121,8 +127,8 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     /**
      * 集合条件查询
      *
-     * @param smsRecordDto: 短信消息记录DTO对象
-     * @return List<SmsRecordVO>
+     * @param smsRecordDto 短信消息记录DTO对象
+     * @return 匹配条件的记录列表
      * @author zhouxinlei
      * @since 2025-06-23
      */
@@ -131,6 +137,7 @@ public class SmsRecordServiceImpl implements SmsRecordService {
         queryListCheck(smsRecordDto);
         SmsRecord smsRecord = convertSmsRecordListQuery(smsRecordDto);
         QueryWrapper<SmsRecord> queryWrapper = new QueryWrapper<>(smsRecord);
+        queryWrapper.orderByDesc("id");
         buildListQueryWrapper(smsRecord, queryWrapper);
         List<SmsRecord> smsRecordList = smsRecordRepository.list(queryWrapper);
         List<SmsRecordVO> smsRecordVoList = convertSmsRecordVoList(smsRecordList);
@@ -140,7 +147,7 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     /**
      * 集合条件检查
      *
-     * @param smsRecordDto: 短信消息记录DTO对象
+     * @param smsRecordDto 短信消息记录DTO对象
      * @author zhouxinlei
      * @since 2025-06-23
      */
@@ -151,8 +158,8 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     /**
      * 列表查询模型转换
      *
-     * @param smsRecordDto: 短信消息记录DTO对象
-     * @return Page<SmsRecord>
+     * @param smsRecordDto 短信消息记录DTO对象
+     * @return 转换后的SmsRecord 对象
      * @author zhouxinlei
      * @since 2025-06-23
      */
@@ -163,8 +170,8 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     /**
      * 构建列表查询条件
      *
-     * @param smsRecord:    短信消息记录
-     * @param queryWrapper: 查询Wrapper
+     * @param smsRecord 短信消息记录
+     * @param queryWrapper 查询Wrapper
      * @author zhouxinlei
      * @since 2025-06-23
      */
@@ -175,8 +182,8 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     /**
      * 列表显示模型转换
      *
-     * @param smsRecordList: 短信消息记录列表
-     * @return List<SmsRecordVO>
+     * @param smsRecordList 短信消息记录列表
+     * @return 转换后的List<SmsRecordVO> 对象
      * @author zhouxinlei
      * @since 2025-06-23
      */
@@ -187,8 +194,8 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     /**
      * 集合,增强返回参数追加
      *
-     * @param smsRecordVoList: 短信消息记录VO列表
-     * @return List<SmsRecord>
+     * @param smsRecordVoList 短信消息记录VO列表
+     * @return 匹配条件的记录列表
      * @author zhouxinlei
      * @since 2025-06-23
      */
@@ -201,8 +208,8 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     /**
      * 单条条件查询
      *
-     * @param id: id
-     * @return SmsRecordVO
+     * @param id 记录标识
+     * @return 短信发送记录详情
      * @author zhouxinlei
      * @since 2025-06-23
      */
@@ -216,8 +223,8 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     /**
      * 详情显示模型转换
      *
-     * @param smsRecord: 短信消息记录
-     * @return SmsRecordVO
+     * @param smsRecord 短信消息记录
+     * @return 转换后的SmsRecordVO 对象
      * @author zhouxinlei
      * @since 2025-06-23
      */
@@ -228,8 +235,8 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     /**
      * 单条，增强返回参数追加
      *
-     * @param smsRecordVO: 短信消息记录VO
-     * @return SmsRecord
+     * @param smsRecordVO 短信消息记录VO
+     * @return 短信发送记录详情
      * @author zhouxinlei
      * @since 2025-06-23
      */
@@ -238,137 +245,52 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     }
 
     /**
-     * 新增短信消息记录
-     *
-     * @param smsRecordSaveDto 短信消息记录新增对象
-     * @return boolean
-     * @author zhouxinlei
-     * @since 2025-06-23
-     */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public boolean save(SmsRecordSaveDTO smsRecordSaveDto) {
-        saveCheck(smsRecordSaveDto);
-        SmsRecord smsRecord = convertSmsRecordSaveModel(smsRecordSaveDto);
-        return smsRecordRepository.save(smsRecord);
-    }
-
-    /**
-     * 保存检查
-     *
-     * @param smsRecordSaveDto: 短信消息记录保存Dto
-     * @author zhouxinlei
-     * @since 2025-06-23
-     */
-    private void saveCheck(SmsRecordSaveDTO smsRecordSaveDto) {
-
-    }
-
-    /**
-     * 新增模型转换
-     *
-     * @param smsRecordSaveDto: 短信消息记录保存Dto
-     * @return SmsRecord
-     * @author zhouxinlei
-     * @since 2025-06-23
-     */
-    private SmsRecord convertSmsRecordSaveModel(SmsRecordSaveDTO smsRecordSaveDto) {
-        return SmsRecordConvert.INSTANCE.convertSmsRecord(smsRecordSaveDto);
-    }
-
-    /**
-     * 修改短信消息记录
-     *
-     * @param smsRecordUpdateDto 短信消息记录修改Dto
-     * @return boolean
-     * @author zhouxinlei
-     * @since 2025-06-23
-     */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public boolean updateById(SmsRecordUpdateDTO smsRecordUpdateDto) {
-        updateCheck(smsRecordUpdateDto);
-        SmsRecord smsRecord = convertUpdateSmsRecordModel(smsRecordUpdateDto);
-        LambdaUpdateWrapper<SmsRecord> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        buildUpdateWrapper(smsRecord, lambdaUpdateWrapper);
-        return smsRecordRepository.update(smsRecord, lambdaUpdateWrapper);
-    }
-
-    /**
-     * 更新检查
-     *
-     * @param smsRecordUpdateDto: 短信消息记录更新对象
-     * @author zhouxinlei
-     * @since 2025-06-23
-     */
-    private void updateCheck(SmsRecordUpdateDTO smsRecordUpdateDto) {
-
-    }
-
-    /**
-     * 构建修改条件
-     *
-     * @param smsRecord:     短信消息记录
-     * @param updateWrapper: 更新Wrapper
-     * @author zhouxinlei
-     * @since 2025-06-23
-     */
-    private void buildUpdateWrapper(SmsRecord smsRecord, LambdaUpdateWrapper<SmsRecord> updateWrapper) {
-        // 更新条件以及设值
-        updateWrapper.eq(SmsRecord::getId, smsRecord.getId());
-    }
-
-    /**
-     * 修改模型转换
-     *
-     * @param smsRecordUpdateDto: 短信消息记录更新对象
-     * @return SmsRecord
-     * @author zhouxinlei
-     * @since 2025-06-23
-     */
-    public SmsRecord convertUpdateSmsRecordModel(SmsRecordUpdateDTO smsRecordUpdateDto) {
-        ArgumentAssert.notNull(smsRecordUpdateDto.getId(), "id不能为空");
-        return SmsRecordConvert.INSTANCE.convertSmsRecord(smsRecordUpdateDto);
-    }
-
-    /**
-     * 删除
-     *
-     * @param id: id
-     * @return boolean
-     * @author zhouxinlei
-     * @since 2025-06-23
-     */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public boolean deleteById(Long id) {
-        return smsRecordRepository.removeById(id);
-    }
-
-    /**
-     * Excel导入
-     *
-     * @param multipartFile: 文件
-     * @return Integer
-     * @author zhouxinlei
-     * @since 2025-06-23
-     */
-    @Override
-    public Integer importExcel(MultipartFile multipartFile) {
-        return 0;
-    }
-
-    /**
-     * Excel导出
+     * 导出短信发送记录为 UTF-8 CSV
      *
      * @param smsRecordDto 短信消息记录导出DTO
-     * @param response     http response
+     * @param response 承载 UTF-8 CSV 下载内容的 Servlet 响应
      * @author zhouxinlei
      * @since 2025-06-23
      */
     @Override
     public void exportData(SmsRecordDTO smsRecordDto, HttpServletResponse response) {
-
+        response.setContentType("text/csv;charset=UTF-8");
+        response.setHeader("Content-Disposition", "attachment; filename=sms-records.csv");
+        try {
+            java.io.Writer writer = response.getWriter();
+            writer.write("\uFEFFID,标题,业务编码,接收号码,状态,短信内容,模板参数,厂商结果,发送时间\r\n");
+            // 沿 ID 倒序游标读取，避免并发新增记录推动偏移分页，导致旧记录重复导出。
+            Long beforeId = null;
+            while (true) {
+                Page<SmsRecordVO> result = queryPageBeforeId(new Page<>(1, 500, false), smsRecordDto, beforeId);
+                for (SmsRecordVO record : result.getRecords()) {
+                    writer.write(java.util.stream.Stream
+                        .of(record.getId(), record.getTitle(), record.getType(), record.getReceiver(),
+                                record.getStatus(), record.getContext(), record.getTemplateParam(),
+                                record.getSmsResult(), record.getCreateTime())
+                        .map(SmsRecordServiceImpl::csvCell)
+                        .collect(java.util.stream.Collectors.joining(",")));
+                    writer.write("\r\n");
+                }
+                if (result.getRecords().size() < 500) {
+                    break;
+                }
+                beforeId = result.getRecords().getLast().getId();
+            }
+            writer.flush();
+        }
+        catch (java.io.IOException e) {
+            throw new IllegalStateException("短信记录导出失败", e);
+        }
     }
-}
 
+    private static String csvCell(Object value) {
+        String text = value == null ? "" : value.toString();
+        if ((!text.stripLeading().isEmpty() && "=+@-".indexOf(text.stripLeading().charAt(0)) >= 0)
+                || text.startsWith("\t") || text.startsWith("\r")) {
+            text = "'" + text;
+        }
+        return "\"" + text.replace("\"", "\"\"") + "\"";
+    }
+
+}

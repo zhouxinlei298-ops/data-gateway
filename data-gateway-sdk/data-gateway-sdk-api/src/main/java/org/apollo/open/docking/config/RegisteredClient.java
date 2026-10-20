@@ -5,23 +5,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 数据网关已注册客户端配置。
+ * V3 客户端注册配置。
  *
- * <p>SM4 配置用于 V3 按 API 策略自动加密请求参数；V3 签名配置由 {@link Signature} 提供。</p>
+ * <p>
+ * 继承旧版配置以保留 appId、tenantId 及 SM4 参数名称，新增签名与按 API 加密策略。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-20
+ * @see PlatformConfig.Config
  */
-public class RegisteredClient implements Serializable {
+public class RegisteredClient extends PlatformConfig.Config implements Serializable {
 
     private static final long serialVersionUID = -5936754992430736274L;
-
-    private String appId;
-
-    private String tenantId;
-
-    private String sm4Key;
-
-    private String sm4Iv;
-
-    private String algorithm;
 
     private List<Api> apis = new ArrayList<>();
 
@@ -32,108 +27,18 @@ public class RegisteredClient implements Serializable {
     private Boolean addSign;
 
     /**
-     * 获取应用标识。
+     * 获取按 API 编码配置的请求加密策略列表。
      *
-     * @return 应用标识
-     */
-    public String getAppId() {
-        return appId;
-    }
-
-    /**
-     * 设置应用标识。
-     *
-     * @param appId 应用标识
-     */
-    public void setAppId(String appId) {
-        this.appId = appId;
-    }
-
-    /**
-     * 获取租户标识。
-     *
-     * @return 租户标识
-     */
-    public String getTenantId() {
-        return tenantId;
-    }
-
-    /**
-     * 设置租户标识。
-     *
-     * @param tenantId 租户标识
-     */
-    public void setTenantId(String tenantId) {
-        this.tenantId = tenantId;
-    }
-
-    /**
-     * 获取 SM4 加密密钥。
-     *
-     * @return SM4 加密密钥
-     */
-    public String getSm4Key() {
-        return sm4Key;
-    }
-
-    /**
-     * 设置 SM4 加密密钥。
-     *
-     * @param sm4Key SM4 加密密钥
-     */
-    public void setSm4Key(String sm4Key) {
-        this.sm4Key = sm4Key;
-    }
-
-    /**
-     * 获取 SM4 加密初始向量。
-     *
-     * @return SM4 加密初始向量
-     */
-    public String getSm4Iv() {
-        return sm4Iv;
-    }
-
-    /**
-     * 设置 SM4 加密初始向量。
-     *
-     * @param sm4Iv SM4 加密初始向量
-     */
-    public void setSm4Iv(String sm4Iv) {
-        this.sm4Iv = sm4Iv;
-    }
-
-    /**
-     * 获取加密算法名称。
-     *
-     * @return 加密算法名称
-     */
-    public String getAlgorithm() {
-        return algorithm;
-    }
-
-    /**
-     * 设置加密算法名称。
-     *
-     * @param algorithm 加密算法名称
-     */
-    public void setAlgorithm(String algorithm) {
-        this.algorithm = algorithm;
-    }
-
-    /**
-     * 获取应用下的 API 安全策略。
-     *
-     * @return API 安全策略
+     * @return 按 API 编码配置的请求加密策略列表
      */
     public List<Api> getApis() {
         return apis;
     }
 
     /**
-     * 设置应用下的 API 安全策略。
+     * 设置按 API 编码配置的请求加密策略列表。
      *
-     * @param apis API 安全策略
+     * @param apis 按 API 编码配置的请求加密策略列表
      */
     public void setApis(List<Api> apis) {
         this.apis = apis;
@@ -158,10 +63,10 @@ public class RegisteredClient implements Serializable {
     }
 
     /**
-     * 获取已废弃的入参验签开关。
+     * 获取旧版请求验签开关，仅为配置兼容保留，V3 不读取该值。
      *
-     * @return 已废弃的入参验签开关
-     * @deprecated V3 由服务端签名配置决定是否验签，客户端开关不再参与协议
+     * @return 旧版请求验签开关
+     * @deprecated 验签策略由服务端应用登记配置决定
      */
     @Deprecated
     public Boolean getVerifySign() {
@@ -169,10 +74,10 @@ public class RegisteredClient implements Serializable {
     }
 
     /**
-     * 设置已废弃的入参验签开关。
+     * 保存旧版请求验签开关，仅为配置兼容保留。
      *
-     * @param verifySign 已废弃的入参验签开关
-     * @deprecated V3 由服务端签名配置决定是否验签，客户端开关不再参与协议
+     * @param verifySign 旧版开关值，V3 不读取该值
+     * @deprecated 验签策略由服务端应用登记配置决定
      */
     @Deprecated
     public void setVerifySign(Boolean verifySign) {
@@ -180,10 +85,10 @@ public class RegisteredClient implements Serializable {
     }
 
     /**
-     * 获取已废弃的出参加签开关。
+     * 获取旧版响应签名开关；Spark Signature v1 仅对请求签名。
      *
-     * @return 已废弃的出参加签开关
-     * @deprecated V3 请求签名由 SDK 根据签名配置自动完成
+     * @return 旧版响应签名开关
+     * @deprecated Spark Signature v1 不提供响应签名
      */
     @Deprecated
     public Boolean getAddSign() {
@@ -191,10 +96,10 @@ public class RegisteredClient implements Serializable {
     }
 
     /**
-     * 设置已废弃的出参加签开关。
+     * 保存旧版响应签名开关，仅为配置兼容保留。
      *
-     * @param addSign 已废弃的出参加签开关
-     * @deprecated V3 请求签名由 SDK 根据签名配置自动完成
+     * @param addSign 旧版开关值，V3 不读取该值
+     * @deprecated Spark Signature v1 不提供响应签名
      */
     @Deprecated
     public void setAddSign(Boolean addSign) {
@@ -202,7 +107,11 @@ public class RegisteredClient implements Serializable {
     }
 
     /**
-     * 应用下单个 API 的客户端安全策略。
+     * 按 API 编码维护的请求参数加密策略。
+     *
+     * @author zhouxinlei
+     * @since 2026-10-20
+     * @see Serializable
      */
     public static class Api implements Serializable {
 
@@ -213,44 +122,49 @@ public class RegisteredClient implements Serializable {
         private Encryption encryption;
 
         /**
-         * 获取开放接口编码。
+         * 获取API 编码。
          *
-         * @return 开放接口编码
+         * @return API 编码
          */
         public String getCode() {
             return code;
         }
 
         /**
-         * 设置开放接口编码。
+         * 设置API 编码。
          *
-         * @param code 开放接口编码
+         * @param code API 编码
          */
         public void setCode(String code) {
             this.code = code;
         }
 
         /**
-         * 获取加密策略。
+         * 获取请求参数加密策略。
          *
-         * @return 加密策略
+         * @return 请求参数加密策略
          */
         public Encryption getEncryption() {
             return encryption;
         }
 
         /**
-         * 设置加密策略。
+         * 设置请求参数加密策略。
          *
-         * @param encryption 加密策略
+         * @param encryption 请求参数加密策略
          */
         public void setEncryption(Encryption encryption) {
             this.encryption = encryption;
         }
+
     }
 
     /**
-     * V3 请求参数加密策略。
+     * SM4 请求参数加密配置。
+     *
+     * @author zhouxinlei
+     * @since 2026-10-20
+     * @see Serializable
      */
     public static class Encryption implements Serializable {
 
@@ -260,21 +174,21 @@ public class RegisteredClient implements Serializable {
 
         private String type = "SM4";
 
-        private String algorithmName = "SM4/ECB/PKCS5PADDING";
+        private String algorithmName = "SM4/CBC/PKCS5PADDING";
 
         /**
-         * 获取是否加密请求参数。
+         * 获取是否启用请求参数加密。
          *
-         * @return 是否加密请求参数
+         * @return 是否启用请求参数加密
          */
         public Boolean getEnabled() {
             return enabled;
         }
 
         /**
-         * 设置是否加密请求参数。
+         * 设置是否启用请求参数加密。
          *
-         * @param enabled 是否加密请求参数
+         * @param enabled 是否启用请求参数加密
          */
         public void setEnabled(Boolean enabled) {
             this.enabled = enabled;
@@ -299,121 +213,96 @@ public class RegisteredClient implements Serializable {
         }
 
         /**
-         * 获取服务端配置的 SM4 算法全名。
+         * 获取加密算法及模式名称。
          *
-         * @return SM4 算法全名
+         * @return 加密算法及模式名称
          */
         public String getAlgorithmName() {
             return algorithmName;
         }
 
         /**
-         * 设置服务端配置的 SM4 算法全名。
+         * 设置加密算法及模式名称。
          *
-         * @param algorithmName SM4 算法全名
+         * @param algorithmName 加密算法及模式名称
          */
         public void setAlgorithmName(String algorithmName) {
             this.algorithmName = algorithmName;
         }
+
     }
 
     /**
-     * V3 请求签名配置。
+     * SDK 请求签名所需的 Spark Signature v1 登记配置。
+     *
+     * @author zhouxinlei
+     * @since 2026-10-20
+     * @see Serializable
      */
     public static class Signature implements Serializable {
 
         private static final long serialVersionUID = 1L;
 
-        /**
-         * 默认使用第一版协议支持的签名算法。
-         */
-        private String algorithm = "HMAC-SHA256";
+        private String algorithm = "SPARK1-HMAC-SHA256";
 
-    /**
-     * 当前签名密钥版本。
-     */
-    private Integer keyVersion = 1;
+        private String appKey;
 
-    /**
-     * 服务端应用签名 key。
-     */
-    private String appKey;
-
-    /**
-     * 当前 HMAC 密钥。
-     */
-    private String secret;
+        private String secret;
 
         /**
-         * 获取签名算法。
+         * 获取请求签名算法名称。
          *
-         * @return 签名算法
+         * @return 请求签名算法名称
          */
         public String getAlgorithm() {
             return algorithm;
         }
 
         /**
-         * 设置签名算法。
+         * 设置请求签名算法名称。
          *
-         * @param algorithm 签名算法
+         * @param algorithm 请求签名算法名称
          */
         public void setAlgorithm(String algorithm) {
             this.algorithm = algorithm;
         }
 
         /**
-         * 获取签名密钥版本。
+         * 获取已登记的应用签名凭据标识。
          *
-         * @return 签名密钥版本
-         */
-        public Integer getKeyVersion() {
-            return keyVersion;
-        }
-
-        /**
-         * 设置签名密钥版本。
-         *
-         * @param keyVersion 签名密钥版本
-         */
-        public void setKeyVersion(Integer keyVersion) {
-            this.keyVersion = keyVersion;
-        }
-
-        /**
-         * 获取服务端应用签名 key。
-         *
-         * @return 服务端应用签名 key
+         * @return 已登记的应用签名凭据标识
          */
         public String getAppKey() {
             return appKey;
         }
 
         /**
-         * 设置服务端应用签名 key。
+         * 设置已登记的应用签名凭据标识。
          *
-         * @param appKey 服务端应用签名 key
+         * @param appKey 已登记的应用签名凭据标识
          */
         public void setAppKey(String appKey) {
             this.appKey = appKey;
         }
 
         /**
-         * 获取 HMAC 密钥。
+         * 获取应用签名密钥，仅用于请求签名，不应记录到日志。
          *
-         * @return HMAC 密钥
+         * @return 应用签名密钥，仅用于请求签名，不应记录到日志
          */
         public String getSecret() {
             return secret;
         }
 
         /**
-         * 设置 HMAC 密钥。
+         * 设置应用签名密钥，仅用于请求签名，不应记录到日志。
          *
-         * @param secret HMAC 密钥
+         * @param secret 应用签名密钥，仅用于请求签名，不应记录到日志
          */
         public void setSecret(String secret) {
             this.secret = secret;
         }
+
     }
+
 }

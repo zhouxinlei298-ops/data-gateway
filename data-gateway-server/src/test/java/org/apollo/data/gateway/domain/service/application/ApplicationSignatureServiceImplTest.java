@@ -24,6 +24,9 @@ import static org.mockito.Mockito.when;
 
 /**
  * {@link ApplicationSignatureServiceImpl} 单元测试。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-20
  */
 @ExtendWith(MockitoExtension.class)
 class ApplicationSignatureServiceImplTest {
@@ -45,8 +48,8 @@ class ApplicationSignatureServiceImplTest {
     private ArgumentCaptor<ApplicationSignature> signatureCaptor;
 
     /**
-     * 验证合法配置会清理旧协议开关并落库。
-     */
+ * 验证合法配置会清理旧协议开关并落库。
+ */
     @Test
     void saveNormalizesLegacySwitchesAndPersistsValidConfiguration() {
         when(applicationRepository.getByAppId(APP_ID)).thenReturn(new Application());
@@ -58,7 +61,7 @@ class ApplicationSignatureServiceImplTest {
         verify(applicationSignatureRepository).save(signatureCaptor.capture());
         ApplicationSignature saved = signatureCaptor.getValue();
         assertThat(saved.getAppId()).isEqualTo(APP_ID);
-        assertThat(saved.getSignAlgorithm()).isEqualTo("HMAC-SHA256");
+        assertThat(saved.getSignAlgorithm()).isEqualTo("SPARK1-HMAC-SHA256");
         assertThat(saved.getAppSecret()).isEqualTo(SECRET);
         assertThat(saved.getKeyVersion()).isEqualTo(2);
         assertThat(saved.getVerifySign()).isNull();
@@ -66,8 +69,8 @@ class ApplicationSignatureServiceImplTest {
     }
 
     /**
-     * 验证未支持算法与过短密钥不能进入运行时配置。
-     */
+ * 验证未支持算法与过短密钥不能进入运行时配置。
+ */
     @Test
     void saveRejectsUnsupportedAlgorithmAndShortSecret() {
         when(applicationRepository.getByAppId(APP_ID)).thenReturn(new Application());
@@ -84,8 +87,8 @@ class ApplicationSignatureServiceImplTest {
     }
 
     /**
-     * 验证管理端回传脱敏密钥时更新保留原密钥。
-     */
+ * 验证管理端回传脱敏密钥时更新保留原密钥。
+ */
     @Test
     void updateKeepsStoredSecretWhenMaskedSecretIsSubmitted() {
         when(applicationSignatureRepository.getById(1L)).thenReturn(validEntity());
@@ -98,7 +101,7 @@ class ApplicationSignatureServiceImplTest {
         updateDTO.setId(1L);
         updateDTO.setAppId(APP_ID);
         updateDTO.setSignType("STANDARD_SIGNATURE");
-        updateDTO.setSignAlgorithm(" HMAC-SHA256 ");
+        updateDTO.setSignAlgorithm(" SPARK1-HMAC-SHA256 ");
         updateDTO.setAppKey("signature-key");
         updateDTO.setAppSecret(ApplicationSignatureSecretMasker.MASKED_SECRET);
 
@@ -107,13 +110,13 @@ class ApplicationSignatureServiceImplTest {
         verify(applicationSignatureRepository).update(signatureCaptor.capture(), any(Wrapper.class));
         ApplicationSignature updated = signatureCaptor.getValue();
         assertThat(updated.getAppSecret()).isEqualTo(SECRET);
-        assertThat(updated.getSignAlgorithm()).isEqualTo("HMAC-SHA256");
+        assertThat(updated.getSignAlgorithm()).isEqualTo("SPARK1-HMAC-SHA256");
         assertThat(updated.getKeyVersion()).isEqualTo(3);
     }
 
     /**
-     * 验证管理端查询不会返回真实签名密钥。
-     */
+ * 验证管理端查询不会返回真实签名密钥。
+ */
     @Test
     void queryMasksApplicationSecret() {
         when(applicationSignatureRepository.getByAppId(APP_ID)).thenReturn(validEntity());
@@ -127,7 +130,7 @@ class ApplicationSignatureServiceImplTest {
         ApplicationSignatureSaveDTO saveDTO = new ApplicationSignatureSaveDTO();
         saveDTO.setAppId(APP_ID);
         saveDTO.setSignType("STANDARD_SIGNATURE");
-        saveDTO.setSignAlgorithm(" HMAC-SHA256 ");
+        saveDTO.setSignAlgorithm(" SPARK1-HMAC-SHA256 ");
         saveDTO.setAppKey("signature-key");
         saveDTO.setAppSecret(" " + SECRET + " ");
         saveDTO.setKeyVersion(2);
@@ -139,10 +142,11 @@ class ApplicationSignatureServiceImplTest {
         signature.setId(1L);
         signature.setAppId(APP_ID);
         signature.setSignType("STANDARD_SIGNATURE");
-        signature.setSignAlgorithm("HMAC-SHA256");
+        signature.setSignAlgorithm("SPARK1-HMAC-SHA256");
         signature.setAppKey("signature-key");
         signature.setAppSecret(SECRET);
         signature.setKeyVersion(3);
         return signature;
     }
+
 }
