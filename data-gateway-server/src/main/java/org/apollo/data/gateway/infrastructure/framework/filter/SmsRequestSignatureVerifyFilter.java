@@ -88,6 +88,15 @@ public class SmsRequestSignatureVerifyFilter extends OncePerRequestFilter implem
      * {@inheritDoc}
      */
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getServletPath();
+        return path == null || !path.startsWith("/sms/");
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public int getOrder() {
         return Ordered.HIGHEST_PRECEDENCE + 200;
     }

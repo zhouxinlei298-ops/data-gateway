@@ -17,6 +17,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -81,6 +82,19 @@ class SmsRequestSignatureVerifyFilterTest {
     void runsAfterRawBodyCacheFilter() {
         assertThat(filter.getOrder())
             .isGreaterThan(new CachingRequestBodyFilter(new SignatureProperties(), null).getOrder());
+    }
+
+    @Test
+    void ignoresNonSmsPathEvenWhenAppIdIsPresent() throws Exception {
+        MockHttpServletRequest request = request();
+        request.setRequestURI("/openapi/V3/pushData");
+        request.setServletPath("/openapi/V3/pushData");
+
+        filter.doFilter(request, new MockHttpServletResponse(), (currentRequest, currentResponse) -> {
+        });
+
+        assertThat(executor.verified).isFalse();
+        verifyNoInteractions(applicationRepository);
     }
 
     private MockHttpServletRequest request() {
