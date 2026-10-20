@@ -1,2 +1,2 @@
-org.apollo.open.docking.autoconfigure.boot3.DataGatewayOperationsAutoConfiguration
-org.apollo.open.docking.autoconfigure.boot3.DataSmsOperationsAutoConfiguration
+org.apollo.data.gateway.autoconfigure.boot3.DataGatewayOperationsAutoConfiguration
+org.apollo.data.gateway.autoconfigure.boot3.DataSmsOperationsAutoConfiguration

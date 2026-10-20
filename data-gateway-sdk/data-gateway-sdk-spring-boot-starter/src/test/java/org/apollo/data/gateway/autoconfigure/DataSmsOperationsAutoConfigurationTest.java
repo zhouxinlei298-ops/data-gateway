@@ -1,0 +1,70 @@
+package org.apollo.data.gateway.autoconfigure;
+
+import org.apollo.data.gateway.client.DataGatewayOperations;
+import org.apollo.data.gateway.client.DataSmsOperations;
+import org.apollo.data.gateway.client.HttpDataSmsOperations;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Spring Boot 2 短信操作自动装配测试。
+ *
+ * @author zhouxinlei
+ * @since 2026-10-20
+ */
+class DataSmsOperationsAutoConfigurationTest {
+
+    private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
+        .withConfiguration(AutoConfigurations.of(DataGatewayOperationsAutoConfiguration.class,
+                DataSmsOperationsAutoConfiguration.class));
+
+    /**
+     * 验证可按独立地址创建短信操作对象。
+     */
+    @Test
+    void createsSmsOperationsFromApolloDataSmsProperties() {
+        contextRunner
+            .withPropertyValues("apollo.data-sms.url=http://sms.test:8091", "apollo.data-sms.connect-timeout=1000",
+                    "apollo.data-sms.read-timeout=2000")
+            .run(context -> {
+                assertThat(context).hasSingleBean(DataSmsOperations.class);
+                assertThat(context.getBean(DataSmsOperations.class)).isInstanceOf(HttpDataSmsOperations.class);
+                assertThat(context).doesNotHaveBean(DataGatewayOperations.class);
+            });
+    }
+
+    /**
+     * 验证网关与短信可使用不同地址并同时装配。
+     */
+    @Test
+    void createsGatewayAndSmsOperationsWithIndependentUrls() {
+        contextRunner
+            .withPropertyValues("apollo.data-gateway.url=http://gateway.test:8090",
+                    "apollo.data-sms.url=http://sms.test:8091")
+            .run(context -> {
+                assertThat(context).hasBean("dataGatewayOperations");
+                assertThat(context).hasBean("dataSmsOperations");
+            });
+    }
+
+    /**
+     * 验证未配置短信地址时不创建短信操作对象。
+     */
+    @Test
+    void doesNotCreateSmsOperationsWithoutUrl() {
+        contextRunner.run(context -> assertThat(context).doesNotHaveBean(DataSmsOperations.class));
+    }
+
+    /**
+     * 验证短信可显式关闭。
+     */
+    @Test
+    void doesNotCreateDisabledSmsOperations() {
+        contextRunner.withPropertyValues("apollo.data-sms.url=http://sms.test:8091", "apollo.data-sms.enabled=false")
+            .run(context -> assertThat(context).doesNotHaveBean(DataSmsOperations.class));
+    }
+
+}

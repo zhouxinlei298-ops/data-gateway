@@ -1,3 +1,3 @@
 org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
-  org.apollo.open.docking.autoconfigure.DataGatewayOperationsAutoConfiguration,\
-  org.apollo.open.docking.autoconfigure.DataSmsOperationsAutoConfiguration
+  org.apollo.data.gateway.autoconfigure.DataGatewayOperationsAutoConfiguration,\
+  org.apollo.data.gateway.autoconfigure.DataSmsOperationsAutoConfiguration
