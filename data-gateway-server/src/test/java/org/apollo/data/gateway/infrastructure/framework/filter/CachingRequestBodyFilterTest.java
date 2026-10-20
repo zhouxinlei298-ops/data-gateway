@@ -73,6 +73,24 @@ class CachingRequestBodyFilterTest {
     }
 
     @Test
+    void cachesSignedSmsBodiesBeforeSignatureFilter() throws Exception {
+        byte[] body = "{\"phones\":[\"13800138000\"]}".getBytes(StandardCharsets.UTF_8);
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/sms/sendMessage");
+        request.setServletPath("/sms/sendMessage");
+        request.setContent(body);
+        request.setContentType("application/json");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicReference<byte[]> capturedBody = new AtomicReference<>();
+
+        CachingRequestBodyFilter filter = new CachingRequestBodyFilter(properties(1024), signatureMetricsService);
+        filter.doFilter(request, response, (currentRequest, currentResponse) ->
+                capturedBody.set((byte[]) currentRequest.getAttribute(GatewaySignatureConstant.GATEWAY_RAW_REQUEST_BODY)));
+
+        assertThat(capturedBody.get()).isEqualTo(body);
+        assertThat(response.getStatus()).isEqualTo(200);
+    }
+
+    @Test
     void oversizedBodyIsRejectedBeforeRedisOrBusinessHandling() throws Exception {
         MockHttpServletRequest request = v3Request("12345".getBytes(StandardCharsets.UTF_8));
         request.removeHeader("Content-Length");

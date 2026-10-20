@@ -3,11 +3,15 @@ package org.apollo.data.gateway.autoconfigure;
 import org.apollo.data.gateway.client.DataGatewayOperations;
 import org.apollo.data.gateway.client.DataSmsOperations;
 import org.apollo.data.gateway.client.HttpDataSmsOperations;
+import org.apollo.data.gateway.config.PlatformSecurityContextHolder;
+import org.apollo.data.gateway.entity.SmsSendRequest;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Spring Boot 2 短信操作自动装配测试。
@@ -20,6 +24,11 @@ class DataSmsOperationsAutoConfigurationTest {
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
         .withConfiguration(AutoConfigurations.of(DataGatewayOperationsAutoConfiguration.class,
                 DataSmsOperationsAutoConfiguration.class));
+
+    @BeforeEach
+    void clearClientContext() {
+        PlatformSecurityContextHolder.clear();
+    }
 
     /**
      * 验证可按独立地址创建短信操作对象。
@@ -65,6 +74,26 @@ class DataSmsOperationsAutoConfigurationTest {
     void doesNotCreateDisabledSmsOperations() {
         contextRunner.withPropertyValues("apollo.data-sms.url=http://sms.test:8091", "apollo.data-sms.enabled=false")
             .run(context -> assertThat(context).doesNotHaveBean(DataSmsOperations.class));
+    }
+
+    /**
+     * 验证已配置 V3 签名客户端时短信请求启用签名校验路径。
+     */
+    @Test
+    void createsSigningSmsOperationsWhenSignatureClientConfigured() {
+        contextRunner
+            .withPropertyValues("apollo.data-sms.url=http://sms.test:8091",
+                    "apollo.data-gateway.registered-clients[0].app-id=signed-sms",
+                    "apollo.data-gateway.registered-clients[0].signature.app-key=signed-key",
+                    "apollo.data-gateway.registered-clients[0].signature.secret=short")
+            .run(context -> {
+                assertThat(context).hasSingleBean(DataSmsOperations.class);
+                assertThat(context).doesNotHaveBean(DataGatewayOperations.class);
+                assertThatThrownBy(() -> context.getBean(DataSmsOperations.class)
+                        .sendMessage("signed-sms", new SmsSendRequest()))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Invalid Spark Signature configuration");
+            });
     }
 
 }

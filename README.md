@@ -284,16 +284,17 @@ SDK 共享的 `data-gateway-sdk-api` 与 `data-gateway-sdk-core` 均为 Java 8 �
 
 **配置选择**
 
-`registered-clients` 不是所有 SDK 调用的通用配置，它只服务 V3 的 Spark Signature v1。`appId` 通过 HTTP Header 传给服务端，SDK 也会用它从 `registered-clients` 中查找签名和加密配置。
+`registered-clients` 服务于 Spark Signature v1：V3 数据推送和短信发送都可按 `app-id` 复用同一份签名配置；`apis` 仍只用于 V3 请求参数加密，短信不读取它。`appId` 通过 HTTP Header 传给服务端，SDK 也会用它从 `registered-clients` 中查找签名和加密配置。
 
 | 调用场景 | 必填地址 | `registered-clients` | `apis` |
 | ------------------- | ------------------------------- | -------------------- | ---------------------------- |
 | V1/V2 数据推送       | `apollo.data-gateway.url`       | 不需要               | 不需要                       |
-| 短信发送             | `apollo.data-sms.url`           | 不需要               | 不需要                       |
+| 短信发送（无签名）   | `apollo.data-sms.url`           | 不需要               | 不需要                       |
+| 短信发送（签名）     | `apollo.data-sms.url`           | 需要，目标 `app-id` 必须有 `signature` | 不需要     |
 | V3 仅请求签名        | `apollo.data-gateway.url`       | 需要，至少配置签名   | 不需要                       |
 | V3 签名 + 参数加密   | `apollo.data-gateway.url`       | 需要                 | 只配置需要加密的 API `code` |
 
-短信配置和 `registered-clients` 相互独立。`apollo.data-sms.url` 未配置时，Starter 不会创建 `DataSmsOperations`。
+短信地址和 `registered-clients` 相互独立。`apollo.data-sms.url` 未配置时，Starter 不会创建 `DataSmsOperations`；仅为短信签名时也不需要 `apollo.data-gateway.url`，Starter 会单独装载签名客户端上下文。
 V3 的 SDK 查找键是 `app-id`，并且会把它写入 `appId` Header；`tenant-id` 不是 V3 签名或参数加密的查找键，仅当消费方仍需要“租户 -> appId”映射时保留。
 
 **最小配置：V1/V2 数据推送**
@@ -319,6 +320,27 @@ apollo:
 ```
 
 短信服务独立部署时，把 URL 改成短信服务地址。此时不需要 `registered-clients`。
+
+**短信发送 + Spark Signature v1**
+
+```yaml
+apollo:
+  data-sms:
+    url: https://data-gateway.example.com
+    connect-timeout: 15000
+    read-timeout: 15000
+
+  data-gateway:
+    # 短信签名不需要 data-gateway.url；这里的 registered-clients 只提供签名凭据。
+    registered-clients:
+      - app-id: external-app
+        signature:
+          algorithm: SPARK1-HMAC-SHA256
+          app-key: external-app
+          secret: ${EXTERNAL_APP_SECRET}
+```
+
+SDK 按 `app-id` 查找目标应用的 `signature` 配置：找到后对三个短信接口的最终 URI 和实际请求字节签名，并附加 `X-Spark-*` Header；`appId` 仍作为已签名业务 Header 发送。目标应用未登记、或登记项没有 `signature` 时，SDK 回退为原来的无签名请求。不要为短信配置 `apis`；该配置只匹配 V3 数据推送的 API `code`。
 
 **最小配置：V3 请求签名**
 
@@ -408,9 +430,9 @@ public class GatewayClientExample {
 
 按需注入 `DataGatewayOperations` 和 `DataSmsOperations`。V3 调用 `pushDataV3(appId, OpenApiV3DataRequest)` 时，SDK 按 `appId + code` 匹配 API 加密策略；如命中加密策略，先加密 `param`，再把同一份最终 body bytes 交给 Spark Signature v1 签名并生成 `X-Spark-*` Header。V1/V2 不使用签名；V2 请使用 `pushDataV2(appId, OpenApiBasicRequest)`。`OpenApiSignRequest` 与 `verifySign/addSign` 仅为兼容保留。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障。
 
-Starter 优先复用容器中的 `RestOperations` bean，否则按超时配置创建默认 `RestTemplate`。`registered-clients` 只在启动时写入 `PlatformSecurityContextHolder`。非 Boot 应用可构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)` 与 `HttpDataSmsOperations(baseUrl, objectMapper, restOperations)`；使用 V3 时还须自行调用 `PlatformSecurityContextHolder.addAll(...)`。
+Starter 优先复用容器中的 `RestOperations` bean，否则按超时配置创建默认 `RestTemplate`。`registered-clients` 只在启动时写入 `PlatformSecurityContextHolder`。非 Boot 应用可构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)` 与 `HttpDataSmsOperations(baseUrl, objectMapper, restOperations)`；使用 V3 或签名短信时还须自行装载 `PlatformSecurityContextHolder`，签名短信可改用包含 `RequestSigner` 的 `HttpDataSmsOperations` 构造器。
 服务端 V3 使用 Spark core 验签和 Redis 原子 nonce store，当前密钥来自 `sys_application_signature`；已认证 `appId`、签名业务头 `appId` 和应用登记必须一致。不提供密钥轮换与撤销接口。
-短信调用应注入 `DataSmsOperations` 并使用同名方法；`DataGatewayOperations` 上的短信方法已标记 `@Deprecated`，保留原签名并继续通过旧网关地址委托，供存量消费方平滑迁移。`appId` 只用于解析租户，短信配置不绑定应用。运行时按 `sys_tenant_sms_config` 解析租户默认启用的挂载，从 `sys_sms_config` 读取签名、AK/SK和云厂商配置，并从 `sys_sms_template` 按 `SmsTemplateEnum.name()` 查找厂商模板；模板缺失或禁用会快速失败。短信客户端按租户、配置ID和 `config_version` 缓存，管理端更新配置会自动提升版本。表结构见 `sql/sms-config-mysql-ddl.sql` 中的短信配置、模板和租户挂载三张表。
+短信调用应注入 `DataSmsOperations` 并使用同名方法；`DataGatewayOperations` 上的短信方法已标记 `@Deprecated`，保留原签名并继续通过旧网关地址委托，供存量消费方平滑迁移。短信应用配置可按应用灰度启用 Spark Signature v1：服务端发现应用登记了签名配置就强制验签，完全未配置签名的旧应用继续接受无签名请求。业务短信配置仍不绑定应用，`appId` 继续用于解析租户。运行时按 `sys_tenant_sms_config` 解析租户默认启用的挂载，从 `sys_sms_config` 读取签名、AK/SK和云厂商配置，并从 `sys_sms_template` 按 `SmsTemplateEnum.name()` 查找厂商模板；模板缺失或禁用会快速失败。短信客户端按租户、配置ID和 `config_version` 缓存，管理端更新配置会自动提升版本。表结构见 `sql/sms-config-mysql-ddl.sql` 中的短信配置、模板和租户挂载三张表。
 
 发布产物验证：
 

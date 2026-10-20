@@ -138,7 +138,7 @@ public class CachingRequestBodyFilter extends OncePerRequestFilter implements Or
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
-        return path == null || !path.startsWith("/openapi/V3/");
+        return path == null || !(path.startsWith("/openapi/V3/") || path.startsWith("/sms/"));
     }
 
     @Override

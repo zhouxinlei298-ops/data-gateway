@@ -83,6 +83,17 @@ public final class PlatformSecurityContextHolder {
     }
 
     /**
+     * 按应用获取新版配置；不存在时返回空值，供兼容性判断使用。
+     *
+     * @param appId 应用标识
+     * @return 新版配置，未登记时为 {@code null}
+     */
+    public static RegisteredClient findRegisteredClient(String appId) {
+        PlatformConfig.Config config = appId == null ? null : CONFIG_MAP.get(appId);
+        return config instanceof RegisteredClient ? (RegisteredClient) config : null;
+    }
+
+    /**
      * 按租户获取配置，保持旧方法描述符和异常行为。
      *
      * @param tenantId 租户标识
