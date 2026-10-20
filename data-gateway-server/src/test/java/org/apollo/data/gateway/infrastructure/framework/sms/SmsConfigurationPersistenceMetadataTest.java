@@ -31,7 +31,7 @@ class SmsConfigurationPersistenceMetadataTest {
      */
     @Test
     void smsConfigurationIsIndependentOfApplicationAndScopedByTenantMount() throws IOException {
-        String sql = Files.readString(Path.of("../sql/master-mysql-ddl.sql"));
+        String sql = Files.readString(Path.of("../sql/sms-config-mysql-ddl.sql"));
         String configDdl = tableDdl(sql, "sys_sms_config");
         String templateDdl = tableDdl(sql, "sys_sms_template");
         String tenantMountDdl = tableDdl(sql, "sys_tenant_sms_config");
