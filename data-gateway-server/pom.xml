@@ -21,6 +21,12 @@
             <artifactId>data-gateway-common</artifactId>
         </dependency>
         <dependency>
+            <groupId>org.apollo.gateway</groupId>
+            <artifactId>data-gateway-sdk-core</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>com.github.sparkzxl</groupId>
             <artifactId>spark-signature-core</artifactId>
             <version>1.0.0-SNAPSHOT</version>

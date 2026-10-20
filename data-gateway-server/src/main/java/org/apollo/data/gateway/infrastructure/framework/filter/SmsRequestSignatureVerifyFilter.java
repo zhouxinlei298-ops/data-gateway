@@ -11,6 +11,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIDat
 import org.apollo.data.gateway.infrastructure.framework.signature.RequestSignatureVerifyExecutor;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.apollo.data.gateway.infrastructure.framework.web.ServletServerHttpRequestAdapter;
+import org.apollo.gateway.common.constant.GatewaySignatureConstant;
 import org.apollo.gateway.common.entity.ApplicationData;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
@@ -67,6 +68,10 @@ public class SmsRequestSignatureVerifyFilter extends OncePerRequestFilter implem
         applicationApiData.setApplicationData(applicationData);
         DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(null,
                 new ServletServerHttpRequestAdapter(request), null);
+        Object rawRequestBody = request.getAttribute(GatewaySignatureConstant.GATEWAY_RAW_REQUEST_BODY);
+        if (rawRequestBody != null) {
+            exchange.getAttributes().put(GatewaySignatureConstant.GATEWAY_RAW_REQUEST_BODY, rawRequestBody);
+        }
         signatureVerifyExecutor.verify(exchange, applicationApiData);
         filterChain.doFilter(request, response);
     }
