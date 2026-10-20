@@ -260,7 +260,67 @@ mvn test -pl data-gateway-server -am \
 | Spring Boot 3 / Java 21 | `org.apollo.gateway:data-gateway-sdk-spring-boot3-starter` | Java 21  |
 | 非 Boot 应用            | `org.apollo.gateway:data-gateway-sdk-core`                 | Java 8   |
 
-SDK 共享的 `data-gateway-sdk-api` 与 `data-gateway-sdk-core` 均为 Java 8 字节码，Java 21 应用可直接消费。core 通过 `RestOperations` 发起 HTTP 调用，并默认创建 UTF-8 String 与 byte array converter 的 `RestTemplate`；直用 core 时需自行提供 `org.springframework:spring-web`。Spring 应用配置：
+SDK 共享的 `data-gateway-sdk-api` 与 `data-gateway-sdk-core` 均为 Java 8 字节码，Java 21 应用可直接消费。core 通过 `RestOperations` 发起 HTTP 调用，并默认创建 UTF-8 String 与 byte array converter 的 `RestTemplate`；直用 core 时需自行提供 `org.springframework:spring-web`。
+
+**依赖引入**
+
+```xml
+<!-- Spring Boot 2 / Java 8 -->
+<dependency>
+    <groupId>org.apollo.gateway</groupId>
+    <artifactId>data-gateway-sdk-spring-boot-starter</artifactId>
+    <version>1.0-SNAPSHOT</version>
+</dependency>
+```
+
+```xml
+<!-- Spring Boot 3 / Java 21 -->
+<dependency>
+    <groupId>org.apollo.gateway</groupId>
+    <artifactId>data-gateway-sdk-spring-boot3-starter</artifactId>
+    <version>1.0-SNAPSHOT</version>
+</dependency>
+```
+
+**配置选择**
+
+`registered-clients` 不是所有 SDK 调用的通用配置，它只服务 V3 的 Spark Signature v1。`appId` 通过 HTTP Header 传给服务端，SDK 也会用它从 `registered-clients` 中查找签名和加密配置。
+
+| 调用场景 | 必填地址 | `registered-clients` | `apis` |
+| ------------------- | ------------------------------- | -------------------- | ---------------------------- |
+| V1/V2 数据推送       | `apollo.data-gateway.url`       | 不需要               | 不需要                       |
+| 短信发送             | `apollo.data-sms.url`           | 不需要               | 不需要                       |
+| V3 仅请求签名        | `apollo.data-gateway.url`       | 需要，至少配置签名   | 不需要                       |
+| V3 签名 + 参数加密   | `apollo.data-gateway.url`       | 需要                 | 只配置需要加密的 API `code` |
+
+短信配置和 `registered-clients` 相互独立。`apollo.data-sms.url` 未配置时，Starter 不会创建 `DataSmsOperations`。
+V3 的 SDK 查找键是 `app-id`，并且会把它写入 `appId` Header；`tenant-id` 不是 V3 签名或参数加密的查找键，仅当消费方仍需要“租户 -> appId”映射时保留。
+
+**最小配置：V1/V2 数据推送**
+
+```yaml
+apollo:
+  data-gateway:
+    url: https://data-gateway.example.com
+    connect-timeout: 15000
+    read-timeout: 15000
+```
+
+对应调用 `pushData(appId, OpenApiBasicRequest)` 或 `pushDataV2(appId, OpenApiBasicRequest)`。
+
+**最小配置：短信发送**
+
+```yaml
+apollo:
+  data-sms:
+    url: https://data-gateway.example.com
+    connect-timeout: 15000
+    read-timeout: 15000
+```
+
+短信服务独立部署时，把 URL 改成短信服务地址。此时不需要 `registered-clients`。
+
+**最小配置：V3 请求签名**
 
 ```yaml
 apollo:
@@ -270,27 +330,85 @@ apollo:
     read-timeout: 15000
     registered-clients:
       - app-id: external-app
-        tenant-id: tenant-id
-        sm4-key: sm4-key
-        sm4-iv: sm4-iv
-        algorithm: SM4
+        signature:
+          algorithm: SPARK1-HMAC-SHA256
+          app-key: external-app
+          secret: ${EXTERNAL_APP_SECRET}
+```
+
+V3 签名密钥来自 `signature.secret`，SDK 按 `app-id` 查找该配置并添加 `appId` Header。未配置 `apis` 时，V3 只加签，不加密请求参数。
+
+**完整配置：V3 签名 + SM4 参数加密**
+
+只有服务端对指定 API 要求请求参数加密时，才配置对应的 `apis` 项：
+
+```yaml
+apollo:
+  data-gateway:
+    url: https://data-gateway.example.com
+    connect-timeout: 15000
+    read-timeout: 15000
+    registered-clients:
+      - app-id: external-app
+
+        # 只有迁移期需要“租户 -> appId”映射时才保留；V3 本身不读取。
+        tenant-id: tenant-a
+
+        # 参数加密密钥；apis 中没有启用加密的 API 不会使用。
+        sm4-key: ${DATA_GATEWAY_SM4_KEY}
+        sm4-iv: ${DATA_GATEWAY_SM4_IV}
+
+        # 只影响 code=xe_push_enterprise 的请求参数。
         apis:
           - code: xe_push_enterprise
             encryption:
               enabled: true
               type: SM4
               algorithm-name: SM4/CBC/PKCS5PADDING
+
         signature:
           algorithm: SPARK1-HMAC-SHA256
           app-key: external-app
           secret: ${EXTERNAL_APP_SECRET}
-  data-sms:
-    url: https://data-sms.example.com
-    connect-timeout: 15000
-    read-timeout: 15000
 ```
 
-随后分别注入 `DataGatewayOperations` 和 `DataSmsOperations`。`apollo.data-sms.url` 可指向独立部署的短信服务；未需要短信时省略该配置即可。V3 调用 `pushDataV3(appId, OpenApiV3DataRequest)`，SDK 会按 `appId + code` 匹配 API 加密策略，先加密 `param`，再把同一份最终 body bytes 交给 Spark Signature v1 签名并生成 `X-Spark-*` Header；core 会传递 Spark core 和 Bouncy Castle SM4 依赖。SDK 使用 `app-key + secret` 配置。V1/V2 接口继续可用；V2 调用请使用 `pushDataV2(appId, OpenApiBasicRequest)`，`OpenApiSignRequest` 与 `verifySign/addSign` 保留类型但不再使用。旧坐标 `data-gateway-sdk` 与 `ApiDockingClient` 已废弃移除。starter 优先复用容器中的 `RestOperations` bean，否则按超时配置创建默认 `RestTemplate`；`registered-clients` 会在启动时写入 `PlatformSecurityContextHolder`。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障；非 Boot 应用可构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)` 与 `HttpDataSmsOperations(baseUrl, objectMapper, restOperations)` 并自行调用 `PlatformSecurityContextHolder.addAll(...)`。
+**使用示例**
+
+```java
+import org.apollo.data.gateway.client.DataGatewayOperations;
+import org.apollo.data.gateway.client.DataSmsOperations;
+import org.apollo.data.gateway.entity.OpenApiV3DataRequest;
+import org.springframework.stereotype.Service;
+
+@Service
+public class GatewayClientExample {
+
+    private final DataGatewayOperations dataGatewayOperations;
+    private final DataSmsOperations dataSmsOperations;
+
+    public GatewayClientExample(DataGatewayOperations dataGatewayOperations,
+                                DataSmsOperations dataSmsOperations) {
+        this.dataGatewayOperations = dataGatewayOperations;
+        this.dataSmsOperations = dataSmsOperations;
+    }
+
+    public void pushEnterprise(String jsonParam) {
+        OpenApiV3DataRequest request = new OpenApiV3DataRequest();
+        request.setCode("xe_push_enterprise");
+        request.setParam(jsonParam);
+
+        dataGatewayOperations.pushDataV3("external-app", request);
+    }
+
+    public void sendRegisterCode(String mobile) {
+        dataSmsOperations.sendVerificationCode("external-app", mobile, "REGISTER");
+    }
+}
+```
+
+按需注入 `DataGatewayOperations` 和 `DataSmsOperations`。V3 调用 `pushDataV3(appId, OpenApiV3DataRequest)` 时，SDK 按 `appId + code` 匹配 API 加密策略；如命中加密策略，先加密 `param`，再把同一份最终 body bytes 交给 Spark Signature v1 签名并生成 `X-Spark-*` Header。V1/V2 不使用签名；V2 请使用 `pushDataV2(appId, OpenApiBasicRequest)`。`OpenApiSignRequest` 与 `verifySign/addSign` 仅为兼容保留。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障。
+
+Starter 优先复用容器中的 `RestOperations` bean，否则按超时配置创建默认 `RestTemplate`。`registered-clients` 只在启动时写入 `PlatformSecurityContextHolder`。非 Boot 应用可构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)` 与 `HttpDataSmsOperations(baseUrl, objectMapper, restOperations)`；使用 V3 时还须自行调用 `PlatformSecurityContextHolder.addAll(...)`。
 服务端 V3 使用 Spark core 验签和 Redis 原子 nonce store，当前密钥来自 `sys_application_signature`；已认证 `appId`、签名业务头 `appId` 和应用登记必须一致。不提供密钥轮换与撤销接口。
 短信调用应注入 `DataSmsOperations` 并使用同名方法；`DataGatewayOperations` 上的短信方法已标记 `@Deprecated`，保留原签名并继续通过旧网关地址委托，供存量消费方平滑迁移。`appId` 只用于解析租户，短信配置不绑定应用。运行时按 `sys_tenant_sms_config` 解析租户默认启用的挂载，从 `sys_sms_config` 读取签名、AK/SK和云厂商配置，并从 `sys_sms_template` 按 `SmsTemplateEnum.name()` 查找厂商模板；模板缺失或禁用会快速失败。短信客户端按租户、配置ID和 `config_version` 缓存，管理端更新配置会自动提升版本。表结构见 `sql/sms-config-mysql-ddl.sql` 中的短信配置、模板和租户挂载三张表。
 
