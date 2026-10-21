@@ -12,6 +12,7 @@
 ## 操作指南（活文档）
 
 - [`operations/mongodb-config.md`](./operations/mongodb-config.md) — MongoDB 动态数据源配置
+- [`operations/sdk-integration-zh.md`](./operations/sdk-integration-zh.md) — Data Gateway SDK 接入与配置指南
 - [`operations/api-filter-data-exchange-flow.md`](./operations/api-filter-data-exchange-flow.md) — ApiFilter 数据交换执行链路说明
 - [`operations/api-filter-workflow.md`](./operations/api-filter-workflow.md) — ApiFilter 中工作流触发机制说明（含 SVG 流程图）
 - [`operations/mapping-plan-execution-flow.md`](./operations/mapping-plan-execution-flow.md) — 字段映射执行链路说明
