@@ -59,7 +59,7 @@ public class DataSmsOperationsAutoConfiguration {
         }
         return new HttpDataSmsOperations(url,
                 objectMapperProvider.getIfAvailable(HttpDataGatewayOperations::defaultObjectMapper),
-                restOperationsProvider.getIfAvailable(() -> HttpDataSmsOperations
+                restOperationsProvider.getIfUnique(() -> HttpDataSmsOperations
                     .defaultRestTemplate(properties.getConnectTimeout(), properties.getReadTimeout())),
                 resolveSmsSigner(environment));
     }

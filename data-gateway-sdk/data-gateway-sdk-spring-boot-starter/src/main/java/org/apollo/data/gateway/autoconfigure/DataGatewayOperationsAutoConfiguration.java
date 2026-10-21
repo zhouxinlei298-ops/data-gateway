@@ -76,7 +76,7 @@ public class DataGatewayOperationsAutoConfiguration {
         }
         return new HttpDataGatewayOperations(url,
                 objectMapperProvider.getIfAvailable(HttpDataGatewayOperations::defaultObjectMapper),
-                restOperationsProvider.getIfAvailable(() -> HttpDataGatewayOperations
+                restOperationsProvider.getIfUnique(() -> HttpDataGatewayOperations
                     .defaultRestTemplate(properties.getConnectTimeout(), properties.getReadTimeout())));
     }
 
