@@ -49,6 +49,10 @@ import java.util.stream.Collectors;
 @Service
 public class SmsApiServiceImpl implements SmsApiService {
 
+    private static final Duration SMS_SEND_RATE_LIMIT_DURATION = Duration.ofMinutes(1L);
+
+    private static final String SMS_SEND_RATE_LIMIT_VALUE = "1";
+
     @Autowired
     private CacheService cacheService;
 
@@ -73,17 +77,17 @@ public class SmsApiServiceImpl implements SmsApiService {
     @Override
     public String sendVerificationCode(String tenantId, String mobile, SmsTemplateEnum smsType) {
         ArgumentAssert.notNull(smsType, "验证码类型不为空");
+        String normalizedMobile = normalizePhone(mobile);
         TenantSmsService tenantSmsService = resolveSmsService(tenantId);
         SmsProperties tenantSmsProperties = tenantSmsService.getProperties();
         ISmsService tenantSmsSender = tenantSmsService.getService();
         SmsTemplate smsTemplate = tenantSmsService.getTemplate(smsType);
-        SendSmsReq sendSmsReq = new SendSmsReq();
-        sendSmsReq.setPhones(Sets.newHashSet(mobile));
         String smsTenantId = tenantSmsService.getTenantId();
+        Set<String> phones = reserveSendQuota(smsTenantId, Set.of(normalizedMobile));
+        SendSmsReq sendSmsReq = new SendSmsReq();
+        sendSmsReq.setPhones(phones);
         String cacheKey = StrFormatter.format("{}:{}:{}:{}", smsTenantId, MessageCacheConstants.SMS_CACHE_PREFIX_KEY,
-                mobile, smsType.name());
-        boolean isExists = cacheService.exists(cacheKey);
-        ArgumentAssert.isFalse(isExists, "验证码已发送，有效期1分钟，请耐心等待，勿重复点击。");
+                normalizedMobile, smsType.name());
         String smsCode = RandomUtil.randomNumbers(6);
         TreeMap<String, Object> templateParams = Maps.newTreeMap();
         templateParams.put(SmsParamConstant.CODE, smsCode);
@@ -101,10 +105,10 @@ public class SmsApiServiceImpl implements SmsApiService {
         smsRecord.setTemplateParam(JsonUtils.getJson().toJson(templateParams));
         String format = StrFormatter.format(templateContent, smsCode);
         smsRecord.setContext(format);
-        smsRecord.setReceiver(mobile);
+        smsRecord.setReceiver(normalizedMobile);
         if (smsResult.getIsSuccess()) {
             cacheService.set(cacheKey, smsCode, Duration.ofMinutes(1L));
-            log.info("手机号为【{}】的{}短信验证码为：{}", mobile, smsType.name(), smsCode);
+            log.info("手机号为【{}】的{}短信验证码为：{}", normalizedMobile, smsType.name(), smsCode);
             smsRecord.setStatus(1);
         } else {
             smsRecord.setStatus(-1);
@@ -130,19 +134,16 @@ public class SmsApiServiceImpl implements SmsApiService {
             SmsTemplate smsTemplate = tenantSmsService.getTemplate(smsTemplateEnum);
             SmsProperties tenantSmsProperties = tenantSmsService.getProperties();
             ISmsService tenantSmsSender = tenantSmsService.getService();
+            String smsTenantId = tenantSmsService.getTenantId();
+            String sign = tenantSmsProperties.getSign();
+            ArgumentAssert.notEmpty(sign, "短信签名不能为空");
 
-            // 过滤无效电话号码
-            Set<String> validPhones = phones.stream()
-                    .filter(phone -> phone != null && !phone.trim().isEmpty())
-                    .collect(Collectors.toSet());
-
+            Set<String> validPhones = reserveSendQuota(smsTenantId, phones);
             SendSmsReq sendSmsReq = new SendSmsReq();
             sendSmsReq.setPhones(validPhones);
             TreeMap<String, Object> templateParamMap = smsSendDto.getTemplateParams();
             sendSmsReq.setTemplateParams(templateParamMap);
             sendSmsReq.setTemplateId(smsTemplate.getProviderTemplateId());
-            String sign = tenantSmsProperties.getSign();
-            ArgumentAssert.notEmpty(sign, "短信签名不能为空");
             sendSmsReq.setSign(sign);
 
             String templateContent = smsTemplate.getContentTemplate();
@@ -194,6 +195,49 @@ public class SmsApiServiceImpl implements SmsApiService {
             }
         }
         return smsRecords;
+    }
+
+    private String normalizePhone(String phone) {
+        String normalizedPhone = StrUtil.trim(phone);
+        ArgumentAssert.notEmpty(normalizedPhone, "手机号不能为空");
+        return normalizedPhone;
+    }
+
+    private Set<String> reserveSendQuota(String tenantId, Set<String> phones) {
+        ArgumentAssert.notEmpty(phones, "手机号不为空");
+        Set<String> normalizedPhones = phones.stream()
+                .map(this::normalizePhone)
+                .collect(Collectors.toCollection(Sets::newLinkedHashSet));
+        ArgumentAssert.notEmpty(normalizedPhones, "手机号不为空");
+
+        List<String> reservedKeys = Lists.newArrayList();
+        try {
+            for (String phone : normalizedPhones) {
+                String rateLimitKey = StrFormatter.format("{}:{}:{}", tenantId,
+                        MessageCacheConstants.SMS_SEND_RATE_LIMIT_PREFIX_KEY, phone);
+                boolean reserved = cacheService.setIfAbsent(
+                        rateLimitKey, SMS_SEND_RATE_LIMIT_VALUE, SMS_SEND_RATE_LIMIT_DURATION);
+                if (!reserved) {
+                    throw new IllegalArgumentException("短信已发送，1分钟内同一手机号只能发送一次，请稍后再试。");
+                }
+                reservedKeys.add(rateLimitKey);
+            }
+        } catch (RuntimeException exception) {
+            releaseReservedQuota(reservedKeys);
+            throw exception;
+        }
+        return normalizedPhones;
+    }
+
+    private void releaseReservedQuota(List<String> reservedKeys) {
+        if (reservedKeys.isEmpty()) {
+            return;
+        }
+        try {
+            cacheService.del(reservedKeys.toArray(String[]::new));
+        } catch (RuntimeException exception) {
+            log.warn("短信发送频控占位回退失败", exception);
+        }
     }
 
 }

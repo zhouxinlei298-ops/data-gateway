@@ -8,11 +8,14 @@ package org.apollo.gateway.common.constant;
  */
 public interface MessageCacheConstants {
 
-    Long FIVE_MINUTE_CACHE_TIME = 5 * 60L;
-
     /**
      * 短信服务缓存前缀
      */
     String SMS_CACHE_PREFIX_KEY = "sms";
+
+    /**
+     * 短信发送频控前缀；键中不包含模板或短信类型，避免换模板绕过限制。
+     */
+    String SMS_SEND_RATE_LIMIT_PREFIX_KEY = "sms:send-rate-limit";
 
 }
