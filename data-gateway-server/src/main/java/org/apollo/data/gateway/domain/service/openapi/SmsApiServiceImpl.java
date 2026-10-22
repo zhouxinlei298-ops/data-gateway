@@ -31,6 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -109,6 +110,7 @@ public class SmsApiServiceImpl implements SmsApiService {
             smsRecord.setStatus(-1);
         }
         smsRecord.setSmsResult(smsResult.getResponse());
+        smsRecord.setCreateTime(LocalDateTime.now());
         smsRecordRepository.save(smsRecord);
         return smsCode;
     }
@@ -169,6 +171,7 @@ public class SmsApiServiceImpl implements SmsApiService {
             }
 
             smsRecord.setSmsResult(smsResult.getResponse());
+            smsRecord.setCreateTime(LocalDateTime.now());
             smsRecordRepository.save(smsRecord);
             return smsRecord;
         } catch (IllegalArgumentException e) {

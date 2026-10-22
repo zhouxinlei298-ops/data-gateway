@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import cn.hutool.core.util.DesensitizedUtil;
 import org.apollo.data.gateway.application.service.system.SmsRecordService;
 import org.apollo.data.gateway.domain.convert.system.SmsRecordConvert;
 import org.apollo.data.gateway.domain.model.dto.system.SmsRecordDTO;
@@ -107,8 +108,7 @@ public class SmsRecordServiceImpl implements SmsRecordService {
      * @since 2025-06-23
      */
     private Page<SmsRecordVO> assignment(Page<SmsRecordVO> smsRecordVOPage) {
-        smsRecordVOPage.getRecords().forEach(smsRecordVO -> {
-        });
+        smsRecordVOPage.getRecords().forEach(SmsRecordServiceImpl::maskReceiver);
         return smsRecordVOPage;
     }
 
@@ -200,8 +200,7 @@ public class SmsRecordServiceImpl implements SmsRecordService {
      * @since 2025-06-23
      */
     private List<SmsRecordVO> assignment(List<SmsRecordVO> smsRecordVoList) {
-        smsRecordVoList.forEach(smsRecordVO -> {
-        });
+        smsRecordVoList.forEach(SmsRecordServiceImpl::maskReceiver);
         return smsRecordVoList;
     }
 
@@ -241,7 +240,20 @@ public class SmsRecordServiceImpl implements SmsRecordService {
      * @since 2025-06-23
      */
     private SmsRecordVO assignment(SmsRecordVO smsRecordVO) {
-        return smsRecordVO;
+        return maskReceiver(smsRecordVO);
+    }
+
+    /**
+     * 使用 Hutool 手机号规则脱敏，空白值返回空字符串。
+     *
+     * @param record 短信记录显示对象
+     * @return 已脱敏的记录
+     */
+    private static SmsRecordVO maskReceiver(SmsRecordVO record) {
+        if (record != null) {
+            record.setReceiver(DesensitizedUtil.mobilePhone(record.getReceiver()));
+        }
+        return record;
     }
 
     /**

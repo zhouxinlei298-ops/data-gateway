@@ -45,8 +45,14 @@ public class TenantSmsConfigVO implements Serializable {
     @Schema(description = "租户ID")
     private String tenantId;
 
+    @Schema(description = "租户名称")
+    private String tenantName;
+
     @Schema(description = "短信配置ID", example = "1")
     private Long smsConfigId;
+
+    @Schema(description = "短信配置名称")
+    private String smsConfigName;
 
     @Schema(description = "是否默认配置：0-否，1-是")
     private Boolean isDefault;

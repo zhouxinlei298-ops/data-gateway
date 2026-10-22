@@ -1,5 +1,7 @@
 package org.apollo.data.gateway.domain.service.system;
 
+import java.util.List;
+
 import org.apollo.data.gateway.domain.model.dto.system.TenantSmsConfigSaveDTO;
 import org.apollo.data.gateway.domain.repository.system.SmsConfigRepository;
 import org.apollo.data.gateway.domain.repository.system.TenantSmsConfigRepository;
@@ -92,6 +94,35 @@ class TenantSmsConfigServiceImplTest {
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.save(request))
             .isInstanceOf(RuntimeException.class);
+    }
+
+    /**
+     * 列表展示补充租户和配置名称；编辑所需的主键字段仍保留在接口数据中。
+     */
+    @Test
+    void fillsPageDisplayNames() {
+        TenantSmsConfigServiceImpl service = new TenantSmsConfigServiceImpl(tenantSmsConfigRepository,
+                smsConfigRepository, tenantInfoRepository);
+        TenantSmsConfig mount = new TenantSmsConfig().setTenantId("tenant-b").setSmsConfigId(2L);
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<TenantSmsConfig> entityPage =
+                new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 10, 1);
+        entityPage.setRecords(List.of(mount));
+        when(tenantSmsConfigRepository.page(any(), any())).thenReturn(entityPage);
+        org.apollo.data.gateway.infrastructure.entity.system.TenantInfo tenant =
+                new org.apollo.data.gateway.infrastructure.entity.system.TenantInfo()
+                        .setTenantId("tenant-b").setName("租户 B");
+        when(tenantInfoRepository.list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class)))
+                .thenReturn(List.of(tenant));
+        SmsConfig config = new SmsConfig().setId(2L).setConfigName("短信配置 B");
+        when(smsConfigRepository.listByIds(any())).thenReturn(List.of(config));
+
+        var result = service.page(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 10),
+                new org.apollo.data.gateway.domain.model.dto.system.TenantSmsConfigDTO());
+
+        assertThat(result.getRecords()).hasSize(1);
+        assertThat(result.getRecords().getFirst().getTenantName()).isEqualTo("租户 B");
+        assertThat(result.getRecords().getFirst().getSmsConfigName()).isEqualTo("短信配置 B");
+        assertThat(result.getRecords().getFirst().getSmsConfigId()).isEqualTo(2L);
     }
 
 }

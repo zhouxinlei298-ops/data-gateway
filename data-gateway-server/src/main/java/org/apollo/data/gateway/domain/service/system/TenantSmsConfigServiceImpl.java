@@ -1,7 +1,13 @@
 package org.apollo.data.gateway.domain.service.system;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -19,6 +25,7 @@ import org.apollo.data.gateway.domain.model.vo.system.TenantSmsConfigVO;
 import org.apollo.data.gateway.domain.repository.system.SmsConfigRepository;
 import org.apollo.data.gateway.domain.repository.system.TenantSmsConfigRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.SmsConfig;
+import org.apollo.data.gateway.infrastructure.entity.system.TenantInfo;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantSmsConfig;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -105,8 +112,7 @@ public class TenantSmsConfigServiceImpl implements TenantSmsConfigService {
      * @return 完成字段补充后的分页记录
      */
     private Page<TenantSmsConfigVO> assignment(Page<TenantSmsConfigVO> tenantSmsConfigVOPage) {
-        tenantSmsConfigVOPage.getRecords().forEach(tenantSmsConfigVO -> {
-        });
+        fillDisplayNames(tenantSmsConfigVOPage.getRecords());
         return tenantSmsConfigVOPage;
     }
 
@@ -195,8 +201,7 @@ public class TenantSmsConfigServiceImpl implements TenantSmsConfigService {
      * @return 匹配条件的记录列表
      */
     private List<TenantSmsConfigVO> assignment(List<TenantSmsConfigVO> tenantSmsConfigVoList) {
-        tenantSmsConfigVoList.forEach(tenantSmsConfigVO -> {
-        });
+        fillDisplayNames(tenantSmsConfigVoList);
         return tenantSmsConfigVoList;
     }
 
@@ -235,7 +240,45 @@ public class TenantSmsConfigServiceImpl implements TenantSmsConfigService {
      * @return 匹配条件的租户短信挂载
      */
     private TenantSmsConfigVO assignment(TenantSmsConfigVO tenantSmsConfigVO) {
+        if (tenantSmsConfigVO == null) {
+            return null;
+        }
+        fillDisplayNames(List.of(tenantSmsConfigVO));
         return tenantSmsConfigVO;
+    }
+
+    /**
+     * 批量补充展示名称，避免列表逐行查询租户与短信配置。
+     *
+     * @param records 待增强的租户短信挂载记录
+     */
+    private void fillDisplayNames(Collection<TenantSmsConfigVO> records) {
+        if (records.isEmpty()) {
+            return;
+        }
+        Set<String> tenantIds = records.stream()
+                .map(TenantSmsConfigVO::getTenantId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Set<Long> smsConfigIds = records.stream()
+                .map(TenantSmsConfigVO::getSmsConfigId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<String, String> tenantNames = tenantIds.isEmpty() ? Map.of()
+                : tenantInfoRepository.list(new LambdaQueryWrapper<TenantInfo>()
+                        .in(TenantInfo::getTenantId, tenantIds)).stream()
+                        .filter(tenant -> tenant.getTenantId() != null && tenant.getName() != null)
+                        .collect(Collectors.toMap(TenantInfo::getTenantId, TenantInfo::getName,
+                                (left, right) -> left));
+        Map<Long, String> smsConfigNames = smsConfigIds.isEmpty() ? Map.of()
+                : smsConfigRepository.listByIds(smsConfigIds).stream()
+                        .filter(config -> config.getId() != null && config.getConfigName() != null)
+                        .collect(Collectors.toMap(SmsConfig::getId, SmsConfig::getConfigName,
+                                (left, right) -> left));
+        records.forEach(record -> {
+            record.setTenantName(tenantNames.get(record.getTenantId()));
+            record.setSmsConfigName(smsConfigNames.get(record.getSmsConfigId()));
+        });
     }
 
     /**

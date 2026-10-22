@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apollo.data.gateway.domain.model.dto.system.SmsRecordDTO;
 import org.apollo.data.gateway.domain.model.dto.system.TenantSmsConfigSaveDTO;
+import org.apollo.data.gateway.domain.model.vo.system.SmsRecordVO;
 import org.apollo.data.gateway.domain.repository.system.SmsRecordRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.SmsRecord;
 import org.apollo.data.gateway.interfaces.controller.system.SmsRecordController;
@@ -72,7 +73,27 @@ class SmsManagementContractTest {
 
         assertThat(response.getContentType()).startsWith("text/csv");
         assertThat(response.getHeader("Content-Disposition")).contains("sms-records.csv");
-        assertThat(response.getContentAsString()).contains("'=1+1", "a,\"\"b\"\"\nc", "13800000000");
+        assertThat(response.getContentAsString()).contains("'=1+1", "a,\"\"b\"\"\nc", "138****0000");
+        assertThat(response.getContentAsString()).doesNotContain("13800000000");
+    }
+
+    /**
+     * 管理端分页和详情均不得返回完整接收号码。
+     */
+    @Test
+    void masksReceiverInPageAndDetail() {
+        SmsRecordRepository repository = mock(SmsRecordRepository.class);
+        Page<SmsRecord> page = new Page<>(1, 10, 1);
+        page.setRecords(List.of(new SmsRecord().setId(1L).setReceiver("13800000000")));
+        when(repository.page(any(), any())).thenReturn(page);
+        when(repository.getById(1L)).thenReturn(new SmsRecord().setId(1L).setReceiver("13800000000"));
+        SmsRecordServiceImpl service = new SmsRecordServiceImpl(repository);
+
+        Page<SmsRecordVO> result = service.page(new Page<>(1, 10), new SmsRecordDTO());
+        SmsRecordVO detail = service.getById(1L);
+
+        assertThat(result.getRecords().getFirst().getReceiver()).isEqualTo("138****0000");
+        assertThat(detail.getReceiver()).isEqualTo("138****0000");
     }
 
     /**
