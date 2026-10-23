@@ -6,6 +6,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.domain.repository.system.TenantSignatureRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantSignature;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
@@ -17,7 +18,6 @@ import org.apollo.gateway.common.entity.ApplicationData;
 import org.apollo.gateway.common.exception.DataGatewaySignatureException;
 import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
@@ -52,8 +52,8 @@ public class SmsRequestSignatureVerifyFilter extends OncePerRequestFilter implem
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
         String tenantId = request.getHeader(GatewaySignatureConstant.SIGNATURE_TENANT_ID_HEADER);
-        if (!StringUtils.hasText(tenantId)) {
-            throw new DataGatewaySignatureException(DataGatewaySignatureException.ErrorCode.SIGNATURE_INVALID);
+        if (StringUtils.isEmpty(tenantId)) {
+            filterChain.doFilter(request, response);
         }
 
         TenantSignature signature = tenantSignatureRepository.getByTenantId(tenantId);

@@ -16,6 +16,7 @@ import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.openapi.SmsApiService;
 import org.apollo.data.gateway.domain.model.dto.system.SmsSendBatchDTO;
 import org.apollo.data.gateway.domain.model.dto.system.SmsSendDTO;
@@ -63,12 +64,17 @@ public class SmsApiServiceImpl implements SmsApiService {
     private TenantSmsClientProvider tenantSmsClientProvider;
 
     private TenantSmsService resolveSmsService(String tenantId) {
-        ArgumentAssert.notEmpty(tenantId, "租户ID不能为空");
-        String contextTenantId = RequestLocalContextHolder.getTenantId();
-        ArgumentAssert.isFalse(
-                StrUtil.isNotBlank(contextTenantId) && !StrUtil.equals(contextTenantId, tenantId),
-                "请求租户与当前租户不匹配");
-        return tenantSmsClientProvider.get(tenantId);
+        String contextTenantId = "master";
+        if (StringUtils.isNotEmpty(tenantId)){
+            contextTenantId = RequestLocalContextHolder.getTenantId();
+            ArgumentAssert.isFalse(
+                    StrUtil.isNotBlank(contextTenantId) && !StrUtil.equals(contextTenantId, tenantId),
+                    "请求租户与当前租户不匹配");
+        }else {
+            RequestLocalContextHolder.setTenantId(contextTenantId);
+        }
+        ArgumentAssert.notEmpty(contextTenantId, "租户ID不能为空");
+        return tenantSmsClientProvider.get(contextTenantId);
     }
 
     /**

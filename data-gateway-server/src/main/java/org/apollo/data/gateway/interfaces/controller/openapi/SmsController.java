@@ -48,7 +48,7 @@ public class SmsController {
     @HttpRequestLog(value = "发送验证码")
     @GetMapping("/sendVerificationCode")
     public R<String> sendVerificationCode(
-            @RequestHeader(GatewaySignatureConstant.SIGNATURE_TENANT_ID_HEADER) String tenantId,
+            @RequestHeader(value = GatewaySignatureConstant.SIGNATURE_TENANT_ID_HEADER, required = false) String tenantId,
                                           @RequestParam String mobile,
                                           @RequestParam SmsTemplateEnum smsType) {
         return R.success(smsApiService.sendVerificationCode(tenantId, mobile, smsType));
@@ -65,7 +65,7 @@ public class SmsController {
     @HttpRequestLog(value = "发送短信")
     @PostMapping("/sendMessage")
     public R<SmsRecord> sendMessage(
-            @RequestHeader(GatewaySignatureConstant.SIGNATURE_TENANT_ID_HEADER) String tenantId,
+            @RequestHeader(value = GatewaySignatureConstant.SIGNATURE_TENANT_ID_HEADER, required = false) String tenantId,
                                     @RequestBody SmsSendDTO smsTemplateDTO) {
         return R.success(smsApiService.sendMessage(tenantId, smsTemplateDTO));
     }
