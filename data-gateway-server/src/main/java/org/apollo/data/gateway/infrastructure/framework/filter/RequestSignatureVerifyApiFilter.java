@@ -7,6 +7,7 @@ import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIDat
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.signature.RequestSignatureVerifyExecutor;
 import org.apollo.data.gateway.infrastructure.framework.web.ServerApiDataExchange;
+import org.springframework.http.server.PathContainer;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.core.Ordered;
@@ -22,6 +23,11 @@ import reactor.core.publisher.Mono;
  */
 @Component
 public class RequestSignatureVerifyApiFilter implements ApiFilter, Ordered {
+
+    /**
+     * V3 推送端点的路由路径。
+     */
+    private static final String V3_PUSH_DATA_PATH = "/openapi/V3/pushData";
 
     private final RequestSignatureVerifyExecutor requestSignatureVerifyExecutor;
 
@@ -59,7 +65,26 @@ public class RequestSignatureVerifyApiFilter implements ApiFilter, Ordered {
     private boolean isV3PushData(ServerHttpRequest request) {
         return request != null
                 && HttpMethod.POST == request.getMethod()
-                && "/openapi/V3/pushData".equals(request.getURI().getRawPath());
+                && (V3_PUSH_DATA_PATH.equals(request.getURI().getRawPath())
+                        || V3_PUSH_DATA_PATH.equals(routingPath(request)));
+    }
+
+    /**
+     * 获取 MVC 路由匹配使用的路径，移除 matrix 参数并解码路径段。
+     *
+     * <p>raw path 与路由 path 任一命中 V3 时都必须验签，避免通过 path parameter 或编码路径绕过过滤器。</p>
+     *
+     * @param request 当前 HTTP 请求
+     * @return 路由层匹配的路径
+     */
+    private String routingPath(ServerHttpRequest request) {
+        StringBuilder routing = new StringBuilder();
+        for (PathContainer.Element element : request.getPath().pathWithinApplication().elements()) {
+            routing.append(element instanceof PathContainer.PathSegment
+                    ? ((PathContainer.PathSegment) element).valueToMatch()
+                    : element.value());
+        }
+        return routing.toString();
     }
 
     /**

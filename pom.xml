@@ -23,6 +23,8 @@
         <!-- maven -->
         <maven.compiler.source>${java.version}</maven.compiler.source>
         <maven.compiler.target>${java.version}</maven.compiler.target>
+        <!-- JDK 21 下允许 Mockito/ByteBuddy 动态加载 agent，避免 inline mock maker 无法重转换 bootstrap class -->
+        <argLine>-XX:+EnableDynamicAgentLoading</argLine>
         <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
         <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
         <maven-deploy-plugin.version>3.1.3</maven-deploy-plugin.version>

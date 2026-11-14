@@ -7,6 +7,7 @@ import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignature
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationSignatureVO;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
 
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -80,4 +81,42 @@ public interface ApplicationSignatureService {
      * @return ApplicationSignatureVO
      */
     ApplicationSignatureVO getByAppId(String appId);
+
+    /**
+     * 管理面签发新签名凭据；SK 只在返回值中一次性交付。
+     *
+     * @param appId 应用 ID
+     * @param validFrom 生效时间
+     * @param validUntil 过期时间
+     * @return 一次性签发结果
+     */
+    IssuedApplicationSignature issue(String appId, Instant validFrom, Instant validUntil);
+
+    /**
+     * 管理面同 AK 轮换签名凭据。
+     *
+     * @param accessKeyId 访问密钥
+     * @param newValidFrom 新版本生效时间
+     * @param newValidUntil 新版本过期时间
+     * @return 新版本一次性签发结果
+     */
+    IssuedApplicationSignature rotate(
+            String accessKeyId, Instant newValidFrom, Instant newValidUntil);
+
+    /**
+     * 按 (AK,keyVersion) 精确吊销。
+     *
+     * @param accessKeyId 访问密钥
+     * @param keyVersion 密钥版本
+     * @param reason 审计原因
+     */
+    void revoke(String accessKeyId, Integer keyVersion, String reason);
+
+    /**
+     * 清理 RETIRING 重叠窗口到期的凭据。
+     *
+     * @param overlap 重叠窗口
+     * @return 清理数量
+     */
+    int retireExpired(java.time.Duration overlap);
 }

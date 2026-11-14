@@ -1,16 +1,28 @@
 package org.apollo.data.gateway.domain.service.application;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.github.sparkzxl.signature.core.CredentialVersionState;
+import com.github.sparkzxl.signature.core.IssuedSignatureCredential;
+import com.github.sparkzxl.signature.core.LocalCsprngCredentialIssuer;
+import com.github.sparkzxl.signature.core.RotatedSignatureCredential;
+import com.github.sparkzxl.signature.core.SignatureCredentialIssueRequest;
+import com.github.sparkzxl.signature.core.SignatureCredentialIssuer;
+import com.github.sparkzxl.signature.core.SignatureSecretMaterial;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.application.ApplicationSignatureService;
+import org.apollo.data.gateway.application.service.application.IssuedApplicationSignature;
 import org.apollo.data.gateway.domain.convert.application.ApplicationSignatureConvert;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignatureDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignatureSaveDTO;
@@ -20,6 +32,7 @@ import org.apollo.data.gateway.domain.repository.application.ApplicationReposito
 import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
+import org.apollo.data.gateway.infrastructure.framework.signature.SignatureSecretProtector;
 import org.apollo.gateway.common.constant.GatewaySignatureConstant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -37,7 +50,6 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class ApplicationSignatureServiceImpl implements ApplicationSignatureService {
 
     /**
@@ -48,6 +60,29 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
     private final ApplicationSignatureRepository applicationSignatureRepository;
 
     private final ApplicationRepository applicationRepository;
+
+    private final SignatureCredentialIssuer issuer;
+
+    private final SignatureSecretProtector secretCipher;
+
+    /**
+     * 创建应用签名配置服务。
+     *
+     * @param applicationSignatureRepository 签名凭据仓储
+     * @param applicationRepository 应用与缓存仓储
+     * @param issuer 协议库凭据签发器
+     * @param secretCipher secret 加密器
+     */
+    public ApplicationSignatureServiceImpl(
+            ApplicationSignatureRepository applicationSignatureRepository,
+            ApplicationRepository applicationRepository,
+            SignatureCredentialIssuer issuer,
+            SignatureSecretProtector secretCipher) {
+        this.applicationSignatureRepository = applicationSignatureRepository;
+        this.applicationRepository = applicationRepository;
+        this.issuer = issuer;
+        this.secretCipher = secretCipher;
+    }
 
     /**
      * 分页条件查询
@@ -403,6 +438,150 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
         ApplicationSignature applicationSignature = applicationSignatureRepository.getByAppId(appId);
         ApplicationSignatureVO applicationSignatureVo = convertApplicationSignatureVo(applicationSignature);
         return assignment(applicationSignatureVo);
+    }
+
+    /**
+     * 管理面签发新凭据；secret 加密落库并一次性返回。
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300,
+            rollbackFor = Exception.class)
+    public IssuedApplicationSignature issue(String appId, Instant validFrom, Instant validUntil) {
+        String normalizedAppId = trim(appId);
+        ArgumentAssert.notNull(applicationRepository.getByAppId(normalizedAppId), "应用数据不存在");
+        SignatureCredentialIssueRequest request =
+                new SignatureCredentialIssueRequest(normalizedAppId, validFrom, validUntil);
+        IssuedSignatureCredential issued = issuer.issue(request);
+        try {
+            byte[] secret = issued.getSecret().getBytes();
+            try {
+                ApplicationSignature signature = new ApplicationSignature()
+                    .setAppId(normalizedAppId)
+                    .setSignType("STANDARD_SIGNATURE")
+                    .setSignAlgorithm(SUPPORTED_SIGN_ALGORITHM)
+                    .setAppKey(issued.getAccessKeyId())
+                    .setAppSecret(secretCipher.encrypt(secret))
+                    .setAlgorithmName("HmacSHA256")
+                    .setKeyVersion(Integer.valueOf(issued.getKeyVersion()))
+                    .setCredentialState(CredentialVersionState.ACTIVE.name())
+                    .setEnabled(true)
+                    .setValidFrom(LocalDateTime.ofInstant(validFrom, ZoneOffset.UTC))
+                    .setValidUntil(LocalDateTime.ofInstant(validUntil, ZoneOffset.UTC));
+                normalize(signature);
+                ArgumentAssert.isTrue(applicationSignatureRepository.save(signature), "签名凭据写入失败");
+                applicationRepository.clearApplicationDataCache(normalizedAppId);
+                return new IssuedApplicationSignature(
+                        issued.getAccessKeyId(), Integer.valueOf(issued.getKeyVersion()),
+                        new SignatureSecretMaterial(secret));
+            } finally {
+                Arrays.fill(secret, (byte) 0);
+            }
+        } finally {
+            issued.close();
+        }
+    }
+
+    /**
+     * 管理面同 AK 轮换；同一事务内原子完成旧 RETIRING 和新 ACTIVE。
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300,
+            rollbackFor = Exception.class)
+    public IssuedApplicationSignature rotate(
+            String accessKeyId, Instant newValidFrom, Instant newValidUntil) {
+        String normalizedKey = trim(accessKeyId);
+        ArgumentAssert.notNull(normalizedKey, "访问密钥不能为空");
+        ApplicationSignature oldSignature =
+                applicationSignatureRepository.getActiveByAppKey(normalizedKey);
+        ArgumentAssert.notNull(oldSignature, "访问密钥不存在或没有 ACTIVE 凭据");
+        SignatureCredentialIssueRequest request = new SignatureCredentialIssueRequest(
+                oldSignature.getAppId(), newValidFrom, newValidUntil);
+        RotatedSignatureCredential rotated = issuer.rotate(normalizedKey, request);
+        try {
+            byte[] secret = rotated.getSecret().getBytes();
+            try {
+                oldSignature.setCredentialState(CredentialVersionState.RETIRING.name());
+                ArgumentAssert.isTrue(applicationSignatureRepository.updateById(oldSignature),
+                        "旧签名凭据更新失败");
+                ApplicationSignature signature = new ApplicationSignature()
+                    .setAppId(oldSignature.getAppId())
+                    .setSignType(oldSignature.getSignType())
+                    .setSignAlgorithm(oldSignature.getSignAlgorithm())
+                    .setAppKey(normalizedKey)
+                    .setAppSecret(secretCipher.encrypt(secret))
+                    .setAlgorithmName(oldSignature.getAlgorithmName())
+                    .setKeyVersion(Integer.valueOf(rotated.getNewKeyVersion()))
+                    .setCredentialState(CredentialVersionState.ACTIVE.name())
+                    .setEnabled(true)
+                    .setValidFrom(LocalDateTime.ofInstant(newValidFrom, ZoneOffset.UTC))
+                    .setValidUntil(LocalDateTime.ofInstant(newValidUntil, ZoneOffset.UTC));
+                normalize(signature);
+                ArgumentAssert.isTrue(applicationSignatureRepository.save(signature), "新签名凭据写入失败");
+                applicationRepository.clearApplicationDataCache(oldSignature.getAppId());
+                return new IssuedApplicationSignature(
+                        normalizedKey, Integer.valueOf(rotated.getNewKeyVersion()),
+                        new SignatureSecretMaterial(secret));
+            } finally {
+                Arrays.fill(secret, (byte) 0);
+            }
+        } finally {
+            rotated.close();
+        }
+    }
+
+    /**
+     * 管理面按版本精确吊销。
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300,
+            rollbackFor = Exception.class)
+    public void revoke(String accessKeyId, Integer keyVersion, String reason) {
+        String normalizedKey = trim(accessKeyId);
+        ArgumentAssert.notNull(normalizedKey, "访问密钥不能为空");
+        ArgumentAssert.isTrue(keyVersion != null && keyVersion > 0, "签名密钥版本必须为正整数");
+        issuer.revoke(normalizedKey, String.valueOf(keyVersion), reason);
+        ApplicationSignature signature = applicationSignatureRepository
+            .getByAppKeyAndKeyVersion(normalizedKey, keyVersion);
+        ArgumentAssert.notNull(signature, "签名凭据不存在");
+        signature.setCredentialState(CredentialVersionState.REVOKED.name());
+        signature.setEnabled(false);
+        signature.setAppSecret(null);
+        ArgumentAssert.isTrue(applicationSignatureRepository.updateById(signature), "签名凭据吊销失败");
+        applicationRepository.clearApplicationDataCache(signature.getAppId());
+    }
+
+    /**
+     * 清理重叠窗口到期的 RETIRING 版本。
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300,
+            rollbackFor = Exception.class)
+    public int retireExpired(java.time.Duration overlap) {
+        if (!(issuer instanceof LocalCsprngCredentialIssuer localIssuer)) {
+            throw new IllegalStateException("credential issuer does not support retireExpired");
+        }
+        int count = 0;
+        for (String expiredKey : localIssuer.retireExpired(overlap)) {
+            int separator = expiredKey.lastIndexOf(':');
+            if (separator <= 0 || separator == expiredKey.length() - 1) {
+                continue;
+            }
+            ApplicationSignature signature = applicationSignatureRepository
+                .getByAppKeyAndKeyVersion(
+                        expiredKey.substring(0, separator),
+                        Integer.valueOf(expiredKey.substring(separator + 1)));
+            if (signature == null) {
+                continue;
+            }
+            signature.setCredentialState(CredentialVersionState.EXPIRED.name());
+            signature.setEnabled(false);
+            signature.setAppSecret(null);
+            ArgumentAssert.isTrue(applicationSignatureRepository.updateById(signature),
+                    "过期签名凭据更新失败");
+            applicationRepository.clearApplicationDataCache(signature.getAppId());
+            count++;
+        }
+        return count;
     }
 
     /**

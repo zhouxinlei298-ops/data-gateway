@@ -54,6 +54,11 @@ public class RegisteredTenant implements Serializable {
          */
         private String secret;
 
+        /**
+         * 当前签名密钥版本，默认 1。
+         */
+        private String keyVersion = "1";
+
     }
 
 }

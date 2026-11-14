@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.client;
 
 import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -83,13 +84,29 @@ abstract class AbstractHttpDataGatewayOperations {
         if (connectTimeout < 0 || readTimeout < 0) {
             throw new IllegalArgumentException("timeout must not be negative");
         }
-        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        SimpleClientHttpRequestFactory requestFactory = new NoRedirectSimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(connectTimeout);
         requestFactory.setReadTimeout(readTimeout);
         RestTemplate restTemplate = new RestTemplate(Arrays.<HttpMessageConverter<?>>asList(
                 new ByteArrayHttpMessageConverter(), new StringHttpMessageConverter(StandardCharsets.UTF_8)));
         restTemplate.setRequestFactory(requestFactory);
         return restTemplate;
+    }
+
+    /**
+     * 禁止 JDK HttpURLConnection 自动跟随重定向，避免签名请求被转发到其它 authority。
+     *
+     * @author zhouxinlei
+     * @since 2026-11-12
+     */
+    static final class NoRedirectSimpleClientHttpRequestFactory extends SimpleClientHttpRequestFactory {
+
+        /** {@inheritDoc} */
+        @Override
+        protected void prepareConnection(HttpURLConnection connection, String httpMethod) throws IOException {
+            super.prepareConnection(connection, httpMethod);
+            connection.setInstanceFollowRedirects(false);
+        }
     }
 
     RestOperations getRestOperations() {

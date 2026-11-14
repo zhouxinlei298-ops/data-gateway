@@ -52,8 +52,10 @@ public class SmsRequestSignatureVerifyFilter extends OncePerRequestFilter implem
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
         String tenantId = request.getHeader(GatewaySignatureConstant.SIGNATURE_TENANT_ID_HEADER);
-        if (StringUtils.isEmpty(tenantId)) {
+        if (StringUtils.isBlank(tenantId)) {
+            // 历史对接未携带租户头；保持跳过策略，避免拦截存量链路。
             filterChain.doFilter(request, response);
+            return;
         }
 
         TenantSignature signature = tenantSignatureRepository.getByTenantId(tenantId);

@@ -17,6 +17,10 @@
 - [`operations/api-filter-workflow.md`](./operations/api-filter-workflow.md) — ApiFilter 中工作流触发机制说明（含 SVG 流程图）
 - [`operations/mapping-plan-execution-flow.md`](./operations/mapping-plan-execution-flow.md) — 字段映射执行链路说明
 
+## 验证记录
+
+- [`validation/spark-signature-security-fixes-20261112.md`](./validation/spark-signature-security-fixes-20261112.md) — Spark Signature 消费方安全修复与本地聚焦测试
+
 ## 技术分析（历史快照 · 已归档）
 
 > 订单功能下线前的历史快照，**已归档至** `archive/analysis/`，不再更新；**订单相关内容已废弃**，以 [`../CLAUDE.md`](../CLAUDE.md) 与 [`../README.md`](../README.md) 的 ApiFilter 章节为准。

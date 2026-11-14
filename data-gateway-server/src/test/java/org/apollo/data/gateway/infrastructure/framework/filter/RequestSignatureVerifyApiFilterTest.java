@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.infrastructure.framework.filter;
 
+import java.net.URI;
 import java.time.Clock;
 
 import com.github.sparkzxl.signature.core.NonceStore;
@@ -11,6 +12,7 @@ import org.apollo.data.gateway.infrastructure.framework.signature.SignaturePrope
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
 import org.apollo.gateway.common.exception.DataGatewaySignatureException;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
@@ -86,13 +88,52 @@ class RequestSignatureVerifyApiFilterTest {
         verify(chain).filter(exchange);
     }
 
+    /**
+     * 验证 matrix 路径参数不能改变 MVC 路由路径后绕过 V3 验签。
+     */
+    @Test
+    void matrixPathCannotBypassV3Verification() {
+        RecordingExecutor executor = new RecordingExecutor(true);
+        RequestSignatureVerifyApiFilter filter = new RequestSignatureVerifyApiFilter(executor);
+        DefaultServerApiDataExchange exchange = exchange("/openapi/V3/pushData;x=1");
+        ApiFilterChain chain = mock(ApiFilterChain.class);
+        when(chain.filter(exchange)).thenReturn(Mono.empty());
+
+        StepVerifier.create(filter.filter(exchange, chain)).expectComplete().verify();
+
+        assertThat(executor.verified).isTrue();
+        verify(chain).filter(exchange);
+    }
+
+    /**
+     * 验证编码 slash 会被路由层解码，不能绕过 V3 验签。
+     */
+    @Test
+    void encodedSlashPathCannotBypassV3Verification() {
+        RecordingExecutor executor = new RecordingExecutor(true);
+        RequestSignatureVerifyApiFilter filter = new RequestSignatureVerifyApiFilter(executor);
+        DefaultServerApiDataExchange exchange = exchange(
+                URI.create("http://127.0.0.1/openapi%2FV3%2FpushData"));
+        ApiFilterChain chain = mock(ApiFilterChain.class);
+        when(chain.filter(exchange)).thenReturn(Mono.empty());
+
+        StepVerifier.create(filter.filter(exchange, chain)).expectComplete().verify();
+
+        assertThat(executor.verified).isTrue();
+        verify(chain).filter(exchange);
+    }
+
     private DefaultServerApiDataExchange exchange() {
         return exchange("/openapi/V3/pushData");
     }
 
     private DefaultServerApiDataExchange exchange(String uri) {
+        return exchange(URI.create(uri));
+    }
+
+    private DefaultServerApiDataExchange exchange(URI uri) {
         DefaultServerApiDataExchange exchange = new DefaultServerApiDataExchange(null,
-                MockServerHttpRequest.post(uri).build(), null);
+                MockServerHttpRequest.method(HttpMethod.POST, uri).build(), null);
         exchange.getAttributes().put(GatewayConstant.GATEWAY_SOURCE_APPLICATION_API_DATA, new ApplicationAPIData());
         return exchange;
     }
@@ -110,7 +151,7 @@ class RequestSignatureVerifyApiFilterTest {
         private final boolean valid;
 
         private RecordingExecutor(boolean valid) {
-            super((NonceStore) null, Clock.systemUTC(), new SignatureProperties(), null);
+            super((NonceStore) null, Clock.systemUTC(), new SignatureProperties(), null, null);
             this.valid = valid;
         }
 

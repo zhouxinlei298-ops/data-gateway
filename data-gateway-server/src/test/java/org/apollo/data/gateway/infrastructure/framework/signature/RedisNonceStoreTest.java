@@ -56,4 +56,19 @@ class RedisNonceStoreTest {
         assertThatThrownBy(() -> store.claim("app:nonce", 600)).isInstanceOf(IllegalStateException.class);
     }
 
+    @Test
+    void nullRedisResultIsDependencyFailureInsteadOfReplay() {
+        RedisTemplate<String, Object> redisTemplate = mock(RedisTemplate.class);
+        @SuppressWarnings("unchecked")
+        ValueOperations<String, Object> valueOperations = mock(ValueOperations.class);
+        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.setIfAbsent(anyString(), any(), any(Duration.class))).thenReturn(null);
+
+        RedisNonceStore store = new RedisNonceStore(redisTemplate);
+
+        assertThatThrownBy(() -> store.claim("app:nonce", 600))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("returned no result");
+    }
+
 }

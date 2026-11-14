@@ -21,5 +21,22 @@ public interface ApplicationSignatureRepository extends IService<ApplicationSign
      */
     ApplicationSignature getByAppId(String appId);
 
+    /**
+     * 根据访问密钥与密钥版本精确查询版本化凭据。
+     *
+     * @param appKey 访问密钥
+     * @param keyVersion 密钥版本
+     * @return ApplicationSignature
+     */
+    ApplicationSignature getByAppKeyAndKeyVersion(String appKey, Integer keyVersion);
+
+    /**
+     * 查询访问密钥的当前 ACTIVE 凭据。
+     *
+     * @param appKey 访问密钥
+     * @return ApplicationSignature
+     */
+    ApplicationSignature getActiveByAppKey(String appKey);
+
     void deleteByTenantId(String tenantId);
 }

@@ -10,11 +10,16 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.github.sparkzxl.signature.core.ByteArraySigningKeyProvider;
+import com.github.sparkzxl.signature.core.CompositeSignatureCredentialResolver;
+import com.github.sparkzxl.signature.core.CredentialVersionState;
 import com.github.sparkzxl.signature.core.HeaderField;
 import com.github.sparkzxl.signature.core.NonceGenerator;
 import com.github.sparkzxl.signature.core.NonceStore;
 import com.github.sparkzxl.signature.core.RequestSigner;
 import com.github.sparkzxl.signature.core.SignRequest;
+import com.github.sparkzxl.signature.core.SignatureCredentialDescriptor;
+import com.github.sparkzxl.signature.core.SignatureCredentialSnapshot;
+import com.github.sparkzxl.signature.core.SignatureCredentialSource;
 import com.github.sparkzxl.signature.core.SignatureHeaderNames;
 import com.github.sparkzxl.signature.core.SignatureProfile;
 import com.github.sparkzxl.signature.core.SignatureResult;
@@ -62,7 +67,7 @@ class RequestSignatureVerifyExecutorTest {
 
     @BeforeEach
     void setUp() {
-        executor = executor(Clock.systemUTC());
+        executor = executor(Clock.systemUTC(), compositeResolver());
     }
 
     @Test
@@ -121,7 +126,7 @@ class RequestSignatureVerifyExecutorTest {
     @Test
     void expiredSignedRequestFailsBeforeSignatureAndNonceChecks() {
         Instant signedAt = Instant.parse("2026-01-01T00:00:00Z");
-        RequestSignatureVerifyExecutor laterExecutor = executor(
+        RequestSignatureVerifyExecutor laterExecutor = executorWithResolver(
                 Clock.fixed(signedAt.plus(Duration.ofMinutes(10)), ZoneOffset.UTC));
         DefaultServerApiDataExchange exchange = exchange(APP_ID, body(),
                 sign(body(), APP_ID, Clock.fixed(signedAt, ZoneOffset.UTC)));
@@ -192,11 +197,42 @@ class RequestSignatureVerifyExecutorTest {
         verifyNoInteractions(nonceStore);
     }
 
-    private RequestSignatureVerifyExecutor executor(Clock clock) {
+    private RequestSignatureVerifyExecutor executor(Clock clock,
+            CompositeSignatureCredentialResolver credentials) {
         SignatureProperties properties = new SignatureProperties();
         properties.setTimestampSkew(Duration.ofMinutes(5));
         properties.setNonceTtl(Duration.ofMinutes(10));
-        return new RequestSignatureVerifyExecutor(nonceStore, clock, properties, signatureMetricsService);
+        return new RequestSignatureVerifyExecutor(nonceStore, clock, properties,
+                signatureMetricsService, credentials);
+    }
+
+    private RequestSignatureVerifyExecutor executorWithResolver(Clock clock) {
+        return executor(clock, compositeResolver());
+    }
+
+    private CompositeSignatureCredentialResolver compositeResolver() {
+        return new CompositeSignatureCredentialResolver(List.of(new StaticCredentialSource()));
+    }
+
+    private static final class StaticCredentialSource implements SignatureCredentialSource {
+        @Override
+        public int priority() {
+            return 0;
+        }
+
+        @Override
+        public SignatureCredentialSnapshot resolve(String accessKeyId, String keyVersion) {
+            if (!APP_KEY.equals(accessKeyId) || !"1".equals(keyVersion)) {
+                return null;
+            }
+            SignatureCredentialDescriptor descriptor = new SignatureCredentialDescriptor(
+                    APP_KEY, APP_ID, "1", true,
+                    Instant.EPOCH, Instant.ofEpochSecond(253402300799L), 0,
+                    "TEST", SignatureProfile.SCHEME, CredentialVersionState.ACTIVE);
+            return new SignatureCredentialSnapshot(descriptor,
+                    new com.github.sparkzxl.signature.core.SignatureSecretMaterial(
+                            SECRET.getBytes(StandardCharsets.UTF_8)));
+        }
     }
 
     private SignatureResult sign(String body, String appId) {

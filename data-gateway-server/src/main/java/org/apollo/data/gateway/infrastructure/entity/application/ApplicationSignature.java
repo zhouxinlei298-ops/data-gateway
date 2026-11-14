@@ -69,6 +69,22 @@ public class ApplicationSignature implements Serializable {
     @TableField("key_version")
     private Integer keyVersion;
 
+    @Schema(description = "凭据状态：ACTIVE / RETIRING / REVOKED / EXPIRED")
+    @TableField("credential_state")
+    private String credentialState;
+
+    @Schema(description = "是否允许验签")
+    @TableField("enabled")
+    private Boolean enabled;
+
+    @Schema(description = "生效时间")
+    @TableField("valid_from")
+    private LocalDateTime validFrom;
+
+    @Schema(description = "过期时间")
+    @TableField("valid_until")
+    private LocalDateTime validUntil;
+
     @Schema(description = "创建时间")
     @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createdAt;

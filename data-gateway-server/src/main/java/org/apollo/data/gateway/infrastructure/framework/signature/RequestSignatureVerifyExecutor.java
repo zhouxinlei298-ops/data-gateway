@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.github.sparkzxl.signature.core.ByteArraySigningKeyProvider;
+import com.github.sparkzxl.signature.core.CompositeSignatureCredentialResolver;
 import com.github.sparkzxl.signature.core.CredentialIdentity;
 import com.github.sparkzxl.signature.core.CredentialResolver;
 import com.github.sparkzxl.signature.core.CredentialValidity;
@@ -53,6 +53,8 @@ public class RequestSignatureVerifyExecutor {
 
     private final SignatureMetricsService signatureMetricsService;
 
+    private final CompositeSignatureCredentialResolver credentials;
+
     /**
      * 创建 RequestSignatureVerifyExecutor 实例。
      *
@@ -60,13 +62,16 @@ public class RequestSignatureVerifyExecutor {
      * @param clock 用于验证请求时间窗口的时钟
      * @param properties 验签时间窗口、签名作用域及防重放配置
      * @param signatureMetricsService 验签指标采集服务
+     * @param credentials 组合签名凭据来源
      */
     public RequestSignatureVerifyExecutor(com.github.sparkzxl.signature.core.NonceStore nonceStore, Clock clock,
-            SignatureProperties properties, SignatureMetricsService signatureMetricsService) {
+            SignatureProperties properties, SignatureMetricsService signatureMetricsService,
+            CompositeSignatureCredentialResolver credentials) {
         this.nonceStore = nonceStore;
         this.clock = clock;
         this.properties = properties;
         this.signatureMetricsService = signatureMetricsService;
+        this.credentials = credentials;
     }
 
     /**
@@ -118,15 +123,19 @@ public class RequestSignatureVerifyExecutor {
         SignRequest request = new SignRequest(exchange.getRequest().getMethod().name(), exchange.getRequest().getURI(),
                 headerFields(exchange.getRequest().getHeaders()), bodyBytes);
 
+        String keyVersion = applicationData.getKeyVersion() == null
+                ? "1"
+                : String.valueOf(applicationData.getKeyVersion());
+        if (!keyVersion.matches("[1-9][0-9]{0,9}")) {
+            throw invalid(DataGatewaySignatureException.ErrorCode.KEY_INVALID);
+        }
         CredentialIdentity identity;
-        try (ByteArraySigningKeyProvider signingKeys = new ByteArraySigningKeyProvider(applicationData.getAppKey(),
-                applicationData.getAppSecret().getBytes(StandardCharsets.UTF_8))) {
+        try {
             RequestVerifier verifier = new RequestVerifier(profile(),
-                    new VerificationContext(resolver(applicationData, signingKeys), nonceStore, clock),
+                    new VerificationContext(credentials, nonceStore, clock),
                     verificationPolicy());
             identity = verifier.verify(request);
-        }
-        catch (SignatureException e) {
+        } catch (SignatureException e) {
             throw translate(e);
         }
 
@@ -152,20 +161,6 @@ public class RequestSignatureVerifyExecutor {
             throw invalid(DataGatewaySignatureException.ErrorCode.KEY_INVALID);
         }
         return new VerificationPolicy((int) skew.getSeconds(), (int) maxBodyBytes);
-    }
-
-    private CredentialResolver resolver(ApplicationData applicationData, ByteArraySigningKeyProvider signingKeys) {
-        VerificationCredential credential = credential(applicationData, signingKeys);
-        return accessKeyId -> accessKeyId.equals(applicationData.getAppKey()) ? credential : null;
-    }
-
-    private VerificationCredential credential(ApplicationData applicationData,
-            ByteArraySigningKeyProvider signingKeys) {
-        CredentialIdentity identity = new CredentialIdentity(applicationData.getAppKey(), applicationData.getAppId(),
-                String.valueOf(applicationData.getKeyVersion()));
-        CredentialValidity validity = new CredentialValidity(Instant.EPOCH, Instant.ofEpochSecond(253402300799L), true);
-        SignatureVerificationAlgorithm algorithm = new HmacSha256SignatureAlgorithm(signingKeys);
-        return new VerificationCredential(identity, validity, algorithm);
     }
 
     private List<HeaderField> headerFields(HttpHeaders httpHeaders) {

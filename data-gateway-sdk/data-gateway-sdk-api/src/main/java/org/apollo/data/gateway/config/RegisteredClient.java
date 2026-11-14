@@ -249,6 +249,8 @@ public class RegisteredClient extends PlatformConfig.Config implements Serializa
 
         private String secret;
 
+        private String keyVersion = "1";
+
         /**
          * 获取请求签名算法名称。
          *
@@ -301,6 +303,24 @@ public class RegisteredClient extends PlatformConfig.Config implements Serializa
          */
         public void setSecret(String secret) {
             this.secret = secret;
+        }
+
+        /**
+         * 获取当前签名密钥版本，必须与服务端登记版本一致。
+         *
+         * @return 无前导零的正十进制密钥版本，默认 1
+         */
+        public String getKeyVersion() {
+            return keyVersion;
+        }
+
+        /**
+         * 设置当前签名密钥版本。
+         *
+         * @param keyVersion 无前导零的正十进制密钥版本
+         */
+        public void setKeyVersion(String keyVersion) {
+            this.keyVersion = keyVersion;
         }
 
     }

@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.domain.service.application;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.github.sparkzxl.signature.core.SignatureCredentialIssuer;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignatureSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.application.ApplicationSignatureUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.application.ApplicationSignatureVO;
@@ -8,6 +9,7 @@ import org.apollo.data.gateway.domain.repository.application.ApplicationReposito
 import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
+import org.apollo.data.gateway.infrastructure.framework.signature.SignatureSecretProtector;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -40,6 +42,12 @@ class ApplicationSignatureServiceImplTest {
 
     @Mock
     private ApplicationSignatureRepository applicationSignatureRepository;
+
+    @Mock
+    private SignatureCredentialIssuer signatureCredentialIssuer;
+
+    @Mock
+    private SignatureSecretProtector signatureSecretCipher;
 
     @InjectMocks
     private ApplicationSignatureServiceImpl applicationSignatureService;

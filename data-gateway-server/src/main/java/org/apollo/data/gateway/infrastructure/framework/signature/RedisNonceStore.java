@@ -43,7 +43,10 @@ public class RedisNonceStore implements NonceStore {
         try {
             Boolean claimed = redisTemplate.opsForValue()
                 .setIfAbsent(String.format(NONCE_KEY_PATTERN, key), "1", Duration.ofSeconds(ttlSeconds));
-            return Boolean.TRUE.equals(claimed);
+            if (claimed == null) {
+                throw new IllegalStateException("Redis nonce registration returned no result");
+            }
+            return claimed;
         }
         catch (RuntimeException e) {
             throw e;

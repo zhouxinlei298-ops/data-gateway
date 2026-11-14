@@ -15,6 +15,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.github.sparkzxl.signature.core.NonceGenerator;
 import com.github.sparkzxl.signature.core.NonceStore;
+import com.github.sparkzxl.signature.core.CompositeSignatureCredentialResolver;
+import com.github.sparkzxl.signature.core.CredentialVersionState;
+import com.github.sparkzxl.signature.core.SignatureCredentialDescriptor;
+import com.github.sparkzxl.signature.core.SignatureCredentialSnapshot;
+import com.github.sparkzxl.signature.core.SignatureCredentialSource;
+import com.github.sparkzxl.signature.core.SignatureProfile;
+import com.github.sparkzxl.signature.core.SignatureSecretMaterial;
 import jakarta.servlet.ServletException;
 import org.apollo.data.gateway.client.HttpDataSmsOperations;
 import org.apollo.data.gateway.client.security.RequestSigner;
@@ -131,8 +138,8 @@ class SmsSignatureContractTest {
         when(nonceStore.claim(anyString(), anyLong())).thenReturn(true);
 
         SignatureProperties properties = new SignatureProperties();
-        RequestSignatureVerifyExecutor executor = new RequestSignatureVerifyExecutor(nonceStore, CLOCK, properties,
-                new SignatureMetricsService(null));
+        RequestSignatureVerifyExecutor executor = new RequestSignatureVerifyExecutor(nonceStore, CLOCK,
+                properties, new SignatureMetricsService(null), credentialResolver());
         SmsRequestSignatureVerifyFilter smsFilter = new SmsRequestSignatureVerifyFilter(tenantSignatureRepository,
                 executor);
         CachingRequestBodyFilter cachingFilter = new CachingRequestBodyFilter(properties,
@@ -190,6 +197,31 @@ class SmsSignatureContractTest {
             .setKeyVersion(1)
             .setStatus(true)
             .setIsDelete(false);
+    }
+
+    private static CompositeSignatureCredentialResolver credentialResolver() {
+        return new CompositeSignatureCredentialResolver(
+                Collections.singletonList(new TenantCredentialSource()));
+    }
+
+    private static final class TenantCredentialSource implements SignatureCredentialSource {
+        @Override
+        public int priority() {
+            return 0;
+        }
+
+        @Override
+        public SignatureCredentialSnapshot resolve(String accessKeyId, String keyVersion) {
+            if (!ACCESS_KEY_ID.equals(accessKeyId) || !"1".equals(keyVersion)) {
+                return null;
+            }
+            return new SignatureCredentialSnapshot(
+                    new SignatureCredentialDescriptor(
+                            ACCESS_KEY_ID, TENANT_ID, "1", true, Instant.EPOCH,
+                            Instant.ofEpochSecond(253402300799L), 0, "TEST",
+                            SignatureProfile.SCHEME, CredentialVersionState.ACTIVE),
+                    new SignatureSecretMaterial(SECRET.getBytes(StandardCharsets.UTF_8)));
+        }
     }
 
     /**

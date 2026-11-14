@@ -2,6 +2,7 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 
 import java.io.IOException;
 import java.time.Clock;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.github.sparkzxl.signature.core.NonceStore;
 import org.apollo.data.gateway.domain.repository.system.TenantSignatureRepository;
@@ -81,11 +82,11 @@ class SmsRequestSignatureVerifyFilterTest {
     }
 
     @Test
-    void rejectsMissingTenantIdentity() {
-        assertThatThrownBy(() -> filter.doFilter(request(null), new MockHttpServletResponse(),
-                (currentRequest, currentResponse) -> {
-                }))
-            .isInstanceOf(DataGatewaySignatureException.class);
+    void skipsMissingTenantIdentityForHistoricalIntegration() throws Exception {
+        AtomicInteger downstreamCalls = new AtomicInteger();
+        filter.doFilter(request(null), new MockHttpServletResponse(),
+                (currentRequest, currentResponse) -> downstreamCalls.incrementAndGet());
+        assertThat(downstreamCalls).hasValue(1);
         verifyNoInteractions(repository);
     }
 
@@ -139,7 +140,7 @@ class SmsRequestSignatureVerifyFilterTest {
         private String verifiedTenantId;
 
         private RecordingExecutor() {
-            super((NonceStore) null, Clock.systemUTC(), new SignatureProperties(), null);
+            super((NonceStore) null, Clock.systemUTC(), new SignatureProperties(), null, null);
         }
 
         @Override

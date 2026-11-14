@@ -106,7 +106,8 @@ public class RequestSigner {
         }
         validateConfiguration(signatureConfig);
         byte[] secret = signatureConfig.getSecret().getBytes(StandardCharsets.UTF_8);
-        try (ByteArraySigningKeyProvider keys = new ByteArraySigningKeyProvider(signatureConfig.getAppKey(), secret)) {
+        try (ByteArraySigningKeyProvider keys = new ByteArraySigningKeyProvider(
+                signatureConfig.getAppKey(), signatureConfig.getKeyVersion(), secret)) {
             com.github.sparkzxl.signature.core.RequestSigner signer = new com.github.sparkzxl.signature.core.RequestSigner(
                     profile(), keys, clock, nonceGenerator);
             List<HeaderField> headerFields = new ArrayList<>();
@@ -148,7 +149,8 @@ public class RequestSigner {
         }
         validateTenantConfiguration(signatureConfig);
         byte[] secret = signatureConfig.getSecret().getBytes(StandardCharsets.UTF_8);
-        try (ByteArraySigningKeyProvider keys = new ByteArraySigningKeyProvider(signatureConfig.getAppKey(), secret)) {
+        try (ByteArraySigningKeyProvider keys = new ByteArraySigningKeyProvider(
+                signatureConfig.getAppKey(), signatureConfig.getKeyVersion(), secret)) {
             com.github.sparkzxl.signature.core.RequestSigner signer = new com.github.sparkzxl.signature.core.RequestSigner(
                     profile(), keys, clock, nonceGenerator);
             List<HeaderField> headerFields = new ArrayList<>();
@@ -171,24 +173,34 @@ public class RequestSigner {
         }
     }
 
+    /**
+     * 校验应用签名配置；keyVersion 必须与服务端登记一致。
+     */
     private void validateConfiguration(RegisteredClient.Signature signatureConfig) {
         if (signatureConfig == null) {
             throw new IllegalArgumentException("V3 signature configuration is required");
         }
         if (!SignatureProfile.SCHEME.equals(signatureConfig.getAlgorithm()) || signatureConfig.getAppKey() == null
                 || signatureConfig.getAppKey().trim().isEmpty() || signatureConfig.getSecret() == null
-                || signatureConfig.getSecret().getBytes(StandardCharsets.UTF_8).length < 32) {
+                || signatureConfig.getSecret().getBytes(StandardCharsets.UTF_8).length < 32
+                || signatureConfig.getKeyVersion() == null
+                || !signatureConfig.getKeyVersion().matches("[1-9][0-9]{0,9}")) {
             throw new IllegalArgumentException("Invalid Spark Signature configuration");
         }
     }
 
+    /**
+     * 校验租户签名配置；keyVersion 必须与服务端登记一致。
+     */
     private void validateTenantConfiguration(RegisteredTenant.Signature signatureConfig) {
         if (signatureConfig == null) {
             throw new IllegalArgumentException("Tenant signature configuration is required");
         }
         if (!SignatureProfile.SCHEME.equals(signatureConfig.getAlgorithm()) || signatureConfig.getAppKey() == null
                 || signatureConfig.getAppKey().trim().isEmpty() || signatureConfig.getSecret() == null
-                || signatureConfig.getSecret().getBytes(StandardCharsets.UTF_8).length < 32) {
+                || signatureConfig.getSecret().getBytes(StandardCharsets.UTF_8).length < 32
+                || signatureConfig.getKeyVersion() == null
+                || !signatureConfig.getKeyVersion().matches("[1-9][0-9]{0,9}")) {
             throw new IllegalArgumentException("Invalid Spark Signature configuration");
         }
     }

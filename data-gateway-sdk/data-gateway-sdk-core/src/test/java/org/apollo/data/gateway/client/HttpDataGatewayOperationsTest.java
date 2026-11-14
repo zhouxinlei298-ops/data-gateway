@@ -2,7 +2,9 @@ package org.apollo.data.gateway.client;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.net.HttpURLConnection;
 import java.net.URI;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.Security;
 import java.time.Clock;
@@ -280,6 +282,24 @@ class HttpDataGatewayOperationsTest {
                 HttpDataGatewayOperations.defaultObjectMapper(), 100, 200);
 
         assertThat(defaultClient.getRestOperations()).isInstanceOf(RestTemplate.class);
+    }
+
+    /**
+     * 验证默认 HTTP 客户端禁用自动重定向，签名请求不会被转发到其它 authority。
+     *
+     * @throws Exception 测试执行异常
+     */
+    @Test
+    void defaultClientDisablesHttpRedirects() throws Exception {
+        RestTemplate restTemplate = HttpDataGatewayOperations.defaultRestTemplate(100, 100);
+        HttpURLConnection connection = (HttpURLConnection) new URL("http://127.0.0.1").openConnection();
+        connection.setInstanceFollowRedirects(true);
+
+        assertThat(restTemplate.getRequestFactory())
+            .isInstanceOf(AbstractHttpDataGatewayOperations.NoRedirectSimpleClientHttpRequestFactory.class);
+        new AbstractHttpDataGatewayOperations.NoRedirectSimpleClientHttpRequestFactory()
+            .prepareConnection(connection, "POST");
+        assertThat(connection.getInstanceFollowRedirects()).isFalse();
     }
 
     /**
