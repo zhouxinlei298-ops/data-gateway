@@ -22,6 +22,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestOperations;
+import org.springframework.web.client.RestTemplate;
 
 /**
  * 基于 HTTP 的数据网关短信操作实现。
@@ -37,6 +38,11 @@ import org.springframework.web.client.RestOperations;
 public class HttpDataSmsOperations extends AbstractHttpDataGatewayOperations implements DataSmsOperations {
 
     private static final int DEFAULT_TIMEOUT_MS = 15_000;
+
+    /**
+     * 默认租户ID：租户ID为空或空白时回退，与服务端发短信入口的缺省租户契约一致。
+     */
+    private static final String DEFAULT_TENANT_ID = "master";
 
     private static final MediaType JSON_CONTENT_TYPE = new MediaType(MediaType.APPLICATION_JSON, StandardCharsets.UTF_8);
 
@@ -116,7 +122,7 @@ public class HttpDataSmsOperations extends AbstractHttpDataGatewayOperations imp
      * @param readTimeout 读取超时时间，单位毫秒
      * @return HTTP 模板
      */
-    public static org.springframework.web.client.RestTemplate defaultRestTemplate(int connectTimeout, int readTimeout) {
+    public static RestTemplate defaultRestTemplate(int connectTimeout, int readTimeout) {
         return HttpDataGatewayOperations.defaultRestTemplate(connectTimeout, readTimeout);
     }
 
@@ -128,9 +134,22 @@ public class HttpDataSmsOperations extends AbstractHttpDataGatewayOperations imp
     }
 
     /**
+     * 解析请求租户ID：空白时回退默认租户，与发送短信接口允许缺省租户的契约保持闭环。
+     *
+     * @param tenantId 调用方传入的租户ID
+     * @return 非空白租户ID
+     */
+    private static String resolveTenantId(String tenantId) {
+        if (tenantId == null || tenantId.trim().isEmpty()) {
+            return DEFAULT_TENANT_ID;
+        }
+        return tenantId;
+    }
+
+    /**
      * 发送短信验证码。
      *
-     * @param tenantId 租户ID
+     * @param tenantId 租户ID，空白时回退默认租户
      * @param mobile 手机号
      * @param smsType 短信类型
      * @return 数据网关响应
@@ -142,17 +161,17 @@ public class HttpDataSmsOperations extends AbstractHttpDataGatewayOperations imp
         query.put("smsType", smsType);
         if (requestSigner != null) {
             return exchangeSigned(HttpMethod.GET, "/sms/sendVerificationCode", query, null,
-                    getObjectMapper().constructType(String.class), requireTenantId(tenantId));
+                    getObjectMapper().constructType(String.class), resolveTenantId(tenantId));
         }
         return exchange(HttpMethod.GET, "/sms/sendVerificationCode", query, RegisteredTenant.TENANT_ID_HEADER,
-                requireTenantId(tenantId), null,
+                resolveTenantId(tenantId), null,
                 getObjectMapper().constructType(String.class));
     }
 
     /**
      * 发送单条短信。
      *
-     * @param tenantId 租户ID
+     * @param tenantId 租户ID，空白时回退默认租户
      * @param request 短信发送请求
      * @return 短信发送记录
      */
@@ -164,7 +183,7 @@ public class HttpDataSmsOperations extends AbstractHttpDataGatewayOperations imp
     /**
      * 批量发送短信。
      *
-     * @param tenantId 租户ID
+     * @param tenantId 租户ID，空白时回退默认租户
      * @param batchRequest 批量短信发送请求
      * @return 短信发送记录列表
      */
@@ -178,10 +197,10 @@ public class HttpDataSmsOperations extends AbstractHttpDataGatewayOperations imp
     private <T> DR<T> post(String path, String tenantId, Object requestBody, JavaType resultType) {
         if (requestSigner != null) {
             return exchangeSigned(HttpMethod.POST, path, Collections.emptyMap(), requestBody, resultType,
-                    requireTenantId(tenantId));
+                    resolveTenantId(tenantId));
         }
         return exchange(HttpMethod.POST, path, Collections.emptyMap(), RegisteredTenant.TENANT_ID_HEADER,
-                requireTenantId(tenantId), requestBody,
+                resolveTenantId(tenantId), requestBody,
                 resultType);
     }
 

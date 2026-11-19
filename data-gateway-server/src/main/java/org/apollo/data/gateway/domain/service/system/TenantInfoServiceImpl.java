@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.service.system;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -7,6 +8,8 @@ import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apollo.data.gateway.application.service.system.TenantInfoService;
 import org.apollo.data.gateway.domain.convert.system.TenantInfoConvert;
 import org.apollo.data.gateway.domain.model.dto.system.TenantInfoDTO;
@@ -29,6 +32,7 @@ import org.apollo.data.gateway.domain.repository.system.TenantInfoRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantAPI;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantInfo;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -289,7 +293,14 @@ public class TenantInfoServiceImpl implements TenantInfoService {
     public boolean save(TenantInfoSaveDTO tenantInfoSaveDto) {
         saveCheck(tenantInfoSaveDto);
         TenantInfo tenantInfo = convertTenantInfoSaveModel(tenantInfoSaveDto);
-        return tenantInfoRepository.save(tenantInfo);
+        try {
+            return tenantInfoRepository.save(tenantInfo);
+        } catch (DuplicateKeyException e) {
+            // 数据库唯一索引uk_tenant_info_tenant_id并发兜底：应用层count校验与INSERT之间存在竞态，冲突时转为友好提示
+            log.warn("租户创建命中唯一索引冲突，tenantId={}", tenantInfoSaveDto.getTenantId(), e);
+            ArgumentAssert.isTrue(false, "租户ID【{}】已存在，不允许重复创建", tenantInfoSaveDto.getTenantId());
+            return false;
+        }
     }
 
     /**
@@ -300,7 +311,17 @@ public class TenantInfoServiceImpl implements TenantInfoService {
      * @since 2025-06-09
      */
     private void saveCheck(TenantInfoSaveDTO tenantInfoSaveDto) {
-
+        // 规范化入参：去除首尾空白后回写，防止“ prod”这类输入绕过唯一性校验后产生第二个同名租户ID
+        String tenantId = StringUtils.trim(tenantInfoSaveDto.getTenantId());
+        ArgumentAssert.notEmpty(tenantId, "租户ID不能为空");
+        String name = StringUtils.trim(tenantInfoSaveDto.getName());
+        ArgumentAssert.notEmpty(name, "租户名称不能为空");
+        tenantInfoSaveDto.setTenantId(tenantId);
+        tenantInfoSaveDto.setName(name);
+        // 租户ID全局唯一校验：重名租户ID会在删除时按tenantId级联误删生产数据，创建阶段必须拦截
+        long count = tenantInfoRepository.count(new LambdaQueryWrapper<TenantInfo>()
+                .eq(TenantInfo::getTenantId, tenantId));
+        ArgumentAssert.isTrue(count == 0, "租户ID【{}】已存在，不允许重复创建", tenantId);
     }
 
     /**
@@ -341,7 +362,18 @@ public class TenantInfoServiceImpl implements TenantInfoService {
      * @since 2025-06-09
      */
     private void updateCheck(TenantInfoUpdateDTO tenantInfoUpdateDto) {
-
+        Long id = tenantInfoUpdateDto.getId();
+        ArgumentAssert.notNull(id, "id不能为空");
+        TenantInfo tenantInfo = tenantInfoRepository.getById(id);
+        ArgumentAssert.notNull(tenantInfo, "租户信息不存在");
+        String tenantId = StringUtils.trim(tenantInfoUpdateDto.getTenantId());
+        if (StringUtils.isEmpty(tenantId)) {
+            // tenantId为空表示本次不修改租户ID，MyBatis Plus默认不更新空字段
+            return;
+        }
+        // 租户ID是全链路数据关联键：级联业务数据、登录上下文、签名配置均按tenantId关联，变更会导致数据失联，禁止修改
+        ArgumentAssert.isTrue(Strings.CS.equals(tenantInfo.getTenantId(), tenantId), "租户ID不允许修改");
+        // 校验通过后不回写DTO：转换出的实体tenantId保持null，MyBatis Plus按非空策略跳过tenant_id列，避免同值回写
     }
 
     /**
@@ -367,7 +399,10 @@ public class TenantInfoServiceImpl implements TenantInfoService {
      */
     public TenantInfo convertUpdateTenantInfoModel(TenantInfoUpdateDTO tenantInfoUpdateDto) {
         ArgumentAssert.notNull(tenantInfoUpdateDto.getId(), "id不能为空");
-        return TenantInfoConvert.INSTANCE.convertTenantInfo(tenantInfoUpdateDto);
+        TenantInfo tenantInfo = TenantInfoConvert.INSTANCE.convertTenantInfo(tenantInfoUpdateDto);
+        // 租户ID不参与修改：实体tenantId置null，MyBatis Plus按非空策略跳过tenant_id列，避免DTO原值被回写
+        tenantInfo.setTenantId(null);
+        return tenantInfo;
     }
 
     /**
@@ -384,6 +419,11 @@ public class TenantInfoServiceImpl implements TenantInfoService {
         TenantInfo tenantInfo = tenantInfoRepository.getById(id);
         ArgumentAssert.notNull(tenantInfo, "租户信息不存在");
         String tenantId = tenantInfo.getTenantId();
+        // 删除兜底防线：同一租户ID存在多条记录说明历史数据已脏，按tenantId级联删除会连带清空其他租户的生产数据，必须先人工处理
+        long duplicateCount = tenantInfoRepository.count(new LambdaQueryWrapper<TenantInfo>()
+                .eq(TenantInfo::getTenantId, tenantId));
+        ArgumentAssert.isTrue(duplicateCount == 1,
+                "租户ID【{}】存在{}条重复记录，为避免误删生产数据已阻止删除，请先人工处理重复租户", tenantId, duplicateCount);
         apiHeaderRepository.deleteByTenantId(tenantId);
         apiRequestFieldRepository.deleteByTenantId(tenantId);
         apiResponseFieldRepository.deleteByTenantId(tenantId);

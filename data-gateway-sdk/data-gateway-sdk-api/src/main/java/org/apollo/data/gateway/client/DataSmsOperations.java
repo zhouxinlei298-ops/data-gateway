@@ -20,7 +20,7 @@ public interface DataSmsOperations {
     /**
      * 发送短信验证码。
      *
-     * @param tenantId 租户ID
+     * @param tenantId 租户ID，允许为空；为空或空白时服务端回退 master 默认租户与短信配置
      * @param mobile 手机号
      * @param smsType 短信类型
      * @return 数据网关响应
@@ -30,7 +30,7 @@ public interface DataSmsOperations {
     /**
      * 发送单条短信。
      *
-     * @param tenantId 租户ID
+     * @param tenantId 租户ID，允许为空；为空或空白时服务端回退 master 默认租户与短信配置
      * @param request 短信发送请求
      * @return 短信发送记录
      */
@@ -39,7 +39,7 @@ public interface DataSmsOperations {
     /**
      * 批量发送短信。
      *
-     * @param tenantId 租户ID
+     * @param tenantId 租户ID，允许为空；为空或空白时服务端回退 master 默认租户与短信配置
      * @param batchRequest 批量短信发送请求
      * @return 短信发送记录列表
      */

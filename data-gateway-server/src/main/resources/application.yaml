@@ -6,6 +6,9 @@ apollo:
       timestamp-skew: 5m
       nonce-ttl: 10m
       max-body-size: 1MB
+      credential-crypto:
+        # 本地开发专用密钥（Base64，解码后32字节）；生产环境必须走受保护配置独立生成
+        secret-encryption-key: nvGBxXwc7DtYr9/DdgTsaU84Tiugq3bSvQgn8vbRmLc=
 server:
   shutdown: graceful
   port: 8090

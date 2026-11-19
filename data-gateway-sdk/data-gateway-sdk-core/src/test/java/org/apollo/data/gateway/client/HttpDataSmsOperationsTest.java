@@ -20,7 +20,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestOperations;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 /**
  * {@link HttpDataSmsOperations} 单元测试。
@@ -82,12 +81,18 @@ class HttpDataSmsOperationsTest {
     }
 
     /**
-     * 验证缺少租户身份时快速失败。
+     * 验证空白租户ID回退默认租户 master 发送，与服务端允许缺省租户的契约闭环。
      */
     @Test
-    void rejectsBlankTenantIdBeforeHttpRequest() {
-        assertThatIllegalArgumentException().isThrownBy(() -> operations.sendMessage(" ", new SmsSendRequest()));
-        assertThat(restOperations.invocations).isEmpty();
+    void fallsBackToMasterWhenTenantIdIsBlank() {
+        restOperations.nextBody = "{\"code\":200,\"message\":\"ok\",\"success\":true,"
+                + "\"result\":{\"id\":1,\"requestId\":\"single-request\"}}";
+
+        DR<SmsRecordResponse> sendResponse = operations.sendMessage(" ", new SmsSendRequest());
+
+        assertThat(sendResponse.getResult().getId()).isEqualTo(1L);
+        assertThat(restOperations.invocations).hasSize(1);
+        assertThat(restOperations.invocations.get(0).getTenantId()).isEqualTo("master");
     }
 
     /**

@@ -5,6 +5,7 @@ import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apollo.data.gateway.application.service.api.ModelDataScopeRepository;
 import org.apollo.data.gateway.application.service.api.ModelScopeRepository;
 import org.apollo.data.gateway.domain.repository.api.*;
@@ -179,8 +180,8 @@ public class ModelScopeRefreshService {
     }
 
     private boolean matchesApiModel(Api api, Model model) {
-        return StringUtils.equals(model.getCode(), api.getModelCode())
-                && (StringUtils.isBlank(api.getAppType()) || StringUtils.equals(model.getType(), api.getAppType()));
+        return Strings.CS.equals(model.getCode(), api.getModelCode())
+                && (StringUtils.isBlank(api.getAppType()) || Strings.CS.equals(model.getType(), api.getAppType()));
     }
 
     private String resolveTenantName(String tenantId) {

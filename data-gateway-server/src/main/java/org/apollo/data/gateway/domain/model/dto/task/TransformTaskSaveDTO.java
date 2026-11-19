@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.domain.model.dto.task;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
@@ -82,6 +83,7 @@ public class TransformTaskSaveDTO implements Serializable {
 
     @Schema(description = "最大重试次数", example = "1")
     @NotNull(message = "最大重试次数不能为空")
+    @Min(value = 0, message = "最大重试次数不能小于0")
     private Integer maxRetries;
 
 }

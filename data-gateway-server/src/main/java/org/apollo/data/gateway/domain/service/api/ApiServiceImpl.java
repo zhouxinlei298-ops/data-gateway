@@ -21,6 +21,7 @@ import org.apache.commons.compress.utils.FileNameUtils;
 import org.apache.commons.compress.utils.Lists;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apache.http.entity.ContentType;
 import org.apollo.data.gateway.application.service.api.ApiService;
 import org.apollo.data.gateway.domain.convert.api.ApiConvert;
@@ -36,14 +37,20 @@ import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
+import org.apollo.data.gateway.domain.repository.api.ModelRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.data.gateway.infrastructure.framework.enums.ApiRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.ApiTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.importsupport.ImportLockFailureStrategy;
 import org.apollo.gateway.common.entity.ApiData;
@@ -103,6 +110,9 @@ public class ApiServiceImpl implements ApiService {
     private final ApplicationRepository applicationRepository;
     private final TransformTaskRepository transformTaskRepository;
     private final ModelScopeRefreshService modelScopeRefreshService;
+    private final ModelRepository modelRepository;
+    private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
+    private final WorkflowTriggerRepository workflowTriggerRepository;
     /**
      * 分页条件查询
      *
@@ -357,15 +367,18 @@ public class ApiServiceImpl implements ApiService {
     private void saveCheck(ApiSaveDTO apiSaveDto) {
         Application application = applicationRepository.getByAppId(apiSaveDto.getAppId());
         ArgumentAssert.notNull(application, "应用不存在");
+        assertApplicationTenant(application);
         apiSaveDto.setAppType(application.getAppType());
         apiSaveDto.setAppName(application.getAppName());
-        String rpcType = apiSaveDto.getRpcType();
-        if (RpcTypeEnum.HTTP.getCode().equals(rpcType)) {
+        validateRpcType(apiSaveDto.getRpcType());
+        validateApiType(apiSaveDto.getApiType());
+        if (RpcTypeEnum.HTTP.getCode().equals(apiSaveDto.getRpcType())) {
             ArgumentAssert.notEmpty(apiSaveDto.getRequestMethod(), "HTTP方法不能为空");
         }
         validateApiRole(apiSaveDto.getApiRole());
         validateRoleSchema(apiSaveDto.getApiRole(), apiSaveDto.getResponseResultSchema());
         validateRoleEncryption(apiSaveDto.getApiRole(), apiSaveDto.getRequestIsEncrypted(), apiSaveDto.getResponseIsEncrypted());
+        validateModelExists(application.getAppType(), apiSaveDto.getModelCode());
         long count = apiRepository.count(new LambdaQueryWrapper<Api>().eq(Api::getAppId, apiSaveDto.getAppId())
                 .eq(Api::getModelCode, apiSaveDto.getModelCode()));
         ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个模型接口");
@@ -394,22 +407,23 @@ public class ApiServiceImpl implements ApiService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiUpdateDTO apiUpdateDto) {
+        ArgumentAssert.notNull(apiUpdateDto.getId(), "id不能为空");
         Api originalApi = apiRepository.getById(apiUpdateDto.getId());
-        updateCheck(apiUpdateDto);
+        ArgumentAssert.notNull(originalApi, "API接口定义不存在");
+        updateCheck(apiUpdateDto, originalApi);
         Api api = convertUpdateApiModel(apiUpdateDto);
         normalizeRoleOwnedFields(api);
         LambdaUpdateWrapper<Api> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(api, lambdaUpdateWrapper);
-        apiRepository.clearApiDataCache(api.getId());
         boolean updated = apiRepository.update(api, lambdaUpdateWrapper);
         if (updated) {
             modelScopeRefreshService.refreshModelScopeByApiId(api.getId());
-            if (originalApi != null) {
-                modelScopeRefreshService.pruneModelScope(
-                        originalApi.getTenantId(),
-                        originalApi.getAppType(),
-                        originalApi.getModelCode());
-            }
+            modelScopeRefreshService.pruneModelScope(
+                    originalApi.getTenantId(),
+                    originalApi.getAppType(),
+                    originalApi.getModelCode());
+            // 缓存失效延后到事务提交后执行，避免提交前并发读回填脏缓存
+            registerApiCacheInvalidation(originalApi, api);
         }
         return updated;
     }
@@ -418,28 +432,32 @@ public class ApiServiceImpl implements ApiService {
      * 更新检查
      *
      * @param apiUpdateDto: API接口定义更新对象
+     * @param originalApi:  库中原API记录
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void updateCheck(ApiUpdateDTO apiUpdateDto) {
-        String rpcType = apiUpdateDto.getRpcType();
-        if (RpcTypeEnum.HTTP.getCode().equals(rpcType)) {
+    private void updateCheck(ApiUpdateDTO apiUpdateDto, Api originalApi) {
+        validateRpcType(apiUpdateDto.getRpcType());
+        validateApiType(apiUpdateDto.getApiType());
+        if (RpcTypeEnum.HTTP.getCode().equals(apiUpdateDto.getRpcType())) {
             ArgumentAssert.notEmpty(apiUpdateDto.getRequestMethod(), "HTTP方法不能为空");
         }
         validateApiRole(apiUpdateDto.getApiRole());
         validateRoleSchema(apiUpdateDto.getApiRole(), apiUpdateDto.getResponseResultSchema());
         validateRoleEncryption(apiUpdateDto.getApiRole(), apiUpdateDto.getRequestIsEncrypted(), apiUpdateDto.getResponseIsEncrypted());
-        Api originalApi = apiRepository.getById(apiUpdateDto.getId());
-        ArgumentAssert.notNull(originalApi, "API接口定义不存在");
-        ArgumentAssert.isTrue(StringUtils.equals(originalApi.getApiRole(), apiUpdateDto.getApiRole()), "接口用途角色不允许修改");
+        // 应用ID是数据面路由与模型范围的关联键，禁止修改（与租户ID不可变同一模式）
+        ArgumentAssert.isTrue(Strings.CS.equals(originalApi.getAppId(), apiUpdateDto.getAppId()), "应用ID不允许修改");
+        ArgumentAssert.isTrue(Strings.CS.equals(originalApi.getApiRole(), apiUpdateDto.getApiRole()), "接口用途角色不允许修改");
         if (isApiReferenced(originalApi)) {
-            ArgumentAssert.isTrue(StringUtils.equals(originalApi.getModelCode(), apiUpdateDto.getModelCode()), "API已被任务引用，不允许修改模型编码");
+            ArgumentAssert.isTrue(Strings.CS.equals(originalApi.getModelCode(), apiUpdateDto.getModelCode()), "API已被任务引用，不允许修改模型编码");
         }
+        // 查重以库中生效的应用为准：appId不参与更新，按DTO传入值查重会与落库基准漂移
         long count = apiRepository.count(new LambdaQueryWrapper<Api>()
-                .ne(Api::getId, apiUpdateDto.getId())
-                .eq(Api::getAppId, apiUpdateDto.getAppId())
+                .ne(Api::getId, originalApi.getId())
+                .eq(Api::getAppId, originalApi.getAppId())
                 .eq(Api::getModelCode, apiUpdateDto.getModelCode()));
         ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个模型接口");
+        validateModelExists(originalApi.getAppType(), apiUpdateDto.getModelCode());
     }
 
     /**
@@ -480,6 +498,92 @@ public class ApiServiceImpl implements ApiService {
         api.setAppType(null);
         api.setAppName(null);
         return api;
+    }
+
+    /**
+     * 断言应用归属当前租户上下文，阻断跨租户引用通道。
+     *
+     * @param application 应用记录
+     */
+    private void assertApplicationTenant(Application application) {
+        String currentTenantId = RequestLocalContextHolder.getTenantId();
+        ArgumentAssert.notEmpty(currentTenantId, "租户上下文不能为空");
+        ArgumentAssert.isTrue(Strings.CS.equals(application.getTenantId(), currentTenantId),
+                "应用【{}】不属于当前租户", application.getAppId());
+    }
+
+    /**
+     * 校验RPC类型枚举合法性。
+     *
+     * @param rpcType RPC类型编码
+     */
+    private void validateRpcType(String rpcType) {
+        ArgumentAssert.notEmpty(rpcType, "RPC类型不能为空");
+        ArgumentAssert.notNull(RpcTypeEnum.get(rpcType), "RPC类型非法");
+    }
+
+    /**
+     * 校验API类型枚举合法性。
+     *
+     * @param apiType API类型编码
+     */
+    private void validateApiType(String apiType) {
+        if (StringUtils.isNotEmpty(apiType)) {
+            ArgumentAssert.notNull(ApiTypeEnum.get(apiType), "API类型非法");
+        }
+    }
+
+    /**
+     * 校验模型编码在指定应用类型下存在。
+     *
+     * @param appType   应用类型
+     * @param modelCode 模型编码
+     */
+    private void validateModelExists(String appType, String modelCode) {
+        ArgumentAssert.notNull(modelRepository.getByCode(appType, modelCode), "模型【{}】不存在", modelCode);
+    }
+
+    /**
+     * 注册事务提交后的API数据缓存失效：改modelCode时按租户级兜底清理新旧键，失败仅记录日志。
+     *
+     * @param originalApi 更新前的原API记录
+     * @param updatedApi  本次更新的API记录
+     */
+    private void registerApiCacheInvalidation(Api originalApi, Api updatedApi) {
+        boolean modelCodeChanged = !Strings.CS.equals(originalApi.getModelCode(), updatedApi.getModelCode());
+        Runnable cacheInvalidation = () -> {
+            clearApiDataCacheQuietly(updatedApi.getId());
+            if (modelCodeChanged) {
+                try {
+                    apiRepository.clearApiDataCacheByTenantId(originalApi.getTenantId());
+                } catch (Exception ex) {
+                    log.error("提交后按租户清理API数据缓存失败：tenantId={}", originalApi.getTenantId(), ex);
+                }
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    cacheInvalidation.run();
+                }
+            });
+        } else {
+            cacheInvalidation.run();
+        }
+    }
+
+    /**
+     * 容错清理API数据缓存。
+     *
+     * @param apiId API主键
+     */
+    private void clearApiDataCacheQuietly(Long apiId) {
+        try {
+            apiRepository.clearApiDataCache(apiId);
+        } catch (Exception ex) {
+            log.error("提交后清理API数据缓存失败：apiId={}", apiId, ex);
+        }
     }
 
     private void validateApiRole(String apiRole) {
@@ -527,7 +631,18 @@ public class ApiServiceImpl implements ApiService {
         long targetCount = transformTaskRepository.count(new LambdaQueryWrapper<TransformTask>()
                 .eq(TransformTask::getTargetAppId, api.getAppId())
                 .eq(TransformTask::getTargetModelCode, api.getModelCode()));
-        return targetCount > 0;
+        if (targetCount > 0) {
+            return true;
+        }
+        // 工作流节点与触发器按模型编码全局路由（无appId维度），API改模型编码后工作流会静默停摆，一并纳入引用保护
+        long nodeCount = workflowTaskNodeRepository.count(new LambdaQueryWrapper<WorkflowTaskNode>()
+                .eq(WorkflowTaskNode::getSourceModelCode, api.getModelCode()));
+        if (nodeCount > 0) {
+            return true;
+        }
+        long triggerCount = workflowTriggerRepository.count(new LambdaQueryWrapper<WorkflowTrigger>()
+                .eq(WorkflowTrigger::getStartModelCode, api.getModelCode()));
+        return triggerCount > 0;
     }
 
     /**
@@ -541,8 +656,18 @@ public class ApiServiceImpl implements ApiService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
-        apiRepository.clearApiDataCache(id);
-        return apiRepository.removeById(id);
+        ArgumentAssert.notNull(id, "id不能为空");
+        Api api = apiRepository.getById(id);
+        ArgumentAssert.notNull(api, "API接口定义不存在");
+        // 被转换任务或工作流引用的API不允许删除：删除会静默停摆任务推送与工作流触发，须先解除引用
+        ArgumentAssert.isTrue(!isApiReferenced(api),
+                "API【{}/{}】已被转换任务或工作流引用，不允许删除，请先解除引用",
+                api.getAppId(), api.getModelCode());
+        boolean removed = apiRepository.removeById(id);
+        if (removed) {
+            registerApiCacheInvalidation(api, api);
+        }
+        return removed;
     }
 
     /**
@@ -633,7 +758,7 @@ public class ApiServiceImpl implements ApiService {
             if (CollectionUtils.isNotEmpty(matchedApiList)) {
                 ArgumentAssert.isTrue(matchedApiList.size() == 1, apiLabel + "每个应用目前仅支持配置一个模型接口");
                 Api matchedApi = matchedApiList.get(0);
-                ArgumentAssert.isTrue(StringUtils.equals(matchedApi.getApiRole(), apiData.getApiRole()),
+                ArgumentAssert.isTrue(Strings.CS.equals(matchedApi.getApiRole(), apiData.getApiRole()),
                         apiLabel + "接口用途角色不允许修改");
                 apiId = matchedApi.getId();
                 api.setId(apiId);

@@ -4,16 +4,21 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.lock.annotation.DistributedLock;
 import org.apollo.data.gateway.domain.model.dto.api.ApiSaveDTO;
+import org.apollo.data.gateway.domain.model.dto.api.ApiUpdateDTO;
 import org.apollo.data.gateway.domain.repository.api.ApiHeaderRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
+import org.apollo.data.gateway.domain.repository.api.ModelRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
+import org.apollo.data.gateway.infrastructure.entity.api.Model;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.framework.enums.ApiRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.importsupport.ImportLockFailureStrategy;
@@ -37,6 +42,10 @@ class ApiServiceImplTest {
     @BeforeEach
     void setUpTenantContext() {
         RequestLocalContextHolder.setTenantId("tenant-1");
+        com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(
+                new org.apache.ibatis.builder.MapperBuilderAssistant(
+                        new com.baomidou.mybatisplus.core.MybatisConfiguration(), "api-test"),
+                Api.class);
     }
 
     @AfterEach
@@ -49,7 +58,10 @@ class ApiServiceImplTest {
         when(applicationRepository.getByAppId("source-app")).thenReturn(new Application()
                 .setAppId("source-app")
                 .setAppType("SOURCE_APP")
-                .setAppName("源应用"));
+                .setAppName("源应用")
+                .setTenantId("tenant-1"));
+        ModelRepository modelRepository = mock(ModelRepository.class);
+        when(modelRepository.getByCode(any(), any())).thenReturn(new Model());
         return new ApiServiceImpl(
                 apiRepository,
                 mock(ApiHeaderRepository.class),
@@ -57,7 +69,10 @@ class ApiServiceImplTest {
                 mock(ApiResponseFieldRepository.class),
                 applicationRepository,
                 mock(TransformTaskRepository.class),
-                mock(ModelScopeRefreshService.class));
+                mock(ModelScopeRefreshService.class),
+                modelRepository,
+                mock(WorkflowTaskNodeRepository.class),
+                mock(WorkflowTriggerRepository.class));
     }
 
     private static ApiSaveDTO baseSaveDto(String apiRole) {
@@ -146,6 +161,235 @@ class ApiServiceImplTest {
         ArgumentCaptor<Api> apiCaptor = ArgumentCaptor.forClass(Api.class);
         verify(apiRepository).save(apiCaptor.capture());
         assertThat(apiCaptor.getValue().getRequestDataSchema()).isNull();
+    }
+
+    /**
+     * 应用ID是数据面路由与模型范围的关联键，修改接口不允许变更appId。
+     */
+    @Test
+    void updateRejectsAppIdChange() {
+        ApiRepository apiRepository = mock(ApiRepository.class);
+        when(apiRepository.getById(55L)).thenReturn(originalSourceApi());
+        ApiServiceImpl service = service(apiRepository);
+
+        assertThatThrownBy(() -> service.updateById(baseUpdateDto().setAppId("other-app")))
+                .hasMessageContaining("应用ID不允许修改");
+
+        verify(apiRepository, never()).update(any(Api.class), any());
+    }
+
+    /**
+     * 指向不存在的模型的API不允许保存或更新，避免模型范围静默失联。
+     */
+    @Test
+    void updateRejectsMissingModelCode() {
+        ApiRepository apiRepository = mock(ApiRepository.class);
+        when(apiRepository.getById(55L)).thenReturn(originalSourceApi());
+        ModelRepository modelRepository = mock(ModelRepository.class);
+        when(modelRepository.getByCode(any(), any())).thenReturn(null);
+        ApiServiceImpl service = service(apiRepository, modelRepository);
+
+        assertThatThrownBy(() -> service.updateById(baseUpdateDto()))
+                .hasMessageContaining("模型");
+    }
+
+    /**
+     * rpcType必须为合法枚举值，任意字符串不得落库。
+     */
+    @Test
+    void updateRejectsInvalidRpcType() {
+        ApiRepository apiRepository = mock(ApiRepository.class);
+        when(apiRepository.getById(55L)).thenReturn(originalSourceApi());
+        ApiServiceImpl service = service(apiRepository);
+
+        assertThatThrownBy(() -> service.updateById(baseUpdateDto().setRpcType("ftp")))
+                .hasMessageContaining("RPC类型非法");
+    }
+
+    /**
+     * appId与modelCode均未变化时查重排除自身，更新正常执行；无事务上下文时缓存同步失效兜底。
+     */
+    @Test
+    void updatePassesWithUnchangedAppIdAndModelCode() {
+        ApiRepository apiRepository = mock(ApiRepository.class);
+        when(apiRepository.getById(55L)).thenReturn(originalSourceApi());
+        when(apiRepository.count(any())).thenReturn(0L);
+        when(apiRepository.update(any(Api.class), any())).thenReturn(true);
+        ApiServiceImpl service = service(apiRepository);
+
+        boolean updated = service.updateById(baseUpdateDto());
+
+        assertThat(updated).isTrue();
+        // 单测无Spring事务同步上下文，缓存失效走同步兜底分支；有事务时由afterCommit延迟执行
+        verify(apiRepository).clearApiDataCache(55L);
+    }
+
+    private static Api originalSourceApi() {
+        return new Api().setId(55L)
+                .setAppId("source-app")
+                .setAppType("SOURCE_APP")
+                .setModelCode("order")
+                .setApiRole(ApiRoleEnum.SOURCE.getCode())
+                .setTenantId("tenant-1");
+    }
+
+    private static ApiUpdateDTO baseUpdateDto() {
+        return new ApiUpdateDTO()
+                .setId(55L)
+                .setAppId("source-app")
+                .setModelCode("order")
+                .setApiName("订单接口")
+                .setApiPath("/order")
+                .setApiType("CREATE")
+                .setApiRole(ApiRoleEnum.SOURCE.getCode())
+                .setRpcType("http")
+                .setRequestMethod("POST")
+                .setRequestFormat("JSON")
+                .setAuthType(0)
+                .setRateLimit(100)
+                .setStatus(true)
+                .setRequestIsEncrypted(true);
+    }
+
+    private static ApiServiceImpl service(ApiRepository apiRepository, ModelRepository modelRepository) {
+        ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
+        when(applicationRepository.getByAppId("source-app")).thenReturn(new Application()
+                .setAppId("source-app")
+                .setAppType("SOURCE_APP")
+                .setAppName("源应用")
+                .setTenantId("tenant-1"));
+        return new ApiServiceImpl(
+                apiRepository,
+                mock(ApiHeaderRepository.class),
+                mock(ApiRequestFieldRepository.class),
+                mock(ApiResponseFieldRepository.class),
+                applicationRepository,
+                mock(TransformTaskRepository.class),
+                mock(ModelScopeRefreshService.class),
+                modelRepository,
+                mock(WorkflowTaskNodeRepository.class),
+                mock(WorkflowTriggerRepository.class));
+    }
+
+    /**
+     * 被转换任务引用的API不允许删除。
+     */
+    @Test
+    void deleteRejectsWhenReferencedByTransformTask() {
+        ApiRepository apiRepository = mock(ApiRepository.class);
+        when(apiRepository.getById(55L)).thenReturn(originalSourceApi());
+        TransformTaskRepository transformTaskRepository = mock(TransformTaskRepository.class);
+        when(transformTaskRepository.count(any())).thenReturn(1L);
+        WorkflowTaskNodeRepository workflowTaskNodeRepository = mock(WorkflowTaskNodeRepository.class);
+        WorkflowTriggerRepository workflowTriggerRepository = mock(WorkflowTriggerRepository.class);
+        ApiServiceImpl service = service(apiRepository, transformTaskRepository,
+                workflowTaskNodeRepository, workflowTriggerRepository);
+
+        assertThatThrownBy(() -> service.deleteById(55L))
+                .hasMessageContaining("不允许删除");
+
+        verify(apiRepository, never()).removeById(any());
+    }
+
+    /**
+     * 被工作流节点按模型编码引用的API同样不允许删除。
+     */
+    @Test
+    void deleteRejectsWhenReferencedByWorkflowNode() {
+        ApiRepository apiRepository = mock(ApiRepository.class);
+        when(apiRepository.getById(55L)).thenReturn(originalSourceApi());
+        TransformTaskRepository transformTaskRepository = mock(TransformTaskRepository.class);
+        when(transformTaskRepository.count(any())).thenReturn(0L);
+        WorkflowTaskNodeRepository workflowTaskNodeRepository = mock(WorkflowTaskNodeRepository.class);
+        when(workflowTaskNodeRepository.count(any())).thenReturn(1L);
+        WorkflowTriggerRepository workflowTriggerRepository = mock(WorkflowTriggerRepository.class);
+        ApiServiceImpl service = service(apiRepository, transformTaskRepository,
+                workflowTaskNodeRepository, workflowTriggerRepository);
+
+        assertThatThrownBy(() -> service.deleteById(55L))
+                .hasMessageContaining("不允许删除");
+
+        verify(apiRepository, never()).removeById(any());
+    }
+
+    /**
+     * 被工作流触发器引用的API不允许删除。
+     */
+    @Test
+    void deleteRejectsWhenReferencedByWorkflowTrigger() {
+        ApiRepository apiRepository = mock(ApiRepository.class);
+        when(apiRepository.getById(55L)).thenReturn(originalSourceApi());
+        TransformTaskRepository transformTaskRepository = mock(TransformTaskRepository.class);
+        when(transformTaskRepository.count(any())).thenReturn(0L);
+        WorkflowTaskNodeRepository workflowTaskNodeRepository = mock(WorkflowTaskNodeRepository.class);
+        when(workflowTaskNodeRepository.count(any())).thenReturn(0L);
+        WorkflowTriggerRepository workflowTriggerRepository = mock(WorkflowTriggerRepository.class);
+        when(workflowTriggerRepository.count(any())).thenReturn(1L);
+        ApiServiceImpl service = service(apiRepository, transformTaskRepository,
+                workflowTaskNodeRepository, workflowTriggerRepository);
+
+        assertThatThrownBy(() -> service.deleteById(55L))
+                .hasMessageContaining("不允许删除");
+
+        verify(apiRepository, never()).removeById(any());
+    }
+
+    /**
+     * 无任何任务/工作流引用时允许删除，无事务上下文时缓存同步失效兜底。
+     */
+    @Test
+    void deletePassesWhenNotReferenced() {
+        ApiRepository apiRepository = mock(ApiRepository.class);
+        when(apiRepository.getById(55L)).thenReturn(originalSourceApi());
+        TransformTaskRepository transformTaskRepository = mock(TransformTaskRepository.class);
+        when(transformTaskRepository.count(any())).thenReturn(0L);
+        WorkflowTaskNodeRepository workflowTaskNodeRepository = mock(WorkflowTaskNodeRepository.class);
+        when(workflowTaskNodeRepository.count(any())).thenReturn(0L);
+        WorkflowTriggerRepository workflowTriggerRepository = mock(WorkflowTriggerRepository.class);
+        when(workflowTriggerRepository.count(any())).thenReturn(0L);
+        when(apiRepository.removeById(55L)).thenReturn(true);
+        ApiServiceImpl service = service(apiRepository, transformTaskRepository,
+                workflowTaskNodeRepository, workflowTriggerRepository);
+
+        boolean removed = service.deleteById(55L);
+
+        assertThat(removed).isTrue();
+        verify(apiRepository).clearApiDataCache(55L);
+        verify(apiRepository, never()).clearApiDataCacheByTenantId(any());
+    }
+
+    /**
+     * 更新时工作流节点按模型编码引用同样拦截模型编码变更。
+     */
+    @Test
+    void updateRejectsModelCodeChangeWhenReferencedByWorkflowNode() {
+        ApiRepository apiRepository = mock(ApiRepository.class);
+        when(apiRepository.getById(55L)).thenReturn(originalSourceApi());
+        TransformTaskRepository transformTaskRepository = mock(TransformTaskRepository.class);
+        when(transformTaskRepository.count(any())).thenReturn(0L);
+        WorkflowTaskNodeRepository workflowTaskNodeRepository = mock(WorkflowTaskNodeRepository.class);
+        when(workflowTaskNodeRepository.count(any())).thenReturn(1L);
+        WorkflowTriggerRepository workflowTriggerRepository = mock(WorkflowTriggerRepository.class);
+        ApiServiceImpl service = service(apiRepository, transformTaskRepository,
+                workflowTaskNodeRepository, workflowTriggerRepository);
+
+        assertThatThrownBy(() -> service.updateById(baseUpdateDto().setModelCode("order-v2")))
+                .hasMessageContaining("不允许修改模型编码");
+    }
+
+    private static ApiServiceImpl service(ApiRepository apiRepository,
+                                          TransformTaskRepository transformTaskRepository,
+                                          WorkflowTaskNodeRepository workflowTaskNodeRepository,
+                                          WorkflowTriggerRepository workflowTriggerRepository) {
+        ApplicationRepository applicationRepository = mock(ApplicationRepository.class);
+        lenient().when(applicationRepository.getByAppId("source-app")).thenReturn(new Application()
+                .setAppId("source-app").setAppType("SOURCE_APP").setAppName("源应用").setTenantId("tenant-1"));
+        ModelRepository modelRepository = mock(ModelRepository.class);
+        lenient().when(modelRepository.getByCode(any(), any())).thenReturn(new Model());
+        return new ApiServiceImpl(apiRepository, mock(ApiHeaderRepository.class),
+                mock(ApiRequestFieldRepository.class), mock(ApiResponseFieldRepository.class),
+                applicationRepository, transformTaskRepository, mock(ModelScopeRefreshService.class),
+                modelRepository, workflowTaskNodeRepository, workflowTriggerRepository);
     }
 
     @Test
@@ -258,7 +502,9 @@ class ApiServiceImplTest {
                 new Application().setAppId("source-app").setAppType("SOURCE_APP").setAppName("源应用")));
         return new ApiServiceImpl(apiRepository, headerRepository, requestFieldRepository,
                 responseFieldRepository, applicationRepository,
-                mock(TransformTaskRepository.class), mock(ModelScopeRefreshService.class));
+                mock(TransformTaskRepository.class), mock(ModelScopeRefreshService.class),
+                mock(ModelRepository.class), mock(WorkflowTaskNodeRepository.class),
+                mock(WorkflowTriggerRepository.class));
     }
 
     private static MockMultipartFile importFile(String content) {

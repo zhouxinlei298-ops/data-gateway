@@ -6,7 +6,6 @@ import org.springframework.context.annotation.Configuration;
 
 import com.github.sparkzxl.signature.core.CompositeSignatureCredentialResolver;
 import com.github.sparkzxl.signature.core.LocalCsprngCredentialIssuer;
-import com.github.sparkzxl.signature.core.SignatureCredentialSource;
 
 import java.time.Clock;
 import java.util.List;
@@ -53,14 +52,20 @@ public class SignatureConfiguration {
     }
 
     /**
-     * 组合 DB-backed source；后续可加入 LOCAL_CSPRNG / REMOTE_REGISTRY。
+     * 组合 DB-backed source；后续可加入 REMOTE_REGISTRY。
      *
-     * @param sources 注入的签名凭据来源
+     * <p>注意：LOCAL_CSPRNG issuer 同时实现了 {@code SignatureCredentialSource} 且
+     * {@code priority()=0}，与 DB source 相同；若按 {@code List<SignatureCredentialSource>}
+     * 宽泛注入会把管理端签发用的 issuer 一并带入验签组合器，触发组合器
+     * {@code duplicate credential source priority} 快速失败。验签凭据解析当前只认
+     * DB-backed source，故此处显式注入具体类型。</p>
+     *
+     * @param applicationSignatureCredentialSource DB-backed 签名凭据来源
      * @return composite resolver
      */
     @Bean(destroyMethod = "close")
     public CompositeSignatureCredentialResolver signatureCredentialResolver(
-            List<SignatureCredentialSource> sources) {
-        return new CompositeSignatureCredentialResolver(sources);
+            ApplicationSignatureCredentialSource applicationSignatureCredentialSource) {
+        return new CompositeSignatureCredentialResolver(List.of(applicationSignatureCredentialSource));
     }
 }

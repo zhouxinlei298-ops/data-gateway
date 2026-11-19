@@ -7,12 +7,14 @@ import java.util.Set;
 import java.util.TreeMap;
 
 import com.github.sparkzxl.cache.service.CacheService;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.sms.autoconfigure.SmsProperties;
 import com.github.sparkzxl.sms.entity.SmsResult;
 import com.github.sparkzxl.sms.request.SendSmsReq;
 import com.github.sparkzxl.sms.service.ISmsService;
 import org.apollo.data.gateway.domain.model.dto.system.SmsSendDTO;
 import org.apollo.data.gateway.domain.repository.system.SmsRecordRepository;
+import org.apollo.data.gateway.domain.repository.system.SmsTemplateRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.SmsRecord;
 import org.apollo.data.gateway.infrastructure.entity.system.SmsTemplate;
 import org.apollo.data.gateway.infrastructure.framework.sms.TenantSmsClientProvider;
@@ -63,13 +65,26 @@ class SmsApiServiceImplTest {
     private TenantSmsClientProvider tenantSmsClientProvider;
 
     @Mock
-    private TenantSmsService tenantSmsService;
+    private SmsTemplateRepository smsTemplateRepository;
 
     @Mock
     private ISmsService smsSender;
 
+    /**
+     * TenantSmsService 是 final 值对象，测试构造真实实例而不做 mock。
+     */
+    private TenantSmsService tenantSmsService;
+
     @InjectMocks
     private SmsApiServiceImpl smsApiService;
+
+    /**
+     * resolveSmsService 会写入请求上下文租户，用例结束后必须清理，避免用例间污染。
+     */
+    @org.junit.jupiter.api.AfterEach
+    void clearRequestContext() {
+        RequestLocalContextHolder.remove();
+    }
 
     /**
      * 通用消息发送成功前必须原子占位频控，随后按厂商响应生成发送记录并写入创建时间。
@@ -78,7 +93,6 @@ class SmsApiServiceImplTest {
     void sendMessagePersistsSuccessRecordWithCreateTime() {
         mockTenantRuntime();
         mockAvailableQuota();
-        mockSignedProperties();
         SmsResult result = SmsResult.builder().isSuccess(true).response("provider-ok").build();
         when(smsSender.sendSms(any(SendSmsReq.class))).thenReturn(result);
         when(smsRecordRepository.save(any(SmsRecord.class))).thenReturn(true);
@@ -122,7 +136,6 @@ class SmsApiServiceImplTest {
     void sendVerificationCodeReservesPhoneQuotaBeforeProvider() {
         mockTenantRuntime();
         mockAvailableQuota();
-        mockSignedProperties();
         SmsResult result = SmsResult.builder().isSuccess(true).response("provider-ok").build();
         when(smsSender.sendSms(any(SendSmsReq.class))).thenReturn(result);
 
@@ -155,7 +168,6 @@ class SmsApiServiceImplTest {
     @Test
     void sendVerificationCodeRejectsSamePhoneAcrossTemplateTypes() {
         mockTenantRuntime();
-        mockSignedProperties();
         when(cacheService.setIfAbsent(RATE_LIMIT_KEY, "1", RATE_LIMIT_TTL)).thenReturn(false);
 
         assertThatIllegalArgumentException()
@@ -173,7 +185,6 @@ class SmsApiServiceImplTest {
     void sendVerificationCodeProviderFailureKeepsQuotaAndPersistsRecord() {
         mockTenantRuntime();
         mockAvailableQuota();
-        mockSignedProperties();
         SmsResult result = SmsResult.builder().isSuccess(false).response("provider-failed").build();
         when(smsSender.sendSms(any(SendSmsReq.class))).thenReturn(result);
 
@@ -194,7 +205,6 @@ class SmsApiServiceImplTest {
     void sendMessageProviderFailureKeepsQuotaAndPersistsRecord() {
         mockTenantRuntime();
         mockAvailableQuota();
-        mockSignedProperties();
         SmsResult result = SmsResult.builder().isSuccess(false).response("provider-failed").build();
         when(smsSender.sendSms(any(SendSmsReq.class))).thenReturn(result);
 
@@ -213,7 +223,6 @@ class SmsApiServiceImplTest {
     void sendMessageProviderExceptionKeepsQuota() {
         mockTenantRuntime();
         mockAvailableQuota();
-        mockSignedProperties();
         doThrow(new IllegalStateException("provider-error"))
                 .when(smsSender).sendSms(any(SendSmsReq.class));
 
@@ -231,7 +240,6 @@ class SmsApiServiceImplTest {
     @Test
     void sendMessageRejectsSamePhoneWithinQuota() {
         mockTenantRuntime();
-        mockSignedProperties();
         when(cacheService.setIfAbsent(RATE_LIMIT_KEY, "1", RATE_LIMIT_TTL)).thenReturn(false);
 
         assertThatIllegalArgumentException()
@@ -247,7 +255,6 @@ class SmsApiServiceImplTest {
     @Test
     void sendMessageReleasesPartialQuotaWhenAnotherPhoneIsLimited() {
         mockTenantRuntime();
-        mockSignedProperties();
         String firstPhoneKey = "tenant-a:sms:send-rate-limit:13800138000";
         String secondPhoneKey = "tenant-a:sms:send-rate-limit:13900139000";
         when(cacheService.setIfAbsent(firstPhoneKey, "1", RATE_LIMIT_TTL)).thenReturn(true);
@@ -270,7 +277,6 @@ class SmsApiServiceImplTest {
     void sendMessageNormalizesAndDeduplicatesPhonesBeforeReservingQuota() {
         mockTenantRuntime();
         mockAvailableQuota();
-        mockSignedProperties();
         SmsResult result = SmsResult.builder().isSuccess(true).response("provider-ok").build();
         when(smsSender.sendSms(any(SendSmsReq.class))).thenReturn(result);
         SmsSendDTO request = messageRequest();
@@ -291,7 +297,6 @@ class SmsApiServiceImplTest {
     void sendMessagePersistsProviderFailure() {
         mockTenantRuntime();
         mockAvailableQuota();
-        mockSignedProperties();
         SmsResult result = SmsResult.builder().isSuccess(false).response("provider-failed").build();
         when(smsSender.sendSms(any(SendSmsReq.class))).thenReturn(result);
 
@@ -317,7 +322,6 @@ class SmsApiServiceImplTest {
     void sendVerificationCodeCachesCodeAfterProviderSuccess() {
         mockTenantRuntime();
         mockAvailableQuota();
-        mockSignedProperties();
         SmsResult result = SmsResult.builder().isSuccess(true).response("provider-ok").build();
         when(smsSender.sendSms(any(SendSmsReq.class))).thenReturn(result);
 
@@ -328,6 +332,30 @@ class SmsApiServiceImplTest {
         verify(cacheService).set(cacheKeyCaptor.capture(), eq(code), eq(RATE_LIMIT_TTL));
         assertThat(cacheKeyCaptor.getValue()).isEqualTo(
                 "tenant-a:sms:13800138000:" + SmsTemplateEnum.REGISTER.name());
+    }
+
+    /**
+     * 租户ID为空或空白时必须回退 master 默认短信运行时，与SDK缺省租户契约闭环。
+     */
+    @Test
+    void resolvesMasterSmsRuntimeWhenTenantIdIsBlank() {
+        SmsTemplate template = new SmsTemplate()
+                .setTemplateName("注册验证码")
+                .setProviderTemplateId("PROVIDER_REGISTER")
+                .setContentTemplate("【测试】验证码：{}");
+        tenantSmsService = new TenantSmsService(smsSender, signedProperties(), "master",
+                smsTemplateRepository, 1L, 1L);
+        when(tenantSmsClientProvider.get("master")).thenReturn(tenantSmsService);
+        when(smsTemplateRepository.getEnabledByConfigIdAndTemplateCode(eq(1L), anyString())).thenReturn(template);
+        when(cacheService.setIfAbsent(anyString(), any(), eq(RATE_LIMIT_TTL))).thenReturn(true);
+        when(smsSender.sendSms(any(SendSmsReq.class)))
+                .thenReturn(SmsResult.builder().isSuccess(true).response("provider-ok").build());
+
+        smsApiService.sendMessage(null, messageRequest());
+        smsApiService.sendVerificationCode("  ", "13800138000", SmsTemplateEnum.REGISTER);
+
+        verify(tenantSmsClientProvider, times(2)).get("master");
+        verify(tenantSmsClientProvider, never()).get(eq(TENANT_ID));
     }
 
     /**
@@ -349,16 +377,16 @@ class SmsApiServiceImplTest {
                 .setTemplateName("注册验证码")
                 .setProviderTemplateId("PROVIDER_REGISTER")
                 .setContentTemplate("【测试】验证码：{}");
+        tenantSmsService = new TenantSmsService(smsSender, signedProperties(), TENANT_ID,
+                smsTemplateRepository, 1L, 1L);
         when(tenantSmsClientProvider.get(TENANT_ID)).thenReturn(tenantSmsService);
-        when(tenantSmsService.getService()).thenReturn(smsSender);
-        when(tenantSmsService.getTemplate(any(SmsTemplateEnum.class))).thenReturn(template);
-        when(tenantSmsService.getTenantId()).thenReturn(TENANT_ID);
+        when(smsTemplateRepository.getEnabledByConfigIdAndTemplateCode(eq(1L), anyString())).thenReturn(template);
     }
 
-    private void mockSignedProperties() {
+    private SmsProperties signedProperties() {
         SmsProperties properties = new SmsProperties();
         properties.setSign("测试签名");
-        when(tenantSmsService.getProperties()).thenReturn(properties);
+        return properties;
     }
 
     private void mockAvailableQuota() {

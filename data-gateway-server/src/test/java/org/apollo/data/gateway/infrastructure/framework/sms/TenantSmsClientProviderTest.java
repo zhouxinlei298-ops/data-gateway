@@ -35,7 +35,7 @@ class TenantSmsClientProviderTest {
         SmsConfigRepository configRepository = mock(SmsConfigRepository.class);
         SmsTemplateRepository templateRepository = mock(SmsTemplateRepository.class);
         when(tenantRepository.listEnabledByTenantId("tenant-a"))
-            .thenReturn(List.of(mountedConfig(1L, false), mountedConfig(2L, true)));
+            .thenReturn(List.of(mountedConfig("tenant-a", 1L, false), mountedConfig("tenant-a", 2L, true)));
         when(configRepository.getEnabledById(2L)).thenReturn(smsConfig(2L, "TENCENT"));
 
         TenantSmsService service = provider(tenantRepository, configRepository, templateRepository).get("tenant-a");
@@ -56,7 +56,7 @@ class TenantSmsClientProviderTest {
         TenantSmsConfigRepository tenantRepository = mock(TenantSmsConfigRepository.class);
         SmsConfigRepository configRepository = mock(SmsConfigRepository.class);
         SmsTemplateRepository templateRepository = mock(SmsTemplateRepository.class);
-        when(tenantRepository.listEnabledByTenantId("tenant-a")).thenReturn(List.of(mountedConfig(1L, true)));
+        when(tenantRepository.listEnabledByTenantId("tenant-a")).thenReturn(List.of(mountedConfig("tenant-a", 1L, true)));
         when(configRepository.getEnabledById(1L)).thenReturn(smsConfig(1L, "ALIYUN"));
         SmsTemplate template = new SmsTemplate().setSmsConfigId(1L)
             .setTemplateCode(SmsTemplateEnum.MFA_SMS.name())
@@ -82,7 +82,7 @@ class TenantSmsClientProviderTest {
         TenantSmsConfigRepository tenantRepository = mock(TenantSmsConfigRepository.class);
         SmsConfigRepository configRepository = mock(SmsConfigRepository.class);
         SmsTemplateRepository templateRepository = mock(SmsTemplateRepository.class);
-        when(tenantRepository.listEnabledByTenantId("tenant-a")).thenReturn(List.of(mountedConfig(1L, true)));
+        when(tenantRepository.listEnabledByTenantId("tenant-a")).thenReturn(List.of(mountedConfig("tenant-a", 1L, true)));
         when(configRepository.getEnabledById(1L)).thenReturn(smsConfig(1L, "ALIYUN"), smsConfig(2L, "TENCENT"));
 
         TenantSmsClientProvider provider = provider(tenantRepository, configRepository, templateRepository);
@@ -102,8 +102,8 @@ class TenantSmsClientProviderTest {
         TenantSmsConfigRepository tenantRepository = mock(TenantSmsConfigRepository.class);
         SmsConfigRepository configRepository = mock(SmsConfigRepository.class);
         SmsTemplateRepository templateRepository = mock(SmsTemplateRepository.class);
-        when(tenantRepository.listEnabledByTenantId("tenant-a")).thenReturn(List.of(mountedConfig(1L, true)),
-                List.of(), List.of(mountedConfig(1L, true)));
+        when(tenantRepository.listEnabledByTenantId("tenant-a")).thenReturn(List.of(mountedConfig("tenant-a", 1L, true)),
+                List.of(), List.of(mountedConfig("tenant-a", 1L, true)));
         SmsConfig rotated = smsConfig(1L, "ALIYUN").setAccessKeySecret("rotated-secret");
         when(configRepository.getEnabledById(1L)).thenReturn(smsConfig(1L, "ALIYUN"), rotated);
 
@@ -112,7 +112,7 @@ class TenantSmsClientProviderTest {
         assertThat(first.getProperties().getAccessKeySecret()).isEqualTo("sk-1");
 
         assertThatThrownBy(() -> provider.get("tenant-a")).isInstanceOf(RuntimeException.class)
-            .hasMessageContaining("tenant-a");
+            .hasMessageContaining("master");
 
         TenantSmsService restored = provider.get("tenant-a");
         assertThat(restored.getConfigId()).isEqualTo(first.getConfigId());
@@ -121,7 +121,26 @@ class TenantSmsClientProviderTest {
     }
 
     /**
-     * 验证未挂载配置的租户快速失败。
+     * 验证未挂载配置的租户回退 master 默认短信配置，运行时归属 master 通道。
+     */
+    @Test
+    void fallsBackToMasterMountedConfigWhenTenantMissing() {
+        TenantSmsConfigRepository tenantRepository = mock(TenantSmsConfigRepository.class);
+        SmsConfigRepository configRepository = mock(SmsConfigRepository.class);
+        SmsTemplateRepository templateRepository = mock(SmsTemplateRepository.class);
+        when(tenantRepository.listEnabledByTenantId("tenant-a")).thenReturn(List.of());
+        when(tenantRepository.listEnabledByTenantId("master")).thenReturn(List.of(mountedConfig("master", 9L, true)));
+        when(configRepository.getEnabledById(9L)).thenReturn(smsConfig(9L, "ALIYUN"));
+
+        TenantSmsService service = provider(tenantRepository, configRepository, templateRepository).get("tenant-a");
+
+        assertThat(service.getTenantId()).isEqualTo("master");
+        assertThat(service.getConfigId()).isEqualTo(9L);
+        assertThat(service.getProperties().getRegister().name()).isEqualTo("ALIYUN");
+    }
+
+    /**
+     * 验证租户与 master 均未挂载配置时快速失败。
      */
     @Test
     void failsFastWhenTenantConfigurationIsMissing() {
@@ -129,11 +148,12 @@ class TenantSmsClientProviderTest {
         SmsConfigRepository configRepository = mock(SmsConfigRepository.class);
         SmsTemplateRepository templateRepository = mock(SmsTemplateRepository.class);
         when(tenantRepository.listEnabledByTenantId("missing-tenant")).thenReturn(List.of());
+        when(tenantRepository.listEnabledByTenantId("master")).thenReturn(List.of());
 
         TenantSmsClientProvider provider = provider(tenantRepository, configRepository, templateRepository);
 
         assertThatThrownBy(() -> provider.get("missing-tenant")).isInstanceOf(RuntimeException.class)
-            .hasMessageContaining("missing-tenant");
+            .hasMessageContaining("master");
     }
 
     private TenantSmsClientProvider provider(TenantSmsConfigRepository tenantRepository,
@@ -144,8 +164,8 @@ class TenantSmsClientProviderTest {
         return new TenantSmsClientProvider(tenantRepository, configRepository, templateRepository, publisherProvider);
     }
 
-    private TenantSmsConfig mountedConfig(Long configId, boolean isDefault) {
-        return new TenantSmsConfig().setTenantId("tenant-a")
+    private TenantSmsConfig mountedConfig(String tenantId, Long configId, boolean isDefault) {
+        return new TenantSmsConfig().setTenantId(tenantId)
             .setSmsConfigId(configId)
             .setIsDefault(isDefault)
             .setStatus(true);

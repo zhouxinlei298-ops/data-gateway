@@ -51,8 +51,8 @@ public final class TenantSmsService {
      * @param configId           短信配置ID
      * @param configVersion      短信配置版本
      */
-    TenantSmsService(ISmsService service, SmsProperties properties, String tenantId,
-                     SmsTemplateRepository templateRepository, Long configId, Long configVersion) {
+    public TenantSmsService(ISmsService service, SmsProperties properties, String tenantId,
+                            SmsTemplateRepository templateRepository, Long configId, Long configVersion) {
         this.service = service;
         this.properties = properties;
         this.tenantId = tenantId;

@@ -7,6 +7,7 @@ import com.github.sparkzxl.core.base.result.R;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apollo.data.gateway.infrastructure.framework.entity.ResponseSchemaDefinition;
 
 import java.util.Map;
@@ -69,7 +70,7 @@ public interface FieldProcessor {
             ArgumentAssert.notEmpty(errorCode, "错误码字段不能为空");
         }
         if (StringUtils.isNotEmpty(responseSchemaDefinition.getMatchValue())) {
-            HttpCode httpCode = StringUtils.equals(responseSchemaDefinition.getMatchValue(), errorCode) ? HttpCode.SUCCESS : HttpCode.FAILURE;
+            HttpCode httpCode = Strings.CS.equals(responseSchemaDefinition.getMatchValue(), errorCode) ? HttpCode.SUCCESS : HttpCode.FAILURE;
             result.setCode(httpCode.getCode());
             result.setMessage(httpCode.getMessage());
             result.setSuccess(httpCode.getCode() == HttpStatus.HTTP_OK);

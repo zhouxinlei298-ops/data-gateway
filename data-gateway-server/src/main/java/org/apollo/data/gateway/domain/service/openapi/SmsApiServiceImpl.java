@@ -64,7 +64,8 @@ public class SmsApiServiceImpl implements SmsApiService {
     private TenantSmsClientProvider tenantSmsClientProvider;
 
     private TenantSmsService resolveSmsService(String tenantId) {
-        String targetTenantId = StringUtils.defaultIfBlank(tenantId, "master");
+        // 租户ID允许为空：空值统一回退master默认短信配置，与SDK层缺省租户契约闭环
+        String targetTenantId = StringUtils.defaultIfBlank(tenantId, TenantSmsClientProvider.DEFAULT_TENANT_ID);
         String contextTenantId = RequestLocalContextHolder.getTenantId();
         ArgumentAssert.isFalse(
                 StrUtil.isNotBlank(contextTenantId) && !StrUtil.equals(contextTenantId, targetTenantId),

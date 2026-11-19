@@ -9,6 +9,7 @@ import com.github.sparkzxl.sms.executor.TencentSmsExecutor;
 import com.github.sparkzxl.sms.factory.DefaultSmsFactory;
 import com.github.sparkzxl.sms.service.ISmsService;
 import com.github.sparkzxl.sms.service.SmsServiceImpl;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.domain.repository.system.SmsConfigRepository;
 import org.apollo.data.gateway.domain.repository.system.SmsTemplateRepository;
 import org.apollo.data.gateway.domain.repository.system.TenantSmsConfigRepository;
@@ -36,6 +37,11 @@ import java.util.concurrent.ConcurrentMap;
 @Component
 public class TenantSmsClientProvider {
 
+    /**
+     * 默认租户ID：未指定租户或租户未挂载短信配置时，统一回退到 master 的默认短信配置。
+     */
+    public static final String DEFAULT_TENANT_ID = "master";
+
     private final TenantSmsConfigRepository tenantSmsConfigRepository;
 
     private final SmsConfigRepository smsConfigRepository;
@@ -45,6 +51,15 @@ public class TenantSmsClientProvider {
     private final ObjectProvider<ApplicationEventPublisher> eventPublisherProvider;
 
     private final ConcurrentMap<String, TenantSmsService> smsServices = new ConcurrentHashMap<>();
+
+    /**
+     * 已解析归属租户的短信配置。
+     *
+     * @param tenantId  配置归属租户ID
+     * @param smsConfig 短信配置
+     */
+    private record MountedSmsConfig(String tenantId, SmsConfig smsConfig) {
+    }
 
     /**
      * 创建租户短信客户端提供器。
@@ -73,12 +88,13 @@ public class TenantSmsClientProvider {
         ArgumentAssert.notEmpty(tenantId, "租户ID不能为空");
         try {
             return smsServices.compute(tenantId, (key, existing) -> {
-                SmsConfig smsConfig = resolveSmsConfig(tenantId);
+                MountedSmsConfig mounted = resolveSmsConfig(tenantId);
+                SmsConfig smsConfig = mounted.smsConfig();
                 if (existing != null && existing.getConfigId().equals(smsConfig.getId())
                         && existing.getConfigVersion().equals(smsConfig.getConfigVersion())) {
                     return existing;
                 }
-                return createSmsService(tenantId, smsConfig);
+                return createSmsService(mounted.tenantId(), smsConfig);
             });
         }
         catch (RuntimeException e) {
@@ -88,17 +104,45 @@ public class TenantSmsClientProvider {
         }
     }
 
-    private SmsConfig resolveSmsConfig(String tenantId) {
+    /**
+     * 解析租户实际生效的短信配置：优先租户自身挂载，未挂载时回退 master 默认短信配置。
+     *
+     * <p>
+     * 与服务端发短信入口（允许租户ID为空）形成契约闭环：无论显式传入未挂载租户，
+     * 还是调用方省略租户ID，最终都落到 master 默认配置，而不是直接失败。
+     * </p>
+     *
+     * @param tenantId 请求租户ID
+     * @return 归属租户与短信配置
+     */
+    private MountedSmsConfig resolveSmsConfig(String tenantId) {
+        MountedSmsConfig mounted = resolveMountedSmsConfig(tenantId);
+        if (mounted != null) {
+            return mounted;
+        }
+        if (DEFAULT_TENANT_ID.equals(tenantId)) {
+            ArgumentAssert.isTrue(false, "租户[{}]未挂载可用的短信配置", tenantId);
+        }
+        MountedSmsConfig fallback = resolveMountedSmsConfig(DEFAULT_TENANT_ID);
+        ArgumentAssert.isTrue(fallback != null, "租户[{}]未挂载可用的短信配置", DEFAULT_TENANT_ID);
+        return fallback;
+    }
+
+    private MountedSmsConfig resolveMountedSmsConfig(String tenantId) {
         List<TenantSmsConfig> mounts = tenantSmsConfigRepository.listEnabledByTenantId(tenantId);
-        ArgumentAssert.notEmpty(mounts, "未找到租户[{}]的短信配置", tenantId);
+        if (CollectionUtils.isEmpty(mounts)) {
+            return null;
+        }
         List<TenantSmsConfig> defaults = mounts.stream()
                 .filter(mount -> Boolean.TRUE.equals(mount.getIsDefault()))
                 .toList();
         ArgumentAssert.isTrue(defaults.size() <= 1, "租户[{}]配置了多个默认短信配置", tenantId);
         TenantSmsConfig mount = defaults.isEmpty() ? mounts.get(0) : defaults.get(0);
         SmsConfig smsConfig = smsConfigRepository.getEnabledById(mount.getSmsConfigId());
-        ArgumentAssert.notNull(smsConfig, "租户[{}]短信配置不可用", tenantId);
-        return smsConfig;
+        if (smsConfig == null) {
+            return null;
+        }
+        return new MountedSmsConfig(tenantId, smsConfig);
     }
 
     private TenantSmsService createSmsService(String tenantId, SmsConfig smsConfig) {

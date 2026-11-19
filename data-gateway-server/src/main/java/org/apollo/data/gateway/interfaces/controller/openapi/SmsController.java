@@ -80,8 +80,7 @@ public class SmsController {
     @Operation(summary = "批量发送短信")
     @HttpRequestLog(value = "批量发送短信")
     @PostMapping("/sendBatchMessage")
-    public R<List<SmsRecord>> sendBatchMessage(
-            @RequestHeader(GatewaySignatureConstant.SIGNATURE_TENANT_ID_HEADER) String tenantId,
+    public R<List<SmsRecord>> sendBatchMessage(@RequestHeader(value = GatewaySignatureConstant.SIGNATURE_TENANT_ID_HEADER, required = false) String tenantId,
                                                @Validated @RequestBody SmsSendBatchDTO smsSendBatchDto) {
         return R.success(smsApiService.sendBatchMessage(tenantId, smsSendBatchDto));
     }
