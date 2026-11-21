@@ -1,0 +1,17 @@
+project:
+  service: data-gateway-server
+build:
+  type: maven
+  image: cngongbao-registry.cn-hangzhou.cr.aliyuncs.com/base/maven:3.9.9-eclipse-temurin-21
+artifact:
+  enabled: true
+docker:
+  imageName: my-api
+  dockerfilePath: Dockerfile
+  buildContext: .
+cache:
+  dependencies:
+    enabled: true  
+    image: xiane-registry.cn-hangzhou.cr.aliyuncs.com/base/ossutil:latest
+    bucket: xiane-ci-cache
+    credentialsId: aliyun-oss-ak
