@@ -4,7 +4,7 @@ services:
     path: .      # 服务在仓库中的目录；根目录服务写 '.'
     profile: java21              # 引用平台 Profile（java17/java8/docker-build）
     docker:
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.ci
       context: .
     steps:
       - id: build
