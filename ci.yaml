@@ -1,0 +1,12 @@
+version: 1
+services:
+  order-service:                 # 与 Jenkins Job 名一致
+    path: services/order         # 服务在仓库中的目录；根目录服务写 '.'
+    profile: java17              # 引用平台 Profile（java17/java8/docker-build）
+    docker:
+      dockerfile: services/order/Dockerfile
+      context: services/order
+    steps:
+      - { id: build, handler: maven-build, commandSource: job }   # buildShell 唯一绑定到此
+      - { id: image, handler: docker-build }
+      - { id: push, handler: docker-push }
