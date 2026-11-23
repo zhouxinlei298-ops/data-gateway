@@ -36,6 +36,7 @@ spring:
     import:
       - nacos:redis-3.x.yaml?group=${nacos.group}&refreshEnabled=true
       - nacos:rabbitmq-data-gateway.yaml?group=${nacos.group}&refreshEnabled=true
+      - nacos:aliyun-sls-log.yaml?group=${nacos.group}&refreshEnabled=true
       - nacos:${spring.application.name}-3.x.yaml?group=${nacos.group}&refreshEnabled=true
   cloud:
     nacos:
