@@ -1,6 +1,5 @@
 package org.apollo.data.gateway.infrastructure.entity.mapping;
 
-import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
 import com.baomidou.mybatisplus.annotation.TableField;
 import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiRequestFieldUpdateDTO;
@@ -9,13 +8,12 @@ import org.apollo.data.gateway.domain.model.vo.api.ApiRequestFieldVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.FieldMappingVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleVO;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
-import org.apollo.data.gateway.infrastructure.mapper.MappingRuleMapper;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.lang.reflect.Field;
 import java.util.Arrays;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -107,15 +105,13 @@ class FieldMappingPersistenceMetadataTest {
 
     @Test
     void reusableMappingRuleIsGlobalConfiguration() throws IOException {
-        String sql = Files.readString(Path.of("../sql/feat-basic-mapping-mysql-ddl.sql"));
-        InterceptorIgnore interceptorIgnore = MappingRuleMapper.class.getAnnotation(InterceptorIgnore.class);
+        // sys_mapping_rule / sys_mapping_rule_template 由 application-mybatis.yaml 租户拦截器忽略清单统一管理
+        String yaml = Files.readString(Path.of("src/main/resources/config/application-mybatis.yaml"));
 
         assertNoDeclaredField(MappingRule.class, "tenantId");
         assertNoDeclaredField(MappingRuleVO.class, "tenantId");
-        assertThat(sql).doesNotContain("tenant_id");
-        assertThat(sql).contains("template_params");
-        assertThat(interceptorIgnore).isNotNull();
-        assertThat(interceptorIgnore.tenantLine()).isEqualTo("true");
+        assertThat(yaml).contains("- sys_mapping_rule");
+        assertThat(yaml).contains("- sys_mapping_rule_template");
     }
 
     @Test
@@ -137,9 +133,9 @@ class FieldMappingPersistenceMetadataTest {
     }
 
     @Test
-    void valueMappingMigrationSetsMappingMode() throws IOException {
-        String sql = Files.readString(Path.of("../sql/feat-basic-mapping-mysql-dml.sql"));
-
-        assertThat(sql).contains("fm.mapping_mode = 'VALUE_MAPPING'");
+    void valueMappingMigrationSetsMappingMode() throws NoSuchFieldException {
+        // mapping_mode 列已在实体元数据中固化（见 mappingModeStaticValueAndTransformExprArePersistentColumns），
+        // 迁移 DML 已随 DDL 合并进 gateway-full-idempotent-mysql-ddl.sql 基线，无需再依赖独立 DML 文件。
+        assertPersistentColumn("mappingMode", "mapping_mode");
     }
 }

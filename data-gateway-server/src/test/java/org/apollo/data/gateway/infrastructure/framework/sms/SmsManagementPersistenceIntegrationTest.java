@@ -84,7 +84,7 @@ class SmsManagementPersistenceIntegrationTest {
         jdbc.execute("DROP ALL OBJECTS");
         // Reuse production SMS DDL. Only remove MySQL engine options and non-unique index
         // syntax.
-        String sql = Files.readString(Path.of("../sql/sms-config-mysql-ddl.sql"));
+        String sql = Files.readString(Path.of("../sql/gateway-full-idempotent-mysql-ddl.sql"));
         var ddl = Pattern.compile(
                 "(?s)CREATE TABLE IF NOT EXISTS (sys_sms_config|sys_sms_template|sys_tenant_sms_config) \\(.*?\\) ENGINE[^;]*;")
             .matcher(sql);

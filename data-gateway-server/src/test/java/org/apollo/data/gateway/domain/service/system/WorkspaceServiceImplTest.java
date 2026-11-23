@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.domain.service.system;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceDailyStatsDimensionVO;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceTransformTaskStatsVO;
 import org.apollo.data.gateway.domain.model.vo.system.WorkspaceVO;
@@ -21,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.ArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -44,6 +46,11 @@ class WorkspaceServiceImplTest {
 
     @BeforeEach
     void setUp() {
+        // 注册 Lambda 列缓存，使 LambdaQueryWrapper#getSqlSegment 可在纯单测中解析列名
+        com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(
+                new org.apache.ibatis.builder.MapperBuilderAssistant(
+                        new com.baomidou.mybatisplus.core.MybatisConfiguration(), ""),
+                org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats.class);
         workspaceService = new WorkspaceServiceImpl(modelRepository, applicationRepository, apiRepository,
                 transformTaskRepository, transformTaskDailyStatsRepository);
     }
@@ -66,7 +73,7 @@ class WorkspaceServiceImplTest {
 
     @Test
     void getTransformTaskMonthStatsIncludesCurrentMonthTransformTaskDailyStats() {
-        when(transformTaskDailyStatsRepository.list(any(QueryWrapper.class))).thenReturn(List.of(
+        when(transformTaskDailyStatsRepository.list(any(Wrapper.class))).thenReturn(new ArrayList<>(List.of(
                 stats("task-a", "清洗客户", "app-01", 18, 15, 3, 540L, 90L, 20L),
                 stats("task-b", "同步订单", "app-02", 17, 14, 3, 510L, 120L, 30L),
                 stats("task-c", "推送库存", "app-03", 16, 15, 1, 320L, 80L, 8L),
@@ -79,8 +86,8 @@ class WorkspaceServiceImplTest {
                 stats("task-j", "同步门店", "app-10", 9, 8, 1, 180L, 40L, 7L),
                 stats("task-k", "推送优惠", "app-11", 8, 7, 1, 160L, 36L, 6L),
                 stats("task-l", "同步标签", "app-12", 7, 6, 1, 140L, 32L, 5L)
-        ));
-        when(applicationRepository.list(any(QueryWrapper.class))).thenReturn(List.of(
+        )));
+        when(applicationRepository.list(any(Wrapper.class))).thenReturn(new ArrayList<>(List.of(
                 application("app-01", "订单中心"),
                 application("app-02", "库存系统"),
                 application("app-03", "客户平台"),
@@ -93,7 +100,7 @@ class WorkspaceServiceImplTest {
                 application("app-10", "门店系统"),
                 application("app-11", "营销平台"),
                 application("app-12", "标签中心")
-        ));
+        )));
 
         WorkspaceTransformTaskStatsVO count = workspaceService.getTransformTaskMonthStats(null);
 
@@ -114,8 +121,10 @@ class WorkspaceServiceImplTest {
                 .containsExactly(18L, 17L, 16L, 15L, 14L, 13L, 12L, 11L, 10L, 9L, 15L);
 
         @SuppressWarnings("unchecked")
-        ArgumentCaptor<QueryWrapper<TransformTaskDailyStats>> captor = ArgumentCaptor.forClass(QueryWrapper.class);
+        ArgumentCaptor<LambdaQueryWrapper<TransformTaskDailyStats>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
         org.mockito.Mockito.verify(transformTaskDailyStatsRepository).list(captor.capture());
+        // 触发 MP 惰性参数绑定（between 的 formatParam 在 getSqlSegment 时才写入 paramNameValuePairs）
+        captor.getValue().getSqlSegment();
         assertThat(captor.getValue().getParamNameValuePairs())
                 .containsValue(LocalDate.now().withDayOfMonth(1))
                 .containsValue(LocalDate.now());
@@ -123,13 +132,14 @@ class WorkspaceServiceImplTest {
 
     @Test
     void getTransformTaskMonthStatsBySpecifiedMonthCoversFullMonthRange() {
-        when(transformTaskDailyStatsRepository.list(any(QueryWrapper.class))).thenReturn(List.of());
+        when(transformTaskDailyStatsRepository.list(any(Wrapper.class))).thenReturn(new ArrayList<>());
 
         workspaceService.getTransformTaskMonthStats("2025-05");
 
         @SuppressWarnings("unchecked")
-        ArgumentCaptor<QueryWrapper<TransformTaskDailyStats>> captor = ArgumentCaptor.forClass(QueryWrapper.class);
+        ArgumentCaptor<LambdaQueryWrapper<TransformTaskDailyStats>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
         org.mockito.Mockito.verify(transformTaskDailyStatsRepository).list(captor.capture());
+        captor.getValue().getSqlSegment();
         assertThat(captor.getValue().getParamNameValuePairs())
                 .containsValue(LocalDate.of(2025, 5, 1))
                 .containsValue(LocalDate.of(2025, 5, 31));

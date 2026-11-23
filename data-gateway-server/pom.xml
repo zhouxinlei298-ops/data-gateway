@@ -161,6 +161,14 @@
                     <target>${java.version}</target>
                 </configuration>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- 传递 -XX:+EnableDynamicAgentLoading 给 forked JVM，确保 Mockito 5 inline mock maker 可用 -->
+                    <argLine>${argLine}</argLine>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>

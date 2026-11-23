@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class WorkflowConfigurationPersistenceMetadataTest {
 
     private static String tableDdl(String sql, String tableName) {
-        Pattern pattern = Pattern.compile("(?s)CREATE TABLE IF NOT EXISTS `" + tableName + "` \\(.+?\\) ENGINE");
+        Pattern pattern = Pattern.compile("(?s)CREATE TABLE IF NOT EXISTS " + tableName + " \\(.+?\\) ENGINE");
         Matcher matcher = pattern.matcher(sql);
 
         assertThat(matcher.find()).isTrue();
@@ -33,7 +33,7 @@ class WorkflowConfigurationPersistenceMetadataTest {
 
     @Test
     void workflowConfigurationTablesAreGlobalDefinitionsWithoutTenantId() throws IOException {
-        String sql = Files.readString(Path.of("../sql/feat-basic-workflow-mysql-ddl.sql"));
+        String sql = Files.readString(Path.of("../sql/gateway-full-idempotent-mysql-ddl.sql"));
 
         assertNoDeclaredField(WorkflowDefinition.class, "tenantId");
         assertNoDeclaredField(WorkflowTrigger.class, "tenantId");
