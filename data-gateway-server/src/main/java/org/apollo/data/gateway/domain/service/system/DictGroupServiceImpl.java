@@ -176,7 +176,8 @@ public class DictGroupServiceImpl implements DictGroupService {
      * @since 2025-06-09
      */
     private void buildListQueryWrapper(DictGroup dictGroup, QueryWrapper<DictGroup> queryWrapper) {
-
+        // 管理端类型列表按创建时间倒序：新建类型置顶便于核对；id 兜底同批写入的稳定序（与 spark-user-web 字典类型列表同语义）
+        queryWrapper.lambda().orderByDesc(DictGroup::getCreatedAt).orderByDesc(DictGroup::getId);
     }
 
     /**
