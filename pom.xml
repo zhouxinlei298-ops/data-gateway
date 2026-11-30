@@ -41,14 +41,6 @@
         <!-- 依赖管理：从 phoenix-dependencies 迁移到 sparkzxl-dependencies -->
         <sparkzxl-dependencies.version>3.0.1-SNAPSHOT</sparkzxl-dependencies.version>
     </properties>
-    <repositories>
-        <!--私服仓库-->
-        <repository>
-            <id>hznexus-releases</id>
-            <name>Nexus repository</name>
-            <url>http://t.cngongbao.com:10003/repository/maven-public</url>
-        </repository>
-    </repositories>
     <dependencies>
         <dependency>
             <groupId>org.projectlombok</groupId>
