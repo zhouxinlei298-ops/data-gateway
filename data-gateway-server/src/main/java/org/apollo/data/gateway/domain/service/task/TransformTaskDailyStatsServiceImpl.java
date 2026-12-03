@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsService;
 import org.apollo.data.gateway.domain.convert.task.TransformTaskDailyStatsConvert;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsDTO;
+import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsSummaryVO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsVO;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskDailyStatsRepository;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
@@ -232,6 +233,16 @@ public class TransformTaskDailyStatsServiceImpl implements TransformTaskDailySta
      */
     private TransformTaskDailyStatsVO assignment(TransformTaskDailyStatsVO transformTaskDailyStatsVO) {
         return transformTaskDailyStatsVO;
+    }
+
+    /**
+     * 跨租户汇总任务执行累计次数（请求/成功/失败）。
+     *
+     * @return 累计统计VO
+     */
+    @Override
+    public TransformTaskDailyStatsSummaryVO summaryTotals() {
+        return transformTaskDailyStatsRepository.selectSummaryTotals();
     }
 
 }

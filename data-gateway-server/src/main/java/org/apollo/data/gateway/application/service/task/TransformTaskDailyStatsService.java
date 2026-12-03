@@ -2,6 +2,7 @@ package org.apollo.data.gateway.application.service.task;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsDTO;
+import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsSummaryVO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsVO;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 
@@ -52,5 +53,12 @@ public interface TransformTaskDailyStatsService {
      * @return 去重后的统计日期集合
      */
     List<LocalDate> listDistinctStatDates();
+
+    /**
+     * 跨租户汇总任务执行累计次数（请求/成功/失败）。
+     *
+     * @return 累计统计VO
+     */
+    TransformTaskDailyStatsSummaryVO summaryTotals();
 
 }

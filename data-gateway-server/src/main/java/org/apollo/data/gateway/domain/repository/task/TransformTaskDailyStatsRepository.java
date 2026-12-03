@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.domain.repository.task;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsSummaryVO;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 
 import java.time.LocalDate;
@@ -22,5 +23,12 @@ public interface TransformTaskDailyStatsRepository extends IService<TransformTas
      * @return 去重后的统计日期集合
      */
     List<LocalDate> listDistinctStatDates();
+
+    /**
+     * 跨租户汇总任务执行累计次数（跳过租户过滤）。
+     *
+     * @return 请求/成功/失败累计次数
+     */
+    TransformTaskDailyStatsSummaryVO selectSummaryTotals();
 
 }

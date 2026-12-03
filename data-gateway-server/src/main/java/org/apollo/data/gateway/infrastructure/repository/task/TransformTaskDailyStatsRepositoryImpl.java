@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.repository.task;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskDailyStatsRepository;
+import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsSummaryVO;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTaskDailyStats;
 import org.apollo.data.gateway.infrastructure.mapper.TransformTaskDailyStatsMapper;
 import org.springframework.stereotype.Repository;
@@ -33,5 +34,10 @@ public class TransformTaskDailyStatsRepositoryImpl extends ServiceImpl<Transform
                 .map(TransformTaskDailyStats::getStatDate)
                 .filter(Objects::nonNull)
                 .toList();
+    }
+
+    @Override
+    public TransformTaskDailyStatsSummaryVO selectSummaryTotals() {
+        return baseMapper.selectSummaryTotals();
     }
 }
