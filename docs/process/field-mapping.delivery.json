@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "cb3f86a4-1fcd-4e7d-8f40-cb2965e01663",
+  "receiptId": "0fef0a66-39e7-4772-a613-67097fdc3c94",
   "status": "current",
   "command": "deliver",
   "type": "workflow",
   "input": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/.archify/workflow-field-mapping-20261210-213140/field-mapping.json",
   "output": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/field-mapping.html",
   "specification": {
-    "sha256": "9dacfaaa273565b2fbc1142c5b336be878a51250d181fb5f23dd4f274a0d7a36",
-    "bytes": 12347
+    "sha256": "fe5a76f9ad6463e00bf9f0fa7723d3a647047e0f8a01a6d8a7a5913aa59f41d6",
+    "bytes": 15896
   },
   "artifact": {
-    "sha256": "af3735073145e5bfbada4e953ba3ed8cc1cde32079f0b0263edccd17ca5c4bb4",
-    "bytes": 959731
+    "sha256": "a4a1a131da722a2f23aa7772cdad161f8680e356c49985985082cad27f676b01",
+    "bytes": 971365
   }
 }

@@ -6211,19 +6211,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div class="pulse-dot"></div>
         <h1>字段映射：从配置到执行</h1>
       </div>
-      <p class="subtitle">管理端配置 → MySQL 持久化 → 运行时加载编译 → 模式插件分派 → 结果输出观测</p>
+      <p class="subtitle">配置层 → MySQL 持久化 → 任务与执行器 → 计划与管线 → 插件 → 观测（operations 七层完整落地）</p>
     </div>
 
-    <script id="archify-explanations-data" type="application/json">{"registry":"按映射模式索引分派插件：SourceValue、ValueMapping、Advanced、StaticValue 各自实现 MappingModePlugin，Registry 构造时按 mode() 建立索引，运行时按字段映射模式取用。","p-src":"MappingFieldStep 按字段的映射模式经 MappingModePluginRegistry 分派到对应插件执行：本图为 SourceValue 源值映射，其余 ValueMapping / Advanced / StaticValue 同理（见说明卡片）。"}</script>
+    <script id="archify-explanations-data" type="application/json">{"passthrough":"DataTransformPassThroughExecutor：转换类型无需字段映射时直接透传，与字段映射执行器由 DataTransformExecutorFactory 按转换类型选择。","registry":"按映射模式索引统一分派四类模式插件（SourceValue / ValueMapping / Advanced / StaticValue），并注册规则骨架插件：条件（ConditionRuleSkeletonPlugin）、默认值（DefaultRuleSkeletonPlugin）、类型转换（TypeConversionRuleSkeletonPlugin）、组合（ComposeRuleSkeletonPlugin）；各插件执行结果统一汇聚为 MappingPluginResult。","p-src":"MappingFieldStep 按字段的映射模式经 Registry 分派到对应插件执行：本图为 SourceValue 源值映射，其余 ValueMapping / Advanced / StaticValue 同理。"}</script>
 
-    <script id="archify-source-evidence-data" type="application/json">{"schemaVersion":1,"verified":true,"repository":{"url":"https://gbgit.cngongbao.com/phoenix/data-gateway.git","revision":"a42bdb5147f569aa9b67c26f88ae8a434d2f59cb","shortRevision":"a42bdb5","label":"gbgit.cngongbao.com/phoenix/data-gateway.git","linkMode":"local-only"},"referenceCount":22,"nodes":{"cfg-mapping":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/FieldMapping.java","line":27}],"cfg-rule":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/MappingRule.java","line":20}],"cfg-template":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/MappingRuleTemplate.java","line":20}],"cfg-dict":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/ValueMapping.java","line":24}],"e-fm":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/FieldMapping.java","line":27}],"e-rule":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/MappingRule.java","line":20}],"e-template":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/MappingRuleTemplate.java","line":20}],"e-vm":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/ValueMapping.java","line":24}],"filter05":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/enums/SortedApiEnum.java","line":44}],"select-executor":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/DataTransformExecutorFactory.java","line":24}],"mapping-executor":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/DataTransformFieldMappingExecutor.java","line":57}],"load-config":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/FieldMapping.java","line":27}],"compiler":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/MappingPlanCompiler.java","line":21}],"fieldstep":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/MappingFieldStep.java","line":25}],"registry":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/mode/MappingModePluginRegistry.java","line":24,"endLine":44}],"p-src":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/mode/SourceValueMappingModePlugin.java","line":17}],"p-adv":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/mode/AdvancedMappingModePlugin.java","line":20}],"p-vm":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/mode/ValueMappingModePlugin.java","line":20}],"p-static":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/mode/StaticValueMappingModePlugin.java","line":23}],"result":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/MappingPluginResult.java","line":20}],"trace":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/MappingTrace.java","line":20}],"assemble":[{"path":"CLAUDE.md","line":135}]}}</script>
+    <script id="archify-source-evidence-data" type="application/json">{"schemaVersion":1,"verified":true,"repository":{"url":"https://gbgit.cngongbao.com/phoenix/data-gateway.git","revision":"a42bdb5147f569aa9b67c26f88ae8a434d2f59cb","shortRevision":"a42bdb5","label":"gbgit.cngongbao.com/phoenix/data-gateway.git","linkMode":"local-only"},"referenceCount":30,"nodes":{"cfg-mapping":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/FieldMapping.java","line":27},{"path":"docs/operations/mapping-plan-execution-flow.md","line":50}],"cfg-rule":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/MappingRule.java","line":20}],"cfg-template":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/MappingRuleTemplate.java","line":20}],"cfg-dict":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/ValueMapping.java","line":24}],"e-fm":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/FieldMapping.java","line":27}],"e-rule":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/MappingRule.java","line":20}],"e-template":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/MappingRuleTemplate.java","line":20}],"e-vm":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/ValueMapping.java","line":24}],"transform-task":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/task/TransformTask.java","line":27},{"path":"docs/operations/mapping-plan-execution-flow.md","line":51}],"filter05":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/enums/SortedApiEnum.java","line":44}],"select-executor":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/DataTransformExecutorFactory.java","line":24}],"mapping-executor":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/DataTransformFieldMappingExecutor.java","line":57}],"passthrough":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/executor/DataTransformPassThroughExecutor.java","line":29}],"load-config":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/entity/mapping/FieldMapping.java","line":27}],"compiler":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/MappingPlanCompiler.java","line":21}],"compiled-plan":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/CompiledMappingPlan.java","line":21}],"fieldstep":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/MappingFieldStep.java","line":25}],"plan-executor":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/MappingPlanExecutor.java","line":24},{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/MappingPluginPipeline.java","line":42}],"registry":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/mode/MappingModePluginRegistry.java","line":24,"endLine":44},{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/skeleton/MappingRuleSkeletonPluginRegistry.java","line":29}],"p-src":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/mode/SourceValueMappingModePlugin.java","line":17}],"p-vm":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/mode/ValueMappingModePlugin.java","line":20}],"p-adv":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/mode/AdvancedMappingModePlugin.java","line":20}],"p-static":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/mode/StaticValueMappingModePlugin.java","line":23}],"trace":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/MappingTrace.java","line":20}],"result":[{"path":"data-gateway-server/src/main/java/org/apollo/data/gateway/infrastructure/framework/mapping/MappingPluginResult.java","line":20}],"assemble":[{"path":"CLAUDE.md","line":135}]}}</script>
     <script id="archify-i18n-data" type="application/json">{"locale":"zh-CN","messages":{"viewer.kind.frontend":"前端","viewer.kind.backend":"后端","viewer.kind.database":"数据库","viewer.kind.cloud":"云服务","viewer.kind.security":"安全","viewer.kind.messagebus":"消息总线","viewer.kind.external":"外部系统","viewer.kind.neutral":"中性","viewer.kind.node":"节点","viewer.kind.start":"开始","viewer.kind.active":"活动","viewer.kind.waiting":"等待","viewer.kind.decision":"决策","viewer.kind.success":"成功","viewer.kind.failure":"失败","viewer.toolbar.actions":"图表操作","viewer.diagnosis.button":"架构诊断","viewer.diagnosis.title":"架构诊断","viewer.diagnosis.local":"Archify 自带，在本机运行","viewer.diagnosis.starMapTitle":"环形星图","viewer.diagnosis.starMap":"用环形星图查看文件和函数之间的依赖关系。","viewer.diagnosis.modelTitle":"可旋转 3D 模型","viewer.diagnosis.model":"旋转 3D 模型，查看各模块是怎么连在一起的。","viewer.diagnosis.countsTitle":"组件问题数","viewer.diagnosis.counts":"在这张图上查看各组件的问题数，找出依赖最密集的区域、循环依赖，以及图中没画出的依赖。","viewer.diagnosis.findingsTitle":"源码与 AI 修复","viewer.diagnosis.findings":"每条发现都能点开查看对应的源码，也能交给 AI 作为修复任务。","viewer.diagnosis.ask":"对你的 AI 助手说：","viewer.diagnosis.prompt":"用 Archify 为当前项目生成架构图，并启动架构诊断","viewer.diagnosis.copy":"复制提示词","viewer.theme.toggle.title":"切换主题（T）","viewer.theme.toggle":"切换颜色主题","viewer.theme.dark":"深色","viewer.theme.light":"浅色","viewer.preset.choose.title":"选择视觉风格（S 循环切换）","viewer.preset.choose":"选择视觉风格","viewer.preset.style":"风格","viewer.preset.menu":"视觉风格","viewer.preset.identity":"视觉表达","viewer.preset.cycles":"循环切换","viewer.preset.classic":"经典","viewer.preset.classic.short":"经典","viewer.preset.classic.hint":"稳定的技术默认风格","viewer.preset.flow":"信号流","viewer.preset.flow.short":"流动","viewer.preset.flow.hint":"突出动态流向","viewer.preset.blueprint":"蓝图","viewer.preset.blueprint.hint":"工程评审","viewer.preset.editorial":"编辑风格","viewer.preset.editorial.hint":"适合发布与上线说明","viewer.preset.badge.signalFlow":"信号流","viewer.preset.badge.blueprint":"蓝图 / 修订 01","viewer.preset.badge.editorial":"编辑风格 / 现场笔记","viewer.preset.badge.editorialPlate":"ARCHIFY / 图版 04","viewer.preset.current":"当前视觉风格：{style}。选择视觉风格","viewer.motion.live":"动态","viewer.motion.still":"静态","viewer.motion.pause":"暂停动效","viewer.motion.resume":"恢复动效","viewer.motion.reduced":"已根据减少动态效果偏好暂停动效","viewer.motion.hidden":"页面不可见时已暂停动效","viewer.motion.yielding":"暂停动效；当前让位于{owner}","viewer.motion.yielding.title":"动态预览已启用 · 正在让位于{owner}","viewer.owner.route":"路径探测","viewer.owner.lens":"语义透镜","viewer.owner.relationship":"关系预览","viewer.owner.intent":"意图追踪","viewer.owner.focus":"语义聚焦","viewer.owner.legend":"图例预览","viewer.owner.reader":"读者交互","viewer.present.enter":"进入演示模式","viewer.present.enter.title":"演示模式（F）","viewer.present.exit":"退出演示模式","viewer.present.exit.title":"退出演示模式（F 或 Escape）","viewer.present.present":"演示","viewer.present.exit.label":"退出","viewer.export.button":"导出","viewer.export.button.title":"导出图表（E）","viewer.export.diagram":"导出图表","viewer.export.menu":"导出","viewer.export.subtitle":"便携、整洁的输出","viewer.export.share":"分享","viewer.export.shareCard":"分享卡片","viewer.export.routeShareCard":"路径分享卡片","viewer.export.reachShareCard":"可达范围分享卡片","viewer.export.copyDiagram":"复制图表","viewer.export.clipboardPng":"复制 PNG 到剪贴板","viewer.export.raster":"位图","viewer.export.image":"图像","viewer.export.lossless":"无损图像","viewer.export.compact":"紧凑图像","viewer.export.modern":"现代图像格式","viewer.export.vectorMotion":"矢量与动效","viewer.export.vectorMotion.heading":"矢量与动效","viewer.export.editable":"可编辑矢量图","viewer.export.svg.auto":"SVG · 自动","viewer.export.svg.auto.hint":"匹配宿主主题","viewer.export.svg.light":"SVG · 浅色","viewer.export.svg.light.hint":"始终浅色","viewer.export.svg.dark":"SVG · 深色","viewer.export.svg.dark.hint":"始终深色","viewer.export.motion6s":"6 秒动效","viewer.export.unsupported":"当前浏览器不支持","viewer.export.clipboardUnsupported":"当前浏览器不支持写入图片剪贴板","viewer.export.clipboardUnsupported.short":"此浏览器不支持写入图片剪贴板。","viewer.export.motionUnavailable":"当前浏览器无法录制动效","viewer.export.webmUnavailable":"当前浏览器不支持 WebM","viewer.export.failed":"导出失败：{message}","viewer.export.unknownVariant":"未知的分享卡片类型：{variant}","viewer.export.routeRequired":"请先追踪路径，再导出路径分享卡片","viewer.export.reachRequired":"请先追踪编写可达范围，再导出可达范围分享卡片","viewer.export.unknown":"未知错误","viewer.export.routeFailed":"路径分享卡片导出失败：{message}","viewer.export.reachFailed":"可达范围分享卡片导出失败：{message}","viewer.export.copyFailed":"复制失败：{message}","viewer.export.copiedPng":"已将 PNG 复制到剪贴板","viewer.export.downloadedRoute":"已下载路径分享卡片","viewer.export.downloadedReach":"已下载可达范围分享卡片","viewer.export.downloadedWebm":"已下载 WebM","viewer.export.recording":"正在录制 6 秒动效…","viewer.export.card.routeSummary.one":"路径：{source} → {target} · {count} 步","viewer.export.card.routeSummary.other":"路径：{source} → {target} · {count} 步","viewer.export.card.reachSummary":"从{origin}开始的编写{direction} · {nodes} · {links} · 最深 {hops}","viewer.export.card.node.one":"{count} 个节点","viewer.export.card.node.other":"{count} 个节点","viewer.export.card.link.one":"{count} 条连接","viewer.export.card.link.other":"{count} 条连接","viewer.export.card.hop.one":"{count} 跳","viewer.export.card.hop.other":"{count} 跳","viewer.export.card.routeBadge":"ARCHIFY · 路径 · {hops}","viewer.export.card.reachBadge":"ARCHIFY · {direction}可达范围","viewer.export.direction.upstream":"上游","viewer.export.direction.downstream":"下游","viewer.export.error.canvasUnavailable":"无法为{label}使用画布","viewer.export.error.contextUnavailable":"无法为{label}创建二维画布上下文","viewer.export.error.toBlobUnavailable":"{label}无法使用 canvas.toBlob","viewer.export.error.toBlobNull":"{label}的 canvas.toBlob 未返回数据","viewer.export.error.variantsCombined":"无法同时组合多种分享卡片类型","viewer.export.error.viewerState":"分享卡片导出无法移除临时 Viewer 状态","viewer.export.error.routeState":"路径卡片导出无法安全保留已解析路径","viewer.export.error.reachState":"可达范围卡片导出无法安全保留编写的可达范围","viewer.export.error.webmRequirements":"WebM 动效导出需要追踪动画及浏览器 MediaRecorder 支持","viewer.export.error.mediaRecorder":"MediaRecorder 录制失败","viewer.export.error.emptyWebm":"MediaRecorder 生成了空的 WebM","viewer.export.error.webmBackground":"无法为 WebM 导出加载 SVG 背景","viewer.guide.title":"探索此系统","viewer.focus.selectedNodes":"已选择 {count} 个节点","viewer.guide.eyebrow":"图表指南","viewer.guide.close":"关闭图表指南","viewer.guide.inspecting":"正在检查已编译语义","viewer.guide.actions":"图表探索操作","viewer.guide.find":"查找任意节点","viewer.guide.find.hint":"搜索标签、职责、类型和稳定 ID。","viewer.guide.route":"追踪路径","viewer.guide.route.aria":"追踪有向路径","viewer.guide.route.hint":"查看两个语义节点如何按编写方向连接。","viewer.guide.map":"查看完整系统","viewer.guide.map.hint":"打开带实时视口和稳定节点的语义雷达。","viewer.guide.lens":"比较语义类型","viewer.guide.lens.hint":"统计角色、显示流量并比较直接编写的连接。","viewer.guide.present":"进入演示模式","viewer.guide.present.hint":"让实时图表占满视口，同时不改变导出。","viewer.guide.shortcuts":"其他键盘快捷键","viewer.guide.shortcut.export":"导出","viewer.guide.shortcut.theme":"主题","viewer.guide.shortcut.style":"风格","viewer.guide.shortcut.reset":"重置","viewer.guide.shortcut.zoomIn":"放大","viewer.guide.shortcut.zoomOut":"缩小","viewer.guide.shortcut.close":"关闭","viewer.guide.credit":"觉得好用？在 GitHub 给 Archify 点个 Star","viewer.guide.star":"Star","viewer.feedback.label":"反馈与支持","viewer.feedback.tagline":"把你想理解、规划或分享的事，变成可以互动的可视化作品。","viewer.feedback.trigger":"反馈","viewer.feedback.issue":"提交 Issue","viewer.feedback.issueHint":"反馈问题或功能建议","viewer.feedback.email":"发邮件反馈","viewer.feedback.copyEmail":"复制邮箱地址","viewer.feedback.starPrompt":"如果 Archify 帮到了你","viewer.feedback.star":"点个 Star","viewer.feedback.starLabel":"在 GitHub 给 Archify 点 Star","viewer.feedback.starTitle":"在 GitHub 支持 Archify","viewer.feedback.starBody":"你的每一颗 Star，都是我们持续开源打磨的最大动力。","viewer.guide.facts":"{nodes} · {relationships}","viewer.guide.fact.node.one":"{count} 个语义节点","viewer.guide.fact.node.other":"{count} 个语义节点","viewer.guide.fact.relationship.one":"{count} 条关系","viewer.guide.fact.relationship.other":"{count} 条关系","viewer.guide.open":"打开图表指南","viewer.finder.title":"查找节点","viewer.finder.close":"关闭节点查找器","viewer.finder.placeholder":"搜索标签或 ID","viewer.finder.search":"搜索图表节点","viewer.finder.results":"图表节点","viewer.finder.empty":"没有匹配的节点","viewer.finder.result.focus":"聚焦{label}","viewer.finder.result.routeStart":"选择{label}作为路径起点","viewer.finder.result.routeTarget":"选择{label}作为路径终点，{links}","viewer.finder.status.empty":"没有匹配的节点","viewer.finder.status.count.one":"{count} 个匹配节点","viewer.finder.status.count.other":"{count} 个匹配节点","viewer.finder.noun.nodes":"个节点","viewer.finder.link.one":"{count} 条连接","viewer.finder.link.other":"{count} 条连接","viewer.finder.result.focus.one":"聚焦{label}，{count} 条相关连接","viewer.finder.result.focus.other":"聚焦{label}，{count} 条相关连接","viewer.finder.status.filtered":"{visible}/{available} {noun}","viewer.finder.status.all":"{available} {noun}","viewer.passport.eyebrow":"语义护照","viewer.passport.metadata":"节点元数据","viewer.passport.evidence":"已验证的源代码证据","viewer.passport.verified":"已验证来源","viewer.passport.verificationScope":"已按固定修订版本验证本地 Git 证据，未检查远程访问权限。","viewer.passport.payload":"载荷","viewer.passport.payload.role.request":"请求","viewer.passport.payload.role.response":"响应","viewer.passport.payload.role.flow":"数据流","viewer.passport.payload.diff":"新增 {added} · 删除 {removed} · 修改 {modified} · 未变 {unchanged}","viewer.passport.payload.unchanged":"{count} 个未变字段","viewer.passport.payload.sample":"示例载荷（只读）","viewer.passport.payload.after":"变更后的载荷（只读）","viewer.passport.payload.before":"变更前的载荷（只读）","viewer.passport.payload.field.added":"新增 {path}：{after}","viewer.passport.payload.field.removed":"删除 {path}：{before}","viewer.passport.payload.field.modified":"修改 {path}：{before} → {after}","viewer.passport.payload.field.unchanged":"{path}：{after}","viewer.passport.reach":"编写可达范围","viewer.passport.reach.trace":"追踪编写的可达性","viewer.passport.upstream":"上游","viewer.passport.downstream":"下游","viewer.passport.upstream.trace":"追踪上游编写可达性","viewer.passport.downstream.trace":"追踪下游编写可达性","viewer.passport.close":"关闭语义护照","viewer.passport.move":"移动语义护照。可拖动、使用方向键移动，或按 Home 恢复自动位置。","viewer.passport.copy":"复制链接","viewer.passport.copy.focus":"复制聚焦节点的链接","viewer.passport.relations":"关系","viewer.passport.relations.show":"显示关联关系","viewer.passport.relations.hide":"隐藏关联关系","viewer.passport.relations.list":"关联关系","viewer.passport.copyRelation":"复制关系","viewer.passport.copyNode":"复制节点","viewer.passport.copyPinned":"复制固定关系的链接","viewer.passport.copySource":"复制来源节点的链接","viewer.passport.copy.focused.success":"已复制聚焦节点链接","viewer.passport.copy.pinned.success":"已复制固定关系链接","viewer.passport.copy.focused.failed":"无法复制聚焦节点链接","viewer.passport.copy.pinned.failed":"无法复制固定关系链接","viewer.passport.relationship.none":"没有关联关系","viewer.passport.relationship.count.one":"{count} 条关系","viewer.passport.relationship.count.other":"{count} 条关系","viewer.passport.relationship.show.one":"显示 {count} 条关联关系","viewer.passport.relationship.show.other":"显示 {count} 条关联关系","viewer.passport.relationship.summary":"{out} 条出向 · {in} 条入向{loops}","viewer.passport.relationship.loops":" · {count} 条自环","viewer.passport.relationship.explorer":"直接关系浏览器","viewer.passport.relationship.help":"使用方向键浏览关系。按 Enter 或空格键固定详情；按 Escape 清除。","viewer.passport.relationship.loopsBack":"回环","viewer.passport.relationship.connectsTo":"连接到","viewer.passport.relationship.connectsFrom":"连接自","viewer.passport.relationship.pinned":"已固定关系 · {from} → {to} · {label}","viewer.passport.relationship.inspect":"检查第 {index}/{total} 条关系：{from} 到 {to}，{label}。按 Enter 查看详情。","viewer.passport.relationship.group.out":"出向","viewer.passport.relationship.group.in":"入向","viewer.passport.relationship.group.loop":"自环","viewer.passport.relationship.row":"{group}：{relationship}，{neighbor}","viewer.passport.relationship.direction.out":"出 →","viewer.passport.relationship.direction.in":"← 入","viewer.passport.relationship.direction.loop":"自环","viewer.passport.sourceCount.one":"{count} 个已验证来源引用","viewer.passport.sourceCount.other":"{count} 个已验证来源引用","viewer.passport.repository.open":"打开已验证的仓库修订版本 {revision}","viewer.passport.source.open":"打开修订版本 {revision} 中已验证的来源 {path}","viewer.passport.source.openLink":"打开 ↗","viewer.passport.reach.upstream.one":"追踪 {count} 个上游编写节点","viewer.passport.reach.upstream.other":"追踪 {count} 个上游编写节点","viewer.passport.reach.downstream.one":"追踪 {count} 个下游编写节点","viewer.passport.reach.downstream.other":"追踪 {count} 个下游编写节点","viewer.passport.reach.noUpstream":"没有上游编写节点","viewer.passport.reach.noDownstream":"没有下游编写节点","viewer.passport.reach.status":"{direction} · {nodes} 个节点 · {links} 条连接 · 最深 {hops} 跳","viewer.route.eyebrow":"路径","viewer.route.start":"点击路径的起点","viewer.route.start.find":"查找起点","viewer.route.start.find.aria":"查找路径起点","viewer.route.copy":"复制链接","viewer.route.copy.aria":"复制已追踪路径的链接","viewer.route.clear":"清除","viewer.route.clear.aria":"清除路径探测","viewer.route.traced":"路径","viewer.route.pickTwo":"在图上点两个节点","viewer.route.pickOne":"在图上点一个节点","viewer.route.controls":"路径旅程控制","viewer.route.previous":"上一个路径位置","viewer.route.play":"播放路径旅程","viewer.route.pause":"暂停路径旅程","viewer.route.replay":"重播路径旅程","viewer.route.next":"下一个路径位置","viewer.route.journey":"旅程","viewer.route.pause.label":"暂停","viewer.route.replay.label":"重播","viewer.route.overview":"总览","viewer.route.overview.aria":"显示完整路径总览","viewer.route.instructions":"先点起点，再点终点，沿箭头方向找路。","viewer.route.destination":"从{label}出发，走到哪里？","viewer.route.destination.find":"查找目标","viewer.route.destination.find.aria":"查找可达的路径目标","viewer.route.differentDestination":"选择其他目标","viewer.route.distinct":"请选两个不同的节点。","viewer.route.unreachable":"走不到{label}","viewer.route.unreachable.detail":"沿箭头方向，从{source}走不到{target}。请选一个高亮节点。","viewer.route.start.instructions":"接着选终点，能走到的节点会亮起。","viewer.route.copy.success":"已复制路径链接","viewer.route.copy.failed":"无法复制路径链接","viewer.route.position":"路径位置 {index}/{total}：{label}","viewer.route.step":"第 {index}/{total} 步 · {phase} · {label}","viewer.route.motionRequired":"自动旅程需要动态模式","viewer.route.trigger.clear":"清除已追踪路径","viewer.route.overview.status":"{nodes} · {hops} · 最短路径","viewer.route.overview.node.one":"{count} 个节点","viewer.route.overview.node.other":"{count} 个节点","viewer.route.overview.hop.one":"{count} 步","viewer.route.overview.hop.other":"{count} 步","viewer.route.phase.playing":"播放中","viewer.route.phase.complete":"已完成","viewer.route.phase.inspecting":"检查中","viewer.route.destination.count.one":"有 {count} 个能走到的节点已高亮，点一下。","viewer.route.destination.count.other":"有 {count} 个能走到的节点已高亮，点一个。","viewer.route.noOutgoing":"这个节点没有向外的箭头。清除后换一个起点。","viewer.route.result.title":"{source} 到 {target}","viewer.route.finder.source.title":"选择路径起点","viewer.route.finder.source.placeholder":"搜索路径来源","viewer.route.finder.source.empty":"没有匹配的路径来源","viewer.route.finder.source.results":"可作为路径起点的节点","viewer.route.finder.source.noun":"个路径来源","viewer.route.finder.source.badge":"起点","viewer.route.finder.target.title":"从{label}出发的目标","viewer.route.finder.target.placeholder":"搜索可达目标","viewer.route.finder.target.empty":"没有匹配的可达目标","viewer.route.finder.target.results":"可达路径目标","viewer.route.finder.target.noun":"个可达目标","viewer.route.hop.one":"{count} 跳","viewer.route.hop.other":"{count} 跳","viewer.lens.eyebrow":"语义透镜","viewer.lens.title":"比较系统角色","viewer.lens.close":"关闭语义透镜","viewer.lens.instruction":"最多选择两种语义类型。选择一种可显示其真实流量；选择两种只比较直接编写的关系。","viewer.lens.kinds":"语义类型","viewer.lens.choose":"选择一种类型以检查其节点和相连关系。","viewer.lens.copy":"复制语义透镜链接","viewer.lens.clear":"清除语义透镜","viewer.lens.open":"打开语义透镜","viewer.lens.openActive":"打开当前语义透镜","viewer.lens.legend":"语义图例","viewer.lens.legend.inspect.one":"检查{label}，{count} 个节点","viewer.lens.legend.inspect.other":"检查{label}，{count} 个节点","viewer.lens.kind.count.one":"{label}，{count} 个节点","viewer.lens.kind.count.other":"{label}，{count} 个节点","viewer.lens.compare.one":"{first} → {second}：{forward} · {second} → {first}：{reverse} · 共 {count} 条直接关系","viewer.lens.compare.other":"{first} → {second}：{forward} · {second} → {first}：{reverse} · 共 {count} 条直接关系","viewer.lens.single":"{nodes} · {relationships} · 已连接节点保持可见","viewer.lens.node.one":"{count} 个{label}节点","viewer.lens.node.other":"{count} 个{label}节点","viewer.lens.relationship.one":"{count} 条相连关系","viewer.lens.relationship.other":"{count} 条相连关系","viewer.radar.title":"语义雷达","viewer.radar.building":"正在构建总览","viewer.radar.openFull":"打开完整语义雷达","viewer.radar.open":"打开雷达","viewer.radar.close":"关闭语义雷达","viewer.radar.surface":"图表总览。点击节点进行聚焦，或使用方向键平移。","viewer.radar.click":"点击节点","viewer.radar.drag":"拖动平移","viewer.radar.space":"语义雷达需要更多地图可见空间。","viewer.radar.nodes":"语义图表雷达节点","viewer.radar.focus":"从语义雷达聚焦{label}","viewer.radar.status":"{count} 个节点 · {viewport}","viewer.radar.fullMap":"{count} 个节点 · 完整地图","viewer.radar.compacted":"已收紧雷达，避免遮挡语义护照或地图控件。","viewer.radar.cancelWaiting":"取消等待更多地图空间的语义雷达","viewer.radar.needsSpace":"语义雷达需要更多可见地图空间","viewer.radar.viewport.full":"完整地图","viewer.radar.viewport.width":"宽度 {percent}%","viewer.radar.viewport.scale":"视口 {percent}%","viewer.nav.controls":"图表视图控制","viewer.nav.route":"追踪有向路径","viewer.nav.route.title":"追踪路径（R）","viewer.nav.route.short":"路径","viewer.nav.radar":"打开语义雷达","viewer.nav.radar.title":"语义雷达（M）","viewer.nav.radar.short":"地图","viewer.nav.lens":"打开语义透镜","viewer.nav.lens.title":"语义透镜（L）","viewer.nav.lens.short":"透镜","viewer.nav.find":"查找节点","viewer.nav.find.title":"查找节点（/）","viewer.outline.title":"节点索引","viewer.rail.show":"要点与索引","viewer.rail.controls":"侧栏","viewer.rail.collapse":"收起侧栏","viewer.rail.bottom":"移到图下方","viewer.rail.right":"移到图右侧","viewer.nav.guide":"打开图表指南","viewer.nav.guide.title":"图表指南（?）","viewer.nav.zoomOut":"缩小","viewer.nav.zoomOut.title":"缩小（-）","viewer.nav.reset":"重置图表视图","viewer.nav.reset.title":"重置视图（0）","viewer.nav.read":"阅读","viewer.nav.zoomIn":"放大","viewer.nav.zoomIn.title":"放大（+）","viewer.nav.camera":"{hint}。重置图表视图","viewer.nav.camera.title":"{semantic}{hint} · 重置视图（0）","viewer.nav.camera.semantic":"语义相机已启用 · ","viewer.nav.level.map":"概览","viewer.nav.level.read":"阅读","viewer.nav.level.full":"完整","viewer.nav.level.auto":"自动","viewer.nav.detail.map":"放大以显示关系标签和节点上下文","viewer.nav.detail.read":"再次放大以显示标签和注释","viewer.nav.detail.full":"完整图表详情","viewer.intent.summary":"{label}。{out} 条出向，{in} 条入向{loops}。共 {total} 条连接。按 Enter 查看详情。","viewer.intent.loops":"，{count} 条自环","viewer.common.copied":"已复制","viewer.common.copyFailed":"复制失败","viewer.common.copyLink":"复制链接","viewer.common.clear":"清除","viewer.common.close":"关闭","viewer.passport.explain":"解释","viewer.passport.explain.show":"显示此节点的解释","viewer.passport.explanation":"解释","viewer.passport.explanation.back":"{label} 的解释。激活以返回语义护照","viewer.passport.explanation.backLink":"返回语义护照","viewer.passport.drilldowns":"子图","viewer.passport.drilldowns.list":"打开子图","viewer.passport.drilldowns.hint":"Ctrl+单击或双击打开列表第一项","viewer.passport.drilldowns.open":"打开{label}","viewer.passport.back":"返回上一级","viewer.passport.back.aria":"返回父级图","viewer.nav.back":"返回","viewer.nav.back.title":"返回父级图"}}</script>
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="read"
          data-preset-badge-editorial-plate="ARCHIFY / 图版 04">
-      <svg viewBox="0 0 1166 900" data-reader-fit="width-first" data-layout-contract="readable-v2" role="img" lang="zh-CN" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="">
+      <svg viewBox="0 0 1194 900" data-reader-fit="width-first" data-layout-contract="readable-v2" role="img" lang="zh-CN" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-node-ui="">
         <title id="archify-diagram-title">字段映射：从配置到执行</title>
-        <desc id="archify-diagram-description">管理端配置 → MySQL 持久化 → 运行时加载编译 → 模式插件分派 → 结果输出观测</desc>
+        <desc id="archify-diagram-description">配置层 → MySQL 持久化 → 任务与执行器 → 计划与管线 → 插件 → 观测（operations 七层完整落地）</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -6268,23 +6268,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <rect width="100%" height="100%" fill="url(#grid)" />
 
         <!-- Swimlanes -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-0" x="40" y="52" width="1110" height="104" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="54" y="74" class="t-muted" font-size="10" font-weight="600">01 / 配置阶段（管理端）</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-0" x="40" y="52" width="1138" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="74" class="t-muted" font-size="10" font-weight="600">01 / 配置层（管理端）</text>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-1" x="40" y="176" width="1110" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-1" x="40" y="176" width="1138" height="104" rx="10" class="c-lane" stroke-width="1"/>
         <text x="54" y="198" class="t-muted" font-size="10" font-weight="600">02 / MySQL 持久化 · 运行时汇总加载</text>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-2" x="40" y="300" width="1110" height="104" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="54" y="322" class="t-muted" font-size="10" font-weight="600">03 / 网关运行阶段（ApiFilter 责任链）</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-2" x="40" y="300" width="1138" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="322" class="t-muted" font-size="10" font-weight="600">03 / 任务层与执行器层</text>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-3" x="40" y="424" width="1110" height="104" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="54" y="446" class="t-muted" font-size="10" font-weight="600">04 / 映射执行核心</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-3" x="40" y="424" width="1138" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="446" class="t-muted" font-size="10" font-weight="600">04 / 计划层与管线层</text>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-4" x="40" y="548" width="1110" height="104" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="54" y="570" class="t-muted" font-size="10" font-weight="600">05 / 映射模式插件</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-4" x="40" y="548" width="1138" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="570" class="t-muted" font-size="10" font-weight="600">05 / 插件层</text>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-5" x="40" y="672" width="1110" height="104" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="54" y="694" class="t-muted" font-size="10" font-weight="600">06 / 结果输出与观测</text>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-5" x="40" y="672" width="1138" height="104" rx="10" class="c-lane" stroke-width="1"/>
+        <text x="54" y="694" class="t-muted" font-size="10" font-weight="600">06 / 观测层</text>
 
         <!-- Phase headers -->
 
@@ -6293,304 +6293,385 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
         <!-- Edge paths -->
-        <path data-edge-from="cfg-mapping" data-edge-to="e-fm" data-edge-label="落库" data-edge-key="0" data-edge-id="c1" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="70,119;20,119;20,243;48,243" d="M 70 119 L 28 119 Q 20 119 20 127 L 20 235 Q 20 243 28 243 L 48 243" class="a-dashed" data-animate="edge" style="--step:0" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
-        <path data-edge-from="cfg-template" data-edge-to="e-template" data-edge-label="落库" data-edge-key="1" data-edge-id="c3" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="478,145;478,217" d="M 478 145 L 478 217" class="a-dashed" data-animate="edge" style="--step:1" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
-        <path data-edge-from="cfg-dict" data-edge-to="e-vm" data-edge-label="落库" data-edge-key="2" data-edge-id="c4" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="652,145;652,217" d="M 652 145 L 652 217" class="a-dashed" data-animate="edge" style="--step:2" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
-        <path data-edge-from="fieldstep" data-edge-to="registry" data-edge-label="按映射模式分派" data-edge-key="3" data-edge-id="fs0" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="892.4,491;977.5999999999999,491" d="M 892.4 491 L 977.5999999999999 491" class="a-default" data-animate="edge" style="--step:3" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="fieldstep" data-edge-to="p-static" data-edge-key="4" data-edge-id="fs5" data-composition-routing="workflow-v2-auto" data-edge-role="branch" data-composition-points="892.4,498;946,498;946,615;999.5999999999999,615" d="M 892.4 498 L 938 498 Q 946 498 946 506 L 946 607 Q 946 615 954 615 L 999.5999999999999 615" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="p-vm" data-edge-to="result" data-edge-label="结果汇聚" data-edge-key="5" data-edge-id="g2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="652,641;652,662;840.4,662;840.4,713" d="M 652 641 L 652 654 Q 652 662 660 662 L 832.4 662 Q 840.4 662 840.4 670 L 840.4 713" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="load-config" data-edge-to="compiler" data-edge-key="6" data-edge-id="k1" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="530,491;590,491" d="M 530 491 L 590 491" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="compiler" data-edge-to="fieldstep" data-edge-label="逐字段执行" data-edge-key="7" data-edge-id="k2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="714,491;788.4,491" d="M 714 491 L 788.4 491" class="a-default" data-animate="edge" style="--step:7" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="e-rule" data-edge-to="filter05" data-edge-label="运行时加载" data-edge-key="8" data-edge-id="load2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="282,269;282,290;50,290;50,367;66,367" d="M 282 269 L 282 282 Q 282 290 274 290 L 58 290 Q 50 290 50 298 L 50 359 Q 50 367 58 367 L 66 367" class="a-dashed" data-animate="edge" style="--step:8" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
-        <path data-edge-from="result" data-edge-to="assemble" data-edge-label="目标报文组装" data-edge-key="9" data-edge-id="o1" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="902.4,739;1013.5999999999999,739" d="M 902.4 739 L 1013.5999999999999 739" class="a-default" data-animate="edge" style="--step:9" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="result" data-edge-to="trace" data-edge-label="字段追踪" data-edge-key="10" data-edge-id="o2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="778.4,739;722,739" d="M 778.4 739 L 722 739" class="a-dashed" data-animate="edge" style="--step:10" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
-        <path data-edge-from="filter05" data-edge-to="select-executor" data-edge-key="11" data-edge-id="r1" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="170,367;202,367" d="M 170 367 L 202 367" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="select-executor" data-edge-to="mapping-executor" data-edge-key="12" data-edge-id="r2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="362,367;394,367" d="M 362 367 L 394 367" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="mapping-executor" data-edge-to="load-config" data-edge-label="进入执行核心" data-edge-key="13" data-edge-id="r3" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="478,393;478,465" d="M 478 393 L 478 465" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="cfg-mapping" data-edge-to="e-fm" data-edge-label="落库" data-edge-key="0" data-edge-id="c1" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="80,119;20,119;20,243;60,243" d="M 80 119 L 28 119 Q 20 119 20 127 L 20 235 Q 20 243 28 243 L 60 243" class="a-dashed" data-animate="edge" style="--step:0" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="cfg-rule" data-edge-to="e-rule" data-edge-label="落库" data-edge-key="1" data-edge-id="c2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="329.6,145;329.6,217" d="M 329.6 145 L 329.6 217" class="a-dashed" data-animate="edge" style="--step:1" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="cfg-template" data-edge-to="e-template" data-edge-label="落库" data-edge-key="2" data-edge-id="c3" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="493.6,145;493.6,217" d="M 493.6 145 L 493.6 217" class="a-dashed" data-animate="edge" style="--step:2" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="cfg-dict" data-edge-to="e-vm" data-edge-label="落库" data-edge-key="3" data-edge-id="c4" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="704,145;704,217" d="M 704 145 L 704 217" class="a-dashed" data-animate="edge" style="--step:3" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="plan-executor" data-edge-to="registry" data-edge-label="按映射模式分派" data-edge-key="4" data-edge-id="d0" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="1078,517;1078,538;130,538;130,589" d="M 1078 517 L 1078 530 Q 1078 538 1070 538 L 138 538 Q 130 538 130 546 L 130 589" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="registry" data-edge-to="p-src" data-edge-key="5" data-edge-id="d1" data-composition-routing="workflow-v2-auto" data-edge-role="branch" data-composition-points="212,615;263.6,615" d="M 212 615 L 263.6 615" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="p-src" data-edge-to="result" data-edge-label="结果汇聚" data-edge-key="6" data-edge-id="g1" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="329.6,641;329.6,792;704,792;704,765" d="M 329.6 641 L 329.6 784 Q 329.6 792 337.6 792 L 696 792 Q 704 792 704 784 L 704 765" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="p-vm" data-edge-to="result" data-edge-label="结果汇聚" data-edge-key="7" data-edge-id="g2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="555.6,615;617.8,615;617.8,697;680,697;680,713" d="M 555.6 615 L 609.8 615 Q 617.8 615 617.8 623 L 617.8 689 Q 617.8 697 625.8 697 L 672 697 Q 680 697 680 705 L 680 713" class="a-default" data-animate="edge" style="--step:7" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="p-adv" data-edge-to="result" data-edge-label="结果汇聚" data-edge-key="8" data-edge-id="g3" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="704,641;704,713" d="M 704 641 L 704 713" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="p-static" data-edge-to="result" data-edge-label="结果汇聚" data-edge-key="9" data-edge-id="g4" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="902,641;902,662;740,662;740,713" d="M 902 641 L 902 654 Q 902 662 894 662 L 748 662 Q 740 662 740 670 L 740 713" class="a-default" data-animate="edge" style="--step:9" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="load-config" data-edge-to="compiler" data-edge-key="10" data-edge-id="k1" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="381.6,491;431.6,491" d="M 381.6 491 L 431.6 491" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="compiler" data-edge-to="compiled-plan" data-edge-label="编译计划" data-edge-key="11" data-edge-id="k1b" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="555.6,491;642,491" d="M 555.6 491 L 642 491" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="compiled-plan" data-edge-to="fieldstep" data-edge-label="逐字段执行" data-edge-key="12" data-edge-id="k2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="766,491;850,491" d="M 766 491 L 850 491" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="fieldstep" data-edge-to="plan-executor" data-edge-key="13" data-edge-id="k3" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="954,491;986,491" d="M 954 491 L 986 491" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="e-rule" data-edge-to="filter05" data-edge-label="运行时加载" data-edge-key="14" data-edge-id="load2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="329.6,269;329.6,341" d="M 329.6 269 L 329.6 341" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="result" data-edge-to="assemble" data-edge-label="目标报文组装" data-edge-key="15" data-edge-id="o1" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="766,739;856,739" d="M 766 739 L 856 739" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="result" data-edge-to="trace" data-edge-label="字段追踪" data-edge-key="16" data-edge-id="o2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="642,739;563.6,739" d="M 642 739 L 563.6 739" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="filter05" data-edge-to="select-executor" data-edge-key="17" data-edge-id="r1" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="381.6,367;421.6,367" d="M 381.6 367 L 421.6 367" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="select-executor" data-edge-to="mapping-executor" data-edge-key="18" data-edge-id="r2" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="493.6,393;493.6,409;902,409;902,393" d="M 493.6 393 L 493.6 401 Q 493.6 409 501.6 409 L 894 409 Q 902 409 902 401 L 902 393" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="mapping-executor" data-edge-to="load-config" data-edge-label="进入计划层" data-edge-key="19" data-edge-id="r3" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="926,393;926,438;329.6,438;329.6,465" d="M 926 393 L 926 430 Q 926 438 918 438 L 337.6 438 Q 329.6 438 329.6 446 L 329.6 465" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="select-executor" data-edge-to="passthrough" data-edge-label="透传类型" data-edge-key="20" data-edge-id="r4" data-composition-routing="workflow-v2-auto" data-edge-role="branch" data-composition-points="565.6,367;622,367" d="M 565.6 367 L 622 367" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="transform-task" data-edge-to="filter05" data-edge-label="判断是否转换" data-edge-key="21" data-edge-id="t0" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="202,367;277.6,367" d="M 202 367 L 277.6 367" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
 
         <!-- Nodes -->
-        <g id="node-cfg-mapping" data-node-id="cfg-mapping" data-node-label="配置字段映射" tabindex="0" role="button" aria-label="聚焦配置字段映射，字段映射 · 映射模式, 配置阶段（管理端）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="字段映射 · 映射模式" data-node-context="配置阶段（管理端）">
-          <title>配置字段映射 · 字段映射 · 映射模式 · 配置阶段（管理端）</title>
-          <rect x="70" y="93" width="96" height="52" rx="8" class="c-mask"/>
-          <rect x="70" y="93" width="96" height="52" rx="8" class="c-backend" data-animate="node" style="--step:0" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(76 99) scale(0.6875)">
+        <g id="node-cfg-mapping" data-node-id="cfg-mapping" data-node-label="配置字段映射" tabindex="0" role="button" aria-label="聚焦配置字段映射，字段映射 · 映射模式, 配置层（管理端）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="字段映射 · 映射模式" data-node-context="配置层（管理端）">
+          <title>配置字段映射 · 字段映射 · 映射模式 · 配置层（管理端）</title>
+          <rect x="80" y="93" width="100" height="52" rx="8" class="c-mask"/>
+          <rect x="80" y="93" width="100" height="52" rx="8" class="c-backend" data-animate="node" style="--step:0" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(86 99) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="118" y="125" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">配置字段映射</text>
-          <text data-detail="context" x="118" y="137" class="t-muted" font-size="7.7" text-anchor="middle">字段映射 · 映射模式</text>
+          <text data-node-label="" data-detail-anchor="" x="130" y="125" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">配置字段映射</text>
+          <text data-detail="context" x="130" y="137.3" class="t-muted" font-size="8" text-anchor="middle">字段映射 · 映射模式</text>
         </g>
 
-        <g id="node-cfg-rule" data-node-id="cfg-rule" data-node-label="配置映射规则" tabindex="0" role="button" aria-label="聚焦配置映射规则，MappingRule, 配置阶段（管理端）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="MappingRule" data-node-context="配置阶段（管理端）">
-          <title>配置映射规则 · MappingRule · 配置阶段（管理端）</title>
-          <rect x="236" y="93" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="236" y="93" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:1" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(242 99) scale(0.6875)">
+        <g id="node-cfg-rule" data-node-id="cfg-rule" data-node-label="配置映射规则" tabindex="0" role="button" aria-label="聚焦配置映射规则，MappingRule, 配置层（管理端）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="MappingRule" data-node-context="配置层（管理端）">
+          <title>配置映射规则 · MappingRule · 配置层（管理端）</title>
+          <rect x="283.6" y="93" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="283.6" y="93" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:1" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(289.6 99) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="282" y="125" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">配置映射规则</text>
-          <text data-detail="context" x="282" y="137.3" class="t-muted" font-size="8" text-anchor="middle">MappingRule</text>
+          <text data-node-label="" data-detail-anchor="" x="329.6" y="125" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">配置映射规则</text>
+          <text data-detail="context" x="329.6" y="137.3" class="t-muted" font-size="8" text-anchor="middle">MappingRule</text>
         </g>
 
-        <g id="node-cfg-template" data-node-id="cfg-template" data-node-label="规则模板 / 内联规则" tabindex="0" role="button" aria-label="聚焦规则模板 / 内联规则，MappingRuleTemplate, 配置阶段（管理端）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="MappingRuleTemplate" data-node-context="配置阶段（管理端）">
-          <title>规则模板 / 内联规则 · MappingRuleTemplate · 配置阶段（管理端）</title>
-          <rect x="416" y="93" width="124" height="52" rx="8" class="c-mask"/>
-          <rect x="416" y="93" width="124" height="52" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(422 99) scale(0.6875)">
+        <g id="node-cfg-template" data-node-id="cfg-template" data-node-label="规则模板 / 内联规则" tabindex="0" role="button" aria-label="聚焦规则模板 / 内联规则，MappingRuleTemplate, 配置层（管理端）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="MappingRuleTemplate" data-node-context="配置层（管理端）">
+          <title>规则模板 / 内联规则 · MappingRuleTemplate · 配置层（管理端）</title>
+          <rect x="431.6" y="93" width="124" height="52" rx="8" class="c-mask"/>
+          <rect x="431.6" y="93" width="124" height="52" rx="8" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(437.6 99) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="478" y="124.1" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">规则模板 / 内联规则</text>
-          <text data-detail="context" x="478" y="136.2" class="t-muted" font-size="8" text-anchor="middle">MappingRuleTemplate</text>
+          <text data-node-label="" data-detail-anchor="" x="493.6" y="124.1" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">规则模板 / 内联规则</text>
+          <text data-detail="context" x="493.6" y="136.2" class="t-muted" font-size="8" text-anchor="middle">MappingRuleTemplate</text>
         </g>
 
-        <g id="node-cfg-dict" data-node-id="cfg-dict" data-node-label="值映射字典" tabindex="0" role="button" aria-label="聚焦值映射字典，ValueMapping, 配置阶段（管理端）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="ValueMapping" data-node-context="配置阶段（管理端）">
-          <title>值映射字典 · ValueMapping · 配置阶段（管理端）</title>
-          <rect x="606" y="93" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="606" y="93" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:3" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(612 99) scale(0.6875)">
+        <g id="node-cfg-dict" data-node-id="cfg-dict" data-node-label="值映射字典" tabindex="0" role="button" aria-label="聚焦值映射字典，ValueMapping, 配置层（管理端）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="ValueMapping" data-node-context="配置层（管理端）">
+          <title>值映射字典 · ValueMapping · 配置层（管理端）</title>
+          <rect x="658" y="93" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="658" y="93" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:3" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(664 99) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="652" y="125" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">值映射字典</text>
-          <text data-detail="context" x="652" y="137.3" class="t-muted" font-size="8" text-anchor="middle">ValueMapping</text>
+          <text data-node-label="" data-detail-anchor="" x="704" y="125" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">值映射字典</text>
+          <text data-detail="context" x="704" y="137.3" class="t-muted" font-size="8" text-anchor="middle">ValueMapping</text>
         </g>
 
         <g id="node-e-fm" data-node-id="e-fm" data-node-label="FieldMapping 字段映射" tabindex="0" role="button" aria-label="聚焦FieldMapping 字段映射，MySQL 持久化 · 运行时汇总加载" aria-pressed="false" data-node-kind="database" data-node-context="MySQL 持久化 · 运行时汇总加载">
           <title>FieldMapping 字段映射 · MySQL 持久化 · 运行时汇总加载</title>
-          <rect x="48" y="217" width="140" height="52" rx="8" class="c-mask"/>
-          <rect x="48" y="217" width="140" height="52" rx="8" class="c-database" data-animate="node" style="--step:4" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(54 223) scale(0.6875)">
+          <rect x="60" y="217" width="140" height="52" rx="8" class="c-mask"/>
+          <rect x="60" y="217" width="140" height="52" rx="8" class="c-database" data-animate="node" style="--step:4" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(66 223) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="118" y="250.5" class="t-primary" font-size="10.4" font-weight="600" text-anchor="middle">FieldMapping 字段映射</text>
+          <text data-node-label="" x="130" y="250.5" class="t-primary" font-size="10.4" font-weight="600" text-anchor="middle">FieldMapping 字段映射</text>
         </g>
 
         <g id="node-e-rule" data-node-id="e-rule" data-node-label="MappingRule 规则" tabindex="0" role="button" aria-label="聚焦MappingRule 规则，MySQL 持久化 · 运行时汇总加载" aria-pressed="false" data-node-kind="database" data-node-context="MySQL 持久化 · 运行时汇总加载">
           <title>MappingRule 规则 · MySQL 持久化 · 运行时汇总加载</title>
-          <rect x="230" y="217" width="104" height="52" rx="8" class="c-mask"/>
-          <rect x="230" y="217" width="104" height="52" rx="8" class="c-database" data-animate="node" style="--step:5" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(236 223) scale(0.6875)">
+          <rect x="277.6" y="217" width="104" height="52" rx="8" class="c-mask"/>
+          <rect x="277.6" y="217" width="104" height="52" rx="8" class="c-database" data-animate="node" style="--step:5" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(283.6 223) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="282" y="250" class="t-primary" font-size="10" font-weight="600" text-anchor="middle">MappingRule 规则</text>
+          <text data-node-label="" x="329.6" y="250" class="t-primary" font-size="10" font-weight="600" text-anchor="middle">MappingRule 规则</text>
         </g>
 
         <g id="node-e-template" data-node-id="e-template" data-node-label="MappingRuleTemplate 模板" tabindex="0" role="button" aria-label="聚焦MappingRuleTemplate 模板，MySQL 持久化 · 运行时汇总加载" aria-pressed="false" data-node-kind="database" data-node-context="MySQL 持久化 · 运行时汇总加载">
           <title>MappingRuleTemplate 模板 · MySQL 持久化 · 运行时汇总加载</title>
-          <rect x="398" y="217" width="160" height="52" rx="8" class="c-mask"/>
-          <rect x="398" y="217" width="160" height="52" rx="8" class="c-database" data-animate="node" style="--step:6" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(404 223) scale(0.6875)">
+          <rect x="413.6" y="217" width="160" height="52" rx="8" class="c-mask"/>
+          <rect x="413.6" y="217" width="160" height="52" rx="8" class="c-database" data-animate="node" style="--step:6" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(419.6 223) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="478" y="250.6" class="t-primary" font-size="10.5" font-weight="600" text-anchor="middle">MappingRuleTemplate 模板</text>
+          <text data-node-label="" x="493.6" y="250.6" class="t-primary" font-size="10.5" font-weight="600" text-anchor="middle">MappingRuleTemplate 模板</text>
         </g>
 
         <g id="node-e-vm" data-node-id="e-vm" data-node-label="ValueMapping 值映射" tabindex="0" role="button" aria-label="聚焦ValueMapping 值映射，MySQL 持久化 · 运行时汇总加载" aria-pressed="false" data-node-kind="database" data-node-context="MySQL 持久化 · 运行时汇总加载">
           <title>ValueMapping 值映射 · MySQL 持久化 · 运行时汇总加载</title>
-          <rect x="590" y="217" width="124" height="52" rx="8" class="c-mask"/>
-          <rect x="590" y="217" width="124" height="52" rx="8" class="c-database" data-animate="node" style="--step:7" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(596 223) scale(0.6875)">
+          <rect x="642" y="217" width="124" height="52" rx="8" class="c-mask"/>
+          <rect x="642" y="217" width="124" height="52" rx="8" class="c-database" data-animate="node" style="--step:7" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(648 223) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="652" y="250.2" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">ValueMapping 值映射</text>
+          <text data-node-label="" x="704" y="250.2" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">ValueMapping 值映射</text>
         </g>
 
-        <g id="node-filter05" data-node-id="filter05" data-node-label="ApiFilter 责任链" tabindex="0" role="button" aria-label="聚焦ApiFilter 责任链，05 Schema 映射, 网关运行阶段（ApiFilter 责任链）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="05 Schema 映射" data-node-context="网关运行阶段（ApiFilter 责任链）">
-          <title>ApiFilter 责任链 · 05 Schema 映射 · 网关运行阶段（ApiFilter 责任链）</title>
-          <rect x="66" y="341" width="104" height="52" rx="8" class="c-mask"/>
-          <rect x="66" y="341" width="104" height="52" rx="8" class="c-backend" data-animate="node" style="--step:8" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(72 347) scale(0.6875)">
+        <g id="node-transform-task" data-node-id="transform-task" data-node-label="TransformTask 转换判断" tabindex="0" role="button" aria-label="聚焦TransformTask 转换判断，请求 / 响应是否转换, 任务层与执行器层" aria-pressed="false" data-node-kind="backend" data-node-sublabel="请求 / 响应是否转换" data-node-context="任务层与执行器层">
+          <title>TransformTask 转换判断 · 请求 / 响应是否转换 · 任务层与执行器层</title>
+          <rect x="58" y="341" width="144" height="52" rx="8" class="c-mask"/>
+          <rect x="58" y="341" width="144" height="52" rx="8" class="c-backend" data-animate="node" style="--step:8" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(64 347) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="118" y="374" class="t-primary" font-size="10" font-weight="600" text-anchor="middle">ApiFilter 责任链</text>
-          <text data-detail="context" x="118" y="388.6" class="t-muted" font-size="8" text-anchor="middle">05 Schema 映射</text>
+          <text data-node-label="" data-detail-anchor="" x="130" y="372.3" class="t-primary" font-size="10.3" font-weight="600" text-anchor="middle">TransformTask 转换判断</text>
+          <text data-detail="context" x="130" y="384.4" class="t-muted" font-size="8" text-anchor="middle">请求 / 响应是否转换</text>
         </g>
 
-        <g id="node-select-executor" data-node-id="select-executor" data-node-label="TransformTask 选择执行器" tabindex="0" role="button" aria-label="聚焦TransformTask 选择执行器，DataTransformExecutorFactory, 网关运行阶段（ApiFilter 责任链）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="DataTransformExecutorFactory" data-node-context="网关运行阶段（ApiFilter 责任链）">
-          <title>TransformTask 选择执行器 · DataTransformExecutorFactory · 网关运行阶段（ApiFilter 责任链）</title>
-          <rect x="202" y="341" width="160" height="52" rx="8" class="c-mask"/>
-          <rect x="202" y="341" width="160" height="52" rx="8" class="c-backend" data-animate="node" style="--step:9" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(208 347) scale(0.6875)">
+        <g id="node-filter05" data-node-id="filter05" data-node-label="ApiFilter 责任链" tabindex="0" role="button" aria-label="聚焦ApiFilter 责任链，05 Schema 映射, 任务层与执行器层" aria-pressed="false" data-node-kind="backend" data-node-sublabel="05 Schema 映射" data-node-context="任务层与执行器层">
+          <title>ApiFilter 责任链 · 05 Schema 映射 · 任务层与执行器层</title>
+          <rect x="277.6" y="341" width="104" height="52" rx="8" class="c-mask"/>
+          <rect x="277.6" y="341" width="104" height="52" rx="8" class="c-backend" data-animate="node" style="--step:9" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(283.6 347) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="282" y="372.5" class="t-primary" font-size="10.5" font-weight="600" text-anchor="middle">TransformTask 选择执行器</text>
-          <text data-detail="context" x="282" y="384.7" class="t-muted" font-size="8" text-anchor="middle">DataTransformExecutorFactory</text>
+          <text data-node-label="" data-detail-anchor="" x="329.6" y="374" class="t-primary" font-size="10" font-weight="600" text-anchor="middle">ApiFilter 责任链</text>
+          <text data-detail="context" x="329.6" y="388.6" class="t-muted" font-size="8" text-anchor="middle">05 Schema 映射</text>
         </g>
 
-        <g id="node-mapping-executor" data-node-id="mapping-executor" data-node-label="字段映射转换执行器" tabindex="0" role="button" aria-label="聚焦字段映射转换执行器，DataTransformFieldMappingExecutor, 网关运行阶段（ApiFilter 责任链）" aria-pressed="false" data-node-kind="backend" data-node-sublabel="DataTransformFieldMappingExecutor" data-node-context="网关运行阶段（ApiFilter 责任链）">
-          <title>字段映射转换执行器 · DataTransformFieldMappingExecutor · 网关运行阶段（ApiFilter 责任链）</title>
-          <rect x="394" y="341" width="168" height="52" rx="8" class="c-mask"/>
-          <rect x="394" y="341" width="168" height="52" rx="8" class="c-backend" data-animate="node" style="--step:10" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(400 347) scale(0.6875)">
+        <g id="node-select-executor" data-node-id="select-executor" data-node-label="选择执行器" tabindex="0" role="button" aria-label="聚焦选择执行器，DataTransformExecutorFactory, 任务层与执行器层" aria-pressed="false" data-node-kind="backend" data-node-sublabel="DataTransformExecutorFactory" data-node-context="任务层与执行器层">
+          <title>选择执行器 · DataTransformExecutorFactory · 任务层与执行器层</title>
+          <rect x="421.6" y="341" width="144" height="52" rx="8" class="c-mask"/>
+          <rect x="421.6" y="341" width="144" height="52" rx="8" class="c-backend" data-animate="node" style="--step:10" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(427.6 347) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="478" y="373" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">字段映射转换执行器</text>
-          <text data-detail="context" x="478" y="385.3" class="t-muted" font-size="8" text-anchor="middle">DataTransformFieldMappingExecutor</text>
+          <text data-node-label="" data-detail-anchor="" x="490.6" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">选择执行器</text>
+          <text data-detail="context" x="493.6" y="379" class="t-muted" font-size="8" text-anchor="middle">DataTransformExecutorFactory</text>
         </g>
 
-        <g id="node-load-config" data-node-id="load-config" data-node-label="加载字段映射配置" tabindex="0" role="button" aria-label="聚焦加载字段映射配置，运行时汇总, 映射执行核心" aria-pressed="false" data-node-kind="backend" data-node-sublabel="运行时汇总" data-node-context="映射执行核心">
-          <title>加载字段映射配置 · 运行时汇总 · 映射执行核心</title>
-          <rect x="426" y="465" width="104" height="52" rx="8" class="c-mask"/>
-          <rect x="426" y="465" width="104" height="52" rx="8" class="c-backend" data-animate="node" style="--step:11" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(432 471) scale(0.6875)">
+        <g id="node-passthrough" data-node-id="passthrough" data-node-label="透传执行器" tabindex="0" role="button" aria-label="聚焦透传执行器，DataTransformPassThroughExecutor, 任务层与执行器层" aria-pressed="false" data-node-kind="backend" data-node-sublabel="DataTransformPassThroughExecutor" data-node-context="任务层与执行器层">
+          <title>透传执行器 · DataTransformPassThroughExecutor · 任务层与执行器层</title>
+          <rect x="622" y="341" width="164" height="52" rx="8" class="c-mask"/>
+          <rect x="622" y="341" width="164" height="52" rx="8" class="c-backend" data-animate="node" style="--step:11" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(628 347) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="478" y="498" class="t-primary" font-size="10" font-weight="600" text-anchor="middle">加载字段映射配置</text>
-          <text data-detail="context" x="478" y="512.6" class="t-muted" font-size="8" text-anchor="middle">运行时汇总</text>
+          <text data-node-label="" data-detail-anchor="" x="704" y="362" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">透传执行器</text>
+          <text data-detail="context" x="704" y="379" class="t-muted" font-size="8" text-anchor="middle">DataTransformPassThroughExecutor</text>
         </g>
 
-        <g id="node-compiler" data-node-id="compiler" data-node-label="MappingPlanCompiler" tabindex="0" role="button" aria-label="聚焦MappingPlanCompiler，编译计划, 映射执行核心" aria-pressed="false" data-node-kind="backend" data-node-sublabel="编译计划" data-node-context="映射执行核心">
-          <title>MappingPlanCompiler · 编译计划 · 映射执行核心</title>
-          <rect x="590" y="465" width="124" height="52" rx="8" class="c-mask"/>
-          <rect x="590" y="465" width="124" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(596 471) scale(0.6875)">
+        <g id="node-mapping-executor" data-node-id="mapping-executor" data-node-label="字段映射转换执行器" tabindex="0" role="button" aria-label="聚焦字段映射转换执行器，DataTransformFieldMappingExecutor, 任务层与执行器层" aria-pressed="false" data-node-kind="backend" data-node-sublabel="DataTransformFieldMappingExecutor" data-node-context="任务层与执行器层">
+          <title>字段映射转换执行器 · DataTransformFieldMappingExecutor · 任务层与执行器层</title>
+          <rect x="818" y="341" width="168" height="52" rx="8" class="c-mask"/>
+          <rect x="818" y="341" width="168" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(824 347) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="652" y="496.1" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">MappingPlanCompiler</text>
-          <text data-detail="context" x="652" y="508.2" class="t-muted" font-size="8" text-anchor="middle">编译计划</text>
+          <text data-node-label="" data-detail-anchor="" x="902" y="373" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">字段映射转换执行器</text>
+          <text data-detail="context" x="902" y="385.3" class="t-muted" font-size="8" text-anchor="middle">DataTransformFieldMappingExecutor</text>
         </g>
 
-        <g id="node-fieldstep" data-node-id="fieldstep" data-node-label="MappingFieldStep" tabindex="0" role="button" aria-label="聚焦MappingFieldStep，逐字段执行, 映射执行核心" aria-pressed="false" data-node-kind="backend" data-node-sublabel="逐字段执行" data-node-context="映射执行核心">
-          <title>MappingFieldStep · 逐字段执行 · 映射执行核心</title>
-          <rect x="788.4" y="465" width="104" height="52" rx="8" class="c-mask"/>
-          <rect x="788.4" y="465" width="104" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(794.4 471) scale(0.6875)">
+        <g id="node-load-config" data-node-id="load-config" data-node-label="加载字段映射配置" tabindex="0" role="button" aria-label="聚焦加载字段映射配置，运行时汇总, 计划层与管线层" aria-pressed="false" data-node-kind="backend" data-node-sublabel="运行时汇总" data-node-context="计划层与管线层">
+          <title>加载字段映射配置 · 运行时汇总 · 计划层与管线层</title>
+          <rect x="277.6" y="465" width="104" height="52" rx="8" class="c-mask"/>
+          <rect x="277.6" y="465" width="104" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(283.6 471) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="840.4" y="498" class="t-primary" font-size="10" font-weight="600" text-anchor="middle">MappingFieldStep</text>
-          <text data-detail="context" x="840.4" y="512.6" class="t-muted" font-size="8" text-anchor="middle">逐字段执行</text>
+          <text data-node-label="" data-detail-anchor="" x="329.6" y="498" class="t-primary" font-size="10" font-weight="600" text-anchor="middle">加载字段映射配置</text>
+          <text data-detail="context" x="329.6" y="512.6" class="t-muted" font-size="8" text-anchor="middle">运行时汇总</text>
         </g>
 
-        <g id="node-registry" data-node-id="registry" data-node-label="MappingModePluginRegistry" tabindex="0" role="button" aria-label="聚焦MappingModePluginRegistry，按映射模式分派, 映射执行核心" aria-pressed="false" data-node-kind="backend" data-node-sublabel="按映射模式分派" data-node-context="映射执行核心">
-          <title>MappingModePluginRegistry · 按映射模式分派 · 映射执行核心</title>
-          <rect x="977.5999999999999" y="465" width="164" height="52" rx="8" class="c-mask"/>
-          <rect x="977.5999999999999" y="465" width="164" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="decision" class="semantic-sigil s-backend" transform="translate(983.5999999999999 471) scale(0.6875)">
-            <path d="M8 2.2 13.8 8 8 13.8 2.2 8Z"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="1059.6" y="496.4" class="t-primary" font-size="10.4" font-weight="600" text-anchor="middle">MappingModePluginRegistry</text>
-          <text data-detail="context" x="1059.6" y="508.6" class="t-muted" font-size="8" text-anchor="middle">按映射模式分派</text>
-        </g>
-
-        <g id="node-p-src" data-node-id="p-src" data-node-label="源值映射 SourceValue" tabindex="0" role="button" aria-label="聚焦源值映射 SourceValue，映射模式插件" aria-pressed="false" data-node-kind="backend" data-node-context="映射模式插件">
-          <title>源值映射 SourceValue · 映射模式插件</title>
-          <rect x="412" y="589" width="132" height="52" rx="8" class="c-mask"/>
-          <rect x="412" y="589" width="132" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(418 595) scale(0.6875)">
+        <g id="node-compiler" data-node-id="compiler" data-node-label="MappingPlanCompiler" tabindex="0" role="button" aria-label="聚焦MappingPlanCompiler，编译计划, 计划层与管线层" aria-pressed="false" data-node-kind="backend" data-node-sublabel="编译计划" data-node-context="计划层与管线层">
+          <title>MappingPlanCompiler · 编译计划 · 计划层与管线层</title>
+          <rect x="431.6" y="465" width="124" height="52" rx="8" class="c-mask"/>
+          <rect x="431.6" y="465" width="124" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(437.6 471) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" x="478" y="622.4" class="t-primary" font-size="10.3" font-weight="600" text-anchor="middle">源值映射 SourceValue</text>
+          <text data-node-label="" data-detail-anchor="" x="493.6" y="496.1" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">MappingPlanCompiler</text>
+          <text data-detail="context" x="493.6" y="508.2" class="t-muted" font-size="8" text-anchor="middle">编译计划</text>
         </g>
 
-        <g id="node-p-vm" data-node-id="p-vm" data-node-label="值映射 ValueMapping" tabindex="0" role="button" aria-label="聚焦值映射 ValueMapping，映射模式插件" aria-pressed="false" data-node-kind="backend" data-node-context="映射模式插件">
-          <title>值映射 ValueMapping · 映射模式插件</title>
-          <rect x="590" y="589" width="124" height="52" rx="8" class="c-mask"/>
-          <rect x="590" y="589" width="124" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(596 595) scale(0.6875)">
+        <g id="node-compiled-plan" data-node-id="compiled-plan" data-node-label="CompiledMappingPlan" tabindex="0" role="button" aria-label="聚焦CompiledMappingPlan，运行期可执行计划, 计划层与管线层" aria-pressed="false" data-node-kind="backend" data-node-sublabel="运行期可执行计划" data-node-context="计划层与管线层">
+          <title>CompiledMappingPlan · 运行期可执行计划 · 计划层与管线层</title>
+          <rect x="642" y="465" width="124" height="52" rx="8" class="c-mask"/>
+          <rect x="642" y="465" width="124" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(648 471) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" x="652" y="622.2" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">值映射 ValueMapping</text>
+          <text data-node-label="" data-detail-anchor="" x="704" y="496.1" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">CompiledMappingPlan</text>
+          <text data-detail="context" x="704" y="508.2" class="t-muted" font-size="8" text-anchor="middle">运行期可执行计划</text>
         </g>
 
-        <g id="node-p-adv" data-node-id="p-adv" data-node-label="高级映射 Advanced" tabindex="0" role="button" aria-label="聚焦高级映射 Advanced，映射模式插件" aria-pressed="false" data-node-kind="backend" data-node-context="映射模式插件">
-          <title>高级映射 Advanced · 映射模式插件</title>
-          <rect x="784.4" y="589" width="112" height="52" rx="8" class="c-mask"/>
-          <rect x="784.4" y="589" width="112" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(790.4 595) scale(0.6875)">
+        <g id="node-fieldstep" data-node-id="fieldstep" data-node-label="MappingFieldStep" tabindex="0" role="button" aria-label="聚焦MappingFieldStep，逐字段执行, 计划层与管线层" aria-pressed="false" data-node-kind="backend" data-node-sublabel="逐字段执行" data-node-context="计划层与管线层">
+          <title>MappingFieldStep · 逐字段执行 · 计划层与管线层</title>
+          <rect x="850" y="465" width="104" height="52" rx="8" class="c-mask"/>
+          <rect x="850" y="465" width="104" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(856 471) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" x="840.4" y="622.2" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">高级映射 Advanced</text>
+          <text data-node-label="" data-detail-anchor="" x="902" y="498" class="t-primary" font-size="10" font-weight="600" text-anchor="middle">MappingFieldStep</text>
+          <text data-detail="context" x="902" y="512.6" class="t-muted" font-size="8" text-anchor="middle">逐字段执行</text>
         </g>
 
-        <g id="node-p-static" data-node-id="p-static" data-node-label="静态值 StaticValue" tabindex="0" role="button" aria-label="聚焦静态值 StaticValue，映射模式插件" aria-pressed="false" data-node-kind="backend" data-node-context="映射模式插件">
-          <title>静态值 StaticValue · 映射模式插件</title>
-          <rect x="999.5999999999999" y="589" width="120" height="52" rx="8" class="c-mask"/>
-          <rect x="999.5999999999999" y="589" width="120" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(1005.5999999999999 595) scale(0.6875)">
+        <g id="node-plan-executor" data-node-id="plan-executor" data-node-label="映射计划执行管线" tabindex="0" role="button" aria-label="聚焦映射计划执行管线，MappingPlanExecutor · PluginPipeline, 计划层与管线层" aria-pressed="false" data-node-kind="backend" data-node-sublabel="MappingPlanExecutor · PluginPipeline" data-node-context="计划层与管线层">
+          <title>映射计划执行管线 · MappingPlanExecutor · PluginPipeline · 计划层与管线层</title>
+          <rect x="986" y="465" width="184" height="52" rx="8" class="c-mask"/>
+          <rect x="986" y="465" width="184" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(992 471) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" x="1059.6" y="622.4" class="t-primary" font-size="10.3" font-weight="600" text-anchor="middle">静态值 StaticValue</text>
+          <text data-node-label="" data-detail-anchor="" x="1075.2" y="486" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">映射计划执行管线</text>
+          <text data-detail="context" x="1078" y="503" class="t-muted" font-size="8" text-anchor="middle">MappingPlanExecutor · PluginPipeline</text>
         </g>
 
-        <g id="node-trace" data-node-id="trace" data-node-label="MappingTrace 字段追踪" tabindex="0" role="button" aria-label="聚焦MappingTrace 字段追踪，结果输出与观测" aria-pressed="false" data-node-kind="database" data-node-context="结果输出与观测">
-          <title>MappingTrace 字段追踪 · 结果输出与观测</title>
-          <rect x="582" y="713" width="140" height="52" rx="8" class="c-mask"/>
-          <rect x="582" y="713" width="140" height="52" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(588 719) scale(0.6875)">
+        <g id="node-registry" data-node-id="registry" data-node-label="MappingModePluginRegistry" tabindex="0" role="button" aria-label="聚焦MappingModePluginRegistry，按映射模式分派, 插件层" aria-pressed="false" data-node-kind="backend" data-node-sublabel="按映射模式分派" data-node-context="插件层">
+          <title>MappingModePluginRegistry · 按映射模式分派 · 插件层</title>
+          <rect x="48" y="589" width="164" height="52" rx="8" class="c-mask"/>
+          <rect x="48" y="589" width="164" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(54 595) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="130" y="620.4" class="t-primary" font-size="10.4" font-weight="600" text-anchor="middle">MappingModePluginRegistry</text>
+          <text data-detail="context" x="130" y="632.6" class="t-muted" font-size="8" text-anchor="middle">按映射模式分派</text>
+        </g>
+
+        <g id="node-p-src" data-node-id="p-src" data-node-label="源值映射 SourceValue" tabindex="0" role="button" aria-label="聚焦源值映射 SourceValue，插件层" aria-pressed="false" data-node-kind="backend" data-node-context="插件层">
+          <title>源值映射 SourceValue · 插件层</title>
+          <rect x="263.6" y="589" width="132" height="52" rx="8" class="c-mask"/>
+          <rect x="263.6" y="589" width="132" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(269.6 595) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" x="329.6" y="622.4" class="t-primary" font-size="10.3" font-weight="600" text-anchor="middle">源值映射 SourceValue</text>
+        </g>
+
+        <g id="node-p-vm" data-node-id="p-vm" data-node-label="值映射 ValueMapping" tabindex="0" role="button" aria-label="聚焦值映射 ValueMapping，插件层" aria-pressed="false" data-node-kind="backend" data-node-context="插件层">
+          <title>值映射 ValueMapping · 插件层</title>
+          <rect x="431.6" y="589" width="124" height="52" rx="8" class="c-mask"/>
+          <rect x="431.6" y="589" width="124" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(437.6 595) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" x="493.6" y="622.2" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">值映射 ValueMapping</text>
+        </g>
+
+        <g id="node-p-adv" data-node-id="p-adv" data-node-label="高级映射 Advanced" tabindex="0" role="button" aria-label="聚焦高级映射 Advanced，插件层" aria-pressed="false" data-node-kind="backend" data-node-context="插件层">
+          <title>高级映射 Advanced · 插件层</title>
+          <rect x="648" y="589" width="112" height="52" rx="8" class="c-mask"/>
+          <rect x="648" y="589" width="112" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(654 595) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" x="704" y="622.2" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">高级映射 Advanced</text>
+        </g>
+
+        <g id="node-p-static" data-node-id="p-static" data-node-label="静态值 StaticValue" tabindex="0" role="button" aria-label="聚焦静态值 StaticValue，插件层" aria-pressed="false" data-node-kind="backend" data-node-context="插件层">
+          <title>静态值 StaticValue · 插件层</title>
+          <rect x="842" y="589" width="120" height="52" rx="8" class="c-mask"/>
+          <rect x="842" y="589" width="120" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(848 595) scale(0.6875)">
+            <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+          </g>
+          <text data-node-label="" x="902" y="622.4" class="t-primary" font-size="10.3" font-weight="600" text-anchor="middle">静态值 StaticValue</text>
+        </g>
+
+        <g id="node-trace" data-node-id="trace" data-node-label="MappingTrace 字段追踪" tabindex="0" role="button" aria-label="聚焦MappingTrace 字段追踪，观测层" aria-pressed="false" data-node-kind="database" data-node-context="观测层">
+          <title>MappingTrace 字段追踪 · 观测层</title>
+          <rect x="423.6" y="713" width="140" height="52" rx="8" class="c-mask"/>
+          <rect x="423.6" y="713" width="140" height="52" rx="8" class="c-database" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(429.6 719) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="652" y="746.5" class="t-primary" font-size="10.4" font-weight="600" text-anchor="middle">MappingTrace 字段追踪</text>
+          <text data-node-label="" x="493.6" y="746.5" class="t-primary" font-size="10.4" font-weight="600" text-anchor="middle">MappingTrace 字段追踪</text>
         </g>
 
-        <g id="node-result" data-node-id="result" data-node-label="MappingPluginResult" tabindex="0" role="button" aria-label="聚焦MappingPluginResult，字段执行结果, 结果输出与观测" aria-pressed="false" data-node-kind="backend" data-node-sublabel="字段执行结果" data-node-context="结果输出与观测">
-          <title>MappingPluginResult · 字段执行结果 · 结果输出与观测</title>
-          <rect x="778.4" y="713" width="124" height="52" rx="8" class="c-mask"/>
-          <rect x="778.4" y="713" width="124" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(784.4 719) scale(0.6875)">
+        <g id="node-result" data-node-id="result" data-node-label="MappingPluginResult" tabindex="0" role="button" aria-label="聚焦MappingPluginResult，字段执行结果, 观测层" aria-pressed="false" data-node-kind="backend" data-node-sublabel="字段执行结果" data-node-context="观测层">
+          <title>MappingPluginResult · 字段执行结果 · 观测层</title>
+          <rect x="642" y="713" width="124" height="52" rx="8" class="c-mask"/>
+          <rect x="642" y="713" width="124" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(648 719) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="840.4" y="744.1" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">MappingPluginResult</text>
-          <text data-detail="context" x="840.4" y="756.2" class="t-muted" font-size="8" text-anchor="middle">字段执行结果</text>
+          <text data-node-label="" data-detail-anchor="" x="704" y="744.1" class="t-primary" font-size="10.1" font-weight="600" text-anchor="middle">MappingPluginResult</text>
+          <text data-detail="context" x="704" y="756.2" class="t-muted" font-size="8" text-anchor="middle">字段执行结果</text>
         </g>
 
-        <g id="node-assemble" data-node-id="assemble" data-node-label="目标报文组装" tabindex="0" role="button" aria-label="聚焦目标报文组装，最终 rpcRequest, 结果输出与观测" aria-pressed="false" data-node-kind="backend" data-node-sublabel="最终 rpcRequest" data-node-context="结果输出与观测">
-          <title>目标报文组装 · 最终 rpcRequest · 结果输出与观测</title>
-          <rect x="1013.5999999999999" y="713" width="92" height="52" rx="8" class="c-mask"/>
-          <rect x="1013.5999999999999" y="713" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(1019.5999999999999 719) scale(0.6875)">
+        <g id="node-assemble" data-node-id="assemble" data-node-label="目标报文组装" tabindex="0" role="button" aria-label="聚焦目标报文组装，最终 rpcRequest, 观测层" aria-pressed="false" data-node-kind="backend" data-node-sublabel="最终 rpcRequest" data-node-context="观测层">
+          <title>目标报文组装 · 最终 rpcRequest · 观测层</title>
+          <rect x="856" y="713" width="92" height="52" rx="8" class="c-mask"/>
+          <rect x="856" y="713" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step:12" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(862 719) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="1059.6" y="745" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">目标报文组装</text>
-          <text data-detail="context" x="1059.6" y="757.3" class="t-muted" font-size="8" text-anchor="middle">最终 rpcRequest</text>
+          <text data-node-label="" data-detail-anchor="" x="902" y="745" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">目标报文组装</text>
+          <text data-detail="context" x="902" y="757.3" class="t-muted" font-size="8" text-anchor="middle">最终 rpcRequest</text>
         </g>
 
         <!-- Edge labels -->
         <g data-detail="context" data-edge-from="cfg-mapping" data-edge-to="e-fm" data-edge-label="落库" data-edge-key="0" data-edge-id="c1">
-          <rect x="30" y="99" width="30" height="14" rx="3" class="c-mask"/>
-          <text x="45" y="109" class="t-edge-dashed" font-size="8" text-anchor="middle">落库</text>
+          <rect x="35" y="99" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="50" y="109" class="t-edge-dashed" font-size="8" text-anchor="middle">落库</text>
         </g>
-        <g data-detail="context" data-edge-from="cfg-template" data-edge-to="e-template" data-edge-label="落库" data-edge-key="1" data-edge-id="c3">
-          <rect x="463" y="171" width="30" height="14" rx="3" class="c-mask"/>
-          <text x="478" y="181" class="t-edge-dashed" font-size="8" text-anchor="middle">落库</text>
+        <g data-detail="context" data-edge-from="cfg-rule" data-edge-to="e-rule" data-edge-label="落库" data-edge-key="1" data-edge-id="c2">
+          <rect x="314.6" y="171" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="329.6" y="181" class="t-edge-dashed" font-size="8" text-anchor="middle">落库</text>
         </g>
-        <g data-detail="context" data-edge-from="cfg-dict" data-edge-to="e-vm" data-edge-label="落库" data-edge-key="2" data-edge-id="c4">
-          <rect x="637" y="171" width="30" height="14" rx="3" class="c-mask"/>
-          <text x="652" y="181" class="t-edge-dashed" font-size="8" text-anchor="middle">落库</text>
+        <g data-detail="context" data-edge-from="cfg-template" data-edge-to="e-template" data-edge-label="落库" data-edge-key="2" data-edge-id="c3">
+          <rect x="478.6" y="171" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="493.6" y="181" class="t-edge-dashed" font-size="8" text-anchor="middle">落库</text>
         </g>
-        <g data-detail="context" data-edge-from="fieldstep" data-edge-to="registry" data-edge-label="按映射模式分派" data-edge-key="3" data-edge-id="fs0">
-          <rect x="896.4" y="471" width="77.2" height="14" rx="3" class="c-mask"/>
-          <text x="935" y="481" class="t-muted" font-size="8" text-anchor="middle">按映射模式分派</text>
+        <g data-detail="context" data-edge-from="cfg-dict" data-edge-to="e-vm" data-edge-label="落库" data-edge-key="3" data-edge-id="c4">
+          <rect x="689" y="171" width="30" height="14" rx="3" class="c-mask"/>
+          <text x="704" y="181" class="t-edge-dashed" font-size="8" text-anchor="middle">落库</text>
         </g>
-
-        <g data-detail="context" data-edge-from="p-vm" data-edge-to="result" data-edge-label="结果汇聚" data-edge-key="5" data-edge-id="g2">
-          <rect x="722" y="642" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="746.2" y="652" class="t-muted" font-size="8" text-anchor="middle">结果汇聚</text>
-        </g>
-
-        <g data-detail="context" data-edge-from="compiler" data-edge-to="fieldstep" data-edge-label="逐字段执行" data-edge-key="7" data-edge-id="k2">
-          <rect x="722.2" y="471" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="751.2" y="481" class="t-muted" font-size="8" text-anchor="middle">逐字段执行</text>
-        </g>
-        <g data-detail="context" data-edge-from="e-rule" data-edge-to="filter05" data-edge-label="运行时加载" data-edge-key="8" data-edge-id="load2">
-          <rect x="137" y="270" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="166" y="280" class="t-edge-dashed" font-size="8" text-anchor="middle">运行时加载</text>
-        </g>
-        <g data-detail="context" data-edge-from="result" data-edge-to="assemble" data-edge-label="目标报文组装" data-edge-key="9" data-edge-id="o1">
-          <rect x="924.2" y="719" width="67.6" height="14" rx="3" class="c-mask"/>
-          <text x="958" y="729" class="t-muted" font-size="8" text-anchor="middle">目标报文组装</text>
-        </g>
-        <g data-detail="context" data-edge-from="result" data-edge-to="trace" data-edge-label="字段追踪" data-edge-key="10" data-edge-id="o2">
-          <rect x="726" y="719" width="48.4" height="14" rx="3" class="c-mask"/>
-          <text x="750.2" y="729" class="t-edge-dashed" font-size="8" text-anchor="middle">字段追踪</text>
+        <g data-detail="context" data-edge-from="plan-executor" data-edge-to="registry" data-edge-label="按映射模式分派" data-edge-key="4" data-edge-id="d0">
+          <rect x="565.4" y="518" width="77.2" height="14" rx="3" class="c-mask"/>
+          <text x="604" y="528" class="t-muted" font-size="8" text-anchor="middle">按映射模式分派</text>
         </g>
 
+        <g data-detail="context" data-edge-from="p-src" data-edge-to="result" data-edge-label="结果汇聚" data-edge-key="6" data-edge-id="g1">
+          <rect x="492.59999999999997" y="772" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="516.8" y="782" class="t-muted" font-size="8" text-anchor="middle">结果汇聚</text>
+        </g>
+        <g data-detail="context" data-edge-from="p-vm" data-edge-to="result" data-edge-label="结果汇聚" data-edge-key="7" data-edge-id="g2">
+          <rect x="624.6999999999999" y="677" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="648.9" y="687" class="t-muted" font-size="8" text-anchor="middle">结果汇聚</text>
+        </g>
+        <g data-detail="context" data-edge-from="p-adv" data-edge-to="result" data-edge-label="结果汇聚" data-edge-key="8" data-edge-id="g3">
+          <rect x="679.8" y="667" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="704" y="677" class="t-muted" font-size="8" text-anchor="middle">结果汇聚</text>
+        </g>
+        <g data-detail="context" data-edge-from="p-static" data-edge-to="result" data-edge-label="结果汇聚" data-edge-key="9" data-edge-id="g4">
+          <rect x="796.8" y="642" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="821" y="652" class="t-muted" font-size="8" text-anchor="middle">结果汇聚</text>
+        </g>
 
-        <g data-detail="context" data-edge-from="mapping-executor" data-edge-to="load-config" data-edge-label="进入执行核心" data-edge-key="13" data-edge-id="r3">
-          <rect x="444.2" y="419" width="67.6" height="14" rx="3" class="c-mask"/>
-          <text x="478" y="429" class="t-muted" font-size="8" text-anchor="middle">进入执行核心</text>
+        <g data-detail="context" data-edge-from="compiler" data-edge-to="compiled-plan" data-edge-label="编译计划" data-edge-key="11" data-edge-id="k1b">
+          <rect x="574.5999999999999" y="471" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="598.8" y="481" class="t-muted" font-size="8" text-anchor="middle">编译计划</text>
+        </g>
+        <g data-detail="context" data-edge-from="compiled-plan" data-edge-to="fieldstep" data-edge-label="逐字段执行" data-edge-key="12" data-edge-id="k2">
+          <rect x="779" y="471" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="808" y="481" class="t-muted" font-size="8" text-anchor="middle">逐字段执行</text>
+        </g>
+
+        <g data-detail="context" data-edge-from="e-rule" data-edge-to="filter05" data-edge-label="运行时加载" data-edge-key="14" data-edge-id="load2">
+          <rect x="300.6" y="295" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="329.6" y="305" class="t-edge-dashed" font-size="8" text-anchor="middle">运行时加载</text>
+        </g>
+        <g data-detail="context" data-edge-from="result" data-edge-to="assemble" data-edge-label="目标报文组装" data-edge-key="15" data-edge-id="o1">
+          <rect x="777.2" y="719" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="811" y="729" class="t-muted" font-size="8" text-anchor="middle">目标报文组装</text>
+        </g>
+        <g data-detail="context" data-edge-from="result" data-edge-to="trace" data-edge-label="字段追踪" data-edge-key="16" data-edge-id="o2">
+          <rect x="578.5999999999999" y="719" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="602.8" y="729" class="t-edge-dashed" font-size="8" text-anchor="middle">字段追踪</text>
+        </g>
+
+
+        <g data-detail="context" data-edge-from="mapping-executor" data-edge-to="load-config" data-edge-label="进入计划层" data-edge-key="19" data-edge-id="r3">
+          <rect x="598.8" y="418" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="627.8" y="428" class="t-muted" font-size="8" text-anchor="middle">进入计划层</text>
+        </g>
+        <g data-detail="context" data-edge-from="select-executor" data-edge-to="passthrough" data-edge-label="透传类型" data-edge-key="20" data-edge-id="r4">
+          <rect x="569.5999999999999" y="347" width="48.4" height="14" rx="3" class="c-mask"/>
+          <text x="593.8" y="357" class="t-muted" font-size="8" text-anchor="middle">透传类型</text>
+        </g>
+        <g data-detail="context" data-edge-from="transform-task" data-edge-to="filter05" data-edge-label="判断是否转换" data-edge-key="21" data-edge-id="t0">
+          <rect x="206" y="347" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="239.8" y="357" class="t-muted" font-size="8" text-anchor="middle">判断是否转换</text>
         </g>
 
         <!-- Legend -->
@@ -6807,34 +6888,35 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="card">
         <div class="card-header">
           <div class="card-dot cyan"></div>
-          <h3>机制主线</h3>
+          <h3>七层完整链路</h3>
         </div>
         <ul>
-          <li>配置落库后由 05 号 Schema 映射 Filter 在运行时加载</li>
-          <li>MappingPlanCompiler 编译计划，MappingFieldStep 逐字段执行</li>
-          <li>MappingModePluginRegistry 按映射模式索引分派插件，结果汇聚组装报文并产出 MappingTrace</li>
-        </ul>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div class="card-dot amber"></div>
-          <h3>四类配置要素</h3>
-        </div>
-        <ul>
-          <li>字段映射 · 映射模式 · 规则模板 / 内联规则 · 值映射字典</li>
-          <li>对应 MySQL 配置实体，运行时汇总加载</li>
+          <li>配置层决定「要怎么映射」，任务层判断「什么时候执行」</li>
+          <li>执行器层按转换类型选择字段映射或透传执行器</li>
+          <li>计划层把数据库配置编译成运行期可执行步骤</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-dot emerald"></div>
-          <h3>映射模式插件</h3>
+          <h3>管线与插件</h3>
         </div>
         <ul>
-          <li>SourceValue 源值映射 · ValueMapping 值映射</li>
-          <li>Advanced 高级映射 · StaticValue 静态值</li>
+          <li>MappingPlanExecutor 按计划执行，MappingPluginPipeline 按字段驱动插件管线</li>
+          <li>映射模式插件经 Registry 分派：SourceValue / ValueMapping / Advanced / StaticValue</li>
+          <li>规则骨架插件按需参与：条件 · 默认值 · 类型转换 · 组合</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot amber"></div>
+          <h3>观测与追溯</h3>
+        </div>
+        <ul>
+          <li>MappingPluginResult 承载字段执行结果，用于组装目标报文</li>
+          <li>MappingTrace 记录字段走过的插件规则，便于排查字段问题</li>
         </ul>
       </div>
     </div>
