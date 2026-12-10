@@ -9,6 +9,11 @@
 - [`contract/mapping-field-save-contract.md`](./contract/mapping-field-save-contract.md) — 任务字段映射保存接口契约
 - [`contract/openapi-v3-signature-encryption-protocol-zh.md`](./contract/openapi-v3-signature-encryption-protocol-zh.md) — OpenAPI V3 请求签名与加密协议
 
+## 术语与架构决策（活文档）
+
+- [`../GLOSSARY.md`](../GLOSSARY.md) — 领域术语表（数据面/管理面、读缓存模型、失效传播延迟、单飞等）
+- [`adr/0001-local-read-cache-consistency.md`](./adr/0001-local-read-cache-consistency.md) — ADR-0001 数据面配置读缓存的最终一致语义
+
 ## 操作指南（活文档）
 
 - [`operations/mongodb-config.md`](./operations/mongodb-config.md) — MongoDB 动态数据源配置
@@ -32,6 +37,8 @@
 > 已归档至 `archive/plans/`，不再更新；实施情况以代码为准。`plans/` 活文档区仅保留"进行中"规划。
 
 - [`plans/2026-09-05-openapi-v3-signature-encryption-plan-zh.md`](./plans/2026-09-05-openapi-v3-signature-encryption-plan-zh.md) — OpenAPI V3 全 body 签名与加密实施计划
+- [`plans/2026-12-10-performance-optimization-plan-zh.md`](./plans/2026-12-10-performance-optimization-plan-zh.md) — 性能优化实施方案 v1.2（已评审通过：JVM/日志/缓存/连接池/冷启动）
+- [`plans/2026-12-10-performance-optimization-tasks.md`](./plans/2026-12-10-performance-optimization-tasks.md) — 实施任务提示词（T0-T7 自包含任务书，可整段分发执行）
 - [`plans/2026-06-14-mapping-mode-pluginization-plan.md`](./plans/2026-06-14-mapping-mode-pluginization-plan.md) — 映射模式与规则插件化实施计划
 - [`archive/plans/request-transform-mono-migration-plan.md`](./archive/plans/request-transform-mono-migration-plan.md) — 请求转换 Mono 化迁移
 - [`archive/plans/api-filter-blocking-optimization-plan.md`](./archive/plans/api-filter-blocking-optimization-plan.md) — ApiFilter 阻塞隔离优化

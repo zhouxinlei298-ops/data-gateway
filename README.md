@@ -3,15 +3,19 @@
 > **📌 文档定位**　类型：总览导航（后端）· 受众：全体开发者 · 状态：活文档 · 真相源：代码（冲突时以代码为准）
 > 权威开发约定见 [`CLAUDE.md`](./CLAUDE.md)；文档索引见 [`docs/README.md`](./docs/README.md)。
 
-基于 **Spring Boot 3.5.13 + Java 21** 构建的多租户数据交换中枢。其核心是一套**共享的规则映射引擎**：把外部系统各异的请求清洗为标准数据后，通过**可插拔执行器**分叉发往不同去向，由此支撑四种并列的运行模式——数据交换调用、数据清洗异构入库、流量镜像、Mock 测试数据。
+基于 **Spring Boot 3.5.13 + Java 21** 构建的多租户数据交换中枢。其核心是一套**共享的字段映射引擎**：把外部系统各异的请求清洗为标准数据后，通过**可插拔执行器**分发执行，由此支撑五大业务服务——开放数据服务（pushData V1/V2/V3）、数据转换任务、工作流引擎、短信服务、告警与监控。
 
 > 本目录为后端服务端。管理前端位于平级的 [`../data-gateway-web/`](../data-gateway-web/README.md)；仓库整体架构见 [`../README.md`](../README.md)；深入架构与开发约定见 [`CLAUDE.md`](./CLAUDE.md)。
 
 ### 架构全景
 
-![数据网关核心架构](./docs/assets/data-gateway-architecture-overview.svg)
+![数据网关业务架构](./docs/assets/data-gateway-business-architecture.png)
 
-四种模式共享同一条前置链路（接收请求 → 身份与访问校验 → 智能字段编排），区别只在编排完成后执行器把映射结果发往哪里：调用业务目标系统（数据交换调用 / RPC，实时返回）、写入数据库（数据清洗异构入库）、旁路投递影子环境（流量镜像）、或按映射规则反向生成测试数据（Mock 测试数据）。模式之间相互独立，任一模式失败只记录日志，不影响其他模式与实时响应返回。详见 [`docs/operations/api-filter-data-exchange-flow.md`](./docs/operations/api-filter-data-exchange-flow.md)。
+![数据网关技术架构](./docs/assets/data-gateway-tech-architecture.png)
+
+核心机制图：[ApiFilter 链路驱动全景](./docs/assets/data-gateway-apifilter-chain.svg) · [字段映射机制全景](./docs/assets/data-gateway-field-mapping.svg)
+
+开放数据请求经 ApiFilter 责任链（IP 校验 → 应用识别 → V3 签名验签 → 数据解密 → Schema 结构映射 → 工作流触发 → 任务实例创建 → RPC 并行执行 → 运行数据持久化 → 响应组装）处理后，由转换任务执行器调用业务目标系统或落库；运行数据经 RabbitMQ 异步投递，由 Consumer 落库 Mongo / MySQL，主链不等待。链路全景见 [`docs/assets/data-gateway-apifilter-chain.svg`](./docs/assets/data-gateway-apifilter-chain.svg)，工作流触发细节见 [`docs/operations/api-filter-workflow.md`](./docs/operations/api-filter-workflow.md)。详见 [`docs/operations/api-filter-data-exchange-flow.md`](./docs/operations/api-filter-data-exchange-flow.md)。
 
 ## 核心能力
 
@@ -20,8 +24,7 @@
 - **规则映射引擎（共享基座）**：默认值 / 条件映射 / 组合拼接 / 类型转换，由插件化骨架统一驱动，请求方向与响应方向各自配置
 - **数据交换调用（模式一）**：映射结果经执行器调用业务目标系统（RPC），响应沿原路转换后实时返回调用方
 - **数据清洗异构入库（模式二）**：复用同一套映射引擎，执行器把映射结果写入数据库（调用业务系统的另一种实现），不参与实时响应
-- **流量镜像（模式三）**：执行器旁路复制真实流量到影子环境，对在线链路零侵入，用于压测与安全分析
-- **Mock 测试数据（模式四）**：执行器按真实字段映射规则反向造数，模拟生产数据用于联调、压测与回归验证
+- **规划中（尚未实现）**：流量镜像（旁路复制真实流量到影子环境，用于压测与安全分析）、Mock 测试数据（按映射规则反向造数）（设计稿已废弃移除）
 - **API 管理**：RESTful API 定义、生命周期管理与对外发布
 - **多租户**：基于 `appId / appSecret` 认证与 `tenant_id` 全表隔离
 - **对外集成**：第三方数据推送（`/openapi/pushData`）、短信发送等开放接口

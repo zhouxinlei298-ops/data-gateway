@@ -20,7 +20,7 @@
 
 ## 2. 它在 ApiFilter 链路中的位置
 
-工作流触发判断发生在第 5 个过滤器：
+工作流触发判断发生在第 6 个过滤器（第 5 个为 Schema 结构映射，`REQUEST_DATA_SCHEMA_MAPPING_FILTER`）：
 
 ```text
 IP 校验

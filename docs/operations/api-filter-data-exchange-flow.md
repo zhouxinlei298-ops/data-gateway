@@ -23,7 +23,7 @@
 
 ## 2. 架构流程全景图
 
-![ApiFilter 数据交换架构全景图](../assets/data-gateway-architecture-overview.svg)
+![ApiFilter 数据交换架构全景图](../assets/data-gateway-apifilter-chain.svg)
 
 业务视角可以这样理解：
 
