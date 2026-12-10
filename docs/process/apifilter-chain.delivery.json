@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "cf71b25e-3180-44cd-8024-6639562e538a",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/.archify/workflow-apifilter-chain-20261210-213140/apifilter-chain.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/apifilter-chain.html",
+  "specification": {
+    "sha256": "bef65ea35e7a5176ff0f4141c1229d271ac4b6c160d028841ab38378c47d6e02",
+    "bytes": 10270
+  },
+  "artifact": {
+    "sha256": "60e33564a0617b2c10536080366bec862bcecfd1f4bcaa347af7b44980c3d1a1",
+    "bytes": 952650
+  }
+}

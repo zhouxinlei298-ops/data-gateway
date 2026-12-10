@@ -31,7 +31,7 @@ MappingPlanExecutor.executeWithTrace 是同一条链路上额外带出字段追�
 
 这张图从更高层说明数据映射的整体架构：业务先配置映射规则，运行时网关在任务执行过程中加载配置、编译计划、执行插件，最后生成目标请求或目标响应。
 
-![数据映射架构图](../assets/data-gateway-field-mapping.svg)
+![数据映射架构图](../process/export/field-mapping.svg)
 
 业务视角可以这样理解：
 

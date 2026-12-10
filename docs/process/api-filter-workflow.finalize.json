@@ -1,0 +1,495 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "workflow",
+  "quality": "showcase",
+  "startedAt": "2026-12-10T14:00:10.429Z",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/.archify/workflow-api-filter-workflow-20261210-213140/api-filter-workflow.json",
+    "sha256": "57023c619d6c1778ba71451c8bb44bba6e313b0f3ab7c68084b12905fd1cf3aa",
+    "bytes": 10689
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/api-filter-workflow.html"
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/Users/zhouxinlei/.nvm/versions/node/v24.13.0/bin/node",
+        "/Users/zhouxinlei/.cc-switch/skills/archify/bin/archify.mjs",
+        "deliver",
+        "workflow",
+        "/Users/zhouxinlei/IdeaProjects/data-gateway-project/.archify/workflow-api-filter-workflow-20261210-213140/api-filter-workflow.json",
+        "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/api-filter-workflow.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "7381de91-03a7-4029-8c3c-e88886e6c831",
+        "stage": "render",
+        "type": "workflow",
+        "input": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/.archify/workflow-api-filter-workflow-20261210-213140/api-filter-workflow.json",
+        "output": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/api-filter-workflow.html",
+        "error": "Workflow layout validation failed:\n- Label \"WorkflowTriggerResolveApiFilter\" (~211px) is wider than component \"enter\" (200px) — shorten the label or increase node.width.\n- Label \"持久化 · 释放下游 WAITING → READY\" (~224px) is wider than component \"progress\" (200px) — shorten the label or increase node.width.\n- [composition/proper-crossing] showcase workflow edges[12] id \"s5\" \"s-lock\" -> \"bind\" crosses edges[15] id \"t2\" \"t-exist\" -> \"no-route\" at [678, 1536] (segments 2 and 0) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\n- [composition/proper-crossing] showcase workflow edges[13] id \"s6\" \"s-repush\" -> \"bind\" crosses edges[20] id \"t7\" \"t-ready\" -> \"bind\" at [1088, 1536] (segments 2 and 0) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\n- [composition/proper-crossing] showcase workflow edges[19] id \"t6\" \"t-state\" -> \"t-reject\" crosses edges[20] id \"t7\" \"t-ready\" -> \"bind\" at [1072, 1536] (segments 2 and 0) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.\n- [composition/ambiguous-corridor] showcase workflow edges[7] id \"e8\" \"locate\" -> \"t-key\" shares a 474px corridor with edges[13] id \"s6\" \"s-repush\" -> \"bind\" at [1088, 900] -> [1088, 1374] (segments 2 and 2; minimum 8px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.\n- [composition/ambiguous-corridor] showcase workflow edges[12] id \"s5\" \"s-lock\" -> \"bind\" shares a 24px corridor with edges[13] id \"s6\" \"s-repush\" -> \"bind\" at [944, 1964] -> [968, 1964] (segments 3 and 3; minimum 8px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.",
+        "diagnostics": [
+          {
+            "code": "workflow/node-label-overflow",
+            "severity": "error",
+            "message": "Label \"WorkflowTriggerResolveApiFilter\" (~211px) is wider than component \"enter\" (200px) — shorten the label or increase node.width.",
+            "subject": {
+              "diagramType": "workflow",
+              "node": "enter",
+              "path": "/nodes/0/label"
+            },
+            "evidence": {
+              "widthPx": 200,
+              "requiredWidthPx": 205
+            },
+            "supportedFixes": []
+          },
+          {
+            "code": "workflow/node-label-overflow",
+            "severity": "error",
+            "message": "Label \"持久化 · 释放下游 WAITING → READY\" (~224px) is wider than component \"progress\" (200px) — shorten the label or increase node.width.",
+            "subject": {
+              "diagramType": "workflow",
+              "node": "progress",
+              "path": "/nodes/19/label"
+            },
+            "evidence": {
+              "widthPx": 200,
+              "requiredWidthPx": 219
+            },
+            "supportedFixes": []
+          },
+          {
+            "code": "composition/proper-crossing",
+            "severity": "error",
+            "message": "[composition/proper-crossing] showcase workflow edges[12] id \"s5\" \"s-lock\" -> \"bind\" crosses edges[15] id \"t2\" \"t-exist\" -> \"no-route\" at [678, 1536] (segments 2 and 0) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 12,
+              "id": "s5",
+              "from": "s-lock",
+              "to": "bind"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 15,
+                "id": "t2",
+                "from": "t-exist",
+                "to": "no-route"
+              },
+              "point": [
+                678,
+                1536
+              ],
+              "segmentIndex": 2,
+              "otherSegmentIndex": 0
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+            ]
+          },
+          {
+            "code": "composition/proper-crossing",
+            "severity": "error",
+            "message": "[composition/proper-crossing] showcase workflow edges[13] id \"s6\" \"s-repush\" -> \"bind\" crosses edges[20] id \"t7\" \"t-ready\" -> \"bind\" at [1088, 1536] (segments 2 and 0) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 13,
+              "id": "s6",
+              "from": "s-repush",
+              "to": "bind"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 20,
+                "id": "t7",
+                "from": "t-ready",
+                "to": "bind"
+              },
+              "point": [
+                1088,
+                1536.0000000000011
+              ],
+              "segmentIndex": 2,
+              "otherSegmentIndex": 0
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+            ]
+          },
+          {
+            "code": "composition/proper-crossing",
+            "severity": "error",
+            "message": "[composition/proper-crossing] showcase workflow edges[19] id \"t6\" \"t-state\" -> \"t-reject\" crosses edges[20] id \"t7\" \"t-ready\" -> \"bind\" at [1072, 1536] (segments 2 and 0) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 19,
+              "id": "t6",
+              "from": "t-state",
+              "to": "t-reject"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 20,
+                "id": "t7",
+                "from": "t-ready",
+                "to": "bind"
+              },
+              "point": [
+                1072,
+                1536.0000000000011
+              ],
+              "segmentIndex": 2,
+              "otherSegmentIndex": 0
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+            ]
+          },
+          {
+            "code": "composition/ambiguous-corridor",
+            "severity": "error",
+            "message": "[composition/ambiguous-corridor] showcase workflow edges[7] id \"e8\" \"locate\" -> \"t-key\" shares a 474px corridor with edges[13] id \"s6\" \"s-repush\" -> \"bind\" at [1088, 900] -> [1088, 1374] (segments 2 and 2; minimum 8px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 7,
+              "id": "e8",
+              "from": "locate",
+              "to": "t-key"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 13,
+                "id": "s6",
+                "from": "s-repush",
+                "to": "bind"
+              },
+              "overlapLengthPx": 474,
+              "minimumPx": 8,
+              "from": [
+                1088,
+                900
+              ],
+              "to": [
+                1088,
+                1374
+              ],
+              "segmentIndex": 2,
+              "otherSegmentIndex": 2
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge"
+            ]
+          },
+          {
+            "code": "composition/ambiguous-corridor",
+            "severity": "error",
+            "message": "[composition/ambiguous-corridor] showcase workflow edges[12] id \"s5\" \"s-lock\" -> \"bind\" shares a 24px corridor with edges[13] id \"s6\" \"s-repush\" -> \"bind\" at [944, 1964] -> [968, 1964] (segments 3 and 3; minimum 8px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.",
+            "subject": {
+              "diagramType": "workflow",
+              "collection": "edges",
+              "index": 12,
+              "id": "s5",
+              "from": "s-lock",
+              "to": "bind"
+            },
+            "evidence": {
+              "otherRelationship": {
+                "diagramType": "workflow",
+                "collection": "edges",
+                "index": 13,
+                "id": "s6",
+                "from": "s-repush",
+                "to": "bind"
+              },
+              "overlapLengthPx": 24,
+              "minimumPx": 8,
+              "from": [
+                944,
+                1964
+              ],
+              "to": [
+                968,
+                1964
+              ],
+              "segmentIndex": 3,
+              "otherSegmentIndex": 3
+            },
+            "supportedFixes": [
+              "adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge"
+            ]
+          }
+        ],
+        "provenance": "absent",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "workflow/node-label-overflow",
+      "severity": "error",
+      "message": "Label \"WorkflowTriggerResolveApiFilter\" (~211px) is wider than component \"enter\" (200px) — shorten the label or increase node.width.",
+      "subject": {
+        "diagramType": "workflow",
+        "node": "enter",
+        "path": "/nodes/0/label"
+      },
+      "evidence": {
+        "widthPx": 200,
+        "requiredWidthPx": 205
+      },
+      "supportedFixes": []
+    },
+    {
+      "code": "workflow/node-label-overflow",
+      "severity": "error",
+      "message": "Label \"持久化 · 释放下游 WAITING → READY\" (~224px) is wider than component \"progress\" (200px) — shorten the label or increase node.width.",
+      "subject": {
+        "diagramType": "workflow",
+        "node": "progress",
+        "path": "/nodes/19/label"
+      },
+      "evidence": {
+        "widthPx": 200,
+        "requiredWidthPx": 219
+      },
+      "supportedFixes": []
+    },
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase workflow edges[12] id \"s5\" \"s-lock\" -> \"bind\" crosses edges[15] id \"t2\" \"t-exist\" -> \"no-route\" at [678, 1536] (segments 2 and 0) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 12,
+        "id": "s5",
+        "from": "s-lock",
+        "to": "bind"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 15,
+          "id": "t2",
+          "from": "t-exist",
+          "to": "no-route"
+        },
+        "point": [
+          678,
+          1536
+        ],
+        "segmentIndex": 2,
+        "otherSegmentIndex": 0
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+      ]
+    },
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase workflow edges[13] id \"s6\" \"s-repush\" -> \"bind\" crosses edges[20] id \"t7\" \"t-ready\" -> \"bind\" at [1088, 1536] (segments 2 and 0) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 13,
+        "id": "s6",
+        "from": "s-repush",
+        "to": "bind"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 20,
+          "id": "t7",
+          "from": "t-ready",
+          "to": "bind"
+        },
+        "point": [
+          1088,
+          1536.0000000000011
+        ],
+        "segmentIndex": 2,
+        "otherSegmentIndex": 0
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+      ]
+    },
+    {
+      "code": "composition/proper-crossing",
+      "severity": "error",
+      "message": "[composition/proper-crossing] showcase workflow edges[19] id \"t6\" \"t-state\" -> \"t-reject\" crosses edges[20] id \"t7\" \"t-ready\" -> \"bind\" at [1072, 1536] (segments 2 and 0) — adjust route/via, bias, or channel coordinates so the edges use separate lane corridors.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 19,
+        "id": "t6",
+        "from": "t-state",
+        "to": "t-reject"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 20,
+          "id": "t7",
+          "from": "t-ready",
+          "to": "bind"
+        },
+        "point": [
+          1072,
+          1536.0000000000011
+        ],
+        "segmentIndex": 2,
+        "otherSegmentIndex": 0
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so the edges use separate lane corridors"
+      ]
+    },
+    {
+      "code": "composition/ambiguous-corridor",
+      "severity": "error",
+      "message": "[composition/ambiguous-corridor] showcase workflow edges[7] id \"e8\" \"locate\" -> \"t-key\" shares a 474px corridor with edges[13] id \"s6\" \"s-repush\" -> \"bind\" at [1088, 900] -> [1088, 1374] (segments 2 and 2; minimum 8px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 7,
+        "id": "e8",
+        "from": "locate",
+        "to": "t-key"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 13,
+          "id": "s6",
+          "from": "s-repush",
+          "to": "bind"
+        },
+        "overlapLengthPx": 474,
+        "minimumPx": 8,
+        "from": [
+          1088,
+          900
+        ],
+        "to": [
+          1088,
+          1374
+        ],
+        "segmentIndex": 2,
+        "otherSegmentIndex": 2
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge"
+      ]
+    },
+    {
+      "code": "composition/ambiguous-corridor",
+      "severity": "error",
+      "message": "[composition/ambiguous-corridor] showcase workflow edges[12] id \"s5\" \"s-lock\" -> \"bind\" shares a 24px corridor with edges[13] id \"s6\" \"s-repush\" -> \"bind\" at [944, 1964] -> [968, 1964] (segments 3 and 3; minimum 8px) — adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge.",
+      "subject": {
+        "diagramType": "workflow",
+        "collection": "edges",
+        "index": 12,
+        "id": "s5",
+        "from": "s-lock",
+        "to": "bind"
+      },
+      "evidence": {
+        "otherRelationship": {
+          "diagramType": "workflow",
+          "collection": "edges",
+          "index": 13,
+          "id": "s6",
+          "from": "s-repush",
+          "to": "bind"
+        },
+        "overlapLengthPx": 24,
+        "minimumPx": 8,
+        "from": [
+          944,
+          1964
+        ],
+        "to": [
+          968,
+          1964
+        ],
+        "segmentIndex": 3,
+        "otherSegmentIndex": 3
+      },
+      "supportedFixes": [
+        "adjust route/via, bias, or channel coordinates so unrelated edges do not visually merge"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/api-filter-workflow.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/api-filter-workflow.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-10T14:00:11.016Z",
+  "durationMs": 587,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-10T13:04:09.428Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

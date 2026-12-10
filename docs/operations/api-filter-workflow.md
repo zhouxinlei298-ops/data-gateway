@@ -14,7 +14,7 @@
 
 ## 1. 总览图
 
-![ApiFilter 工作流触发机制流程图](../assets/api-filter-workflow.svg)
+![ApiFilter 工作流触发机制流程图](../process/export/api-filter-workflow.svg)
 
 一句话概括：工作流不是独立入口触发的，而是嵌在 `/openapi/pushData` / `/openapi/V2/pushData` 的 ApiFilter 链路中。请求完成应用/API 鉴权、解密和 Schema 归一化后，`WorkflowTriggerResolveApiFilter` 根据本次请求的 `modelCode` 和业务标识判断它是否命中某个工作流节点；命中后把 `WorkflowRuntimeContext` 写入 `exchange.attributes`，后续转换任务创建、RPC 调用、运行态持久化和节点推进都围绕这个上下文继续执行。
 

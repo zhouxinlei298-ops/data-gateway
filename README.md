@@ -9,9 +9,9 @@
 
 ### 架构全景
 
-![数据网关业务架构](./docs/assets/data-gateway-business-architecture.png)
+![数据网关业务架构](./docs/process/export/business-architecture.svg)
 
-![数据网关技术架构](./docs/assets/data-gateway-tech-architecture.png)
+![数据网关技术架构](./docs/process/export/tech-architecture.svg)
 
 核心机制图：[ApiFilter 链路驱动全景](./docs/assets/data-gateway-apifilter-chain.svg) · [字段映射机制全景](./docs/assets/data-gateway-field-mapping.svg)
 

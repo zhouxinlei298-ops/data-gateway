@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "03a28dcf-d9d2-4b39-80fb-f0183fccb3d0",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/.archify/workflow-api-filter-workflow-20261210-213140/api-filter-workflow.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/api-filter-workflow.html",
+  "specification": {
+    "sha256": "894a7a5e63947b0fa606a1599ffbeae58456f66bf6daf558f6c886fce44e9a3c",
+    "bytes": 13459
+  },
+  "artifact": {
+    "sha256": "7af2bf2c2e625d6cee45e4d7fb3b27d41b8c7a56d576dd2355777596fc931f4e",
+    "bytes": 963093
+  }
+}

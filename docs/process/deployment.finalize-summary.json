@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/.archify/architecture-deployment-20261210-213140/deployment.json",
+    "sha256": "092d702d3fe630afe7781b74e44a087b2e5bd939ce974b841fa9c92d804c30ed",
+    "bytes": 6904
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/deployment.html"
+  },
+  "gates": {
+    "validate": "fail",
+    "deliver": "not-run",
+    "check": "not-run",
+    "browser-check": "not-run"
+  },
+  "failedStage": "validate",
+  "diagnostics": [
+    {
+      "code": "repository-evidence/file-missing",
+      "severity": "error",
+      "message": "/components/1/sources/0/path does not identify a file or directory at revision a42bdb5147f569aa9b67c26f88ae8a434d2f59cb.",
+      "subject": {
+        "surface": "repository-evidence",
+        "path": "/components/1/sources/0/path",
+        "diagramType": "architecture",
+        "collection": "components",
+        "nodeId": "ingress",
+        "componentId": "ingress"
+      },
+      "evidence": {
+        "sourcePath": "deploy",
+        "revision": "a42bdb5147f569aa9b67c26f88ae8a434d2f59cb"
+      },
+      "supportedFixes": [
+        "use a file or directory path that exists at the pinned revision"
+      ]
+    },
+    {
+      "code": "repository-evidence/file-missing",
+      "severity": "error",
+      "message": "/components/7/sources/0/path does not identify a file or directory at revision a42bdb5147f569aa9b67c26f88ae8a434d2f59cb.",
+      "subject": {
+        "surface": "repository-evidence",
+        "path": "/components/7/sources/0/path",
+        "diagramType": "architecture",
+        "collection": "components",
+        "nodeId": "pod-sls",
+        "componentId": "pod-sls"
+      },
+      "evidence": {
+        "sourcePath": "deploy/nacos-aliyun-sls-log.yaml",
+        "revision": "a42bdb5147f569aa9b67c26f88ae8a434d2f59cb"
+      },
+      "supportedFixes": [
+        "use a file or directory path that exists at the pinned revision"
+      ]
+    },
+    {
+      "code": "repository-evidence/file-missing",
+      "severity": "error",
+      "message": "/components/8/sources/0/path does not identify a file or directory at revision a42bdb5147f569aa9b67c26f88ae8a434d2f59cb.",
+      "subject": {
+        "surface": "repository-evidence",
+        "path": "/components/8/sources/0/path",
+        "diagramType": "architecture",
+        "collection": "components",
+        "nodeId": "hpa",
+        "componentId": "hpa"
+      },
+      "evidence": {
+        "sourcePath": "deploy",
+        "revision": "a42bdb5147f569aa9b67c26f88ae8a434d2f59cb"
+      },
+      "supportedFixes": [
+        "use a file or directory path that exists at the pinned revision"
+      ]
+    },
+    {
+      "code": "repository-evidence/file-missing",
+      "severity": "error",
+      "message": "/components/16/sources/0/path does not identify a file or directory at revision a42bdb5147f569aa9b67c26f88ae8a434d2f59cb.",
+      "subject": {
+        "surface": "repository-evidence",
+        "path": "/components/16/sources/0/path",
+        "diagramType": "architecture",
+        "collection": "components",
+        "nodeId": "sls",
+        "componentId": "sls"
+      },
+      "evidence": {
+        "sourcePath": "deploy/nacos-aliyun-sls-log.yaml",
+        "revision": "a42bdb5147f569aa9b67c26f88ae8a434d2f59cb"
+      },
+      "supportedFixes": [
+        "use a file or directory path that exists at the pinned revision"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 4,
+    "shown": 4,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/deployment.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/deployment.finalize-summary.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-10T13:04:09.428Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 247,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "nextAction": {
+    "action": "edit-in-place",
+    "candidate": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/.archify/architecture-deployment-20261210-213140/deployment.json",
+    "constraint": "Preserve unaffected semantics and geometry; apply each diagnostic's supportedFixes, or the fix its message names, and do not replace the whole candidate.",
+    "then": "finalize-once"
+  }
+}

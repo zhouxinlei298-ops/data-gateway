@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "5c91f70a-317e-4736-ba50-117fbc0b59af",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/.archify/architecture-business-20261210-213140/business-architecture.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/business-architecture.html",
+  "specification": {
+    "sha256": "d8e0a6dae4d59107fea59ce669c96770db3f8235cdb30fa33050167d80d7af40",
+    "bytes": 19775
+  },
+  "artifact": {
+    "sha256": "e574776c3133bca6e64f1304da271d6784ad6c2e119d31861cbba6ec724fff73",
+    "bytes": 993265
+  }
+}

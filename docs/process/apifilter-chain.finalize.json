@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "workflow",
+  "quality": "showcase",
+  "startedAt": "2026-12-10T13:46:59.559Z",
+  "specification": {
+    "path": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/.archify/workflow-apifilter-chain-20261210-213140/apifilter-chain.json",
+    "sha256": "b52ab32cb266dfc73431cff7204cdac9df3419d7b69f87c6fbe7bc2902a62fd2",
+    "bytes": 8470
+  },
+  "artifact": {
+    "path": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/apifilter-chain.html"
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/Users/zhouxinlei/.nvm/versions/node/v24.13.0/bin/node",
+        "/Users/zhouxinlei/.cc-switch/skills/archify/bin/archify.mjs",
+        "deliver",
+        "workflow",
+        "/Users/zhouxinlei/IdeaProjects/data-gateway-project/.archify/workflow-apifilter-chain-20261210-213140/apifilter-chain.json",
+        "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/apifilter-chain.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "9e55c513-7eca-418d-8b31-e2ac0e7bab66",
+        "stage": "render",
+        "type": "workflow",
+        "input": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/.archify/workflow-apifilter-chain-20261210-213140/apifilter-chain.json",
+        "output": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/apifilter-chain.html",
+        "error": "Workflow layout validation failed:\n- mainPath step \"f04\" -> \"f05\" moves backward from col 3 to 0 — use a return edge outside mainPath for loops.",
+        "diagnostics": [
+          {
+            "code": "layout/constraint",
+            "severity": "error",
+            "message": "mainPath step \"f04\" -> \"f05\" moves backward from col 3 to 0 — use a return edge outside mainPath for loops.",
+            "subject": {
+              "diagramType": "workflow"
+            },
+            "evidence": {},
+            "supportedFixes": []
+          }
+        ],
+        "provenance": "absent",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "layout/constraint",
+      "severity": "error",
+      "message": "mainPath step \"f04\" -> \"f05\" moves backward from col 3 to 0 — use a return edge outside mainPath for loops.",
+      "subject": {
+        "diagramType": "workflow"
+      },
+      "evidence": {},
+      "supportedFixes": []
+    }
+  ],
+  "evidence": {
+    "receipt": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/apifilter-chain.finalize.json",
+    "summaryReceipt": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/apifilter-chain.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-10T13:46:59.808Z",
+  "durationMs": 248,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-10T13:04:09.428Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}
