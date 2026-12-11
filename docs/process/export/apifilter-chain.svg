@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg viewBox="0 0 921 776" data-reader-fit="width-first" data-layout-contract="readable-v2" role="img" lang="zh-CN" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-quality-profile="showcase" data-node-ui="" xmlns="http://www.w3.org/2000/svg" width="921" height="776" data-theme="light" data-archify-bake="static">
-        <title id="archify-diagram-title">ApiFilter 链路驱动全景（/openapi/** 数据面）</title>
-        <desc id="archify-diagram-description">由 Archify 生成的工作流图。</desc>
+        <title id="archify-diagram-title">/openapi/** 数据面：11 个 ApiFilter 执行链路</title>
+        <desc id="archify-diagram-description">前置校验（01-04）→ 转换与执行（05-09）→ 响应组装（10-11）· 异步旁路主链不等待 · 横切治理</desc>
         <style><![CDATA[
 /*
 JetBrains Mono variable WOFF2 subsets from Google Fonts service revision v24.

@@ -1,6 +1,5 @@
-package org.apollo.data.gateway.interfaces.controller;
+package org.apollo.data.gateway.interfaces.controller.system;
 
-import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -19,7 +18,6 @@ import org.apollo.data.gateway.domain.model.dto.system.TenantSmsConfigUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.system.TenantSmsConfigVO;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 /**
  * <p>
