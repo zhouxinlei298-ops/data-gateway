@@ -1,5 +1,6 @@
 package org.apollo.data.gateway.domain.service.system;
 
+import com.google.common.net.HttpHeaders;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
@@ -267,7 +268,7 @@ public class SmsRecordServiceImpl implements SmsRecordService {
     @Override
     public void exportData(SmsRecordDTO smsRecordDto, HttpServletResponse response) {
         response.setContentType("text/csv;charset=UTF-8");
-        response.setHeader("Content-Disposition", "attachment; filename=sms-records.csv");
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=sms-records.csv");
         try {
             java.io.Writer writer = response.getWriter();
             writer.write("\uFEFFID,标题,业务编码,接收号码,状态,短信内容,模板参数,厂商结果,发送时间\r\n");
