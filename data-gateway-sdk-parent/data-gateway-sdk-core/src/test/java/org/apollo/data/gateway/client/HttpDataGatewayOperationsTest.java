@@ -196,6 +196,29 @@ class HttpDataGatewayOperationsTest {
     }
 
     /**
+     * 验证 V4 exchangeData 使用新路径，签名与加密体系与 V3 一致。
+     */
+    @Test
+    void exchangeDataUsesV4PathWithSameSignatureScheme() {
+        OpenApiV3DataRequest request = new OpenApiV3DataRequest();
+        request.setCode("xe_push_enterprise");
+        request.setParam("中文 value");
+
+        DR<String> response = client.exchangeData(APP_ID, request);
+
+        assertThat(response.getResult()).isEqualTo("ok");
+        Invocation invocation = recordingRestOperations.invocations.get(0);
+        assertThat(invocation.getUri()).isEqualTo(URI.create("http://unit.test/openapi/V4/exchangeData"));
+        assertThat(invocation.getEntity().getBody())
+            .isEqualTo("{\"code\":\"xe_push_enterprise\",\"param\":\"中文 value\"}".getBytes(StandardCharsets.UTF_8));
+
+        HttpHeaders headers = invocation.getEntity().getHeaders();
+        assertThat(headers.getContentType().toString()).isEqualTo("application/json;charset=UTF-8");
+        assertThat(headers.getFirst("X-Spark-Nonce")).isNotEmpty();
+        assertThat(headers).doesNotContainKeys("X-Gateway-Timestamp", "X-Gateway-Nonce", "X-Gateway-Signature");
+    }
+
+    /**
      * 验证 V3 会先加密 param，再对包含密文的最终 body 计算摘要和签名。
      */
     @Test

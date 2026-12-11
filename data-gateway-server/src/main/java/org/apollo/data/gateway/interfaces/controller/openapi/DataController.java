@@ -73,7 +73,9 @@ public class DataController {
     }
 
     /**
-     * V3 推送入口。签名材料只存在于 Header，body 仅保留 code 与 param。
+     * V4 数据交换入口，同时兼容 V3 推送路径。签名材料只存在于 Header，body 仅保留 code 与 param。
+     *
+     * <p>/openapi/V4/exchangeData 为推荐入口；/openapi/V3/pushData 作为兼容别名保留，两者共用同一实现。</p>
      *
      * @param appId 应用ID
      * @param dataRequest 仅包含接口编码与请求参数的 DTO
@@ -81,13 +83,13 @@ public class DataController {
      * @param response Servlet响应
      * @return Mono 包装的处理结果
      */
-    @PostMapping("/V3/pushData")
-    @Operation(summary = "第三方推送数据到数据网关V3")
-    @HttpRequestLog(value = "第三方推送数据到数据网关V3")
-    public Mono<R> pushDataV3(@RequestHeader(value = AppConstant.APP_ID) String appId,
-                              @Valid @RequestBody OpenApiDataRequest dataRequest,
-                              HttpServletRequest request,
-                              HttpServletResponse response) {
+    @PostMapping({"/V4/exchangeData", "/V3/pushData"})
+    @Operation(summary = "第三方数据交换到数据网关")
+    @HttpRequestLog(value = "第三方数据交换到数据网关")
+    public Mono<R> exchangeData(@RequestHeader(value = AppConstant.APP_ID) String appId,
+                                @Valid @RequestBody OpenApiDataRequest dataRequest,
+                                HttpServletRequest request,
+                                HttpServletResponse response) {
         return Mono.defer(() -> {
             RequestLocalContextHolder.setUserId(0L);
             RequestLocalContextHolder.setName("openapi");
