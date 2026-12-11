@@ -8,7 +8,7 @@
 
 SDK 提供协议无关的 `DataGatewayOperations` 和 `DataSmsOperations`，分别承载数据推送与短信调用：
 
-- 数据推送：`/openapi/pushData`、`/openapi/V2/pushData`、`/openapi/V3/pushData`
+- 数据交换：`/openapi/V4/exchangeData`（推荐新集成使用）、兼容 `/openapi/pushData`、`/openapi/V2/pushData`、`/openapi/V3/pushData`
 - 短信发送：`/sms/sendVerificationCode`、`/sms/sendMessage`、`/sms/sendBatchMessage`
 
 | 消费方 | artifact | bytecode |
@@ -69,7 +69,7 @@ apollo:
     read-timeout: 15000
 ```
 
-对应调用 `pushData(appId, OpenApiBasicRequest)` 或 `pushDataV2(appId, OpenApiSignRequest)`。
+对应调用 `pushData(appId, OpenApiBasicRequest)` 或 `pushDataV2(appId, OpenApiBasicRequest)`；新集成推荐 `exchangeData(appId, OpenApiV3DataRequest)`（`/openapi/V4/exchangeData`，与 V3 同签名同加密体系）。
 
 ### 4.2 短信发送
 
@@ -178,7 +178,7 @@ public class GatewayClientExample {
         OpenApiV3DataRequest request = new OpenApiV3DataRequest();
         request.setCode("xe_push_enterprise");
         request.setParam(jsonParam);
-        dataGatewayOperations.pushDataV3("external-app", request);
+        dataGatewayOperations.exchangeData("external-app", request);
     }
 
     public void sendRegisterCode(String tenantId, String mobile) {
@@ -187,7 +187,7 @@ public class GatewayClientExample {
 }
 ```
 
-按需注入 `DataGatewayOperations` 和 `DataSmsOperations`。V3 调用 `pushDataV3(appId, OpenApiV3DataRequest)` 时，SDK 按 `appId + code` 匹配 API 加密策略；命中策略时先加密 `param`，再把同一份最终 body bytes 交给 Spark Signature v1 签名。V1/V2 不使用 SDK 签名；V2 使用 `pushDataV2(appId, OpenApiBasicRequest)`。`OpenApiSignRequest` 与 `verifySign/addSign` 仅为兼容保留。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障。
+按需注入 `DataGatewayOperations` 和 `DataSmsOperations`。V3 调用 `pushDataV3(appId, OpenApiV3DataRequest)`（或等价的 `exchangeData`，走 `/openapi/V4/exchangeData`）时，SDK 按 `appId + code` 匹配 API 加密策略；命中策略时先加密 `param`，再把同一份最终 body bytes 交给 Spark Signature v1 签名。V1/V2 不使用 SDK 签名；V2 使用 `pushDataV2(appId, OpenApiBasicRequest)`。`OpenApiSignRequest` 与 `verifySign/addSign` 仅为兼容保留。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障。
 
 Starter 优先复用容器中的 `RestOperations` bean，否则按超时配置创建默认 `RestTemplate`。`registered-clients` 与 `registered-tenants` 只在启动时写入 `PlatformSecurityContextHolder`。非 Boot 应用可构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)` 与 `HttpDataSmsOperations(baseUrl, objectMapper, restOperations)`；使用 V3 或签名短信时还须自行装载 `PlatformSecurityContextHolder`，签名短信可改用包含 `RequestSigner` 的 `HttpDataSmsOperations` 构造器。
 

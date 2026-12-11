@@ -6,6 +6,8 @@
 
 ## 1. 接口定义
 
+> 本协议同样适用于 V4 数据交换入口 `POST /openapi/V4/exchangeData`（与 V3 共用实现、请求体与验签，命名与数据网关双向定位对齐，见 docs/adr/0002）。
+
 ```http
 POST /openapi/V3/pushData
 appId: {appId}
@@ -74,7 +76,7 @@ SDK 生成的协议 Header 包括：
 
 ## 5. SDK 接入
 
-推荐通过 `pushDataV3(appId, OpenApiV3DataRequest)` 调用。SDK 按 `appId + code` 匹配 SM4 策略、加密 `param`、单次序列化最终 body，并调用 `spark-signature-core` 生成 Header。
+推荐通过 `pushDataV3(appId, OpenApiV3DataRequest)` 调用；新集成推荐 `exchangeData(appId, OpenApiV3DataRequest)`（`/openapi/V4/exchangeData`，与 V3 同签名同加密）。SDK 按 `appId + code` 匹配 SM4 策略、加密 `param`、单次序列化最终 body，并调用 `spark-signature-core` 生成 Header。
 
 ```yaml
 apollo:
@@ -93,7 +95,7 @@ Spring Boot 2 / Java 8 使用 `data-gateway-sdk-spring-boot-starter`；Spring Bo
 
 ## 6. 兼容性
 
-1. V1 `/openapi/pushData` 与 V2 `/openapi/V2/pushData` 的 URL、方法、body 和业务语义保持不变。
+1. V1 `/openapi/pushData` 与 V2 `/openapi/V2/pushData` 的 URL、方法、body 和业务语义保持不变；V4 `/openapi/V4/exchangeData` 与 V3 共用实现与验签路径白名单。
 2. 旧单模块坐标 `org.apollo.gateway:data-gateway-sdk` 与 `ApiDockingClient` 已废弃移除；消费方迁移到 `DataGatewayOperations`。
 3. `OpenApiSignRequest`、`verifySign`、`addSign` 和旧 `X-Gateway-*` 常量保留但废弃；旧签名值不再被 V3 接受。
 4. V3 尚未接入外部项目，因此本次 wire 切换不提供旧 V3 `X-Gateway-*` 协议兼容。
