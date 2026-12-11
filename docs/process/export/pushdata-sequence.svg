@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 0 932 818" data-sequence-column-fit="spread" data-reader-fit="width-first" role="img" lang="zh-CN" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-quality-profile="showcase" data-motion-choreography="sequence" xmlns="http://www.w3.org/2000/svg" width="932" height="818" data-theme="light" data-archify-bake="static">
-        <title id="archify-diagram-title">pushData 全链路时序（/openapi/V3/pushData）</title>
-        <desc id="archify-diagram-description">前置校验 → 映射触发 → 任务执行 → 响应返回 → 异步落库</desc>
+<svg viewBox="0 0 932 763" data-sequence-column-fit="spread" data-reader-fit="width-first" role="img" lang="zh-CN" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-quality-profile="showcase" data-motion-choreography="sequence" xmlns="http://www.w3.org/2000/svg" width="932" height="763" data-theme="light" data-archify-bake="static">
+        <title id="archify-diagram-title">pushData 全链路时序（V1 / V2 / V3）</title>
+        <desc id="archify-diagram-description">V3 主线时序 · V1/V2 仅签名差异：跳过验签与 nonce 防重放，其余链路一致</desc>
         <style><![CDATA[
 /*
 JetBrains Mono variable WOFF2 subsets from Google Fonts service revision v24.
@@ -323,7 +323,7 @@ svg[data-preset="blueprint"][data-relationship-preview-active] [data-relationshi
 .c-region { fill: rgba(251, 191, 36, 0.05); stroke: #d97706; stroke-dasharray: 8,4; }
 .c-lane { fill: rgba(248, 250, 252, 0.65); stroke: #cbd5e1; stroke-dasharray: 6,6; }
 svg[data-theme="light"] { --bg: #f4f5f7; --grid: #e9edf2; --canvas-dot: #e2e7ec; --text: #111827; --text-muted: #5b6474; --text-dim: #9aa3b2; --text-faint: #6b7280; --panel: #ffffff; --panel-border: #e5e7eb; --lane-fill: rgba(248, 250, 252, 0.65); --lane-stroke: #cbd5e1; --arrow: #64748b; --arrow-emphasis: #059669; --arrow-security: #b43b57; --arrow-dashed: #6d4fc2; --edge-label: #5b6474; --mask: #ffffff; --frontend-fill: rgba(34, 211, 238, 0.15); --frontend-stroke: #0891b2; --backend-fill: rgba(52, 211, 153, 0.18); --backend-stroke: #059669; --database-fill: rgba(167, 139, 250, 0.2); --database-stroke: #7c3aed; --cloud-fill: rgba(251, 191, 36, 0.18); --cloud-stroke: #d97706; --security-fill: rgba(251, 113, 133, 0.15); --security-stroke: #e11d48; --messagebus-fill: rgba(251, 146, 60, 0.15); --messagebus-stroke: #ea580c; --external-fill: rgba(148, 163, 184, 0.18); --external-stroke: #64748b; --toolbar-bg: rgba(255, 255, 255, 0.92); --toolbar-border: #cbd5e1; --toolbar-text: #334155; --toolbar-hover: #ffffff; --toolbar-menu-bg: #ffffff; --reader-accent: #077f9c; }
-]]></style><rect class="archify-bake-background" x="0" y="0" width="932" height="818" fill="#f4f5f7"/><!-- Definitions -->
+]]></style><rect class="archify-bake-background" x="0" y="0" width="932" height="763" fill="#f4f5f7"/><!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
             <polygon points="0 0, 10 3.5, 0 7" class="m-default" />
@@ -346,37 +346,29 @@ svg[data-theme="light"] { --bg: #f4f5f7; --grid: #e9edf2; --canvas-dot: #e2e7ec;
         <rect width="100%" height="100%" fill="url(#grid)" />
 
         <!-- Time Segments -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="0" x="48" y="160" width="836" height="86" rx="10" class="c-lane" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="1" x="48" y="252" width="836" height="80" rx="10" class="c-lane" stroke-width="1"/>
-
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="2" x="48" y="338" width="836" height="102" rx="10" class="c-lane" stroke-width="1"/>
-
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="3" x="48" y="446" width="836" height="114" rx="10" class="c-lane" stroke-width="1"/>
-
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="4" x="48" y="566" width="836" height="154" rx="10" class="c-lane" stroke-width="1"/>
 
         <!-- Lifelines -->
-        <path d="M 117.5 142 L 117.5 722" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
-        <path d="M 261.3 142 L 261.3 722" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
-        <path d="M 405.1 142 L 405.1 722" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
-        <path d="M 548.9000000000001 142 L 548.9000000000001 722" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
-        <path d="M 692.7 142 L 692.7 722" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
-        <path d="M 836.5 142 L 836.5 722" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+        <path d="M 117.5 142 L 117.5 667" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+        <path d="M 261.3 142 L 261.3 667" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+        <path d="M 405.1 142 L 405.1 667" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+        <path d="M 548.9000000000001 142 L 548.9000000000001 667" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+        <path d="M 692.7 142 L 692.7 667" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+        <path d="M 836.5 142 L 836.5 667" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
 
         <!-- Activations -->
         <rect x="112.5" y="170" width="10" height="406" rx="3" class="c-mask"/>
         <rect x="112.5" y="170" width="10" height="406" rx="3" class="c-external" stroke-width="1"/>
         <rect x="256.3" y="170" width="10" height="406" rx="3" class="c-mask"/>
         <rect x="256.3" y="170" width="10" height="406" rx="3" class="c-backend" stroke-width="1"/>
-        <rect x="400.1" y="235" width="10" height="18" rx="3" class="c-mask"/>
-        <rect x="400.1" y="235" width="10" height="18" rx="3" class="c-database" stroke-width="1"/>
-        <rect x="543.9000000000001" y="320" width="10" height="18" rx="3" class="c-mask"/>
-        <rect x="543.9000000000001" y="320" width="10" height="18" rx="3" class="c-database" stroke-width="1"/>
-        <rect x="687.7" y="398" width="10" height="58" rx="3" class="c-mask"/>
-        <rect x="687.7" y="398" width="10" height="58" rx="3" class="c-external" stroke-width="1"/>
-        <rect x="831.5" y="500" width="10" height="18" rx="3" class="c-mask"/>
-        <rect x="831.5" y="500" width="10" height="18" rx="3" class="c-messagebus" stroke-width="1"/>
+        <rect x="400.1" y="275" width="10" height="18" rx="3" class="c-mask"/>
+        <rect x="400.1" y="275" width="10" height="18" rx="3" class="c-database" stroke-width="1"/>
+        <rect x="543.9000000000001" y="345" width="10" height="18" rx="3" class="c-mask"/>
+        <rect x="543.9000000000001" y="345" width="10" height="18" rx="3" class="c-database" stroke-width="1"/>
+        <rect x="687.7" y="405" width="10" height="65" rx="3" class="c-mask"/>
+        <rect x="687.7" y="405" width="10" height="65" rx="3" class="c-external" stroke-width="1"/>
+        <rect x="831.5" y="515" width="10" height="18" rx="3" class="c-mask"/>
+        <rect x="831.5" y="515" width="10" height="18" rx="3" class="c-messagebus" stroke-width="1"/>
         <rect x="543.9000000000001" y="645" width="10" height="20" rx="3" class="c-mask"/>
         <rect x="543.9000000000001" y="645" width="10" height="20" rx="3" class="c-database" stroke-width="1"/>
         <rect x="831.5" y="645" width="10" height="18" rx="3" class="c-mask"/>
@@ -389,95 +381,78 @@ svg[data-theme="light"] { --bg: #f4f5f7; --grid: #e9edf2; --canvas-dot: #e2e7ec;
           <rect x="100.9" y="150" width="177" height="18" rx="3" class="c-mask"/>
           <text x="189.4" y="160" class="t-edge-emphasis" font-size="11" text-anchor="middle">POST /openapi/V3/pushData</text>
         </g>
-        <text data-detail="context" x="136.5" y="188" class="t-muted" font-size="7">Spark 签名 + SM4 加密 body</text>
+        <text data-detail="context" x="136.5" y="188" class="t-muted" font-size="7">Spark 签名 + SM4 加密</text>
         </g>
 
-        <g data-edge-from="gw" data-edge-to="redis" data-edge-label="nonce setIfAbsent 防重放" data-edge-key="1" data-edge-id="m2">
-          <path data-composition-edge-from="gw" data-composition-edge-to="redis" data-composition-edge-id="m2" data-composition-points="268.3,235;398.1,235" d="M 268.3 235 L 398.1 235" class="a-security" data-animate="edge" style="--step:1" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
+        <g data-edge-from="caller" data-edge-to="gw" data-edge-label="POST /openapi/pushData · /openapi/V2/pushData" data-edge-key="1" data-edge-id="m1b">
+          <path data-composition-edge-from="caller" data-composition-edge-to="gw" data-composition-edge-id="m1b" data-composition-points="124.5,218;254.3,218" d="M 124.5 218 L 254.3 218" class="a-default" data-animate="edge" style="--step:1" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
-          <rect x="248.00000000000006" y="215" width="170.39999999999998" height="18" rx="3" class="c-mask"/>
-          <text x="333.20000000000005" y="225" class="t-edge-security" font-size="11" text-anchor="middle">nonce setIfAbsent 防重放</text>
+          <rect x="34.900000000000006" y="198" width="309" height="18" rx="3" class="c-mask"/>
+          <text x="189.4" y="208" class="t-muted" font-size="11" text-anchor="middle">POST /openapi/pushData · /openapi/V2/pushData</text>
         </g>
-        <rect data-detail="context" data-graph-role="message-note-background" x="278.3" y="242.6" width="117.39999999999999" height="38.400000000000006" rx="2" class="c-mask" pointer-events="none"/>
-        <text data-detail="context" x="280.3" y="253" class="t-muted" font-size="7"><tspan x="280.3" dy="0">01-04 前置校验：IP · 应用 ·</tspan><tspan x="280.3" dy="11">签名 · 解密；03 内置 nonce</tspan><tspan x="280.3" dy="11">防重放 TTL 窗口</tspan></text>
+        <text data-detail="context" x="136.5" y="236" class="t-muted" font-size="7">V1/V2 跳过 03 验签与 nonce</text>
         </g>
 
-        <g data-edge-from="gw" data-edge-to="mongo" data-edge-label="工作流路由查询" data-edge-key="2" data-edge-id="m3">
-          <path data-composition-edge-from="gw" data-composition-edge-to="mongo" data-composition-edge-id="m3" data-composition-points="268.3,320;541.9000000000001,320" d="M 268.3 320 L 541.9000000000001 320" class="a-dashed" data-animate="edge" style="--step:2" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <g data-edge-from="gw" data-edge-to="redis" data-edge-label="nonce setIfAbsent 防重放（仅 V3）" data-edge-key="2" data-edge-id="m2">
+          <path data-composition-edge-from="gw" data-composition-edge-to="redis" data-composition-edge-id="m2" data-composition-points="268.3,275;398.1,275" d="M 268.3 275 L 398.1 275" class="a-security" data-animate="edge" style="--step:2" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
         <g data-detail="context">
-          <rect x="352.90000000000003" y="300" width="104.39999999999999" height="18" rx="3" class="c-mask"/>
-          <text x="405.1" y="310" class="t-edge-dashed" font-size="11" text-anchor="middle">工作流路由查询</text>
+          <rect x="218.30000000000007" y="255" width="229.79999999999998" height="18" rx="3" class="c-mask"/>
+          <text x="333.20000000000005" y="265" class="t-edge-security" font-size="11" text-anchor="middle">nonce setIfAbsent 防重放（仅 V3）</text>
         </g>
-        <rect data-detail="context" data-graph-role="message-note-background" x="278.3" y="327.6" width="104.8" height="38.39999999999998" rx="2" class="c-mask" pointer-events="none"/>
-        <text data-detail="context" x="280.3" y="338" class="t-muted" font-size="7"><tspan x="280.3" dy="0">05 Schema 映射 · 06</tspan><tspan x="280.3" dy="11">工作流触发（命中时 Mongo</tspan><tspan x="280.3" dy="11">路由 + Redis 幂等锁）</tspan></text>
+        <text data-detail="context" x="280.3" y="293" class="t-muted" font-size="7"><tspan x="280.3" dy="0">01-04：IP · 应用 · 签名 ·</tspan><tspan x="280.3" dy="11">解密；03 验签仅 V3 生效</tspan></text>
         </g>
 
-        <g data-edge-from="gw" data-edge-to="target" data-edge-label="创建任务实例 · RPC 并行执行" data-edge-key="3" data-edge-id="m4">
-          <path data-composition-edge-from="gw" data-composition-edge-to="target" data-composition-edge-id="m4" data-composition-points="268.3,398;685.7,398" d="M 268.3 398 L 685.7 398" class="a-emphasis" data-animate="edge" style="--step:3" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <g data-edge-from="gw" data-edge-to="mongo" data-edge-label="工作流路由查询" data-edge-key="3" data-edge-id="m3">
+          <path data-composition-edge-from="gw" data-composition-edge-to="mongo" data-composition-edge-id="m3" data-composition-points="268.3,345;541.9000000000001,345" d="M 268.3 345 L 541.9000000000001 345" class="a-dashed" data-animate="edge" style="--step:3" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
         <g data-detail="context">
-          <rect x="381.9" y="378" width="190.2" height="18" rx="3" class="c-mask"/>
-          <text x="477" y="388" class="t-edge-emphasis" font-size="11" text-anchor="middle">创建任务实例 · RPC 并行执行</text>
+          <rect x="352.90000000000003" y="325" width="104.39999999999999" height="18" rx="3" class="c-mask"/>
+          <text x="405.1" y="335" class="t-edge-dashed" font-size="11" text-anchor="middle">工作流路由查询</text>
         </g>
-        <rect data-detail="context" data-graph-role="message-note-background" x="278.3" y="405.6" width="117.39999999999999" height="38.39999999999998" rx="2" class="c-mask" pointer-events="none"/>
-        <text data-detail="context" x="280.3" y="416" class="t-muted" font-size="7"><tspan x="280.3" dy="0">07 任务实例创建 · 08 RPC</tspan><tspan x="280.3" dy="11">并行执行（HttpRpcExecutor ·</tspan><tspan x="280.3" dy="11">WebClient）</tspan></text>
         </g>
 
-        <g data-edge-from="target" data-edge-to="gw" data-edge-label="RPC 响应" data-edge-key="4" data-edge-id="m5">
-          <path data-composition-edge-from="target" data-composition-edge-to="gw" data-composition-edge-id="m5" data-composition-points="685.7,450;268.3,450" d="M 685.7 450 L 268.3 450" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
+        <g data-edge-from="gw" data-edge-to="target" data-edge-label="创建任务实例 · RPC 并行执行" data-edge-key="4" data-edge-id="m4">
+          <path data-composition-edge-from="gw" data-composition-edge-to="target" data-composition-edge-id="m4" data-composition-points="268.3,405;685.7,405" d="M 268.3 405 L 685.7 405" class="a-emphasis" data-animate="edge" style="--step:4" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <g data-detail="context">
-          <rect x="444.6" y="430" width="64.8" height="18" rx="3" class="c-mask"/>
-          <text x="477" y="440" class="t-muted" font-size="11" text-anchor="middle">RPC 响应</text>
+          <rect x="381.9" y="385" width="190.2" height="18" rx="3" class="c-mask"/>
+          <text x="477" y="395" class="t-edge-emphasis" font-size="11" text-anchor="middle">创建任务实例 · RPC 并行执行</text>
         </g>
+        <text data-detail="context" x="280.3" y="423" class="t-muted" font-size="7"><tspan x="280.3" dy="0">07 任务实例创建 · 08 RPC</tspan><tspan x="280.3" dy="11">并行执行</tspan></text>
         </g>
 
-        <g data-edge-from="gw" data-edge-to="mq" data-edge-label="TaskRuntimeDataMessage（Stream）" data-edge-key="5" data-edge-id="m6">
-          <path data-composition-edge-from="gw" data-composition-edge-to="mq" data-composition-edge-id="m6" data-composition-points="268.3,500;829.5,500" d="M 268.3 500 L 829.5 500" class="a-dashed" data-animate="edge" style="--step:5" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <g data-edge-from="target" data-edge-to="gw" data-edge-label="RPC 响应" data-edge-key="5" data-edge-id="m5">
+          <path data-composition-edge-from="target" data-composition-edge-to="gw" data-composition-edge-id="m5" data-composition-points="685.7,465;268.3,465" d="M 685.7 465 L 268.3 465" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
-          <rect x="437.29999999999995" y="480" width="223.2" height="18" rx="3" class="c-mask"/>
-          <text x="548.9" y="490" class="t-edge-dashed" font-size="11" text-anchor="middle">TaskRuntimeDataMessage（Stream）</text>
+          <rect x="444.6" y="445" width="64.8" height="18" rx="3" class="c-mask"/>
+          <text x="477" y="455" class="t-muted" font-size="11" text-anchor="middle">RPC 响应</text>
         </g>
-        <text data-detail="context" x="280.3" y="518" class="t-muted" font-size="7"><tspan x="280.3" dy="0">09 运行数据投递（Producer ·</tspan><tspan x="280.3" dy="11">主链不等待）</tspan></text>
         </g>
 
-        <g data-edge-from="gw" data-edge-to="caller" data-edge-label="SM4 加密响应（Mono 返回调用方）" data-edge-key="6" data-edge-id="m7">
-          <path data-composition-edge-from="gw" data-composition-edge-to="caller" data-composition-edge-id="m7" data-composition-points="254.3,570;124.5,570" d="M 254.3 570 L 124.5 570" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
+        <g data-edge-from="gw" data-edge-to="mq" data-edge-label="TaskRuntimeDataMessage（Stream）" data-edge-key="6" data-edge-id="m6">
+          <path data-composition-edge-from="gw" data-composition-edge-to="mq" data-composition-edge-id="m6" data-composition-points="268.3,515;829.5,515" d="M 268.3 515 L 829.5 515" class="a-dashed" data-animate="edge" style="--step:6" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <g data-detail="context">
+          <rect x="437.29999999999995" y="495" width="223.2" height="18" rx="3" class="c-mask"/>
+          <text x="548.9" y="505" class="t-edge-dashed" font-size="11" text-anchor="middle">TaskRuntimeDataMessage（Stream）</text>
+        </g>
+        </g>
+
+        <g data-edge-from="gw" data-edge-to="caller" data-edge-label="SM4 加密响应（Mono 返回调用方）" data-edge-key="7" data-edge-id="m7">
+          <path data-composition-edge-from="gw" data-composition-edge-to="caller" data-composition-edge-id="m7" data-composition-points="254.3,570;124.5,570" d="M 254.3 570 L 124.5 570" class="a-default" data-animate="edge" style="--step:7" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
           <rect x="81.10000000000001" y="550" width="216.6" height="18" rx="3" class="c-mask"/>
           <text x="189.4" y="560" class="t-muted" font-size="11" text-anchor="middle">SM4 加密响应（Mono 返回调用方）</text>
         </g>
-        <text data-detail="context" x="136.5" y="588" class="t-muted" font-size="7">10-11 响应组装 · 加密返回</text>
         </g>
 
-        <g data-edge-from="mq" data-edge-to="mongo" data-edge-label="Consumer 消费 · 落库任务实例与日志" data-edge-key="7" data-edge-id="m8">
-          <path data-composition-edge-from="mq" data-composition-edge-to="mongo" data-composition-edge-id="m8" data-composition-points="829.5,645;555.9000000000001,645" d="M 829.5 645 L 555.9000000000001 645" class="a-dashed" data-animate="edge" style="--step:7" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <g data-edge-from="mq" data-edge-to="mongo" data-edge-label="Consumer 消费 · 落库任务实例与日志" data-edge-key="8" data-edge-id="m8">
+          <path data-composition-edge-from="mq" data-composition-edge-to="mongo" data-composition-edge-id="m8" data-composition-points="829.5,645;555.9000000000001,645" d="M 829.5 645 L 555.9000000000001 645" class="a-dashed" data-animate="edge" style="--step:8" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
         <g data-detail="context">
           <rect x="574.5" y="625" width="236.39999999999998" height="18" rx="3" class="c-mask"/>
           <text x="692.7" y="635" class="t-edge-dashed" font-size="11" text-anchor="middle">Consumer 消费 · 落库任务实例与日志</text>
         </g>
-        <text data-detail="context" x="567.9000000000001" y="663" class="t-muted" font-size="7"><tspan x="567.9000000000001" dy="0">TaskRuntimeStoreService</tspan><tspan x="567.9000000000001" dy="11">落库任务实例 · 执行日志 ·</tspan><tspan x="567.9000000000001" dy="11">每日统计</tspan></text>
         </g>
 
         <!-- Segment Labels -->
-        <g data-graph-role="segment-label" data-segment-id="0">
-          <rect x="56" y="208" width="118" height="18" rx="3" class="c-mask"/>
-          <text x="62" y="221" class="t-muted" font-size="9" font-weight="600">请求与前置校验 01-04</text>
-        </g>
-        <g data-graph-role="segment-label" data-segment-id="1">
-          <rect x="56" y="230" width="86.8" height="18" rx="3" class="c-mask"/>
-          <text x="62" y="243" class="t-muted" font-size="9" font-weight="600">映射触发 05-06</text>
-        </g>
-        <g data-graph-role="segment-label" data-segment-id="2">
-          <rect x="56" y="316" width="86.8" height="18" rx="3" class="c-mask"/>
-          <text x="62" y="329" class="t-muted" font-size="9" font-weight="600">任务执行 07-08</text>
-        </g>
-        <g data-graph-role="segment-label" data-segment-id="3">
-          <rect x="56" y="424" width="118" height="18" rx="3" class="c-mask"/>
-          <text x="62" y="437" class="t-muted" font-size="9" font-weight="600">响应与异步投递 09-11</text>
-        </g>
-        <g data-graph-role="segment-label" data-segment-id="4">
-          <rect x="56" y="614" width="128.4" height="18" rx="3" class="c-mask"/>
-          <text x="62" y="627" class="t-muted" font-size="9" font-weight="600">异步落库（主链已返回）</text>
-        </g>
+
 
         <!-- Participants -->
         <g id="node-caller" data-node-id="caller" data-node-label="调用方" tabindex="0" role="button" aria-label="聚焦调用方，SDK / HTTP, 时序参与者" aria-pressed="false" data-node-kind="external" data-node-sublabel="SDK / HTTP" data-node-context="时序参与者">
@@ -555,22 +530,26 @@ svg[data-theme="light"] { --bg: #f4f5f7; --grid: #e9edf2; --canvas-dot: #e2e7ec;
 
         <!-- Legend -->
         <g data-legend="">
-          <text x="40" y="744" class="t-primary" font-size="12" font-weight="650">图例</text>
-          <g data-legend-semantic-kind="emphasis" data-legend-x="40" data-legend-baseline="764" data-legend-width="105">
-            <path d="M 40 761 L 74 761" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-            <text x="83" y="764" class="t-muted" font-size="10" font-weight="500">主路径请求</text>
+          <text x="40" y="689" class="t-primary" font-size="12" font-weight="650">图例</text>
+          <g data-legend-semantic-kind="emphasis" data-legend-x="40" data-legend-baseline="709" data-legend-width="105">
+            <path d="M 40 706 L 74 706" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+            <text x="83" y="709" class="t-muted" font-size="10" font-weight="500">主路径请求</text>
           </g>
-          <g data-legend-semantic-kind="return" data-legend-x="167" data-legend-baseline="764" data-legend-width="68">
-            <path d="M 167 761 L 201 761" class="a-default" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
-            <text x="210" y="764" class="t-muted" font-size="10" font-weight="500">返回</text>
+          <g data-legend-semantic-kind="return" data-legend-x="167" data-legend-baseline="709" data-legend-width="68">
+            <path d="M 167 706 L 201 706" class="a-default" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
+            <text x="210" y="709" class="t-muted" font-size="10" font-weight="500">返回</text>
           </g>
-          <g data-legend-semantic-kind="security" data-legend-x="257" data-legend-baseline="764" data-legend-width="93">
-            <path d="M 257 761 L 291 761" class="a-security" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
-            <text x="300" y="764" class="t-muted" font-size="10" font-weight="500">安全交互</text>
+          <g data-legend-semantic-kind="security" data-legend-x="257" data-legend-baseline="709" data-legend-width="93">
+            <path d="M 257 706 L 291 706" class="a-security" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
+            <text x="300" y="709" class="t-muted" font-size="10" font-weight="500">安全交互</text>
           </g>
-          <g data-legend-semantic-kind="dashed" data-legend-x="372" data-legend-baseline="764" data-legend-width="136">
-            <path d="M 372 761 L 406 761" class="a-dashed" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
-            <text x="415" y="764" class="t-muted" font-size="10" font-weight="500">异步 / 条件路径</text>
+          <g data-legend-semantic-kind="dashed" data-legend-x="372" data-legend-baseline="709" data-legend-width="136">
+            <path d="M 372 706 L 406 706" class="a-dashed" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+            <text x="415" y="709" class="t-muted" font-size="10" font-weight="500">异步 / 条件路径</text>
+          </g>
+          <g data-legend-semantic-kind="default" data-legend-x="530" data-legend-baseline="709" data-legend-width="93">
+            <path d="M 530 706 L 564 706" class="a-default" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+            <text x="573" y="709" class="t-muted" font-size="10" font-weight="500">普通消息</text>
           </g>
         </g>
       <metadata id="archify-software-notices">NOTICE
