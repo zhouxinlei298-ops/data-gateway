@@ -31,6 +31,9 @@ import org.apollo.gateway.common.entity.ResponseFieldData;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.Collections;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -123,6 +126,16 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
         Function<String, Api> loader = k -> baseMapper.selectOne(new LambdaQueryWrapper<Api>().eq(Api::getAppId, appId)
                 .eq(Api::getModelCode, modelCode).last("limit 1"));
         return cacheService.get(apiCacheId, loader);
+    }
+
+    @Override
+    public List<Api> listByAppIdAndModelCodeIn(Collection<String> appIdList, Collection<String> modelCodeList) {
+        if (CollectionUtils.isEmpty(appIdList) || CollectionUtils.isEmpty(modelCodeList)) {
+            return Collections.emptyList();
+        }
+        return list(new LambdaQueryWrapper<Api>()
+                .in(Api::getAppId, appIdList)
+                .in(Api::getModelCode, modelCodeList));
     }
 
     @Override

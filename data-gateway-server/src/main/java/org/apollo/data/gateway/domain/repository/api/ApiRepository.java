@@ -5,6 +5,7 @@ import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantAPI;
 import org.apollo.gateway.common.entity.ApiData;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -42,6 +43,16 @@ public interface ApiRepository extends IService<Api> {
      * @return Api
      */
     Api getApiByModelCode(String appId, String modelCode);
+
+    /**
+     * 按应用ID集合与模型编码集合批量查询API接口定义；两个维度分别 IN 匹配，
+     * 结果可能包含非精确组合，由调用方按 appId + modelCode 过滤。不走单条缓存。
+     *
+     * @param appIdList     应用ID集合
+     * @param modelCodeList 模型编码集合
+     * @return List<Api>
+     */
+    List<Api> listByAppIdAndModelCodeIn(Collection<String> appIdList, Collection<String> modelCodeList);
 
     /**
      * 根据应用ID和模型编码统计API接口定义数量

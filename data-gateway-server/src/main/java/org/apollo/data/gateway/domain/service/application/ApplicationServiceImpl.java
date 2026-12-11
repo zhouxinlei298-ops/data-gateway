@@ -7,9 +7,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
-import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
-import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
@@ -18,7 +16,6 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.compress.utils.FileNameUtils;
 import org.apache.commons.compress.utils.Lists;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apache.http.entity.ContentType;
 import org.apollo.data.gateway.application.service.application.ApplicationService;
 import org.apollo.data.gateway.domain.convert.application.ApplicationConvert;
 import org.apollo.data.gateway.domain.convert.application.ApplicationCryptoConvert;
@@ -35,11 +32,13 @@ import org.apollo.data.gateway.domain.repository.application.ApplicationSignatur
 import org.apollo.data.gateway.domain.repository.application.EnvironmentVariableRepository;
 import org.apollo.data.gateway.domain.repository.system.IpAccessRuleRepository;
 import org.apollo.data.gateway.domain.repository.system.SegmentSequenceRepository;
+import org.apollo.data.gateway.infrastructure.framework.enums.ImportModeEnum;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationCrypto;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
 import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
 import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
+import org.apollo.data.gateway.infrastructure.framework.web.JsonExportResponseWriter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -49,10 +48,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * <p>
@@ -67,9 +64,10 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class ApplicationServiceImpl implements ApplicationService {
 
-    private static final String IMPORT_MODE_FULL_COVER = "FULL_COVER";
+    /**
+     * 应用链路独有导入方式：仅更新应用主体，不影响签名等子配置；未纳入 ImportModeEnum。
+     */
     private static final String IMPORT_MODE_COVER = "COVER";
-    private static final String IMPORT_MODE_UPDATE_COVER = "UPDATE_COVER";
 
     private final ApplicationRepository applicationRepository;
     private final ApplicationCryptoRepository applicationCryptoRepository;
@@ -523,14 +521,14 @@ public class ApplicationServiceImpl implements ApplicationService {
         if (ObjectUtils.isEmpty(importMode)) {
             return ObjectUtils.isEmpty(generateAppId) || Boolean.TRUE.equals(generateAppId);
         }
-        return IMPORT_MODE_FULL_COVER.equals(importMode);
+        return ImportModeEnum.FULL_COVER.getCode().equals(importMode);
     }
 
     private boolean isCoverImport(String importMode, Boolean generateAppId) {
         if (ObjectUtils.isEmpty(importMode)) {
             return Boolean.FALSE.equals(generateAppId);
         }
-        return IMPORT_MODE_UPDATE_COVER.equals(importMode) || IMPORT_MODE_COVER.equals(importMode);
+        return ImportModeEnum.UPDATE_COVER.getCode().equals(importMode) || IMPORT_MODE_COVER.equals(importMode);
     }
 
     private void saveImportedApplicationData(boolean fullImport,
@@ -674,32 +672,7 @@ public class ApplicationServiceImpl implements ApplicationService {
                 applicationExportVoList.add(applicationExportVo);
             }
         }
-        String json = JsonUtils.getJson().toJsonPretty(applicationExportVoList);
-        InputStream inputStream = IoUtil.toUtf8Stream(json);
-        ServletOutputStream outputStream = null;
-        try {
-            // 清空response
-            response.reset();
-            response.setContentType(ContentType.APPLICATION_OCTET_STREAM.getMimeType());
-            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            String filename = "application_export_config_".concat(System.currentTimeMillis() + ".json");
-            response.setHeader("Content-disposition", "attachment;filename=" + URLEncoder.encode(filename, StandardCharsets.UTF_8));
-            outputStream = response.getOutputStream();
-            int length;
-            byte[] bs = new byte[1024];
-            while ((length = inputStream.read(bs)) != -1) {
-                outputStream.write(bs, 0, length);
-            }
-        } catch (IOException e) {
-            log.error("导出应用数据JSON失败：{}", e.getMessage());
-        } finally {
-            if (Objects.nonNull(outputStream)) {
-                outputStream.close();
-            }
-            if (Objects.nonNull(inputStream)) {
-                inputStream.close();
-            }
-        }
+        JsonExportResponseWriter.writeJsonAttachment(response, "application_export_config", applicationExportVoList);
     }
 
     @Override

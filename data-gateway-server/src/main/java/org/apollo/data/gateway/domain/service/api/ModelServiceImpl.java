@@ -7,10 +7,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.google.common.collect.Lists;
-import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
@@ -18,7 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.compress.utils.FileNameUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.http.entity.ContentType;
 import org.apollo.data.gateway.application.service.api.ModelScopeRepository;
 import org.apollo.data.gateway.application.service.api.ModelService;
 import org.apollo.data.gateway.domain.convert.ModelScopeConvert;
@@ -35,10 +32,12 @@ import org.apollo.data.gateway.domain.repository.api.ModelDataRepository;
 import org.apollo.data.gateway.domain.repository.api.ModelRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
+import org.apollo.data.gateway.infrastructure.framework.enums.ImportModeEnum;
 import org.apollo.data.gateway.infrastructure.entity.api.Model;
 import org.apollo.data.gateway.infrastructure.entity.api.ModelData;
 import org.apollo.data.gateway.infrastructure.entity.api.ModelScope;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.apollo.data.gateway.infrastructure.framework.web.JsonExportResponseWriter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -47,7 +46,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -67,9 +65,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ModelServiceImpl implements ModelService {
 
-    private static final String IMPORT_MODE_FULL_COVER = "FULL_COVER";
 
-    private static final String IMPORT_MODE_UPDATE_COVER = "UPDATE_COVER";
 
     private final ModelRepository modelRepository;
     private final ModelDataRepository modelDataRepository;
@@ -445,19 +441,19 @@ public class ModelServiceImpl implements ModelService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public Integer importExcel(MultipartFile multipartFile, String importMode) throws IOException {
         if (StringUtils.isBlank(importMode)) {
-            importMode = IMPORT_MODE_FULL_COVER;
+            importMode = ImportModeEnum.FULL_COVER.getCode();
         }
-        ArgumentAssert.isTrue(IMPORT_MODE_FULL_COVER.equals(importMode) || IMPORT_MODE_UPDATE_COVER.equals(importMode), "导入方式不正确");
+        ArgumentAssert.isTrue(ImportModeEnum.FULL_COVER.getCode().equals(importMode) || ImportModeEnum.UPDATE_COVER.getCode().equals(importMode), "导入方式不正确");
         String originalFilename = multipartFile.getOriginalFilename();
         String extension = FileNameUtils.getExtension(originalFilename);
         ArgumentAssert.isTrue("json".equals(extension), "不是json文件,校验失败");
         String apiModelJson = IoUtil.read(multipartFile.getInputStream(), StandardCharsets.UTF_8);
         List<ApiModelExportVO> apiModelExportList = JSONArray.parseArray(apiModelJson, ApiModelExportVO.class);
-        ImportedApiModelData importedData = buildImportedApiModelData(apiModelExportList, IMPORT_MODE_UPDATE_COVER.equals(importMode));
-        if (IMPORT_MODE_FULL_COVER.equals(importMode)) {
+        ImportedApiModelData importedData = buildImportedApiModelData(apiModelExportList, ImportModeEnum.UPDATE_COVER.getCode().equals(importMode));
+        if (ImportModeEnum.FULL_COVER.getCode().equals(importMode)) {
             clearAllApiModelData();
         }
-        if (IMPORT_MODE_UPDATE_COVER.equals(importMode)) {
+        if (ImportModeEnum.UPDATE_COVER.getCode().equals(importMode)) {
             clearCoveredApiModelData(importedData.modelList());
         }
         if (CollectionUtils.isNotEmpty(importedData.modelList())) {
@@ -634,32 +630,7 @@ public class ModelServiceImpl implements ModelService {
             List<ApiModelDataExportVO> dataExportVoList = toApiModelDataExportVoList(apiModelDataMap.get(apiModelExportVo.getId()));
             apiModelExportVo.setDataList(dataExportVoList);
         }
-        String json = JsonUtils.getJson().toJsonPretty(apiModelExportVoList);
-        InputStream inputStream = IoUtil.toUtf8Stream(json);
-        ServletOutputStream outputStream = null;
-        try {
-            // 清空response
-            response.reset();
-            response.setContentType(ContentType.APPLICATION_OCTET_STREAM.getMimeType());
-            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            String filename = "model_export_config_".concat(System.currentTimeMillis() + ".json");
-            response.setHeader("Content-disposition", "attachment;filename=" + URLEncoder.encode(filename, StandardCharsets.UTF_8));
-            outputStream = response.getOutputStream();
-            int length;
-            byte[] bs = new byte[1024];
-            while ((length = inputStream.read(bs)) != -1) {
-                outputStream.write(bs, 0, length);
-            }
-        } catch (IOException e) {
-            log.error("导出模型数据JSON失败：{}", e.getMessage());
-        } finally {
-            if (Objects.nonNull(outputStream)) {
-                outputStream.close();
-            }
-            if (Objects.nonNull(inputStream)) {
-                inputStream.close();
-            }
-        }
+        JsonExportResponseWriter.writeJsonAttachment(response, "model_export_config", apiModelExportVoList);
     }
 
     @Override

@@ -8,10 +8,8 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
-import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.lock.annotation.DistributedLock;
-import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
@@ -22,7 +20,6 @@ import org.apache.commons.compress.utils.Lists;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
-import org.apache.http.entity.ContentType;
 import org.apollo.data.gateway.application.service.api.ApiService;
 import org.apollo.data.gateway.domain.convert.api.ApiConvert;
 import org.apollo.data.gateway.domain.convert.api.ApiHeaderConvert;
@@ -50,9 +47,11 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.data.gateway.infrastructure.framework.enums.ApiRoleEnum;
+import org.apollo.data.gateway.infrastructure.framework.enums.ImportModeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.ApiTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.importsupport.ImportLockFailureStrategy;
+import org.apollo.data.gateway.infrastructure.framework.web.JsonExportResponseWriter;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.HeaderData;
 import org.apollo.gateway.common.entity.RequestFieldData;
@@ -67,7 +66,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.ArrayList;
@@ -93,9 +91,7 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 public class ApiServiceImpl implements ApiService {
 
-    private static final String IMPORT_MODE_FULL_COVER = "FULL_COVER";
 
-    private static final String IMPORT_MODE_UPDATE_COVER = "UPDATE_COVER";
 
     private static final long MAX_IMPORT_FILE_SIZE = 10L * 1024L * 1024L;
 
@@ -691,14 +687,14 @@ public class ApiServiceImpl implements ApiService {
     public Boolean importExcel(MultipartFile multipartFile, String importMode) throws IOException {
         String tenantId = RequestLocalContextHolder.getTenantId();
         ArgumentAssert.notEmpty(tenantId, "租户上下文不能为空");
-        String normalizedImportMode = ObjectUtils.isEmpty(importMode) ? IMPORT_MODE_UPDATE_COVER : importMode;
-        ArgumentAssert.isTrue(IMPORT_MODE_FULL_COVER.equals(normalizedImportMode)
-                || IMPORT_MODE_UPDATE_COVER.equals(normalizedImportMode), "导入方式不正确");
+        String normalizedImportMode = ObjectUtils.isEmpty(importMode) ? ImportModeEnum.UPDATE_COVER.getCode() : importMode;
+        ArgumentAssert.isTrue(ImportModeEnum.FULL_COVER.getCode().equals(normalizedImportMode)
+                || ImportModeEnum.UPDATE_COVER.getCode().equals(normalizedImportMode), "导入方式不正确");
         return doImportExcel(multipartFile, normalizedImportMode);
     }
 
     private Boolean doImportExcel(MultipartFile multipartFile, String importMode) throws IOException {
-        boolean fullImport = IMPORT_MODE_FULL_COVER.equals(importMode);
+        boolean fullImport = ImportModeEnum.FULL_COVER.getCode().equals(importMode);
         ImportedApiData importedData = buildImportedApiData(multipartFile, fullImport);
         if (fullImport) {
             apiRepository.deleteByTenantId(importedData.tenantId());
@@ -1151,32 +1147,7 @@ public class ApiServiceImpl implements ApiService {
     public void exportData(ApiDTO apiDto, HttpServletResponse response) {
         Api api = ApiConvert.INSTANCE.convertApi(apiDto);
         List<ApiData> apiDataList = apiRepository.getApiDataList(api);
-        String json = JsonUtils.getJson().toJsonPretty(apiDataList);
-        InputStream inputStream = IoUtil.toUtf8Stream(json);
-        ServletOutputStream outputStream = null;
-        try {
-            // 清空response
-            response.reset();
-            response.setContentType(ContentType.APPLICATION_OCTET_STREAM.getMimeType());
-            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            String filename = "api_data_export_config_".concat(System.currentTimeMillis() + ".json");
-            response.setHeader("Content-disposition", "attachment;filename=" + URLEncoder.encode(filename, StandardCharsets.UTF_8));
-            outputStream = response.getOutputStream();
-            int length;
-            byte[] bs = new byte[1024];
-            while ((length = inputStream.read(bs)) != -1) {
-                outputStream.write(bs, 0, length);
-            }
-        } catch (IOException e) {
-            log.error("导出API数据JSON失败：{}", e.getMessage());
-        } finally {
-            if (Objects.nonNull(outputStream)) {
-                outputStream.close();
-            }
-            if (Objects.nonNull(inputStream)) {
-                inputStream.close();
-            }
-        }
+        JsonExportResponseWriter.writeJsonAttachment(response, "api_data_export_config", apiDataList);
     }
 
     @Override

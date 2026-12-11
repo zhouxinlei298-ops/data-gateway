@@ -2,10 +2,15 @@ package org.apollo.data.gateway.infrastructure.repository.api;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.domain.repository.api.ModelRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Model;
 import org.apollo.data.gateway.infrastructure.mapper.ModelMapper;
 import org.springframework.stereotype.Repository;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * <p>
@@ -27,5 +32,13 @@ public class ModelRepositoryImpl extends ServiceImpl<ModelMapper, Model> impleme
             wrapper.eq(Model::getType, type);
         }
         return baseMapper.selectOne(wrapper);
+    }
+
+    @Override
+    public List<Model> listByCodes(Collection<String> modelCodes) {
+        if (CollectionUtils.isEmpty(modelCodes)) {
+            return Collections.emptyList();
+        }
+        return list(new LambdaQueryWrapper<Model>().in(Model::getCode, modelCodes));
     }
 }
