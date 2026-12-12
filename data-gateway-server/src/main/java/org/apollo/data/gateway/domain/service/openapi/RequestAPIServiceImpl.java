@@ -7,6 +7,7 @@ import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.apollo.data.gateway.application.service.openapi.RequestAPIService;
 import org.apollo.data.gateway.domain.model.dto.openapi.OpenApiDataRequest;
 import org.apollo.data.gateway.infrastructure.framework.context.ReactorRequestContextHolder;
+import org.apollo.gateway.common.constant.GatewaySignatureConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.handler.ApiDataHandler;
 import org.apollo.data.gateway.infrastructure.framework.web.DefaultServerApiDataExchange;
@@ -52,6 +53,14 @@ public class RequestAPIServiceImpl implements RequestAPIService {
                     requestDataParam,
                     request,
                     response);
+
+            // 桥接 CachingRequestBodyFilter 缓存的原始 body 到 exchange 属性：
+            // V3 验签（RequestSignatureVerifyExecutor）从 exchange.getAttributes() 读取，
+            // 与 SmsRequestSignatureVerifyFilter 的桥接语义完全一致；attribute 不存在时（非 V3 路径）零影响。
+            Object rawRequestBody = request.getAttributes().get(GatewaySignatureConstant.GATEWAY_RAW_REQUEST_BODY);
+            if (rawRequestBody != null) {
+                exchange.getAttributes().put(GatewaySignatureConstant.GATEWAY_RAW_REQUEST_BODY, rawRequestBody);
+            }
 
             return apiDataHandler.handle(exchange)
                     .map(this::processResultData)
