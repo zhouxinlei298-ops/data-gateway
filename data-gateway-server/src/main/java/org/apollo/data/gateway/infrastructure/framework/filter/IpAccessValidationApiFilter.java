@@ -4,7 +4,10 @@ import com.github.sparkzxl.core.util.ArgumentAssert;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.domain.repository.system.IpAccessRuleRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
+import org.apollo.data.gateway.infrastructure.framework.cache.PrefetchedRequestConfig;
+import org.apollo.data.gateway.infrastructure.framework.cache.RequestConfigPrefetcher;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
+import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.utils.ServerRequestUtils;
@@ -41,6 +44,9 @@ public class IpAccessValidationApiFilter implements ApiFilter, Ordered {
     @Autowired
     private IpAccessRuleRepository ipAccessRuleRepository;
 
+    @Autowired
+    private RequestConfigPrefetcher requestConfigPrefetcher;
+
     /**
      * 执行IP访问校验逻辑：查询应用的IP访问规则并验证客户端IP是否在允许范围内。
      * <p>
@@ -57,7 +63,14 @@ public class IpAccessValidationApiFilter implements ApiFilter, Ordered {
             RequestDataParam requestDataParam = exchange.getRequestDataParam();
             String appId = requestDataParam.getAppId();
 
-            List<IpAccessRule> ipAccessRules = ipAccessRuleRepository.listByAppId(appId);
+            // 性能优化 T4：请求早期合并读取 application_data/api/ip_access_rule 三键（3→2 次往返），
+            // 容器放入 exchange attributes 供后续过滤器消费；开关关闭时容器内 resolved 标记全 false，行为同现状
+            PrefetchedRequestConfig prefetched = requestConfigPrefetcher.prefetch(appId, requestDataParam.getCode());
+            exchange.getAttributes().put(GatewayConstant.GATEWAY_REQUEST_CONFIG_PREFETCH, prefetched);
+
+            List<IpAccessRule> ipAccessRules = prefetched.isIpResolved()
+                    ? prefetched.getIpAccessRules()
+                    : ipAccessRuleRepository.listByAppId(appId);
             String clientIp = ServerRequestUtils.getClientIp(exchange.getRequest());
             ArgumentAssert.isTrue(IpCidrValidator.validateIpAccess(clientIp, ipAccessRules),
                     "抱歉，当前服务需要特定权限才能访问，请联系管理员");

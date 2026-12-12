@@ -19,6 +19,7 @@ import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.system.TenantAPI;
+import org.apollo.data.gateway.infrastructure.framework.cache.HotspotCacheTtl;
 import org.apollo.data.gateway.infrastructure.mapper.ApiHeaderMapper;
 import org.apollo.data.gateway.infrastructure.mapper.ApiMapper;
 import org.apollo.data.gateway.infrastructure.mapper.ApiRequestFieldMapper;
@@ -59,6 +60,8 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
     private ApiResponseFieldMapper apiResponseFieldMapper;
     @Autowired
     private CacheService cacheService;
+    @Autowired
+    private HotspotCacheTtl hotspotCacheTtl;
 
     @Override
     public ApiData getApiDataByModelCode(String appId, String modelCode) {
@@ -81,7 +84,8 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
             apiData.setResponseFields(responseFields);
             return apiData;
         };
-        return cacheService.get(apiDataCacheId, loader);
+        // 性能优化 T4：热点 key 回填追加 7d±2h TTL 兜底（del 为主、TTL 保底）
+        return hotspotCacheTtl.get(cacheService, apiDataCacheId, loader);
 
 
     }
@@ -125,7 +129,7 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
         String apiCacheId = StrUtil.format(CacheKeyDefinition.API, tenantId, appId, modelCode);
         Function<String, Api> loader = k -> baseMapper.selectOne(new LambdaQueryWrapper<Api>().eq(Api::getAppId, appId)
                 .eq(Api::getModelCode, modelCode).last("limit 1"));
-        return cacheService.get(apiCacheId, loader);
+        return hotspotCacheTtl.get(cacheService, apiCacheId, loader);
     }
 
     @Override

@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.github.sparkzxl.cache.service.CacheService;
 import org.apollo.data.gateway.domain.repository.application.EnvironmentVariableRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.EnvironmentVariable;
+import org.apollo.data.gateway.infrastructure.framework.cache.HotspotCacheTtl;
 import org.apollo.data.gateway.infrastructure.mapper.EnvironmentVariableMapper;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +30,9 @@ public class EnvironmentVariableRepositoryImpl extends ServiceImpl<EnvironmentVa
     @Autowired
     private CacheService cacheService;
 
+    @Autowired
+    private HotspotCacheTtl hotspotCacheTtl;
+
     @Override
     public void deleteByTenantId(String tenantId) {
         List<String> appIds = baseMapper.selectList(new LambdaQueryWrapper<EnvironmentVariable>()
@@ -47,7 +51,8 @@ public class EnvironmentVariableRepositoryImpl extends ServiceImpl<EnvironmentVa
         String cacheKey = StrUtil.format(CacheKeyDefinition.ENVIRONMENT_VARIABLE, appId);
         Function<String, List<EnvironmentVariable>> loader = k -> baseMapper.selectList(
                 new LambdaQueryWrapper<EnvironmentVariable>().eq(EnvironmentVariable::getAppId, appId));
-        return cacheService.get(cacheKey, loader);
+        // 性能优化 T4：热点 key 回填追加 7d±2h TTL 兜底（del 为主、TTL 保底）
+        return hotspotCacheTtl.get(cacheService, cacheKey, loader);
     }
 
     @Override

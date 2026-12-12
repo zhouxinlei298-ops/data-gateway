@@ -16,6 +16,7 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
 import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.cache.HotspotCacheTtl;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleBindingSlot;
 import org.apollo.data.gateway.infrastructure.mapper.*;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
@@ -51,6 +52,8 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
     @Autowired
     private CacheService cacheService;
     @Autowired
+    private HotspotCacheTtl hotspotCacheTtl;
+    @Autowired
     private ValueMappingRepository valueMappingRepository;
     @Autowired
     private MappingRuleMapper mappingRuleMapper;
@@ -74,7 +77,8 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
             loadReusableMappingRules(fieldMappingList);
             return fieldMappingList;
         };
-        return cacheService.get(fieldMappingCacheId, loader);
+        // 性能优化 T4：热点 key 回填追加 7d±2h TTL 兜底；映射类维持单 key 读、Redis 单点真相（零不一致约束）
+        return hotspotCacheTtl.get(cacheService, fieldMappingCacheId, loader);
     }
 
     private void loadMappingFields(Long mappingId, List<FieldMapping> fieldMappingList) {

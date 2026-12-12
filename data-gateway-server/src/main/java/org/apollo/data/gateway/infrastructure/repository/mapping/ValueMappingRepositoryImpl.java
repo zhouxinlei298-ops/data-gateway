@@ -9,6 +9,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.domain.repository.mapping.ValueMappingRepository;
 import org.apollo.data.gateway.infrastructure.entity.mapping.ValueMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.ValueMappingItem;
+import org.apollo.data.gateway.infrastructure.framework.cache.HotspotCacheTtl;
 import org.apollo.data.gateway.infrastructure.mapper.ValueMappingItemMapper;
 import org.apollo.data.gateway.infrastructure.mapper.ValueMappingMapper;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
@@ -33,6 +34,8 @@ public class ValueMappingRepositoryImpl extends ServiceImpl<ValueMappingMapper, 
     private ValueMappingItemMapper valueMappingItemMapper;
     @Autowired
     private CacheService cacheService;
+    @Autowired
+    private HotspotCacheTtl hotspotCacheTtl;
 
     @Override
     public ValueMapping getByCode(String mappingCode) {
@@ -61,7 +64,8 @@ public class ValueMappingRepositoryImpl extends ServiceImpl<ValueMappingMapper, 
                     ));
         };
 
-        return cacheService.get(cacheKey, loader);
+        // 性能优化 T4：热点 key 回填追加 7d±2h TTL 兜底；映射类维持单 key 读、Redis 单点真相（零不一致约束）
+        return hotspotCacheTtl.get(cacheService, cacheKey, loader);
     }
 
     @Override
