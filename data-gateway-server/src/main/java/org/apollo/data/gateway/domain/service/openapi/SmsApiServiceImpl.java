@@ -111,7 +111,7 @@ public class SmsApiServiceImpl implements SmsApiService {
         smsRecord.setReceiver(normalizedMobile);
         if (smsResult.getIsSuccess()) {
             cacheService.set(cacheKey, smsCode, Duration.ofMinutes(1L));
-            log.info("手机号为【{}】的{}短信验证码为：{}", normalizedMobile, smsType.name(), smsCode);
+            // 验证码属于敏感凭据，禁止明文落日志（性能优化 T1：敏感信息日志修复）。
             smsRecord.setStatus(1);
         } else {
             smsRecord.setStatus(-1);

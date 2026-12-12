@@ -52,7 +52,7 @@ public class MongoIndexAutoConfig {
     public void createTtlIndexes() {
         // 检查MongoDB是否启用
         if (mongoTemplate == null) {
-            log.info("MongoDB未启用，跳过TTL索引创建");
+            log.debug("MongoDB未启用，跳过TTL索引创建");
             return;
         }
 
@@ -67,7 +67,7 @@ public class MongoIndexAutoConfig {
             // 转换任务日志：45天后过期，长期数据
             createIndex(TransformTaskLogDocument.class, "transform_task_log_expireAt_ttl_idx", "expireAt", 60, TimeUnit.DAYS);
 
-            log.info("MongoDB TTL索引创建成功");
+            log.debug("MongoDB TTL索引创建成功");
 
             // 分页查询复合索引：tenantId + createdAt DESC
             // 解决分页查询慢的问题：避免内存排序，索引自带排序顺序
@@ -176,10 +176,10 @@ public class MongoIndexAutoConfig {
 
                 // 创建索引
                 mongoTemplate.indexOps(entityClass).createIndex(index);
-                log.info("创建索引 {} 成功", indexName);
+                log.debug("创建索引 {} 成功", indexName);
             } else {
                 // 索引已存在且配置正确，跳过创建
-                log.info("索引 {} 已存在，跳过创建", indexName);
+                log.debug("索引 {} 已存在，跳过创建", indexName);
             }
         } catch (Exception e) {
             // 记录创建失败的索引
@@ -233,9 +233,9 @@ public class MongoIndexAutoConfig {
                     index = index.on(fieldNames[i], directions[i]);
                 }
                 mongoTemplate.indexOps(entityClass).createIndex(index);
-                log.info("创建{}复合索引 {} 成功", unique ? "唯一" : "", indexName);
+                log.debug("创建{}复合索引 {} 成功", unique ? "唯一" : "", indexName);
             } else {
-                log.info("复合索引 {} 已存在，跳过创建", indexName);
+                log.debug("复合索引 {} 已存在，跳过创建", indexName);
             }
         } catch (Exception e) {
             log.warn("创建复合索引 {} 失败", indexName, e);
@@ -288,7 +288,7 @@ public class MongoIndexAutoConfig {
         long actualSeconds = ((Number) index.get("expireAfterSeconds")).longValue();
         if (actualSeconds == expectedSeconds) {
             // 索引存在且配置正确
-            log.info("索引 {} 已存在且配置正确", indexName);
+            log.debug("索引 {} 已存在且配置正确", indexName);
             return true;
         }
         // 索引存在但配置不匹配，先删除现有索引
@@ -303,7 +303,7 @@ public class MongoIndexAutoConfig {
     private boolean dropStaleIndex(String collectionName, String indexName) {
         try {
             mongoTemplate.indexOps(collectionName).dropIndex(indexName);
-            log.info("索引 {} 删除成功，将重新创建", indexName);
+            log.debug("索引 {} 删除成功，将重新创建", indexName);
         } catch (Exception e) {
             log.error("删除索引 {} 失败", indexName, e);
         }

@@ -120,7 +120,7 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
             String encryptedData = encryptBody(targetRequestBody.getBody(), targetApplicationData);
             setRequestBody(taskRequestData, TaskBodyRoleEnum.RE_ENCRYPT, encryptedData, SchemaFieldTypeEnum.STRING);
         }
-        log.info("请求字段映射执行完成: taskId={}, taskName={}, executor={}, requestMappingId={}, fieldCount={}, bodyType={}, reEncrypt={}",
+        log.debug("请求字段映射执行完成: taskId={}, taskName={}, executor={}, requestMappingId={}, fieldCount={}, bodyType={}, reEncrypt={}",
                 transformTask.getTaskId(),
                 transformTask.getTaskName(),
                 type().getMessage(),
@@ -155,7 +155,7 @@ public class DataTransformFieldMappingExecutor extends AbstractDataTransformExec
         List<FieldMapping> fieldMappingList = getOrLoadFieldMappingList(exchange, transformTask.getResponseMappingId());
         ArgumentAssert.notEmpty(fieldMappingList, "{}响应数据转换已开启，缺失字段映射关系，请检查配置", transformTask.getTaskName());
         Object responseTransformed = transformResponseBody(exchange, transformTask, data, fieldMappingList);
-        log.info("响应字段映射执行完成: taskId={}, taskName={}, executor={}, responseMappingId={}, fieldCount={}",
+        log.debug("响应字段映射执行完成: taskId={}, taskName={}, executor={}, responseMappingId={}, fieldCount={}",
                 transformTask.getTaskId(),
                 transformTask.getTaskName(),
                 type().getMessage(),

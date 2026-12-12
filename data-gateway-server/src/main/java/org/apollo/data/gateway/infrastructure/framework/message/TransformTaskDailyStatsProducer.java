@@ -61,7 +61,7 @@ public class TransformTaskDailyStatsProducer {
         TransformTaskDailyStatsMessage message = new TransformTaskDailyStatsMessage()
                 .setStatsList(statsList)
                 .setLocalContextMap(localContextMap == null ? new HashMap<>() : localContextMap);
-        log.info("生产任务每日统计消息开始，binding={}, statsCount={}",
+        log.debug("生产任务每日统计消息开始，binding={}, statsCount={}",
                 TaskRuntimeDataStreamBindings.TRANSFORM_TASK_DAILY_STATS_OUT,
                 size(statsList));
         try {
@@ -69,7 +69,7 @@ public class TransformTaskDailyStatsProducer {
             if (!sent) {
                 throw new IllegalStateException("任务每日统计消息发送失败");
             }
-            log.info("生产任务每日统计消息成功，binding={}, statsCount={}",
+            log.debug("生产任务每日统计消息成功，binding={}, statsCount={}",
                     TaskRuntimeDataStreamBindings.TRANSFORM_TASK_DAILY_STATS_OUT,
                     size(statsList));
         } catch (Exception e) {

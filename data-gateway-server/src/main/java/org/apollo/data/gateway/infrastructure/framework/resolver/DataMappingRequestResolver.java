@@ -169,7 +169,7 @@ public class DataMappingRequestResolver {
      * @return 解析后的映射对象；参数无效时返回空Map
      */
     public static Map<String, Object> parseJsonToMap(JsonNode rootNode, List<DataFieldMapping> requestFields) {
-        log.info("requestFields:{}", JsonUtils.getJson().toJsonPretty(requestFields));
+        log.debug("requestFields:{}", JsonUtils.getJson().toJsonPretty(requestFields));
         if (rootNode == null || rootNode.isNull() || requestFields == null || requestFields.isEmpty()) {
             return Collections.emptyMap();
         }

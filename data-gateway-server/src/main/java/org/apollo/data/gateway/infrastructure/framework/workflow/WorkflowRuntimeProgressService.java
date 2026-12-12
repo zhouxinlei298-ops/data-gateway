@@ -126,7 +126,7 @@ public class WorkflowRuntimeProgressService {
                         .and("taskInstanceId").is(taskInstance.getId())),
                 update,
                 WorkflowNodeRecordDocument.class);
-        log.info("工作流节点记录结果同步 workflowInstanceId={}, nodeKey={}, taskInstanceId={}, status={}, matched={}, modified={}",
+        log.debug("工作流节点记录结果同步 workflowInstanceId={}, nodeKey={}, taskInstanceId={}, status={}, matched={}, modified={}",
                 nodeRecord.getWorkflowInstanceId(), nodeRecord.getNodeKey(),
                 taskInstance.getId(), nodeStatus,
                 result == null ? 0 : result.getMatchedCount(), result == null ? 0 : result.getModifiedCount());
@@ -144,7 +144,7 @@ public class WorkflowRuntimeProgressService {
         if (result == null || result.getModifiedCount() > 0) {
             metricsService.recordNodeStatusTransition(nodeRecord.getNodeType(), nodeStatus);
         }
-        log.info("工作流节点实例结果同步 workflowInstanceId={}, nodeKey={}, taskInstanceId={}, status={}, matched={}, modified={}",
+        log.debug("工作流节点实例结果同步 workflowInstanceId={}, nodeKey={}, taskInstanceId={}, status={}, matched={}, modified={}",
                 nodeRecord.getWorkflowInstanceId(), nodeRecord.getNodeKey(),
                 taskInstance.getId(), nodeStatus,
                 result == null ? 0 : result.getMatchedCount(), result == null ? 0 : result.getModifiedCount());
@@ -399,11 +399,11 @@ public class WorkflowRuntimeProgressService {
                 WorkflowNodeInstanceDocument.class);
         boolean updated = result == null || result.getModifiedCount() > 0;
         if (!updated) {
-            log.info("工作流任务节点实例状态推进跳过，节点状态已变更，workflowInstanceId={}, nodeKey={}, expectedStatus={}",
+            log.debug("工作流任务节点实例状态推进跳过，节点状态已变更，workflowInstanceId={}, nodeKey={}, expectedStatus={}",
                     nodeInstance.getWorkflowInstanceId(), nodeInstance.getNodeKey(), expectedCurrentStatus);
             return;
         }
-        log.info("工作流任务节点实例状态推进，workflowInstanceId={}, nodeKey={}, status={}, reason={}",
+        log.debug("工作流任务节点实例状态推进，workflowInstanceId={}, nodeKey={}, status={}, reason={}",
                 nodeInstance.getWorkflowInstanceId(), nodeInstance.getNodeKey(), status, reason);
     }
 
@@ -446,7 +446,7 @@ public class WorkflowRuntimeProgressService {
                         .and("workflowInstanceId").is(workflowInstanceId)),
                 update,
                 WorkflowInstanceDocument.class);
-        log.info("工作流实例状态刷新，workflowInstanceId={}, status={}",
+        log.debug("工作流实例状态刷新，workflowInstanceId={}, status={}",
                 workflowInstanceId, status);
     }
 

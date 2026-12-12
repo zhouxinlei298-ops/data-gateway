@@ -43,7 +43,7 @@ public class TaskRuntimeDataConsumer implements Consumer<TaskRuntimeDataMessage>
 
     @PostConstruct
     public void init() {
-        log.info("taskRuntimeDataConsumer 已注册，等待消费任务运行数据消息");
+        log.debug("taskRuntimeDataConsumer 已注册，等待消费任务运行数据消息");
     }
 
     /**
@@ -70,7 +70,7 @@ public class TaskRuntimeDataConsumer implements Consumer<TaskRuntimeDataMessage>
         String nodeKey = currentNodeInstance == null ? null : currentNodeInstance.getNodeKey();
         Long taskInstanceId = currentNodeInstance == null ? null : currentNodeInstance.getCurrentTaskInstanceId();
 
-        log.info("处理【转换任务数据持久化】保存消息开始，taskInstanceCount={}, taskLogCount={}, hasWorkflow={}, workflowInstanceId={}, nodeKey={}, taskInstanceId={}",
+        log.debug("处理【转换任务数据持久化】保存消息开始，taskInstanceCount={}, taskLogCount={}, hasWorkflow={}, workflowInstanceId={}, nodeKey={}, taskInstanceId={}",
                 taskInstanceCount, taskLogCount, runtimeContext != null,
                 workflowInstanceId, nodeKey, taskInstanceId);
         RequestLocalContextHolder.setLocalMap(message.getLocalContextMap());
@@ -90,7 +90,7 @@ public class TaskRuntimeDataConsumer implements Consumer<TaskRuntimeDataMessage>
                         runtimeContext.getCurrentNode() == null ? null : runtimeContext.getCurrentNode().getNodeKey());
             }
             workflowRuntimeProgressService.progressByTaskInstances(message.getTaskInstances(), message.getTaskLogs());
-            log.info("处理【转换任务数据持久化】保存消息成功，taskInstanceCount={}, taskLogCount={}",
+            log.debug("处理【转换任务数据持久化】保存消息成功，taskInstanceCount={}, taskLogCount={}",
                     taskInstanceCount, taskLogCount);
         } catch (Exception e) {
             log.error("处理【转换任务数据持久化】保存消息失败，达到最大重试次数后将进入死信队列，taskInstanceCount={}, taskLogCount={}",

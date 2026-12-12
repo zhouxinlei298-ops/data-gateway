@@ -1,0 +1,8 @@
+# dev profile 专属日志配置（性能优化 T1：profile 拆分）
+# 仅本地 dev 启动加载；生产（SPRING_PROFILES_ACTIVE=prod，配置读 Nacos）不加载本文件。
+# 承接自主 application.yaml 移出的两行 debug 日志（mapper SQL / MongoTemplate），
+# 排障时可用 Nacos 热刷新动态调整 logging.level.*，排查完改回，无需重启。
+logging:
+  level:
+    org.apollo.data.gateway.infrastructure.mapper: debug
+    org.springframework.data.mongodb.core.MongoTemplate: debug

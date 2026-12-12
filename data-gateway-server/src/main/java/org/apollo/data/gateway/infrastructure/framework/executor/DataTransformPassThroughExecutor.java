@@ -44,7 +44,7 @@ public class DataTransformPassThroughExecutor extends AbstractDataTransformExecu
         TaskRpcInvocation invocation = buildBaseTaskRpcInvocation(exchange, transformTask);
         // 设置请求体的不同格式
         setupRequestBodyFormats(invocation, exchange);
-        log.info("请求透传执行完成: taskId={}, taskName={}, executor={}, reEncrypt={}",
+        log.debug("请求透传执行完成: taskId={}, taskName={}, executor={}, reEncrypt={}",
                 transformTask.getTaskId(),
                 transformTask.getTaskName(),
                 type().getMessage(),
@@ -101,7 +101,7 @@ public class DataTransformPassThroughExecutor extends AbstractDataTransformExecu
             return null;
         }
         Object passthroughData = taskResponseData.getData();
-        log.info("响应透传执行完成: taskId={}, taskName={}, executor={}",
+        log.debug("响应透传执行完成: taskId={}, taskName={}, executor={}",
                 transformTask.getTaskId(),
                 transformTask.getTaskName(),
                 type().getMessage()

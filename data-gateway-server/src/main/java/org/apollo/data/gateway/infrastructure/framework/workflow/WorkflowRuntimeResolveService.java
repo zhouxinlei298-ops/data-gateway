@@ -249,7 +249,7 @@ public class WorkflowRuntimeResolveService {
         ResolvedInstance resolved = findResolvedInstance(route.getWorkflowDefinition(), trigger, businessKeyValue, currentNode.getNodeKey());
         if (resolved == null || resolved.instance() == null) {
             // 历史数据或未先触发 START 的场景：没有实例就不强行创建，按普通任务执行并保持旧数据兼容。
-            log.info("工作流实例不存在，跳过工作流处理，按普通任务执行 workflowKey={}, businessKeyCode={}, businessKeyValue={}",
+            log.debug("工作流实例不存在，跳过工作流处理，按普通任务执行 workflowKey={}, businessKeyCode={}, businessKeyValue={}",
                     route.getWorkflowDefinition().getWorkflowKey(), trigger.getBusinessKeyCode(), businessKeyValue);
             return null;
         }

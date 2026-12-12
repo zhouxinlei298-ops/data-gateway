@@ -24,7 +24,7 @@ public class AutoMetaDataHandler extends MetaDataHandler {
      * </p>
      */
     public AutoMetaDataHandler() {
-        log.info("AutoMetaDataHandler constructor is deprecated");
+        log.debug("AutoMetaDataHandler constructor is deprecated");
     }
 
     /**

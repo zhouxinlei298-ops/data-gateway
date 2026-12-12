@@ -52,7 +52,7 @@ public class TransformTaskDailyStatsConsumer implements Consumer<TransformTaskDa
      */
     public void consume(TransformTaskDailyStatsMessage message) {
         List<TransformTaskDailyStats> statsList = message.getStatsList();
-        log.info("消费任务每日统计消息开始，binding=transformTaskDailyStatsConsumer-in-0, statsCount={}",
+        log.debug("消费任务每日统计消息开始，binding=transformTaskDailyStatsConsumer-in-0, statsCount={}",
                 size(statsList));
         RequestLocalContextHolder.setLocalMap(message.getLocalContextMap());
         try {
@@ -61,7 +61,7 @@ public class TransformTaskDailyStatsConsumer implements Consumer<TransformTaskDa
                     statsMapper.upsertDailyStats(stats);
                 }
             }
-            log.info("消费任务每日统计消息成功，binding=transformTaskDailyStatsConsumer-in-0, statsCount={}",
+            log.debug("消费任务每日统计消息成功，binding=transformTaskDailyStatsConsumer-in-0, statsCount={}",
                     size(statsList));
         } catch (Exception e) {
             log.error("消费任务每日统计消息失败，达到最大重试次数后将进入死信队列，binding=transformTaskDailyStatsConsumer-in-0, statsCount={}",

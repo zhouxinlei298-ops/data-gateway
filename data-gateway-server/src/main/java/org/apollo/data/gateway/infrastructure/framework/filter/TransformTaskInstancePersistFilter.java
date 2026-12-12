@@ -69,7 +69,7 @@ public class TransformTaskInstancePersistFilter implements ApiFilter, Ordered {
             WorkflowNodeInstanceDocument currentNodeInstance = workflowRuntimeBootstrapService
                     .buildCurrentNodeInstance(workflowContext, taskInstances, batchResult);
             if (workflowContext != null) {
-                log.info("工作流运行态消息构建 workflowInstanceId={}, currentNodeKey={}, currentNodeInstanceId={}, taskInstanceId={}",
+                log.debug("工作流运行态消息构建 workflowInstanceId={}, currentNodeKey={}, currentNodeInstanceId={}, taskInstanceId={}",
                         workflowContext.getWorkflowInstanceId(),
                         workflowContext.getCurrentNode() == null ? null : workflowContext.getCurrentNode().getNodeKey(),
                         currentNodeInstance == null ? null : currentNodeInstance.getId(),
