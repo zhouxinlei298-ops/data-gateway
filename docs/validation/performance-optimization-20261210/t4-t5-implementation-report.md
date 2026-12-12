@@ -116,6 +116,10 @@ mvn -o test -pl data-gateway-server -am \
 - **P99 差异(+27%)归因为宿主环境噪声**:本轮执行时用户开发容器(mysql_web/redis_web/nacos_standalone/mongodb/rabbitmq/rustfs-server)全部活跃,与压测组件共享 2 核(压测结束宿主 load average≈4.0,2 核超载);T2 矩阵运行时点无该背景负载。饱和区 P99 对 CPU 调度延迟高度敏感,与 T0 基线报告"绝对吞吐不代表生产容量、矩阵相对比较需同资源约束"的声明一致;
 - **结论**:本数据不足以证明代码退化,亦不足以精确量化 T4 收益(RTT 收益被 CPU 排队延迟掩盖);**T6 灰度放量前建议在与 T2 同条件的静默宿主上复测锚点对照**(列为待用户决策项)。
 
+### 6.1 压测栈收尾记录(2026-12-12)
+
+压测对比采集完成后按 2026-12-11 既有惯例执行收尾:`docker compose down` 移除 7 个压测容器与 dg-loadtest-net 网络,数据卷 `dg-loadtest_dg-loadtest-mysql-data` 保留;用户开发容器(mysql_web/redis_web/nacos_standalone/mongodb/rabbitmq/rustfs-server)全程未触碰。复测锚点时按 resume 路径恢复(bootstrap → restart server → smoke 3/3)。
+
 ## 7. 禁止事项遵守情况
 
 - [x] 未对 field_mapping/value_mapping/api/environment_variable/ip_access_rule/application_data 引入本地缓存或改变读取语义(合并读=Redis 单点真相即读即用;TTL 仅回填参数)
