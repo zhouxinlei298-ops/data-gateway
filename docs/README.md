@@ -31,6 +31,8 @@
 - [`validation/performance-optimization-20261210/t1-preexisting-test-failures.md`](./validation/performance-optimization-20261210/t1-preexisting-test-failures.md) — 性能优化批次一存量测试失败对照(git stash 证实与改动无关)
 - [`validation/performance-optimization-20261210/t3-credential-cache-security-review.md`](./validation/performance-optimization-20261210/t3-credential-cache-security-review.md) — 性能优化 T3 凭据缓存安全评审材料(送审稿,待安全侧确认)
 - [`validation/performance-optimization-20261210/t4-t5-implementation-report.md`](./validation/performance-optimization-20261210/t4-t5-implementation-report.md) — 性能优化 T4/T5 实施报告(读合并+TTL 兜底、连接池与调度器显式化,含全量测试与压测对比)
+- [`validation/performance-optimization-20261210/t6-rollout-playbook.md`](./validation/performance-optimization-20261210/t6-rollout-playbook.md) — 性能优化 T6 灰度操作手册(开关盘点/放量节奏/回退动作/PromQL 模板)
+- [`validation/performance-optimization-20261210/rollout-log.md`](./validation/performance-optimization-20261210/rollout-log.md) — 性能优化 T6 灰度执行日志(骨架就绪,灰度启动后逐步记录)
 
 ## 技术分析（历史快照 · 已归档）
 
