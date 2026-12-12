@@ -85,9 +85,10 @@ public class GatewayPerformanceProperties {
     public static class CredentialCache {
         /**
          * 是否启用验签凭据本地缓存；false 时 resolve 直查库（现状行为）。
-         * 骨架态默认 false，待安全评审结论回传后启用。
+         * 安全评审已于 2026-12-12 批复通过（validation/performance-optimization-20261210/
+         * t3-credential-cache-security-review.md 第 6 节），默认值置 true 启用。
          */
-        private boolean enabled = false;
+        private boolean enabled = true;
         /**
          * 缓存 TTL 秒数（评审拍板 10s，吊销残余窗口封顶）。
          */

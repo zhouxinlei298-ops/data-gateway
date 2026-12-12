@@ -10,7 +10,7 @@
 | T0 压测基础设施与基线 | ✅ 完成（2026-12-11，容器口径 2G→3G 经用户批准） | [baseline.md](../validation/performance-optimization-20261210/baseline.md) |
 | T1 日志降级/敏感信息/profile 拆分 | ✅ 完成（存量失败 9 项见对照） | [info-log-inventory.md](../validation/performance-optimization-20261210/info-log-inventory.md) · [t1-preexisting-test-failures.md](../validation/performance-optimization-20261210/t1-preexisting-test-failures.md) |
 | T2 JVM 定参 | ✅ 完成并评审通过（待灰度实施，运维注入） | [jvm-tuning.md](../validation/performance-optimization-20261210/jvm-tuning.md) · 方案 4.1.1 已回填 v1.3 |
-| T3 凭据缓存 | 🟡 安全评审材料已产出待批复；代码未落地（硬门槛） | [t3-credential-cache-security-review.md](../validation/performance-optimization-20261210/t3-credential-cache-security-review.md) |
+| T3 凭据缓存 | ✅ 完成（评审通过+骨架启用,2026-12-12） | [t3-credential-cache-security-review.md](../validation/performance-optimization-20261210/t3-credential-cache-security-review.md)（第 6 节批复记录） |
 | T4 Redis 读合并 + TTL | ✅ 完成（代码+单测+压测栈实测，2026-12-12） | [t4-t5-implementation-report.md](../validation/performance-optimization-20261210/t4-t5-implementation-report.md) |
 | T5 连接池与调度器 | ✅ 完成（同上） | 同上 |
 | T6 灰度上线 | ⏸ 前置未齐（T3 待评审；生产操作归用户/运维） | rollout-log.md 待灰度启动时创建 |
@@ -125,10 +125,10 @@
 5. 开关：`data-gateway.performance.credential-cache.enabled`（默认 true，关闭即直查库）。
 
 **验收清单**：
-- [ ] 单测覆盖：命中、miss 回源、并发 miss 单飞（只查库一次）、失败重验、逐出清零、开关关闭直查
-- [ ] 改密场景测试：本地旧凭据验签失败 → 重验成功，请求不失败
-- [ ] 吊销场景：广播后亚秒级拒绝；模拟广播丢失时 ≤10s 后拒绝
-- [ ] 不改变任何验签算法与协议行为
+- [x] 单测覆盖：命中、miss 回源、并发 miss 单飞（只查库一次）、失败重验、逐出清零、开关关闭直查（19 项新单测全过,见 SignatureCredentialCacheTest/ApplicationSignatureCredentialSourceTest/CredentialReverifySupportTest/CredentialCacheEvictTest）
+- [x] 改密场景测试：本地旧凭据验签失败 → 重验成功，请求不失败（CredentialReverifySupportTest.cacheHitFailureEvictsAndReturnsReverifiedIdentity）
+- [x] 吊销场景：广播后亚秒级拒绝；模拟广播丢失时 ≤10s 后拒绝（CredentialCacheEvictTest 订阅逐出 + SignatureCredentialCacheTest fake Ticker TTL 过期清零重载）
+- [x] 不改变任何验签算法与协议行为（验签算法归 sparkzxl 未动;RequestSignatureVerifyExecutorTest 10/10、Sms 契约 2/2、ApiFilter 架构守卫 20/20）
 
 **禁止**：不得把凭据缓存推广到其他配置 key；不得用 `getIfPresent`+手动回填；不得在缓存中保存明文 secret 且逐出前不清零。
 
