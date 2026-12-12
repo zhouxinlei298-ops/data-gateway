@@ -81,6 +81,6 @@ T3 的安全增量必须在现状事实上评估。以下事实均已在当前�
 - Q3(改密自愈/失败重验):☑ 采纳
 - Q4(失败驱动查库频度论证):☑ 接受——严格少于现状每请求查库
 - Q5(填充滥用):☑ 接受——null 不入库 + 10000 条上限
-- Q6(dump 暴露面):☑ 接受;**Q6 附带项(F4 同步收窄):☑ 本期不做**,单独立项另排
+- Q6(dump 暴露面):☑ 接受;**Q6 附带项(F4 同步收窄):☑ 本期不做**,已立项待排期——[signature-provider-lifecycle-plan-zh](../../plans/2026-12-12-signature-provider-lifecycle-plan-zh.md)
 - 评审人/日期:zhouxinlei(维护者,安全确认人)/2026-12-12
 - **启用动作**:开关默认值已置 true(代码 `GatewayPerformanceProperties.CredentialCache.enabled`),启用态全量回归通过后随版本生效

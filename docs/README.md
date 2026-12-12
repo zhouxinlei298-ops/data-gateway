@@ -45,6 +45,7 @@
 - [`plans/2026-09-05-openapi-v3-signature-encryption-plan-zh.md`](./plans/2026-09-05-openapi-v3-signature-encryption-plan-zh.md) — OpenAPI V3 全 body 签名与加密实施计划
 - [`plans/2026-12-10-performance-optimization-plan-zh.md`](./plans/2026-12-10-performance-optimization-plan-zh.md) — 性能优化实施方案 v1.2（已评审通过：JVM/日志/缓存/连接池/冷启动）
 - [`plans/2026-12-10-performance-optimization-tasks.md`](./plans/2026-12-10-performance-optimization-tasks.md) — 实施任务提示词（T0-T7 自包含任务书，可整段分发执行）
+- [`plans/2026-12-12-signature-provider-lifecycle-plan-zh.md`](./plans/2026-12-12-signature-provider-lifecycle-plan-zh.md) — sparkzxl 签名密钥提供者生命周期收窄计划（T3 评审 Q6 立项,待排期）
 - [`plans/2026-06-14-mapping-mode-pluginization-plan.md`](./plans/2026-06-14-mapping-mode-pluginization-plan.md) — 映射模式与规则插件化实施计划
 - [`archive/plans/request-transform-mono-migration-plan.md`](./archive/plans/request-transform-mono-migration-plan.md) — 请求转换 Mono 化迁移
 - [`archive/plans/api-filter-blocking-optimization-plan.md`](./archive/plans/api-filter-blocking-optimization-plan.md) — ApiFilter 阻塞隔离优化
