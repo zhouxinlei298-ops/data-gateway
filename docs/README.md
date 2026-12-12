@@ -25,6 +25,10 @@
 ## 验证记录
 
 - [`validation/spark-signature-security-fixes-20261112.md`](./validation/spark-signature-security-fixes-20261112.md) — Spark Signature 消费方安全修复与本地聚焦测试
+- [`validation/performance-optimization-20261210/baseline.md`](./validation/performance-optimization-20261210/baseline.md) — 性能优化 T0 本地压测基线(3G 容器口径,含环境限制声明)
+- [`validation/performance-optimization-20261210/jvm-tuning.md`](./validation/performance-optimization-20261210/jvm-tuning.md) — 性能优化 T2 JVM 定参报告(10 组矩阵 + 敏感度分析,参数已评审待灰度)
+- [`validation/performance-optimization-20261210/info-log-inventory.md`](./validation/performance-optimization-20261210/info-log-inventory.md) — 性能优化 T1 热点链路 log.info 清单(55 处留痕)
+- [`validation/performance-optimization-20261210/t1-preexisting-test-failures.md`](./validation/performance-optimization-20261210/t1-preexisting-test-failures.md) — 性能优化批次一存量测试失败对照(git stash 证实与改动无关)
 
 ## 技术分析（历史快照 · 已归档）
 
