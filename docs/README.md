@@ -29,6 +29,8 @@
 - [`validation/performance-optimization-20261210/jvm-tuning.md`](./validation/performance-optimization-20261210/jvm-tuning.md) — 性能优化 T2 JVM 定参报告(10 组矩阵 + 敏感度分析,参数已评审待灰度)
 - [`validation/performance-optimization-20261210/info-log-inventory.md`](./validation/performance-optimization-20261210/info-log-inventory.md) — 性能优化 T1 热点链路 log.info 清单(55 处留痕)
 - [`validation/performance-optimization-20261210/t1-preexisting-test-failures.md`](./validation/performance-optimization-20261210/t1-preexisting-test-failures.md) — 性能优化批次一存量测试失败对照(git stash 证实与改动无关)
+- [`validation/performance-optimization-20261210/t3-credential-cache-security-review.md`](./validation/performance-optimization-20261210/t3-credential-cache-security-review.md) — 性能优化 T3 凭据缓存安全评审材料(送审稿,待安全侧确认)
+- [`validation/performance-optimization-20261210/t4-t5-implementation-report.md`](./validation/performance-optimization-20261210/t4-t5-implementation-report.md) — 性能优化 T4/T5 实施报告(读合并+TTL 兜底、连接池与调度器显式化,含全量测试与压测对比)
 
 ## 技术分析（历史快照 · 已归档）
 

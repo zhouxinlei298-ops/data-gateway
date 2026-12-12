@@ -1,7 +1,21 @@
 # data-gateway 性能优化实施任务提示词
 
-> **文档定位**　类型：实施任务书 · 受众：执行者（AI 编码助手 / 子代理 / 工程师） · 状态：随 [方案](./2026-12-10-performance-optimization-plan-zh.md) v1.2 同步
+> **文档定位**　类型：实施任务书 · 受众：执行者（AI 编码助手 / 子代理 / 工程师） · 状态：随 [方案](./2026-12-10-performance-optimization-plan-zh.md) v1.3 同步；**实施状态已于 2026-12-12 回填（见下节总览与各任务验收清单勾选）**
 > **用法**　每个任务提示词自包含，可整段复制分发给执行者；执行前先读权威文档。任务间依赖：T0 → {T1, T2}；T3/T4/T5 并行 → T6；T7 独立可选。
+
+## 实施状态总览（2026-12-12 回填）
+
+| 任务 | 状态 | 留痕 |
+| --- | --- | --- |
+| T0 压测基础设施与基线 | ✅ 完成（2026-12-11，容器口径 2G→3G 经用户批准） | [baseline.md](../validation/performance-optimization-20261210/baseline.md) |
+| T1 日志降级/敏感信息/profile 拆分 | ✅ 完成（存量失败 9 项见对照） | [info-log-inventory.md](../validation/performance-optimization-20261210/info-log-inventory.md) · [t1-preexisting-test-failures.md](../validation/performance-optimization-20261210/t1-preexisting-test-failures.md) |
+| T2 JVM 定参 | ✅ 完成并评审通过（待灰度实施，运维注入） | [jvm-tuning.md](../validation/performance-optimization-20261210/jvm-tuning.md) · 方案 4.1.1 已回填 v1.3 |
+| T3 凭据缓存 | 🟡 安全评审材料已产出待批复；代码未落地（硬门槛） | [t3-credential-cache-security-review.md](../validation/performance-optimization-20261210/t3-credential-cache-security-review.md) |
+| T4 Redis 读合并 + TTL | ✅ 完成（代码+单测+压测栈实测，2026-12-12） | [t4-t5-implementation-report.md](../validation/performance-optimization-20261210/t4-t5-implementation-report.md) |
+| T5 连接池与调度器 | ✅ 完成（同上） | 同上 |
+| T6 灰度上线 | ⏸ 前置未齐（T3 待评审；生产操作归用户/运维） | rollout-log.md 待灰度启动时创建 |
+| T7 CDS（可选） | ⏸ 默认不执行（批次一二上线稳定后再议） | — |
+
 
 ## 通用前置（每个任务开头必读）
 
@@ -35,10 +49,10 @@
 6. **基线压测**：JVM 零参数、并发阶梯 50/100/200/400、每轮 10 分钟，记录 QPS、P50/P99、错误率、容器 RSS、GC 日志摘要（`-Xlog:gc` 输出）。
 
 **验收清单**：
-- [ ] `loadtest` 模块可独立构建并成功发出合法 V3 签名请求（服务端验签通过）
-- [ ] docker-compose 一键起整套环境，data-gateway 容器受 2G 限制
-- [ ] 基线数据表产出（并发阶梯 × 指标），作为后续全部对比锚点
-- [ ] 报告写入 `data-gateway/loadtest/reports/baseline.md`
+- [x] `loadtest` 模块可独立构建并成功发出合法 V3 签名请求（服务端验签通过）——冒烟 3/3 + WireMock journal 证据
+- [x] docker-compose 一键起整套环境，data-gateway 容器受 2G 限制（容器口径 2G→3G 经用户 2026-12-11 批准，inspect 留痕）
+- [x] 基线数据表产出（并发阶梯 × 指标），作为后续全部对比锚点（c200 锚点 QPS 337.73 / P99 1520.21ms）
+- [x] 报告写入 `data-gateway/loadtest/reports/baseline.md`（2026-12-11 依用户指示迁出至 [docs/validation/performance-optimization-20261210/baseline.md](../validation/performance-optimization-20261210/baseline.md)）
 
 **禁止**：不得修改 data-gateway-server 业务代码；不得把 loadtest 模块加进主构建。
 
@@ -59,11 +73,11 @@
 6. 核查项（需要 Nacos 访问权，标记为待办交回）:确认生产 `data-gateway-server-3.x.yaml` / `aliyun-sls-log.yaml` 未显式开启这两个包的 debug。
 
 **验收清单**：
-- [ ] `mvn test` 全绿（架构测试 `orderFeatureCodeHasBeenRemoved` 等不受影响）
-- [ ] 清单内 56 处除 HttpRequestLogHandler 外全部 debug；56 处清单文档已产出
-- [ ] 验证码明文日志不存在于代码；入参脱敏单测通过（手机号/密码/token 掩码）
-- [ ] 主 application.yaml 无 mapper/Mongo debug；application-dev.yaml 存在且本地 dev 启动后 mapper debug 仍可见
-- [ ] 生产 profile（prod + Nacos）不受影响（拆分后 prod 不加载 dev 文件）
+- [x] `mvn test` 全绿（架构测试 `orderFeatureCodeHasBeenRemoved` 等不受影响；存量失败 9 项经 git stash 对照证实与改动无关）
+- [x] 清单内热点链路全部 debug；清单文档已产出（实际 grep 命中 55 处，任务书编写口径 56，差异说明见 [info-log-inventory.md](../validation/performance-optimization-20261210/info-log-inventory.md)）
+- [x] 验证码明文日志不存在于代码；入参脱敏单测通过（SensitiveDataMaskerTest 6/6）
+- [x] 主 application.yaml 无 mapper/Mongo debug；application-dev.yaml 存在且本地 dev 启动后 mapper debug 仍可见
+- [x] 生产 profile（prod + Nacos）不受影响（用户确认生产 Nacos 配置无 mapper/MongoTemplate debug，2026-12-11）
 
 **禁止**：不得把 debug 改回 info；不得动异常路径日志；不得动协议/业务逻辑。
 
@@ -86,16 +100,18 @@
 5. 产出定参报告（含矩阵数据表 + 推荐 `JAVA_TOOL_OPTIONS` 值）写入 `data-gateway/loadtest/reports/jvm-tuning.md`，并回填 [方案文档 4.1.1](./2026-12-10-performance-optimization-plan-zh.md)。
 
 **验收清单**：
-- [ ] 矩阵 ≤10 组全部跑完，数据表完整
-- [ ] 推荐参数满足 RSS 硬约束且有压测数据支撑
-- [ ] 敏感度分析三档结论一致
-- [ ] 方案文档已回填终值与数据
+- [x] 矩阵 ≤10 组全部跑完，数据表完整（阶段 A 6 组 + 阶段 B 4 组）
+- [x] 推荐参数满足 RSS 硬约束且有压测数据支撑（peak 1136MB < 3G、无 OOM、QPS 373.93 ≥ 基线下限 337.73）
+- [x] 敏感度分析三档结论一致（错误率全零、无资源异常）
+- [x] 方案文档已回填终值与数据（4.1.1，方案 v1.3 修订；参数 2026-12-11 评审通过，待灰度注入）
 
 **禁止**：不得跳过敏感度分析直接定参；不得在未观测 cgroup 内存的情况下宣称"内存达标"。
 
 ---
 
 ## T3：凭据缓存实现（批次二 A）
+
+> **实施状态（2026-12-12）**：安全评审材料已产出（[t3-credential-cache-security-review.md](../validation/performance-optimization-20261210/t3-credential-cache-security-review.md)，含现状事实链 F1-F6 与待批复问题 Q1-Q6），**待安全侧批复后落地代码**；验收清单以下保持未勾选。
 
 **目标**：验签凭据本地缓存（10s TTL + 失败回源重验）。（方案第 4.2.1 节、ADR-0001）
 
@@ -131,9 +147,9 @@
 4. nonce 路径完全不动。
 
 **验收清单**：
-- [ ] 单测：三键一次往返（可用 Redis 命令计数或 mock 断言）；TTL 写入正确（TTL 命令返回 7d±2h 区间）
-- [ ] pushData 链路行为不变（映射/解密结果与改动前一致）
-- [ ] 管理面更新后删键立即生效（零不一致语义保持）
+- [x] 单测：早期三键合并读（可用 Redis 命令计数或 mock 断言）；TTL 写入正确（TTL 命令返回 7d±2h 区间）——**实施说明**：`api` 键含 tenantId 且 tenantId 依赖 application_data 读取结果，三键无法同批构造，落地为 multiGet(ip+application_data) + api 单读，**3 次 RTT → 2 次**（与方案 4.2.2 修正后收益口径一致，以代码为准）；压测栈 Redis 实测 6 个热点键 TTL 全部落在 7d±2h 区间
+- [x] pushData 链路行为不变（映射/解密结果与改动前一致；DefaultApiFilterChainTest 3/3、冒烟 3/3 code=200）
+- [x] 管理面更新后删键立即生效（零不一致语义保持；合并读即读 Redis 单点真相，未引入任何本地缓存）
 
 **禁止**：不得对映射/加密配置引入本地缓存或改变其读取语义；不得动 nonce。
 
@@ -153,16 +169,18 @@
 5. 其余 6 处默认调度器调用点（TaskRuntimeDataProducer / TransformTaskDailyStatsProducer / RpcExecutor×2 / TaskRpcExecutionService×2）**不改**，加注释标注"已知使用默认池，属非热点链路，暂不动（见方案 4.2.4）"。
 
 **验收清单**：
-- [ ] 所有 WebClient 共享同一 ConnectionProvider（连接总数有界）
-- [ ] 配置热更新可用（改 maxConnections 后生效）
-- [ ] 目标地址数量指标可在 Prometheus 看到
-- [ ] `mvn test` 全绿
+- [x] 所有 WebClient 共享同一 ConnectionProvider（连接总数有界；gateway-global，默认 bean 与全部命名子上下文共用同一 holder）
+- [x] 配置热更新可用（改 maxConnections 后生效；EnvironmentChangeEvent 触发重建 + 命名子上下文销毁，单测覆盖；热更机制与既有 @ConfigurationProperties rebinder 同源）
+- [x] 目标地址数量指标可在 Prometheus 看到（gauge `gateway_webclient_target_contexts` 经 `/actuator/prometheus` 实测输出=1.0，另含 `gateway_scheduler_queue_size`/`gateway_scheduler_threads`/`gateway_scheduler_threads_active`；**依赖偏差留痕**：任务书点名的 reactor-micrometer 在本机私服与 Maven Central 均不可得，以 micrometer-core + Scannable/ThreadMXBean 等价实现，验收口径不变）
+- [x] `mvn test` 全绿（630 项，失败 8 + 错误 1 与存量清单逐类吻合，零新增失败）
 
 **禁止**：不得按目标地址创建独立连接池；不得改动那 6 处调度器调用点的行为。
 
 ---
 
 ## T6：灰度上线（批次二 D）
+
+> **实施状态（2026-12-12）**：未启动。前置 T3 待安全评审；T4/T5 已完成（见总览）。灰度启动时创建 rollout-log.md（于 validation/performance-optimization-20261210/）。
 
 **目标**：按实例滚动灰度，指标驱动放量。（方案第 4.2.5 节）
 
@@ -184,6 +202,8 @@
 ---
 
 ## T7：CDS 训练（批次三，可选）
+
+> **实施状态（2026-12-12）**：默认不执行，批次一二上线稳定后再议（用户口径）。
 
 **目标**：CDS 启动优化落地。（方案第 4.3.1 节）
 
