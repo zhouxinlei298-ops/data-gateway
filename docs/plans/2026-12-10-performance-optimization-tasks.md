@@ -20,7 +20,7 @@
 ## 通用前置（每个任务开头必读）
 
 1. 方案权威文档：[2026-12-10-performance-optimization-plan-zh.md](./2026-12-10-performance-optimization-plan-zh.md)（对应章节已标注）
-2. 开发硬约定：[data-gateway/CLAUDE.md](../../CLAUDE.md)——JDK 21、热点链路禁止 `.block()`、订单功能已下线（勿恢复）、多租户约定、SQL 脚本约定
+2. 开发硬约定：[data-gateway/AGENTS.md](../../AGENTS.md)——JDK 21、热点链路禁止 `.block()`、订单功能已下线（勿恢复）、多租户约定、SQL 脚本约定
 3. 术语表：[data-gateway/GLOSSARY.md](../../GLOSSARY.md)
 4. 架构决策：[ADR-0001](../../docs/adr/0001-local-read-cache-consistency.md)
 5. 工作目录：`/Users/zhouxinlei/IdeaProjects/data-gateway-project`

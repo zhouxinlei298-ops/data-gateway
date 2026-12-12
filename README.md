@@ -1,11 +1,11 @@
 # Data Gateway 服务端
 
 > **📌 文档定位**　类型：总览导航（后端）· 受众：全体开发者 · 状态：活文档 · 真相源：代码（冲突时以代码为准）
-> 权威开发约定见 [`CLAUDE.md`](./CLAUDE.md)；文档索引见 [`docs/README.md`](./docs/README.md)。
+> 权威开发约定见 [`AGENTS.md`](./AGENTS.md)；文档索引见 [`docs/README.md`](./docs/README.md)。
 
 基于 **Spring Boot 3.5.13 + Java 21** 构建的多租户数据交换中枢。其核心是一套**共享的字段映射引擎**：把外部系统各异的请求清洗为标准数据后，通过**可插拔执行器**分发执行，由此支撑五大业务服务——开放数据服务（exchangeData V4，兼容 pushData V1/V2/V3）、数据转换任务、工作流引擎、短信服务、告警与监控。
 
-> 本目录为后端服务端。管理前端位于平级的 [`../data-gateway-web/`](../data-gateway-web/README.md)；仓库整体架构见 [`../README.md`](../README.md)；深入架构与开发约定见 [`CLAUDE.md`](./CLAUDE.md)。
+> 本目录为后端服务端。管理前端位于平级的 [`../data-gateway-web/`](../data-gateway-web/README.md)；仓库整体架构见 [`../README.md`](../README.md)；深入架构与开发约定见 [`AGENTS.md`](./AGENTS.md)。
 
 ### 架构全景
 
@@ -90,7 +90,7 @@ ApiFilter 是数据网关的核心请求处理管道，采用**自定义责任�
 - `DataTransformFieldMappingExecutor` — 按字段映射规则转换（源字段 → 目标字段，支持路径提取、类型转换、必填校验、默认值）
 - `DataTransformPassThroughExecutor` — 不转换，数据原样透传
 
-请求体在链路中以 4 种角色流转（详见 [`CLAUDE.md`](./CLAUDE.md) 的 _TaskRequest Body Role_）：
+请求体在链路中以 4 种角色流转（详见 [`AGENTS.md`](./AGENTS.md) 的 _TaskRequest Body Role Semantics_）：
 
 | 角色               | 含义                                           |
 | ------------------ | ---------------------------------------------- |
@@ -108,7 +108,7 @@ ApiFilter 是数据网关的核心请求处理管道，采用**自定义责任�
 - **异步持久化**：运行数据、任务实例、任务日志优先经 RabbitMQ 投递，避免主请求链路同步等待写库。
 - **资源兜底**：`FilteringApiDataHandler.handle()` 的 `finally` 清理上下文与 ThreadLocal，即使链路抛错也不泄漏。
 
-> 更深的链路剖析见 [`docs/archive/analysis/apifilter-analysis.md`](./docs/archive/analysis/apifilter-analysis.md)（注：为订单功能下线前的历史快照，**已归档至** `docs/archive/analysis/`，订单相关部分已废弃，以本节与 [`CLAUDE.md`](./CLAUDE.md) 为准）。
+> 更深的链路剖析见 [`docs/archive/analysis/apifilter-analysis.md`](./docs/archive/analysis/apifilter-analysis.md)（注：为订单功能下线前的历史快照，**已归档至** `docs/archive/analysis/`，订单相关部分已废弃，以本节与 [`AGENTS.md`](./AGENTS.md) 为准）。
 
 ## 领域概念
 
@@ -268,7 +268,7 @@ mvn test -pl data-gateway-server -am \
 
 ## 深入文档
 
-- 完整架构设计与开发约定：[`CLAUDE.md`](./CLAUDE.md)
+- 完整架构设计与开发约定：[`AGENTS.md`](./AGENTS.md)
 - 设计 / 分析文档索引：[`docs/README.md`](./docs/README.md)
 - 管理前端：[`../data-gateway-web/`](../data-gateway-web/README.md)
 - 仓库总览：[`../README.md`](../README.md)

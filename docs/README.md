@@ -36,7 +36,7 @@
 
 ## 技术分析（历史快照 · 已归档）
 
-> 订单功能下线前的历史快照，**已归档至** `archive/analysis/`，不再更新；**订单相关内容已废弃**，以 [`../CLAUDE.md`](../CLAUDE.md) 与 [`../README.md`](../README.md) 的 ApiFilter 章节为准。
+> 订单功能下线前的历史快照，**已归档至** `archive/analysis/`，不再更新；**订单相关内容已废弃**，以 [`../AGENTS.md`](../AGENTS.md) 与 [`../README.md`](../README.md) 的 ApiFilter 章节为准。
 
 - [`archive/analysis/apifilter-analysis.md`](./archive/analysis/apifilter-analysis.md) — ApiFilter 责任链深度剖析
 
@@ -60,5 +60,5 @@
 ## 上级与关联
 
 - 后端总览：[`../README.md`](../README.md)
-- 权威开发约定：[`../CLAUDE.md`](../CLAUDE.md)
+- 权威开发约定：[`../AGENTS.md`](../AGENTS.md)
 - 仓库文档总索引：[`../../docs/README.md`](../../docs/README.md)

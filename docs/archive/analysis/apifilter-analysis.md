@@ -1,6 +1,6 @@
 # ApiFilter 深度分析报告
 
-> **📌 文档定位**　类型：技术分析 · 受众：想深入理解 ApiFilter 链路者 · 状态：历史快照（订单功能下线前，不再更新；订单相关内容已废弃）· 真相源：代码与 [CLAUDE.md](../../../CLAUDE.md)（冲突时以 CLAUDE.md 为准）
+> **📌 文档定位**　类型：技术分析 · 受众：想深入理解 ApiFilter 链路者 · 状态：历史快照（订单功能下线前，不再更新；订单相关内容已废弃）· 真相源：代码与 [AGENTS.md](../../../AGENTS.md)（冲突时以 AGENTS.md 为准）
 
 > 注意：这是订单功能下线前的历史分析快照，其中 `RequestDataOrderMatchingApiFilter`、`OrderData`、订单实例/工作流相关描述已经废弃。当前代码不再支持订单匹配，也不再保留订单 DB/Mongo 访问代码。
 
