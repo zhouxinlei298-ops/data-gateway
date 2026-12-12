@@ -31,6 +31,12 @@ public class GatewayPerformanceProperties {
      */
     private BlockingScheduler blockingScheduler = new BlockingScheduler();
 
+    /**
+     * 验签凭据本地缓存（T3，方案 4.2.1）。骨架态默认关闭：行为与现状直查逐字节一致，
+     * 待安全评审结论回传后置为 true 启用（评审材料见 validation/performance-optimization-20261210/t3-credential-cache-security-review.md）。
+     */
+    private CredentialCache credentialCache = new CredentialCache();
+
     @Data
     public static class ReadMerge {
         /**
@@ -73,5 +79,22 @@ public class GatewayPerformanceProperties {
          * 调度器线程名前缀。
          */
         private String threadNamePrefix = "gateway-blocking";
+    }
+
+    @Data
+    public static class CredentialCache {
+        /**
+         * 是否启用验签凭据本地缓存；false 时 resolve 直查库（现状行为）。
+         * 骨架态默认 false，待安全评审结论回传后启用。
+         */
+        private boolean enabled = false;
+        /**
+         * 缓存 TTL 秒数（评审拍板 10s，吊销残余窗口封顶）。
+         */
+        private int ttlSeconds = 10;
+        /**
+         * 最大条目数（评审拍板 10000）。
+         */
+        private int maximumSize = 10000;
     }
 }

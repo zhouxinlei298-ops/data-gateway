@@ -1,6 +1,7 @@
 # T3 凭据缓存安全评审材料(送审稿)
 
-> **文档定位**　类型:安全评审送审材料 · 状态:**待安全侧确认**——T3 代码落地的前置硬门槛,评审通过前不落地缓存代码 · 日期:2026-12-12
+> **文档定位**　类型:安全评审送审材料 · 状态:**待安全侧确认**——T3 启用的前置硬门槛 · 日期:2026-12-12
+> **骨架状态更新(2026-12-12)**:按"先写开关关闭态与单测骨架"授权,缓存组件/失效双通道/失败重验代码已落地仓库,开关 `data-gateway.performance.credential-cache.enabled` **默认 false**(行为与现状直查逐字节一致,全量 649 项零新增失败实证);评审通过后置 true 启用。实施中发现任务书"复用 sparkzxl 已注册容器"前提不成立(bean 条件装配从不注册),已改为自建监听容器(语义不变),详见代码 GatewayPerformanceCacheConfiguration。
 > **对应任务书**　[2026-12-10-performance-optimization-tasks.md](../../plans/2026-12-10-performance-optimization-tasks.md) T3 · 方案 4.2.1 · [ADR-0001](../../adr/0001-local-read-cache-consistency.md)
 > **评审请求**　请安全侧重点确认第 4 节列出的 6 个问题;结论回传后 T3 方进入开发。
 

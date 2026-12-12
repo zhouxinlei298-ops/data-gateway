@@ -185,7 +185,11 @@ class RequestSignatureVerifyApiFilterTest {
         private final boolean valid;
 
         private RecordingExecutor(boolean valid) {
-            super((NonceStore) null, Clock.systemUTC(), new SignatureProperties(), null, null);
+            // T3 骨架:注入关闭态重验支撑(isEnabled=false → 失败直接抛原异常,行为与现状一致)
+            super((NonceStore) null, Clock.systemUTC(), new SignatureProperties(), null, null,
+                    new org.apollo.data.gateway.infrastructure.framework.cache.CredentialReverifySupport(
+                            new org.apollo.data.gateway.infrastructure.framework.cache.SignatureCredentialCache(
+                                    new org.apollo.data.gateway.infrastructure.framework.cache.GatewayPerformanceProperties())));
             this.valid = valid;
         }
 

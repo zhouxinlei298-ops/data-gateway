@@ -111,7 +111,7 @@
 
 ## T3：凭据缓存实现（批次二 A）
 
-> **实施状态（2026-12-12）**：安全评审材料已产出（[t3-credential-cache-security-review.md](../validation/performance-optimization-20261210/t3-credential-cache-security-review.md)，含现状事实链 F1-F6 与待批复问题 Q1-Q6），**待安全侧批复后落地代码**；验收清单以下保持未勾选。
+> **实施状态（2026-12-12）**：安全评审材料已产出（[t3-credential-cache-security-review.md](../validation/performance-optimization-20261210/t3-credential-cache-security-review.md)，含现状事实链 F1-F6 与待批复问题 Q1-Q6），**待安全侧批复后启用**。按"先写开关关闭态与单测骨架"的授权，骨架代码已落地：缓存组件/失效双通道/失败重验全部实现，开关 `data-gateway.performance.credential-cache.enabled` **默认 false**（行为与现状直查逐字节一致，全量 649 项零新增失败实证）；评审通过后将默认值置为 true 即启用。另有一项任务书前提修订（实证）：sparkzxl-cache-starter 的 `RedisMessageListenerContainer` bean 因 `@ConditionalOnBean(RedisConnectionFactory)` 装配顺序在本工程从不注册，失效广播改由本工程自建监听容器（`@ConditionalOnMissingBean` 让位），语义不变。验收清单以下保持未勾选（功能未启用）。
 
 **目标**：验签凭据本地缓存（10s TTL + 失败回源重验）。（方案第 4.2.1 节、ADR-0001）
 

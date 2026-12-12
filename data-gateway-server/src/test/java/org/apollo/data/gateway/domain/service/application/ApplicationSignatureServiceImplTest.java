@@ -49,6 +49,9 @@ class ApplicationSignatureServiceImplTest {
     @Mock
     private SignatureSecretProtector signatureSecretCipher;
 
+    @Mock
+    private org.apollo.data.gateway.infrastructure.framework.cache.CredentialCacheEvictService credentialCacheEvictService;
+
     @InjectMocks
     private ApplicationSignatureServiceImpl applicationSignatureService;
 

@@ -65,6 +65,8 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
 
     private final SignatureSecretProtector secretCipher;
 
+    private final org.apollo.data.gateway.infrastructure.framework.cache.CredentialCacheEvictService credentialCacheEvictService;
+
     /**
      * 创建应用签名配置服务。
      *
@@ -72,16 +74,19 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
      * @param applicationRepository 应用与缓存仓储
      * @param issuer 协议库凭据签发器
      * @param secretCipher secret 加密器
+     * @param credentialCacheEvictService 凭据本地缓存失效发布（T3,骨架态开关默认关闭,发布服务自身 no-op）
      */
     public ApplicationSignatureServiceImpl(
             ApplicationSignatureRepository applicationSignatureRepository,
             ApplicationRepository applicationRepository,
             SignatureCredentialIssuer issuer,
-            SignatureSecretProtector secretCipher) {
+            SignatureSecretProtector secretCipher,
+            org.apollo.data.gateway.infrastructure.framework.cache.CredentialCacheEvictService credentialCacheEvictService) {
         this.applicationSignatureRepository = applicationSignatureRepository;
         this.applicationRepository = applicationRepository;
         this.issuer = issuer;
         this.secretCipher = secretCipher;
+        this.credentialCacheEvictService = credentialCacheEvictService;
     }
 
     /**
@@ -303,6 +308,7 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
         ApplicationSignature applicationSignature = convertApplicationSignatureSaveModel(applicationSignatureSaveDto);
         normalize(applicationSignature);
         applicationRepository.clearApplicationDataCache(applicationSignature.getAppId());
+        credentialCacheEvictService.evictByAppId(applicationSignature.getAppId());
         boolean saved = applicationSignatureRepository.save(applicationSignature);
         ArgumentAssert.isTrue(saved, "应用签名配置保存失败");
         return true;
@@ -356,6 +362,7 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
         LambdaUpdateWrapper<ApplicationSignature> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(applicationSignature, lambdaUpdateWrapper);
         applicationRepository.clearApplicationDataCache(applicationSignature.getAppId());
+        credentialCacheEvictService.evictByAppId(applicationSignature.getAppId());
         boolean updated = applicationSignatureRepository.update(applicationSignature, lambdaUpdateWrapper);
         ArgumentAssert.isTrue(updated, "应用签名配置更新失败");
         return true;
@@ -427,6 +434,7 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
         ApplicationSignature applicationSignature = applicationSignatureRepository.getById(id);
         ArgumentAssert.notNull(applicationSignature, "应用签名配置为空，无法删除");
         applicationRepository.clearApplicationDataCache(applicationSignature.getAppId());
+        credentialCacheEvictService.evictByAppId(applicationSignature.getAppId());
         return applicationSignatureRepository.removeById(id);
     }
 
@@ -470,6 +478,7 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
                 normalize(signature);
                 ArgumentAssert.isTrue(applicationSignatureRepository.save(signature), "签名凭据写入失败");
                 applicationRepository.clearApplicationDataCache(normalizedAppId);
+                credentialCacheEvictService.evictByAppId(normalizedAppId);
                 return new IssuedApplicationSignature(
                         issued.getAccessKeyId(), Integer.valueOf(issued.getKeyVersion()),
                         new SignatureSecretMaterial(secret));
@@ -518,6 +527,8 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
                 normalize(signature);
                 ArgumentAssert.isTrue(applicationSignatureRepository.save(signature), "新签名凭据写入失败");
                 applicationRepository.clearApplicationDataCache(oldSignature.getAppId());
+                // appId 维度逐出同时覆盖旧版本（RETIRING 重叠窗口语义不变）与新版本条目
+                credentialCacheEvictService.evictByAppId(oldSignature.getAppId());
                 return new IssuedApplicationSignature(
                         normalizedKey, Integer.valueOf(rotated.getNewKeyVersion()),
                         new SignatureSecretMaterial(secret));
@@ -548,6 +559,7 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
         signature.setAppSecret(null);
         ArgumentAssert.isTrue(applicationSignatureRepository.updateById(signature), "签名凭据吊销失败");
         applicationRepository.clearApplicationDataCache(signature.getAppId());
+        credentialCacheEvictService.evictByKey(normalizedKey, String.valueOf(keyVersion));
     }
 
     /**
@@ -579,6 +591,8 @@ public class ApplicationSignatureServiceImpl implements ApplicationSignatureServ
             ArgumentAssert.isTrue(applicationSignatureRepository.updateById(signature),
                     "过期签名凭据更新失败");
             applicationRepository.clearApplicationDataCache(signature.getAppId());
+            credentialCacheEvictService.evictByKey(
+                    expiredKey.substring(0, separator), expiredKey.substring(separator + 1));
             count++;
         }
         return count;

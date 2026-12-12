@@ -203,7 +203,11 @@ class RequestSignatureVerifyExecutorTest {
         properties.setTimestampSkew(Duration.ofMinutes(5));
         properties.setNonceTtl(Duration.ofMinutes(10));
         return new RequestSignatureVerifyExecutor(nonceStore, clock, properties,
-                signatureMetricsService, credentials);
+                signatureMetricsService, credentials,
+                // T3 骨架:关闭态重验支撑(isEnabled=false → 失败直接抛原异常,行为与现状一致)
+                new org.apollo.data.gateway.infrastructure.framework.cache.CredentialReverifySupport(
+                        new org.apollo.data.gateway.infrastructure.framework.cache.SignatureCredentialCache(
+                                new org.apollo.data.gateway.infrastructure.framework.cache.GatewayPerformanceProperties())));
     }
 
     private RequestSignatureVerifyExecutor executorWithResolver(Clock clock) {

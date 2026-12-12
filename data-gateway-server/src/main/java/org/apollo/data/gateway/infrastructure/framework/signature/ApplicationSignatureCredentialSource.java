@@ -1,11 +1,8 @@
 package org.apollo.data.gateway.infrastructure.framework.signature;
 
 import com.github.sparkzxl.signature.core.CredentialVersionState;
-import com.github.sparkzxl.signature.core.SignatureCredentialDescriptor;
 import com.github.sparkzxl.signature.core.SignatureCredentialSnapshot;
 import com.github.sparkzxl.signature.core.SignatureCredentialSource;
-import com.github.sparkzxl.signature.core.SignatureProfile;
-import com.github.sparkzxl.signature.core.SignatureSecretMaterial;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -14,11 +11,19 @@ import java.util.Arrays;
 
 import org.apollo.data.gateway.domain.repository.application.ApplicationSignatureRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
+import org.apollo.data.gateway.infrastructure.framework.cache.CachedCredential;
+import org.apollo.data.gateway.infrastructure.framework.cache.GatewayPerformanceProperties;
+import org.apollo.data.gateway.infrastructure.framework.cache.SignatureCredentialCache;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 /**
  * 从 sys_application_signature 精确按 (AK,keyVersion) 解析签名凭据。
+ * <p>
+ * 性能优化 T3（方案 4.2.1）：开关 {@code data-gateway.performance.credential-cache.enabled}
+ * 启用后经 {@link SignatureCredentialCache} loading 单飞读取（命中免查库）；关闭（骨架态
+ * 默认）时直查库，行为与现状逐字节一致。缓存条目为私有副本持有者
+ * {@link CachedCredential}，命中时克隆重建一次性快照；逐出由 removalListener 清零。
  *
  * @author zhouxinlei
  * @since 2026-11-13
@@ -27,17 +32,21 @@ import org.springframework.util.StringUtils;
 public class ApplicationSignatureCredentialSource implements SignatureCredentialSource {
     private final ApplicationSignatureRepository repository;
     private final SignatureSecretCipher cipher;
+    private final SignatureCredentialCache credentialCache;
 
     /**
      * 创建 DB-backed 签名凭据来源。
      *
      * @param repository 版本化凭据仓储
      * @param cipher secret 解密器
+     * @param credentialCache 凭据本地缓存（骨架态开关默认关闭）
      */
     public ApplicationSignatureCredentialSource(
-            ApplicationSignatureRepository repository, SignatureSecretCipher cipher) {
+            ApplicationSignatureRepository repository, SignatureSecretCipher cipher,
+            SignatureCredentialCache credentialCache) {
         this.repository = repository;
         this.cipher = cipher;
+        this.credentialCache = credentialCache;
     }
 
     @Override
@@ -53,6 +62,22 @@ public class ApplicationSignatureCredentialSource implements SignatureCredential
                 || !keyVersion.matches("[1-9][0-9]{0,9}")) {
             return null;
         }
+        if (!credentialCache.isEnabled()) {
+            // 骨架态：直查库，行为与现状逐字节一致
+            CachedCredential resolved = resolveFromDb(accessKeyId, keyVersion);
+            return resolved == null ? null : resolved.toSnapshot();
+        }
+        // loading 单飞：同键并发 miss 仅一个请求回源，loader 返回 null 不缓存
+        CachedCredential cached = credentialCache.get(
+                credentialCache.keyOf(accessKeyId, keyVersion),
+                ignored -> resolveFromDb(accessKeyId, keyVersion));
+        return cached == null ? null : cached.toSnapshot();
+    }
+
+    /**
+     * 现状 DB 解析逻辑（快照字段抽取为缓存条目构造；解密产物即用即清，仅存入条目私有副本）。
+     */
+    private CachedCredential resolveFromDb(String accessKeyId, String keyVersion) {
         ApplicationSignature signature =
                 repository.getByAppKeyAndKeyVersion(accessKeyId, Integer.valueOf(keyVersion));
         if (signature == null || !Boolean.TRUE.equals(signature.getEnabled())
@@ -73,18 +98,14 @@ public class ApplicationSignatureCredentialSource implements SignatureCredential
             if (state == null) {
                 return null;
             }
-            SignatureCredentialDescriptor descriptor = new SignatureCredentialDescriptor(
-                    accessKeyId,
+            return new CachedCredential(
                     signature.getAppId(),
+                    accessKeyId,
                     keyVersion,
-                    true,
                     toInstant(signature.getValidFrom()),
                     toInstant(signature.getValidUntil()),
-                    0L,
-                    "DATA_GATEWAY_DB",
-                    SignatureProfile.SCHEME,
-                    state);
-            return new SignatureCredentialSnapshot(descriptor, new SignatureSecretMaterial(secret));
+                    state,
+                    secret);
         } finally {
             Arrays.fill(secret, (byte) 0);
         }
