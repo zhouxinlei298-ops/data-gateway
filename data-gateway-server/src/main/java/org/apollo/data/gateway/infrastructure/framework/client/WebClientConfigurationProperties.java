@@ -44,6 +44,39 @@ public class WebClientConfigurationProperties {
      * 响应超时
      */
     private Duration responseTimeout = Duration.ofSeconds(30);
+    /**
+     * 全局共享连接池（性能优化 T5，方案 4.2.3）：所有 WebClient 共用同一 ConnectionProvider，
+     * per-host 命名子上下文仅保留超时隔离，禁止按目标地址建独立池。
+     */
+    private Pool pool = new Pool();
+
+    @Data
+    public static class Pool {
+        /**
+         * 是否启用显式全局连接池；false 时回退 Reactor Netty 默认全局池（现状行为）。
+         */
+        private boolean enabled = true;
+        /**
+         * 全局连接上限（评审拍板初始 300，压测逐档调）。
+         */
+        private int maxConnections = 300;
+        /**
+         * 等待队列上限。
+         */
+        private int pendingAcquireMaxCount = 500;
+        /**
+         * 连接最大空闲时间。
+         */
+        private Duration maxIdleTime = Duration.ofSeconds(60);
+        /**
+         * 空闲连接回收策略：true=lifo（默认），false=fifo。
+         */
+        private boolean lifo = true;
+        /**
+         * 目标地址（WebClient 命名子上下文）数量告警阈值，超限打 WARN（指标始终暴露）。
+         */
+        private int targetContextsAlertThreshold = 50;
+    }
 
     /**
      * 是否匹配

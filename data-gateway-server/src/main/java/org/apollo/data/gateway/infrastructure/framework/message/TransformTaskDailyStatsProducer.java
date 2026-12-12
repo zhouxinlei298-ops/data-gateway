@@ -45,6 +45,7 @@ public class TransformTaskDailyStatsProducer {
      */
     public Mono<Void> sendAsync(List<TransformTaskDailyStats> statsList,
                                 Map<String, Object> localContextMap) {
+        // 已知使用默认 boundedElastic 池，属非热点链路，暂不动（见方案 4.2.4，性能优化 T5 范围界定）
         return Mono.fromRunnable(() -> send(statsList, localContextMap))
                 .subscribeOn(Schedulers.boundedElastic())
                 .then();
