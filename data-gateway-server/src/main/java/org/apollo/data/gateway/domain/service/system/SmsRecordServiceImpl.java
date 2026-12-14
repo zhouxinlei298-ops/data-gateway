@@ -1,7 +1,12 @@
 package org.apollo.data.gateway.domain.service.system;
 
 import com.google.common.net.HttpHeaders;
+import com.github.sparkzxl.core.util.ArgumentAssert;
 import jakarta.servlet.http.HttpServletResponse;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -60,6 +65,7 @@ public class SmsRecordServiceImpl implements SmsRecordService {
         SmsRecord smsRecord = convertPageQuerySmsRecord(smsRecordDto);
         QueryWrapper<SmsRecord> queryWrapper = new QueryWrapper<>(smsRecord);
         queryWrapper.lt(beforeId != null, "id", beforeId).orderByDesc("id");
+        applyCreateTimeRange(queryWrapper, smsRecordDto.getCreateTimeList());
         buildPageQueryWrapper(smsRecord, queryWrapper);
         Page<SmsRecord> smsRecordPage = smsRecordRepository.page(page, queryWrapper);
         return assignment(convertSmsRecordVoPage(smsRecordPage));
@@ -74,6 +80,38 @@ public class SmsRecordServiceImpl implements SmsRecordService {
      */
     private void queryPageCheck(SmsRecordDTO smsRecordDto) {
 
+    }
+
+    /**
+     * 追加发送时间范围条件（create_time GTE/LTE）。
+     *
+     * @param queryWrapper 查询包装器
+     * @param createTimeList 发送时间范围（[开始, 结束]，yyyy-MM-dd HH:mm:ss 或 yyyy-MM-dd）
+     */
+    private void applyCreateTimeRange(QueryWrapper<SmsRecord> queryWrapper, List<String> createTimeList) {
+        if (createTimeList == null || createTimeList.isEmpty()) {
+            return;
+        }
+        LocalDateTime start = parseCreateTime(createTimeList.get(0), true);
+        LocalDateTime end = createTimeList.size() > 1 ? parseCreateTime(createTimeList.get(1), false) : null;
+        if (start != null && end != null) {
+            ArgumentAssert.isFalse(start.isAfter(end), "发送时间范围有误，开始时间不能大于结束时间");
+        }
+        queryWrapper.ge(start != null, "create_time", start);
+        queryWrapper.le(end != null, "create_time", end);
+    }
+
+    private LocalDateTime parseCreateTime(String text, boolean startOfDay) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDateTime.parse(text, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        } catch (DateTimeParseException ignored) {
+            // 仅传日期时按当天起始/结束时刻展开
+        }
+        LocalDate date = LocalDate.parse(text, DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        return startOfDay ? date.atStartOfDay() : date.atTime(23, 59, 59);
     }
 
     /**
