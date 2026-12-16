@@ -13,6 +13,7 @@
 
 - [`../GLOSSARY.md`](../GLOSSARY.md) — 领域术语表（数据面/管理面、读缓存模型、失效传播延迟、单飞等）
 - [`adr/0001-local-read-cache-consistency.md`](./adr/0001-local-read-cache-consistency.md) — ADR-0001 数据面配置读缓存的最终一致语义
+- [`adr/0002-exchange-data-api-naming.md`](./adr/0002-exchange-data-api-naming.md) — ADR-0002 开放接口命名演进：V4 exchangeData 与多 path 兼容
 
 ## 操作指南（活文档）
 
