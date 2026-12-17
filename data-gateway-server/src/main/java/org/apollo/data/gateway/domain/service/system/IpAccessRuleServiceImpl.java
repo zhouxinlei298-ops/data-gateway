@@ -18,6 +18,7 @@ import org.apollo.data.gateway.domain.repository.application.ApplicationReposito
 import org.apollo.data.gateway.domain.repository.system.IpAccessRuleRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
+import org.apollo.data.gateway.infrastructure.utils.IpCidrValidator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -269,6 +270,7 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
      * @since 2025-07-29
      */
     private void saveCheck(IpAccessRuleSaveDTO ipAccessRuleSaveDto) {
+        checkCidrIpFormat(ipAccessRuleSaveDto.getCidrIp());
         long count = ipAccessRuleRepository.count(new LambdaQueryWrapper<IpAccessRule>()
                 .eq(IpAccessRule::getAppId, ipAccessRuleSaveDto.getAppId())
                 .eq(IpAccessRule::getCidrIp, ipAccessRuleSaveDto.getCidrIp()));
@@ -321,6 +323,7 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
      * @since 2025-07-29
      */
     private void updateCheck(IpAccessRuleUpdateDTO ipAccessRuleUpdateDto) {
+        checkCidrIpFormat(ipAccessRuleUpdateDto.getCidrIp());
         long count = ipAccessRuleRepository.count(new LambdaQueryWrapper<IpAccessRule>()
                 .ne(IpAccessRule::getId, ipAccessRuleUpdateDto.getId())
                 .eq(IpAccessRule::getAppId, ipAccessRuleUpdateDto.getAppId())
@@ -329,6 +332,13 @@ public class IpAccessRuleServiceImpl implements IpAccessRuleService {
         Application application = applicationRepository.getByAppId(ipAccessRuleUpdateDto.getAppId());
         ArgumentAssert.notNull(application, "应用不存在");
         ipAccessRuleUpdateDto.setAppName(application.getAppName());
+    }
+
+    /**
+     * 校验 IP 网段/IP 的格式（IPv4/IPv6 精确地址或 CIDR 网段）。
+     */
+    private void checkCidrIpFormat(String cidrIp) {
+        ArgumentAssert.isTrue(IpCidrValidator.isValidIpOrCidr(cidrIp), "IP网段（CIDR格式）/IP格式不正确");
     }
 
     /**
