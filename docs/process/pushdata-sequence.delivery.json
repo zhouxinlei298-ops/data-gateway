@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "ebc67e13-4221-4799-afa5-48d5a2485c67",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/.archify/sequence-pushdata-20261210-213140/pushdata-sequence.json",
+  "output": "/Users/zhouxinlei/IdeaProjects/data-gateway-project/data-gateway/docs/process/pushdata-sequence.html",
+  "specification": {
+    "sha256": "b11ad84dcd0b25f74ddf4d30bdf112d31c08135d76adc63e1722c65d4a178a4c",
+    "bytes": 7139
+  },
+  "artifact": {
+    "sha256": "e2a289bff5d1953f9e195d30e3cf7f881115de044a7bc12c866bc5db83614256",
+    "bytes": 935755
+  }
+}

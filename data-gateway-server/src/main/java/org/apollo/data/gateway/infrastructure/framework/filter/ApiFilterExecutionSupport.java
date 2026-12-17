@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.apollo.data.gateway.infrastructure.framework.context.ReactorRequestContextHolder;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Scheduler;
 import reactor.core.scheduler.Schedulers;
 
 import java.util.Map;
@@ -12,8 +13,14 @@ import java.util.concurrent.Callable;
  * ApiFilter 链路中的阻塞任务执行辅助类。
  * <p>
  * `/openapi/**` 热点链路整体以 Reactor {@link Mono} 组合执行，但部分存量能力仍依赖同步
- * MyBatis、MongoDB、缓存访问或 CPU 密集型转换。该类统一将这些同步任务切换到
- * {@link Schedulers#boundedElastic()}，避免阻塞调用方所在的 Reactor 线程。
+ * MyBatis、MongoDB、缓存访问或 CPU 密集型转换。该类统一将这些同步任务切换到专用阻塞
+ * 调度器，避免阻塞调用方所在的 Reactor 线程。
+ * <p>
+ * 性能优化 T5（方案 4.2.4）：默认调度器由 {@code Schedulers.boundedElastic()} 全局默认池
+ * 改为专用 {@code gateway-blocking} 池（{@code newBoundedElastic(max(10×CPU, 200), 10000)}），
+ * 容量参数经 {@code data-gateway.performance.blocking-scheduler.*} 配置并支持 Nacos 热更新
+ * （由 {@code GatewayBlockingSchedulerConfiguration} 装配并经 {@link #use(Scheduler)} 注入）。
+ * 默认实例与配置实例参数一致；队列深度/活跃线程经 Micrometer gauge 暴露。
  * <p>
  * 同时，任务执行前会从 Reactor Context 中恢复 {@link RequestLocalContextHolder}
  * 所需的请求上下文，并在任务结束后清理线程本地变量，保证跨线程执行时仍能读取租户、
@@ -21,7 +28,30 @@ import java.util.concurrent.Callable;
  */
 public final class ApiFilterExecutionSupport {
 
+    /** 专用阻塞调度器；Spring 装配后由 {@code GatewayBlockingSchedulerConfiguration} 注入。 */
+    private static volatile Scheduler scheduler =
+            Schedulers.newBoundedElastic(
+                    Math.max(Runtime.getRuntime().availableProcessors() * 10, 200), 10000, "gateway-blocking");
+
     private ApiFilterExecutionSupport() {
+    }
+
+    /**
+     * 注入配置化的专用阻塞调度器（替换默认实例并释放其线程）。
+     *
+     * @param configured 配置化调度器（gateway-blocking）
+     */
+    public static void use(Scheduler configured) {
+        Scheduler previous = scheduler;
+        scheduler = configured;
+        if (previous != null && previous != configured) {
+            previous.dispose();
+        }
+    }
+
+    /** 当前生效的专用阻塞调度器（供指标注册与测试观察）。 */
+    public static Scheduler currentScheduler() {
+        return scheduler;
     }
 
     /**
@@ -45,7 +75,7 @@ public final class ApiFilterExecutionSupport {
                 } finally {
                     RequestLocalContextHolder.remove();
                 }
-            }).subscribeOn(Schedulers.boundedElastic());
+            }).subscribeOn(scheduler);
         });
     }
 

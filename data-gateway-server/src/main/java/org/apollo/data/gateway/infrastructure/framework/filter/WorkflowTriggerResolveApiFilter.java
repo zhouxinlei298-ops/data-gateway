@@ -98,7 +98,7 @@ public class WorkflowTriggerResolveApiFilter implements ApiFilter, Ordered {
         if (context != null) {
             String workflowKey = context.getWorkflowDefinition() != null
                     ? context.getWorkflowDefinition().getWorkflowKey() : "unknown";
-            log.info("命中工作流路由，workflowKey={}, nodeKey={}, businessKeyCode={}, businessKeyValue={}, workflowInstanceId={}, routeDecision={}, duplicate={}",
+            log.debug("命中工作流路由，workflowKey={}, nodeKey={}, businessKeyCode={}, businessKeyValue={}, workflowInstanceId={}, routeDecision={}, duplicate={}",
                     workflowKey,
                     context.getCurrentNode() == null ? null : context.getCurrentNode().getNodeKey(),
                     context.getBusinessKeyCode(),

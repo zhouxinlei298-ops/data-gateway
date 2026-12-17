@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsService;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDailyStatsDTO;
+import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsSummaryVO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskDailyStatsVO;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,7 +28,7 @@ import java.util.List;
 @Slf4j
 @ResponseResult
 @RestController
-@RequestMapping("/transform-task-daily-stats")
+@RequestMapping("/admin/transform-task-daily-stats")
 @Tag(name = "数据转换任务每日统计管理")
 @RequiredArgsConstructor
 public class TransformTaskDailyStatsController {
@@ -58,6 +59,13 @@ public class TransformTaskDailyStatsController {
     @GetMapping("/getById")
     public TransformTaskDailyStatsVO getTransformTaskDailyStatsById(@RequestParam(value = "id") Long id) {
         return transformTaskDailyStatsService.getById(id);
+    }
+
+    @Operation(summary = "任务执行累计统计查询（跨租户汇总）", method = "GET")
+    @HttpRequestLog(value = "任务执行累计统计查询")
+    @GetMapping("/summary")
+    public TransformTaskDailyStatsSummaryVO transformTaskDailyStatsSummary() {
+        return transformTaskDailyStatsService.summaryTotals();
     }
 
 }

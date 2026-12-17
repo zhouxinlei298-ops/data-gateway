@@ -1,0 +1,5 @@
+# 本地压测资产整体不入版本库(仅本地留存):
+# 脚本与 compose 强绑定本机环境(2C8G Docker Desktop、压测专用凭据、内部配置模板),
+# dev/test 环境不做压测,如需在其他环境复现请依据 docs/validation/performance-optimization-20261210/ 报告重建。
+/*
+!/.gitignore

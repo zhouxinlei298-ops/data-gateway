@@ -297,35 +297,51 @@ class TransformTaskServiceImplTest {
         when(apiRepository.getApiByModelCode("target-app", "target-model")).thenReturn(targetApi);
         MappingRuleSkeletonProvider skeletonProvider = new MappingRuleSkeletonProvider();
 
+        TransformTaskMutationSupport mutationSupport = new TransformTaskMutationSupport(
+                transformTaskRepository,
+                dataMappingRepository,
+                fieldMappingRepository,
+                apiRequestFieldRepository,
+                apiRepository,
+                modelRepository,
+                mock(MappingRuleRepository.class),
+                new MappingRuleConfigParser(skeletonProvider),
+                skeletonProvider,
+                new MappingModePluginRegistry());
         return new TransformTaskServiceImpl(
                 transformTaskRepository,
                 dataMappingRepository,
                 fieldMappingRepository,
                 apiRequestFieldRepository,
                 apiResponseFieldRepository,
-                apiRepository,
                 applicationRepository,
-                modelRepository,
-                mock(MappingRuleRepository.class),
-                new MappingRuleConfigParser(skeletonProvider),
-                skeletonProvider,
-                new MappingModePluginRegistry());
+                mutationSupport,
+                mock(TransformTaskExcelImporter.class),
+                mock(TransformTaskExcelExporter.class));
     }
 
     private TransformTaskServiceImpl service(TransformTaskRepository transformTaskRepository,
                                              FieldMappingRepository fieldMappingRepository) {
+        TransformTaskMutationSupport mutationSupport = new TransformTaskMutationSupport(
+                transformTaskRepository,
+                mock(DataMappingRepository.class),
+                fieldMappingRepository,
+                mock(ApiRequestFieldRepository.class),
+                mock(ApiRepository.class),
+                mock(ModelRepository.class),
+                mock(MappingRuleRepository.class),
+                mock(MappingRuleConfigParser.class),
+                mock(MappingRuleSkeletonProvider.class),
+                mock(MappingModePluginRegistry.class));
         return new TransformTaskServiceImpl(
                 transformTaskRepository,
                 mock(DataMappingRepository.class),
                 fieldMappingRepository,
                 mock(ApiRequestFieldRepository.class),
                 mock(ApiResponseFieldRepository.class),
-                mock(ApiRepository.class),
                 mock(ApplicationRepository.class),
-                mock(ModelRepository.class),
-                mock(MappingRuleRepository.class),
-                mock(MappingRuleConfigParser.class),
-                mock(MappingRuleSkeletonProvider.class),
-                mock(MappingModePluginRegistry.class));
+                mutationSupport,
+                mock(TransformTaskExcelImporter.class),
+                mock(TransformTaskExcelExporter.class));
     }
 }

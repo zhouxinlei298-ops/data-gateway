@@ -111,7 +111,8 @@ class ApiFilterImplementationArchitectureTest {
         org.assertj.core.api.Assertions.assertThat(source)
                 .contains("CacheService")
                 .contains("CacheKeyDefinition.IP_ACCESS_RULE")
-                .contains("cacheService.get");
+                // 性能优化 T4：读取经 HotspotCacheTtl 兜底组件（仍走 CacheService，回填追加 7d±2h TTL）
+                .contains("hotspotCacheTtl.get(cacheService");
     }
 
     @Test
@@ -122,7 +123,8 @@ class ApiFilterImplementationArchitectureTest {
         org.assertj.core.api.Assertions.assertThat(Files.readString(environmentVariableRepository))
                 .contains("CacheService")
                 .contains("CacheKeyDefinition.ENVIRONMENT_VARIABLE")
-                .contains("cacheService.get");
+                // 性能优化 T4：读取经 HotspotCacheTtl 兜底组件（仍走 CacheService，回填追加 7d±2h TTL）
+                .contains("hotspotCacheTtl.get(cacheService");
         org.assertj.core.api.Assertions.assertThat(Files.readString(schemaResolver))
                 .as("Schema resolver should use the cached repository method instead of constructing an uncached query")
                 .contains("environmentVariableRepository.listByAppId(targetAppId)")

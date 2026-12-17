@@ -111,7 +111,7 @@ public class BatchTaskExecutionService {
                 .doOnNext(result -> {
                     long batchDuration = ChronoUnit.MILLIS.between(batchStartTime, LocalDateTime.now());
                     totalExecutionTime.addAndGet(batchDuration);
-                    log.info("批次任务执行完成: 成功={}, 失败={}, 总耗时={}ms",
+                    log.debug("批次任务执行完成: 成功={}, 失败={}, 总耗时={}ms",
                             result.successCount(), result.failedCount(), batchDuration);
                 });
     }

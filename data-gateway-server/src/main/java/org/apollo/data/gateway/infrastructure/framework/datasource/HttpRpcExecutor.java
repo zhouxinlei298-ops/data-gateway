@@ -133,7 +133,7 @@ public class HttpRpcExecutor implements RpcExecutor {
         String uri = createRequestUri(httpStatement, method, payload);
         String circuitBreakerName = resolveCircuitBreakerName(appName, method, baseUri);
 
-        log.info("准备发送HTTP请求 - 方法: {}, URI: {}", method, uri);
+        log.debug("准备发送HTTP请求 - 方法: {}, URI: {}", method, uri);
         log.debug("请求头参数: {}", headerMap);
         log.debug("请求体参数: {}", payload);
 
@@ -194,7 +194,7 @@ public class HttpRpcExecutor implements RpcExecutor {
 
     private Mono<String> handleResponse(ClientResponse response) {
         HttpStatusCode status = response.statusCode();
-        log.info("HTTP请求响应 - 状态码: {}", status);
+        log.debug("HTTP请求响应 - 状态码: {}", status);
         if (status.is2xxSuccessful()) {
             return response.bodyToMono(String.class);
         } else if (status == HttpStatus.FOUND) {
@@ -204,7 +204,7 @@ public class HttpRpcExecutor implements RpcExecutor {
                     .orElseThrow(() -> new RpcResponseException("302重定向但缺少Location头"));
 
             String errorMessage = StrFormatter.format("检测到302重定向，新URL: {}", location);
-            log.info(errorMessage);
+            log.debug(errorMessage);
             return Mono.error(new RpcResponseException(String.format("HTTP请求失败，状态码: %d，详情: %s", status.value(), errorMessage)));
         } else {
             return response.bodyToMono(String.class).flatMap(body -> {

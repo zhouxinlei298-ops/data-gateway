@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.github.sparkzxl.cache.service.CacheService;
 import org.apollo.data.gateway.domain.repository.system.IpAccessRuleRepository;
 import org.apollo.data.gateway.infrastructure.entity.system.IpAccessRule;
+import org.apollo.data.gateway.infrastructure.framework.cache.HotspotCacheTtl;
 import org.apollo.data.gateway.infrastructure.mapper.IpAccessRuleMapper;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,11 +29,15 @@ public class IpAccessRuleRepositoryImpl extends ServiceImpl<IpAccessRuleMapper, 
     @Autowired
     private CacheService cacheService;
 
+    @Autowired
+    private HotspotCacheTtl hotspotCacheTtl;
+
     @Override
     public List<IpAccessRule> listByAppId(String appId) {
         String cacheKey = StrUtil.format(CacheKeyDefinition.IP_ACCESS_RULE, appId);
         Function<String, List<IpAccessRule>> loader = k -> baseMapper.listByAppId(appId);
-        return cacheService.get(cacheKey, loader);
+        // 性能优化 T4：热点 key 回填追加 7d±2h TTL 兜底（del 为主、TTL 保底）
+        return hotspotCacheTtl.get(cacheService, cacheKey, loader);
     }
 
     @Override

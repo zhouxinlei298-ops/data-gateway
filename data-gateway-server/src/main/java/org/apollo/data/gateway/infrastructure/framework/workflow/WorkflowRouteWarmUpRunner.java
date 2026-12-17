@@ -32,7 +32,7 @@ public class WorkflowRouteWarmUpRunner implements ApplicationRunner {
                     new LambdaQueryWrapper<WorkflowDefinition>()
                             .eq(WorkflowDefinition::getStatus, Boolean.TRUE));
             if (enabledWorkflows == null || enabledWorkflows.isEmpty()) {
-                log.info("工作流路由缓存预热：没有已启用的工作流定义，跳过预热");
+                log.debug("工作流路由缓存预热：没有已启用的工作流定义，跳过预热");
                 return;
             }
             int success = 0;
@@ -44,7 +44,7 @@ public class WorkflowRouteWarmUpRunner implements ApplicationRunner {
                     log.warn("工作流路由缓存预热失败，workflowId={}：{}", definition.getId(), e.getMessage());
                 }
             }
-            log.info("工作流路由缓存预热完成：成功 {} / 共 {} 个工作流", success, enabledWorkflows.size());
+            log.debug("工作流路由缓存预热完成：成功 {} / 共 {} 个工作流", success, enabledWorkflows.size());
         } catch (Exception e) {
             log.error("工作流路由缓存预热异常", e);
         }

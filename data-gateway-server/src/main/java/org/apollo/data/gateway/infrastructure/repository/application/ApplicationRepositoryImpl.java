@@ -8,6 +8,7 @@ import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
+import org.apollo.data.gateway.infrastructure.framework.cache.HotspotCacheTtl;
 import org.apollo.data.gateway.infrastructure.mapper.ApplicationMapper;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.apollo.gateway.common.entity.ApplicationData;
@@ -31,18 +32,22 @@ public class ApplicationRepositoryImpl extends ServiceImpl<ApplicationMapper, Ap
     @Autowired
     private CacheService cacheService;
 
+    @Autowired
+    private HotspotCacheTtl hotspotCacheTtl;
+
     @Override
     public ApplicationData getApplicationDataByAppId(String appId) {
         String applicationDataCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION_DATA, appId);
         Function<String, ApplicationData> loader = k -> baseMapper.selectApplicationDataByAppId(appId);
-        return cacheService.get(applicationDataCacheId, loader);
+        // 性能优化 T4：热点 key 回填追加 7d±2h TTL 兜底（del 为主、TTL 保底）
+        return hotspotCacheTtl.get(cacheService, applicationDataCacheId, loader);
     }
 
     @Override
     public Application getByAppId(String appId) {
         String applicationCacheId = StrUtil.format(CacheKeyDefinition.APPLICATION, RequestLocalContextHolder.getTenantId(), appId);
         Function<String, Application> loader = k -> baseMapper.selectByAppId(appId);
-        return cacheService.get(applicationCacheId, loader);
+        return hotspotCacheTtl.get(cacheService, applicationCacheId, loader);
     }
 
     @Override

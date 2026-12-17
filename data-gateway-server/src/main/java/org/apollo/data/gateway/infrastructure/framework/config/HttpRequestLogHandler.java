@@ -6,6 +6,7 @@ import com.github.sparkzxl.alarm.send.AlarmClient;
 import com.github.sparkzxl.log.entity.RequestInfoLog;
 import com.google.common.collect.Maps;
 import lombok.extern.slf4j.Slf4j;
+import org.apollo.data.gateway.infrastructure.framework.utils.SensitiveDataMasker;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -48,12 +49,13 @@ public class HttpRequestLogHandler {
 
     public Consumer<RequestInfoLog> getConsumer() {
         return requestInfoLog -> {
+            // 访问日志保留 info（SLS 采集来源），但入参必须先脱敏：手机号/密码/token 字段掩码（性能优化 T1）。
             log.info("请求接口名【{}】,请求IP【{}】,请求接口：【{}】请求耗时：【{}】,请求入参【{}】",
                     requestInfoLog.getCategory(),
                     requestInfoLog.getIp(),
                     requestInfoLog.getRequestUrl(),
                     requestInfoLog.getConsumingTime(),
-                    requestInfoLog.getRequestParams());
+                    SensitiveDataMasker.mask(requestInfoLog.getRequestParams()));
             long maxThreshold = TimeUnit.SECONDS.toMillis(5);
             if (requestInfoLog.getConsumingTime() != null && requestInfoLog.getConsumingTime() > maxThreshold) {
                 AlarmRequest request = new AlarmRequest();

@@ -33,6 +33,9 @@ import org.apollo.data.gateway.infrastructure.repository.system.SmsConfigReposit
 import org.apollo.data.gateway.infrastructure.repository.system.SmsTemplateRepositoryImpl;
 import org.apollo.data.gateway.infrastructure.repository.system.TenantInfoRepositoryImpl;
 import org.apollo.data.gateway.infrastructure.repository.system.TenantSmsConfigRepositoryImpl;
+import org.apollo.data.gateway.interfaces.controller.system.SmsConfigController;
+import org.apollo.data.gateway.interfaces.controller.system.SmsTemplateController;
+import org.apollo.data.gateway.interfaces.controller.system.TenantSmsConfigController;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -257,9 +260,9 @@ class SmsManagementPersistenceIntegrationTest {
         // Deliberately scoped to MVC serialization/validation and real service
         // persistence, not application auth.
         return org.springframework.test.web.servlet.setup.MockMvcBuilders
-            .standaloneSetup(new org.apollo.data.gateway.interfaces.controller.SmsConfigController(configs),
-                    new org.apollo.data.gateway.interfaces.controller.SmsTemplateController(templates),
-                    new org.apollo.data.gateway.interfaces.controller.TenantSmsConfigController(mounts))
+            .standaloneSetup(new SmsConfigController(configs),
+                    new SmsTemplateController(templates),
+                    new TenantSmsConfigController(mounts))
             .build();
     }
 

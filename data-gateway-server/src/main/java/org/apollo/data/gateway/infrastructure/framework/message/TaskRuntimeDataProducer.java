@@ -57,6 +57,7 @@ public class TaskRuntimeDataProducer {
                                 Map<String, Object> localContextMap,
                                 WorkflowRuntimeContext runtimeContext,
                                 WorkflowNodeInstanceDocument currentNodeInstance) {
+        // 已知使用默认 boundedElastic 池，属非热点链路，暂不动（见方案 4.2.4，性能优化 T5 范围界定）
         return Mono.fromRunnable(() -> send(taskInstances, taskLogs, localContextMap, runtimeContext, currentNodeInstance))
                 .subscribeOn(Schedulers.boundedElastic())
                 .then();
@@ -90,7 +91,7 @@ public class TaskRuntimeDataProducer {
             currentTaskInstanceId = currentNodeInstance.getCurrentTaskInstanceId();
         }
         String workflowInstanceId = runtimeContext == null ? null : runtimeContext.getWorkflowInstanceId();
-        log.info("发送【转换任务数据持久化】保存消息开始，binding={}, taskInstanceCount={}, taskLogCount={}, hasWorkflow={}, workflowInstanceId={}, nodeKey={}, taskInstanceId={}",
+        log.debug("发送【转换任务数据持久化】保存消息开始，binding={}, taskInstanceCount={}, taskLogCount={}, hasWorkflow={}, workflowInstanceId={}, nodeKey={}, taskInstanceId={}",
                 TaskRuntimeDataStreamBindings.TASK_RUNTIME_DATA_OUT,
                 size(taskInstances),
                 size(taskLogs),
@@ -103,7 +104,7 @@ public class TaskRuntimeDataProducer {
             if (!sent) {
                 throw new IllegalStateException("【转换任务数据持久化】保存消息发送失败");
             }
-            log.info("发送【转换任务数据持久化】保存消息成功，binding={}, taskInstanceCount={}, taskLogCount={}, hasWorkflow={}, workflowInstanceId={}",
+            log.debug("发送【转换任务数据持久化】保存消息成功，binding={}, taskInstanceCount={}, taskLogCount={}, hasWorkflow={}, workflowInstanceId={}",
                     TaskRuntimeDataStreamBindings.TASK_RUNTIME_DATA_OUT,
                     size(taskInstances),
                     size(taskLogs),

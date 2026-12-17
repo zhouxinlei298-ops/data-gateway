@@ -14,6 +14,15 @@ package org.apollo.data.gateway.infrastructure.framework.constant;
 public class GatewayConstant {
 
     /**
+     * 请求早期配置预取容器的上下文属性键（性能优化 T4 读合并）。
+     * <p>
+     * 由 {@code IpAccessValidationApiFilter} 填充，后续过滤器消费，
+     * 详见 {@link org.apollo.data.gateway.infrastructure.framework.cache.RequestConfigPrefetcher}。
+     * </p>
+     */
+    public static final String GATEWAY_REQUEST_CONFIG_PREFETCH = "gateway_request_config_prefetch";
+
+    /**
      * 源应用 API 数据的上下文属性键。
      * <p>
      * 用于存储经过应用认证后解析出的源 API 定义数据，

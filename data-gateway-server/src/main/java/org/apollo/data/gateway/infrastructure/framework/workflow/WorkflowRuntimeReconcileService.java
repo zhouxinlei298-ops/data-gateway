@@ -106,7 +106,7 @@ public class WorkflowRuntimeReconcileService {
         if (CollectionUtils.isEmpty(staleNodes)) {
             return;
         }
-        log.info("工作流补偿对账：发现 {} 个超时 RUNNING 节点，阈值={} 分钟", staleNodes.size(), TIMEOUT_MINUTES);
+        log.debug("工作流补偿对账：发现 {} 个超时 RUNNING 节点，阈值={} 分钟", staleNodes.size(), TIMEOUT_MINUTES);
 
         // 无关联任务实例的节点直接标记失败
         List<WorkflowNodeInstanceDocument> nodesWithoutTaskId = new ArrayList<>();
@@ -148,7 +148,7 @@ public class WorkflowRuntimeReconcileService {
                 }
                 Integer taskStatus = taskInstance.getStatus();
                 if (taskStatus != null && TASK_TERMINAL_STATUS.contains(taskStatus)) {
-                    log.info("工作流补偿对账：节点任务实例已终态但节点仍 RUNNING，待批量推进 " +
+                    log.debug("工作流补偿对账：节点任务实例已终态但节点仍 RUNNING，待批量推进 " +
                                     "workflowInstanceId={}, nodeKey={}, taskInstanceId={}, taskStatus={}",
                             node.getWorkflowInstanceId(), node.getNodeKey(),
                             node.getCurrentTaskInstanceId(), taskStatus);
@@ -187,7 +187,7 @@ public class WorkflowRuntimeReconcileService {
             }
         }
 
-        log.info("工作流补偿对账完成：修正 {} / {} 个节点", reconciled, staleNodes.size());
+        log.debug("工作流补偿对账完成：修正 {} / {} 个节点", reconciled, staleNodes.size());
         metricsService.recordReconcile(staleNodes.size(), reconciled);
     }
 
@@ -227,7 +227,7 @@ public class WorkflowRuntimeReconcileService {
                         .set("errorMessage", reason)
                         .set("finishedAt", LocalDateTime.now()),
                 WorkflowNodeInstanceDocument.class);
-        log.info("工作流补偿对账：节点标记失败结果 workflowInstanceId={}, nodeKey={}, matched={}, modified={}",
+        log.debug("工作流补偿对账：节点标记失败结果 workflowInstanceId={}, nodeKey={}, matched={}, modified={}",
                 node.getWorkflowInstanceId(), node.getNodeKey(),
                 result == null ? 0 : result.getMatchedCount(),
                 result == null ? 0 : result.getModifiedCount());

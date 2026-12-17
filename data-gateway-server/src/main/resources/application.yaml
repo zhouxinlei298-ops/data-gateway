@@ -59,7 +59,5 @@ logging:
   level:
     io.seata.spring.annotation.GlobalTransactionScanner: off
     com.alibaba.druid.pool.DruidAbstractDataSource: error
-    org.apollo.data.gateway.infrastructure.mapper: debug
-    org.springframework.data.mongodb.core.MongoTemplate: debug
     io.github.resilience4j: info
     com.alibaba.cloud.sentinel.endpoint: error

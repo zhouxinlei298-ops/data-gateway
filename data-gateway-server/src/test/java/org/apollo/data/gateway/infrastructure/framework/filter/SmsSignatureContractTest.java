@@ -139,7 +139,8 @@ class SmsSignatureContractTest {
 
         SignatureProperties properties = new SignatureProperties();
         RequestSignatureVerifyExecutor executor = new RequestSignatureVerifyExecutor(nonceStore, CLOCK,
-                properties, new SignatureMetricsService(null), credentialResolver());
+                properties, new SignatureMetricsService(null), credentialResolver(),
+                org.mockito.Mockito.mock(org.apollo.data.gateway.infrastructure.framework.cache.CredentialReverifySupport.class));
         SmsRequestSignatureVerifyFilter smsFilter = new SmsRequestSignatureVerifyFilter(tenantSignatureRepository,
                 executor);
         CachingRequestBodyFilter cachingFilter = new CachingRequestBodyFilter(properties,

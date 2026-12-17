@@ -106,7 +106,7 @@ public class TaskRuntimeStoreService {
     @PreDestroy
     public void shutdown() {
         if (executorService != null && !executorService.isShutdown()) {
-            log.info("开始关闭告警通知线程池...");
+            log.debug("开始关闭告警通知线程池...");
             executorService.shutdown();
             try {
                 // 等待现有任务完成，最多等待30秒
@@ -118,7 +118,7 @@ public class TaskRuntimeStoreService {
                         log.error("告警通知线程池强制关闭失败");
                     }
                 } else {
-                    log.info("告警通知线程池已成功关闭");
+                    log.debug("告警通知线程池已成功关闭");
                 }
             } catch (InterruptedException e) {
                 log.warn("告警通知线程池关闭过程中被中断", e);

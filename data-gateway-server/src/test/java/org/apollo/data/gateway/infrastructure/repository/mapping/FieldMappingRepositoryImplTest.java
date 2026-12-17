@@ -51,6 +51,12 @@ class FieldMappingRepositoryImplTest {
         ReflectionTestUtils.setField(repository, "cacheService", cacheService);
         ReflectionTestUtils.setField(repository, "valueMappingRepository", mock(ValueMappingRepository.class));
         ReflectionTestUtils.setField(repository, "mappingRuleMapper", mock(MappingRuleMapper.class));
+        // 性能优化 T4：以关闭态 TTL 组件注入，保持本测试针对两参 get 的 mock 语义
+        org.apollo.data.gateway.infrastructure.framework.cache.GatewayPerformanceProperties disabledTtlProperties =
+                new org.apollo.data.gateway.infrastructure.framework.cache.GatewayPerformanceProperties();
+        disabledTtlProperties.getHotspotTtl().setEnabled(false);
+        ReflectionTestUtils.setField(repository, "hotspotCacheTtl",
+                new org.apollo.data.gateway.infrastructure.framework.cache.HotspotCacheTtl(disabledTtlProperties));
     }
 
     private static ApiResponseField responseField(Long id, String fieldCode, String fieldPath) {

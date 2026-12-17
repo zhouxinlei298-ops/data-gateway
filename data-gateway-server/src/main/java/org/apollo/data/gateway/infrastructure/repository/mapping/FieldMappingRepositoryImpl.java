@@ -16,12 +16,14 @@ import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRule;
 import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.cache.HotspotCacheTtl;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleBindingSlot;
 import org.apollo.data.gateway.infrastructure.mapper.*;
 import org.apollo.gateway.common.constant.CacheKeyDefinition;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -50,6 +52,8 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
     @Autowired
     private CacheService cacheService;
     @Autowired
+    private HotspotCacheTtl hotspotCacheTtl;
+    @Autowired
     private ValueMappingRepository valueMappingRepository;
     @Autowired
     private MappingRuleMapper mappingRuleMapper;
@@ -73,7 +77,8 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
             loadReusableMappingRules(fieldMappingList);
             return fieldMappingList;
         };
-        return cacheService.get(fieldMappingCacheId, loader);
+        // 性能优化 T4：热点 key 回填追加 7d±2h TTL 兜底；映射类维持单 key 读、Redis 单点真相（零不一致约束）
+        return hotspotCacheTtl.get(cacheService, fieldMappingCacheId, loader);
     }
 
     private void loadMappingFields(Long mappingId, List<FieldMapping> fieldMappingList) {
@@ -142,6 +147,35 @@ public class FieldMappingRepositoryImpl extends ServiceImpl<FieldMappingMapper, 
                 .setDescription(responseField.getDescription())
                 .setVersion(responseField.getVersion())
                 .setStatus(responseField.getStatus());
+    }
+
+    @Override
+    public List<FieldMapping> listByMappingIds(Collection<Long> mappingIds) {
+        if (CollectionUtils.isEmpty(mappingIds)) {
+            return Lists.newArrayList();
+        }
+        List<FieldMapping> fieldMappingList = list(new LambdaQueryWrapper<FieldMapping>()
+                .in(FieldMapping::getMappingId, mappingIds));
+        if (fieldMappingList.isEmpty()) {
+            return fieldMappingList;
+        }
+        // 与 listByMappingId 的缓存装配保持一致：按各映射的请求/响应类型装配字段实体、值映射与通用规则
+        Map<Long, DataMapping> dataMappingMap = dataMappingMapper.selectByIds(mappingIds).stream()
+                .collect(Collectors.toMap(DataMapping::getId, Function.identity(), (k1, k2) -> k2));
+        Map<Long, List<FieldMapping>> fieldMappingGroupMap = fieldMappingList.stream()
+                .filter(fieldMapping -> fieldMapping.getMappingId() != null)
+                .collect(Collectors.groupingBy(FieldMapping::getMappingId));
+        fieldMappingGroupMap.forEach((mappingId, groupFieldMappingList) -> {
+            DataMapping dataMapping = dataMappingMap.get(mappingId);
+            if (dataMapping != null && MappingTypeEnum.RESPONSE.getCode().equals(dataMapping.getMappingType())) {
+                loadResponseFields(groupFieldMappingList);
+            } else {
+                loadRequestFields(groupFieldMappingList);
+            }
+            loadFieldValueMappings(groupFieldMappingList);
+            loadReusableMappingRules(groupFieldMappingList);
+        });
+        return fieldMappingList;
     }
 
     @Override

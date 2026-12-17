@@ -65,6 +65,11 @@
             <groupId>com.github.sparkzxl</groupId>
             <artifactId>sparkzxl-distributed-lock-redis-starter</artifactId>
         </dependency>
+        <!-- 凭据本地缓存(T3,方案 4.2.1);版本由 Spring Boot BOM 管理 -->
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.github.sparkzxl</groupId>
             <artifactId>sparkzxl-alarm-wetalk-starter</artifactId>

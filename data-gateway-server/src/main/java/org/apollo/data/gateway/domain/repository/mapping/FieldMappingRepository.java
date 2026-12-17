@@ -3,6 +3,7 @@ package org.apollo.data.gateway.domain.repository.mapping;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -22,6 +23,16 @@ public interface FieldMappingRepository extends IService<FieldMapping> {
      * @return List<FieldMapping>
      */
     List<FieldMapping> listByMappingId(Long mappingId);
+
+    /**
+     * 根据映射id集合批量查询字段映射关系列表，并完成与
+     * {@link #listByMappingId(Long)} 一致的字段实体、值映射与通用规则装配。
+     * 不走单条缓存，读取即时库内数据。
+     *
+     * @param mappingIds 映射id集合
+     * @return List<FieldMapping>
+     */
+    List<FieldMapping> listByMappingIds(Collection<Long> mappingIds);
 
     /**
      * 删除字段映射缓存

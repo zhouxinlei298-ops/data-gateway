@@ -5,6 +5,7 @@ import lombok.*;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * <p>
@@ -50,6 +51,9 @@ public class SmsRecordDTO implements Serializable {
 
     @Schema(description = "短信发送结果")
     private String smsResult;
+
+    /** 发送时间范围（[开始, 结束]，格式 yyyy-MM-dd HH:mm:ss 或 yyyy-MM-dd） */
+    private List<String> createTimeList;
 
 
 }

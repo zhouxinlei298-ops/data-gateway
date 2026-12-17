@@ -69,6 +69,7 @@ public interface RpcExecutor {
                                               HttpStatement httpStatement,
                                               Map<String, String> headerMap,
                                               Map<String, Object> paramMap) {
+        // 已知使用默认 parallel 池，属非热点链路，暂不动（见方案 4.2.4，性能优化 T5 范围界定）
         return exec(appName, httpStatement, headerMap, paramMap)
                 .publishOn(Schedulers.parallel())
                 .map(RpcResponse::fromRawBody);
@@ -89,6 +90,7 @@ public interface RpcExecutor {
                                               HttpStatement httpStatement,
                                               Map<String, String> headerMap,
                                               Object payload) {
+        // 已知使用默认 parallel 池，属非热点链路，暂不动（见方案 4.2.4，性能优化 T5 范围界定）
         return exec(appName, httpStatement, headerMap, payload)
                 .publishOn(Schedulers.parallel())
                 .map(RpcResponse::fromRawBody);

@@ -76,10 +76,14 @@ class TransformTaskServiceImplSaveUpdateCheckTest {
     private final MappingModePluginRegistry mappingModePluginRegistry = mock(MappingModePluginRegistry.class);
 
     private TransformTaskServiceImpl newService() {
+        TransformTaskMutationSupport mutationSupport = new TransformTaskMutationSupport(
+                transformTaskRepository, dataMappingRepository, fieldMappingRepository,
+                apiRequestFieldRepository, apiRepository, modelRepository, mappingRuleRepository,
+                mappingRuleConfigParser, mappingRuleSkeletonProvider, mappingModePluginRegistry);
         return new TransformTaskServiceImpl(transformTaskRepository, dataMappingRepository,
                 fieldMappingRepository, apiRequestFieldRepository, apiResponseFieldRepository,
-                apiRepository, applicationRepository, modelRepository, mappingRuleRepository,
-                mappingRuleConfigParser, mappingRuleSkeletonProvider, mappingModePluginRegistry);
+                applicationRepository,
+                mutationSupport, mock(TransformTaskExcelImporter.class), mock(TransformTaskExcelExporter.class));
     }
 
     @BeforeEach

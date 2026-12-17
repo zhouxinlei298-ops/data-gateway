@@ -52,7 +52,7 @@ public class MongoIndexAutoConfig {
     public void createTtlIndexes() {
         // 检查MongoDB是否启用
         if (mongoTemplate == null) {
-            log.info("MongoDB未启用，跳过TTL索引创建");
+            log.debug("MongoDB未启用，跳过TTL索引创建");
             return;
         }
 
@@ -67,7 +67,7 @@ public class MongoIndexAutoConfig {
             // 转换任务日志：45天后过期，长期数据
             createIndex(TransformTaskLogDocument.class, "transform_task_log_expireAt_ttl_idx", "expireAt", 60, TimeUnit.DAYS);
 
-            log.info("MongoDB TTL索引创建成功");
+            log.debug("MongoDB TTL索引创建成功");
 
             // 分页查询复合索引：tenantId + createdAt DESC
             // 解决分页查询慢的问题：避免内存排序，索引自带排序顺序
@@ -176,10 +176,10 @@ public class MongoIndexAutoConfig {
 
                 // 创建索引
                 mongoTemplate.indexOps(entityClass).createIndex(index);
-                log.info("创建索引 {} 成功", indexName);
+                log.debug("创建索引 {} 成功", indexName);
             } else {
                 // 索引已存在且配置正确，跳过创建
-                log.info("索引 {} 已存在，跳过创建", indexName);
+                log.debug("索引 {} 已存在，跳过创建", indexName);
             }
         } catch (Exception e) {
             // 记录创建失败的索引
@@ -233,9 +233,9 @@ public class MongoIndexAutoConfig {
                     index = index.on(fieldNames[i], directions[i]);
                 }
                 mongoTemplate.indexOps(entityClass).createIndex(index);
-                log.info("创建{}复合索引 {} 成功", unique ? "唯一" : "", indexName);
+                log.debug("创建{}复合索引 {} 成功", unique ? "唯一" : "", indexName);
             } else {
-                log.info("复合索引 {} 已存在，跳过创建", indexName);
+                log.debug("复合索引 {} 已存在，跳过创建", indexName);
             }
         } catch (Exception e) {
             log.warn("创建复合索引 {} 失败", indexName, e);
@@ -253,55 +253,13 @@ public class MongoIndexAutoConfig {
      */
     private boolean indexExists(String collectionName, String indexName, long expireTime, TimeUnit timeUnit) {
         try {
-            // 获取集合
-            var collection = mongoTemplate.getCollection(collectionName);
-            // 获取所有索引
-            var indexes = collection.listIndexes();
-
-            // 遍历所有索引
+            var indexes = mongoTemplate.getCollection(collectionName).listIndexes();
             for (Document index : indexes) {
-                // 找到目标索引
-                if (indexName.equals(index.getString("name"))) {
-                    // 检查是否是TTL索引
-                    if (index.containsKey("expireAfterSeconds")) {
-                        // 计算期望的过期时间（秒）
-                        long expectedSeconds = timeUnit.toSeconds(expireTime);
-                        // 获取实际的过期时间（秒）
-                        long actualSeconds = ((Number) index.get("expireAfterSeconds")).longValue();
-
-                        // 比较过期时间
-                        if (actualSeconds == expectedSeconds) {
-                            // 索引存在且配置正确
-                            log.info("索引 {} 已存在且配置正确", indexName);
-                            return true;
-                        } else {
-                            // 索引存在但配置不匹配，先删除现有索引
-                            log.warn("索引 {} 存在但配置不匹配（期望={}秒，实际={}秒），删除现有索引",
-                                    indexName, expectedSeconds, actualSeconds);
-                            try {
-                                // 删除现有索引
-                                mongoTemplate.indexOps(collectionName).dropIndex(indexName);
-                                log.info("索引 {} 删除成功，将重新创建", indexName);
-                                return false;
-                            } catch (Exception e) {
-                                log.error("删除索引 {} 失败", indexName, e);
-                                return false;
-                            }
-                        }
-                    } else {
-                        // 索引存在但不是TTL索引，需要删除重建
-                        log.warn("索引 {} 存在但不是TTL索引，删除现有索引", indexName);
-                        try {
-                            // 删除现有索引
-                            mongoTemplate.indexOps(collectionName).dropIndex(indexName);
-                            log.info("索引 {} 删除成功，将重新创建", indexName);
-                            return false;
-                        } catch (Exception e) {
-                            log.error("删除索引 {} 失败", indexName, e);
-                            return false;
-                        }
-                    }
+                if (!indexName.equals(index.getString("name"))) {
+                    continue;
                 }
+                // 找到目标索引：校验TTL配置；校验过程中的类型异常交由外层统一兜底
+                return handleMatchingIndex(collectionName, indexName, index, expireTime, timeUnit);
             }
             // 索引不存在
             return false;
@@ -310,5 +268,45 @@ public class MongoIndexAutoConfig {
             log.warn("检查索引 {} 失败", indexName, e);
             return false;
         }
+    }
+
+    /**
+     * 校验名字匹配的现有索引：TTL配置正确返回true，否则删除旧索引并返回false
+     *
+     * <p>expireAfterSeconds 缺失以外的类型异常不在此捕获，向上交由 {@link #indexExists} 的外层
+     * catch 统一处理，保持与原实现一致的错误语义与日志。
+     */
+    private boolean handleMatchingIndex(String collectionName, String indexName, Document index,
+                                        long expireTime, TimeUnit timeUnit) {
+        if (!index.containsKey("expireAfterSeconds")) {
+            // 索引存在但不是TTL索引，需要删除重建
+            log.warn("索引 {} 存在但不是TTL索引，删除现有索引", indexName);
+            return dropStaleIndex(collectionName, indexName);
+        }
+        // 计算期望与实际的过期时间（秒）
+        long expectedSeconds = timeUnit.toSeconds(expireTime);
+        long actualSeconds = ((Number) index.get("expireAfterSeconds")).longValue();
+        if (actualSeconds == expectedSeconds) {
+            // 索引存在且配置正确
+            log.debug("索引 {} 已存在且配置正确", indexName);
+            return true;
+        }
+        // 索引存在但配置不匹配，先删除现有索引
+        log.warn("索引 {} 存在但配置不匹配（期望={}秒，实际={}秒），删除现有索引",
+                indexName, expectedSeconds, actualSeconds);
+        return dropStaleIndex(collectionName, indexName);
+    }
+
+    /**
+     * 删除配置不匹配的现有索引；无论删除成功与否均返回false，表示需要重建
+     */
+    private boolean dropStaleIndex(String collectionName, String indexName) {
+        try {
+            mongoTemplate.indexOps(collectionName).dropIndex(indexName);
+            log.debug("索引 {} 删除成功，将重新创建", indexName);
+        } catch (Exception e) {
+            log.error("删除索引 {} 失败", indexName, e);
+        }
+        return false;
     }
 }

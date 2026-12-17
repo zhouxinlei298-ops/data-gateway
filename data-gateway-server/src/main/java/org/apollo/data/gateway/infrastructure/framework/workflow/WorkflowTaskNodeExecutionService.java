@@ -65,7 +65,7 @@ public class WorkflowTaskNodeExecutionService {
             metricsService.recordIdempotentConflict("mongo");
         }
         ArgumentAssert.isTrue(matched > 0, "工作流当前节点实例不存在，无法绑定任务实例");
-        log.info("工作流节点实例绑定任务实例 workflowInstanceId={}, nodeKey={}, taskInstanceId={}, matched={}, modified={}",
+        log.debug("工作流节点实例绑定任务实例 workflowInstanceId={}, nodeKey={}, taskInstanceId={}, matched={}, modified={}",
                 context.getWorkflowInstanceId(), currentNodeKey(context), taskInstance.getId(),
                 matched, result == null ? 0 : result.getModifiedCount());
     }

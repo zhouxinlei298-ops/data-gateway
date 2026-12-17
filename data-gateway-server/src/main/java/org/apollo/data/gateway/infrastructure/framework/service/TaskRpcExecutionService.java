@@ -80,6 +80,7 @@ public class TaskRpcExecutionService {
         return prepareRpcRequest(requestHeaders, requestBody, commandType, requestUrl)
                 .flatMap(preparedRequest -> executor.execForResponse(instance.getTargetAppName(), statement,
                         preparedRequest.headerMap(), preparedRequest.payload()))
+                // 已知使用默认 parallel 池，属非热点链路，暂不动（见方案 4.2.4，性能优化 T5 范围界定）
                 .publishOn(Schedulers.parallel())
                 .map(rpcResponse -> {
                     taskLog.setResponseBody(rpcResponse.rawBody());
@@ -127,6 +128,7 @@ public class TaskRpcExecutionService {
                     log.debug("开始执行HTTP请求: {} {}", commandType, requestUrl);
                     return new PreparedRpcRequest(headerMap, payload);
                 })
+                // 已知使用默认 parallel 池，属非热点链路，暂不动（见方案 4.2.4，性能优化 T5 范围界定）
                 .subscribeOn(Schedulers.parallel());
     }
 

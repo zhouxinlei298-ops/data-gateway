@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.google.common.net.HttpHeaders;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apollo.data.gateway.domain.model.dto.system.SmsRecordDTO;
 import org.apollo.data.gateway.domain.model.dto.system.TenantSmsConfigSaveDTO;
@@ -72,7 +73,7 @@ class SmsManagementContractTest {
         new SmsRecordServiceImpl(repository).exportData(new SmsRecordDTO(), response);
 
         assertThat(response.getContentType()).startsWith("text/csv");
-        assertThat(response.getHeader("Content-Disposition")).contains("sms-records.csv");
+        assertThat(response.getHeader(HttpHeaders.CONTENT_DISPOSITION)).contains("sms-records.csv");
         assertThat(response.getContentAsString()).contains("'=1+1", "a,\"\"b\"\"\nc", "138****0000");
         assertThat(response.getContentAsString()).doesNotContain("13800000000");
     }

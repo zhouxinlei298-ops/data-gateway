@@ -5,6 +5,7 @@ import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
+import org.apollo.data.gateway.infrastructure.framework.cache.PrefetchedRequestConfig;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
 import org.apollo.data.gateway.infrastructure.framework.context.ReactorRequestContextHolder;
@@ -70,8 +71,17 @@ public class RequestApplicationApiFilter implements ApiFilter, Ordered {
             String appId = requestDataParam.getAppId();
             ArgumentAssert.notEmpty(appId, "应用ID不存在");
 
+            // 性能优化 T4：优先消费请求早期合并读容器（IpAccessValidationApiFilter 填充），
+            // resolved=false 时回退原单键路径，行为同现状
+            Object prefetchedAttribute =
+                    exchange.getAttributes().get(GatewayConstant.GATEWAY_REQUEST_CONFIG_PREFETCH);
+            PrefetchedRequestConfig prefetched = prefetchedAttribute instanceof PrefetchedRequestConfig config
+                    ? config : null;
+
             // 获取并验证应用信息
-            ApplicationData applicationData = applicationRepository.getApplicationDataByAppId(appId);
+            ApplicationData applicationData = prefetched != null && prefetched.isApplicationResolved()
+                    ? prefetched.getApplicationData()
+                    : applicationRepository.getApplicationDataByAppId(appId);
             ArgumentAssert.notNull(applicationData, "应用信息不存在，appId: {}", appId);
             RequestLocalContextHolder.setTenantId(applicationData.getTenantId());
 
@@ -79,7 +89,9 @@ public class RequestApplicationApiFilter implements ApiFilter, Ordered {
             String modelCode = requestDataParam.getCode();
             ArgumentAssert.notEmpty(modelCode, "模型编码不存在");
 
-            Api api = apiRepository.getApiByModelCode(appId, modelCode);
+            Api api = prefetched != null && prefetched.isApiResolved()
+                    ? prefetched.getApi()
+                    : apiRepository.getApiByModelCode(appId, modelCode);
             ArgumentAssert.notNull(api, "API接口信息不存在，appId: {}, code: {}", appId, modelCode);
             ArgumentAssert.isTrue(ApiRoleEnum.SOURCE.getCode().equals(api.getApiRole()), "该API不能作为开放网关入站源接口");
             ArgumentAssert.isTrue(api.getStatus(), "抱歉，该功能暂时还不能使用。请联系管理员了解详情，谢谢！");

@@ -114,6 +114,18 @@ public class IpCidrValidator {
     }
 
     /**
+     * 判断是否为合法的 IP 地址或 CIDR 网段（IPv4/IPv6）。
+     *
+     * @param ipStr IP 或 CIDR 字符串
+     * @return true-格式合法；false-无效 IP/前缀/CIDR 格式
+     */
+    public static boolean isValidIpOrCidr(String ipStr) {
+        IpType type = getIpType(ipStr);
+        return type == IpType.IPV4_EXACT || type == IpType.IPV6_EXACT
+                || type == IpType.IPV4_CIDR || type == IpType.IPV6_CIDR;
+    }
+
+    /**
      * 校验当前请求IP是否符合访问规则
      *
      * @param request          当前请求对象

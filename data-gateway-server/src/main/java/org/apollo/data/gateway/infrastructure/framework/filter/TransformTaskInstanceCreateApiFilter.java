@@ -100,14 +100,14 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
                     .collect(Collectors.toList());
 
             // ===== 2. 将 TaskRequest 转换为 TransformTaskInstanceDocument =====
-            log.info("开始构建任务实例列表，任务请求数量: {}", taskRpcInvocationList.size());
+            log.debug("开始构建任务实例列表，任务请求数量: {}", taskRpcInvocationList.size());
             List<TransformTaskInstanceDocument> transformTaskInstanceList = taskRpcInvocationList.stream()
                     .map(invocation -> buildTransformTaskInstance(exchange, invocation))
                     .collect(Collectors.toList());
             workflowTaskNodeExecutionService.bindCurrentNodeIfNecessary(
                     exchange.getAttribute(GatewayConstant.GATEWAY_WORKFLOW_RUNTIME_CONTEXT),
                     transformTaskInstanceList);
-            log.info("任务实例列表构建完成，任务实例数量: {}", transformTaskInstanceList.size());
+            log.debug("任务实例列表构建完成，任务实例数量: {}", transformTaskInstanceList.size());
 
             // 将任务实例列表存入上下文，供后续过滤器使用
             exchange.getAttributes().put(GatewayConstant.GATEWAY_CURRENT_TRANSFORM_TASK_INSTANCE_LIST, transformTaskInstanceList);

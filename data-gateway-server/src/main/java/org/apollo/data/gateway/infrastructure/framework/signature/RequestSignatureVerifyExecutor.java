@@ -55,6 +55,8 @@ public class RequestSignatureVerifyExecutor {
 
     private final CompositeSignatureCredentialResolver credentials;
 
+    private final org.apollo.data.gateway.infrastructure.framework.cache.CredentialReverifySupport reverifySupport;
+
     /**
      * 创建 RequestSignatureVerifyExecutor 实例。
      *
@@ -63,15 +65,18 @@ public class RequestSignatureVerifyExecutor {
      * @param properties 验签时间窗口、签名作用域及防重放配置
      * @param signatureMetricsService 验签指标采集服务
      * @param credentials 组合签名凭据来源
+     * @param reverifySupport 验签失败回源重验支撑（T3,骨架态开关默认关闭）
      */
     public RequestSignatureVerifyExecutor(com.github.sparkzxl.signature.core.NonceStore nonceStore, Clock clock,
             SignatureProperties properties, SignatureMetricsService signatureMetricsService,
-            CompositeSignatureCredentialResolver credentials) {
+            CompositeSignatureCredentialResolver credentials,
+            org.apollo.data.gateway.infrastructure.framework.cache.CredentialReverifySupport reverifySupport) {
         this.nonceStore = nonceStore;
         this.clock = clock;
         this.properties = properties;
         this.signatureMetricsService = signatureMetricsService;
         this.credentials = credentials;
+        this.reverifySupport = reverifySupport;
     }
 
     /**
@@ -134,7 +139,14 @@ public class RequestSignatureVerifyExecutor {
             RequestVerifier verifier = new RequestVerifier(profile(),
                     new VerificationContext(credentials, nonceStore, clock),
                     verificationPolicy());
-            identity = verifier.verify(request);
+            try {
+                identity = verifier.verify(request);
+            } catch (SignatureException firstFailure) {
+                // 性能优化 T3：缓存命中且验签失败 → 逐出并回源重验一次（改密自愈）；
+                // 开关关闭（骨架态）时支撑类直接抛原异常，行为与现状逐字节一致
+                identity = reverifySupport.reverifyOnFailure(() -> verifier.verify(request),
+                        applicationData.getAppKey(), keyVersion, firstFailure);
+            }
         } catch (SignatureException e) {
             throw translate(e);
         }

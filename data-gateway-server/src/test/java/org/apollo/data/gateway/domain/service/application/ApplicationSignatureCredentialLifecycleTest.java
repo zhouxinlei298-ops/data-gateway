@@ -47,9 +47,9 @@ class ApplicationSignatureCredentialLifecycleTest {
         LocalCsprngCredentialIssuer issuer = new LocalCsprngCredentialIssuer(clock);
         SignatureSecretCipher cipher = cipher();
         ApplicationSignatureServiceImpl service = new ApplicationSignatureServiceImpl(
-                signatureRepository, applicationRepository, issuer, cipher);
+                signatureRepository, applicationRepository, issuer, cipher, credentialCacheEvictService());
         ApplicationSignatureCredentialSource source =
-                new ApplicationSignatureCredentialSource(signatureRepository, cipher);
+                new ApplicationSignatureCredentialSource(signatureRepository, cipher, disabledCredentialCache());
         when(applicationRepository.getByAppId("app-1")).thenReturn(new Application());
         when(signatureRepository.save(any(ApplicationSignature.class))).thenReturn(true);
 
@@ -80,9 +80,9 @@ class ApplicationSignatureCredentialLifecycleTest {
         LocalCsprngCredentialIssuer issuer = new LocalCsprngCredentialIssuer(clock);
         SignatureSecretCipher cipher = cipher();
         ApplicationSignatureServiceImpl service = new ApplicationSignatureServiceImpl(
-                signatureRepository, applicationRepository, issuer, cipher);
+                signatureRepository, applicationRepository, issuer, cipher, credentialCacheEvictService());
         ApplicationSignatureCredentialSource source =
-                new ApplicationSignatureCredentialSource(signatureRepository, cipher);
+                new ApplicationSignatureCredentialSource(signatureRepository, cipher, disabledCredentialCache());
         when(applicationRepository.getByAppId("app-1")).thenReturn(new Application());
         when(signatureRepository.save(any(ApplicationSignature.class))).thenReturn(true);
         when(signatureRepository.updateById(any(ApplicationSignature.class))).thenReturn(true);
@@ -118,9 +118,9 @@ class ApplicationSignatureCredentialLifecycleTest {
         LocalCsprngCredentialIssuer issuer = new LocalCsprngCredentialIssuer(clock);
         SignatureSecretCipher cipher = cipher();
         ApplicationSignatureServiceImpl service = new ApplicationSignatureServiceImpl(
-                signatureRepository, applicationRepository, issuer, cipher);
+                signatureRepository, applicationRepository, issuer, cipher, credentialCacheEvictService());
         ApplicationSignatureCredentialSource source =
-                new ApplicationSignatureCredentialSource(signatureRepository, cipher);
+                new ApplicationSignatureCredentialSource(signatureRepository, cipher, disabledCredentialCache());
         when(applicationRepository.getByAppId("app-1")).thenReturn(new Application());
         when(signatureRepository.save(any(ApplicationSignature.class))).thenReturn(true);
         when(signatureRepository.updateById(any(ApplicationSignature.class))).thenReturn(true);
@@ -148,7 +148,7 @@ class ApplicationSignatureCredentialLifecycleTest {
         LocalCsprngCredentialIssuer issuer = new LocalCsprngCredentialIssuer(clock);
         SignatureSecretCipher cipher = cipher();
         ApplicationSignatureServiceImpl service = new ApplicationSignatureServiceImpl(
-                signatureRepository, applicationRepository, issuer, cipher);
+                signatureRepository, applicationRepository, issuer, cipher, credentialCacheEvictService());
         when(applicationRepository.getByAppId("app-1")).thenReturn(new Application());
         when(signatureRepository.save(any(ApplicationSignature.class))).thenReturn(true);
         when(signatureRepository.updateById(any(ApplicationSignature.class))).thenReturn(true);
@@ -219,5 +219,23 @@ class ApplicationSignatureCredentialLifecycleTest {
         private void plusSeconds(long seconds) {
             instant = instant.plusSeconds(seconds);
         }
+    }
+
+    /** T3 骨架:构造器新增失效发布依赖,测试以关闭态组件注入(行为 no-op,与现状一致)。 */
+    private static org.apollo.data.gateway.infrastructure.framework.cache.CredentialCacheEvictService credentialCacheEvictService() {
+        org.apollo.data.gateway.infrastructure.framework.cache.GatewayPerformanceProperties properties =
+                new org.apollo.data.gateway.infrastructure.framework.cache.GatewayPerformanceProperties();
+        properties.getCredentialCache().setEnabled(false);
+        return new org.apollo.data.gateway.infrastructure.framework.cache.CredentialCacheEvictService(
+                new org.apollo.data.gateway.infrastructure.framework.cache.SignatureCredentialCache(properties),
+                org.mockito.Mockito.mock(org.springframework.data.redis.core.StringRedisTemplate.class),
+                new com.fasterxml.jackson.databind.ObjectMapper());
+    }
+
+    private static org.apollo.data.gateway.infrastructure.framework.cache.SignatureCredentialCache disabledCredentialCache() {
+        org.apollo.data.gateway.infrastructure.framework.cache.GatewayPerformanceProperties properties =
+                new org.apollo.data.gateway.infrastructure.framework.cache.GatewayPerformanceProperties();
+        properties.getCredentialCache().setEnabled(false);
+        return new org.apollo.data.gateway.infrastructure.framework.cache.SignatureCredentialCache(properties);
     }
 }
