@@ -36,11 +36,11 @@ public class DataController {
 
 
     /**
-     * 统一数据交换入口（V1-V4 多 path 兼容）。
+     * 统一数据交换入口（V1-V3 多 path 兼容）。
      *
-     * <p>路径与版本对应：/pushData（V1）、/V2/pushData（V2）、/V3/pushData（V3，兼容别名）、
-     * /V4/exchangeData（V4，推荐新集成使用）。四个路径共用同一实现，签名材料只存在于 Header，
-     * body 仅保留 code 与 param；03 号验签过滤器仅对 V3/V4 路径生效。</p>
+     * <p>路径与版本对应：/pushData（V1）、/V2/pushData（V2）、/V3/exchangeData（V3，唯一的签名数据交换入口）。
+     * 三个路径共用同一实现，签名材料只存在于 Header，
+     * body 仅保留 code 与 param；03 号验签过滤器仅对 V3 路径生效。</p>
      *
      * @param appId 应用ID
      * @param dataRequest 仅包含接口编码与请求参数的 DTO
@@ -48,7 +48,7 @@ public class DataController {
      * @param response Servlet响应
      * @return Mono 包装的处理结果
      */
-    @PostMapping({"/V4/exchangeData", "/V3/pushData", "/V2/pushData", "/pushData"})
+    @PostMapping({"/V3/exchangeData", "/V2/pushData", "/pushData"})
     @Operation(summary = "第三方数据交换到数据网关")
     @HttpRequestLog(value = "第三方数据交换到数据网关")
     public Mono<R> exchangeData(@RequestHeader(value = AppConstant.APP_ID) String appId,

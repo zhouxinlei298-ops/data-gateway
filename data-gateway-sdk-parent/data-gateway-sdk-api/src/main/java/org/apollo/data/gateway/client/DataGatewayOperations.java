@@ -53,28 +53,14 @@ public interface DataGatewayOperations {
     DR<String> pushDataV2(String appId, OpenApiBasicRequest request);
 
     /**
-     * 推送单条数据到数据网关 V3 接口。
+     * 交换单条数据到数据网关签名接口（{@code /openapi/V3/exchangeData}）。
      *
      * <p>
      * SDK 会序列化一次最终 body bytes，并交给 Spark Signature v1 对最终 URI、 业务 Header 和同一份 bytes 签名。
+     * 原方法名 {@code pushDataV3} 已并入本方法，V4 入口已撤销。
      *
      * @param appId 应用标识
-     * @param request V3 数据推送请求
-     * @return 数据网关响应
-     */
-    DR<String> pushDataV3(String appId, OpenApiV3DataRequest request);
-
-    /**
-     * 交换单条数据到数据网关 V4 接口。
-     *
-     * <p>
-     * V4 数据交换入口，请求体与签名体系与 V3 一致（Spark Signature v1），
-     * 命名与数据网关的双向数据通道定位对齐，推荐新集成使用。
-     * 服务端同时保留 /openapi/V3/pushData 兼容路径，两者共用同一实现。
-     * </p>
-     *
-     * @param appId 应用标识
-     * @param request 数据交换请求（与 V3 推送请求结构一致）
+     * @param request 数据交换请求（与原 V3 推送请求结构一致）
      * @return 数据网关响应
      */
     DR<String> exchangeData(String appId, OpenApiV3DataRequest request);

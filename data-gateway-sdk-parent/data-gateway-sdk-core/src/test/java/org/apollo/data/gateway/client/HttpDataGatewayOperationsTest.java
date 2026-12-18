@@ -163,16 +163,16 @@ class HttpDataGatewayOperationsTest {
      * 验证 V3 请求只序列化一次，并发送与签名相同的 body bytes。
      */
     @Test
-    void pushDataV3SignsAndSendsSameSerializedBodyBytes() {
+    void exchangeDataSignsAndSendsSameSerializedBodyBytes() {
         OpenApiV3DataRequest request = new OpenApiV3DataRequest();
         request.setCode("xe_push_enterprise");
         request.setParam("中文 value");
 
-        DR<String> response = client.pushDataV3(APP_ID, request);
+        DR<String> response = client.exchangeData(APP_ID, request);
 
         assertThat(response.getResult()).isEqualTo("ok");
         Invocation invocation = recordingRestOperations.invocations.get(0);
-        assertThat(invocation.getUri()).isEqualTo(URI.create("http://unit.test/openapi/V3/pushData"));
+        assertThat(invocation.getUri()).isEqualTo(URI.create("http://unit.test/openapi/V3/exchangeData"));
         assertThat(invocation.getEntity().getBody())
             .isEqualTo("{\"code\":\"xe_push_enterprise\",\"param\":\"中文 value\"}".getBytes(StandardCharsets.UTF_8));
 
@@ -196,33 +196,10 @@ class HttpDataGatewayOperationsTest {
     }
 
     /**
-     * 验证 V4 exchangeData 使用新路径，签名与加密体系与 V3 一致。
-     */
-    @Test
-    void exchangeDataUsesV4PathWithSameSignatureScheme() {
-        OpenApiV3DataRequest request = new OpenApiV3DataRequest();
-        request.setCode("xe_push_enterprise");
-        request.setParam("中文 value");
-
-        DR<String> response = client.exchangeData(APP_ID, request);
-
-        assertThat(response.getResult()).isEqualTo("ok");
-        Invocation invocation = recordingRestOperations.invocations.get(0);
-        assertThat(invocation.getUri()).isEqualTo(URI.create("http://unit.test/openapi/V4/exchangeData"));
-        assertThat(invocation.getEntity().getBody())
-            .isEqualTo("{\"code\":\"xe_push_enterprise\",\"param\":\"中文 value\"}".getBytes(StandardCharsets.UTF_8));
-
-        HttpHeaders headers = invocation.getEntity().getHeaders();
-        assertThat(headers.getContentType().toString()).isEqualTo("application/json;charset=UTF-8");
-        assertThat(headers.getFirst("X-Spark-Nonce")).isNotEmpty();
-        assertThat(headers).doesNotContainKeys("X-Gateway-Timestamp", "X-Gateway-Nonce", "X-Gateway-Signature");
-    }
-
-    /**
      * 验证 V3 会先加密 param，再对包含密文的最终 body 计算摘要和签名。
      */
     @Test
-    void pushDataV3EncryptsParamBeforeSigningFinalBodyBytes() throws Exception {
+    void exchangeDataEncryptsParamBeforeSigningFinalBodyBytes() throws Exception {
         RegisteredClient registeredClient = registeredClient(APP_ID, SECRET);
         registeredClient.setSm4Key(SM4_KEY);
         registeredClient.setSm4Iv(SM4_IV);
@@ -241,7 +218,7 @@ class HttpDataGatewayOperationsTest {
         request.setCode("xe_push_enterprise");
         request.setParam("中文 secret");
 
-        DR<String> response = client.pushDataV3(APP_ID, request);
+        DR<String> response = client.exchangeData(APP_ID, request);
 
         assertThat(response.getResult()).isEqualTo("ok");
         assertThat(request.getParam()).isEqualTo("中文 secret");
@@ -290,7 +267,7 @@ class HttpDataGatewayOperationsTest {
         registeredClient.setAppId("unsigned-app");
         PlatformSecurityContextHolder.add(registeredClient);
 
-        assertThatThrownBy(() -> client.pushDataV3("unsigned-app", new OpenApiV3DataRequest()))
+        assertThatThrownBy(() -> client.exchangeData("unsigned-app", new OpenApiV3DataRequest()))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("V3 signature configuration is required");
         assertThat(recordingRestOperations.invocations).isEmpty();

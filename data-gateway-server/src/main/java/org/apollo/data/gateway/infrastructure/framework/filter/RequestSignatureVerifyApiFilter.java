@@ -30,8 +30,7 @@ public class RequestSignatureVerifyApiFilter implements ApiFilter, Ordered {
      * 需要签名校验的推送/交换端点路由路径集合。
      */
     private static final Set<String> SIGNATURE_REQUIRED_PATHS = Set.of(
-            "/openapi/V3/pushData",
-            "/openapi/V4/exchangeData");
+            "/openapi/V3/exchangeData");
 
     private final RequestSignatureVerifyExecutor requestSignatureVerifyExecutor;
 
@@ -45,7 +44,7 @@ public class RequestSignatureVerifyApiFilter implements ApiFilter, Ordered {
     }
 
     /**
-     * 仅对 V3 推送与 V4 数据交换接口执行签名校验，V1/V2 继续保持既有业务语义。
+     * 仅对 V3 数据交换接口执行签名校验，V1/V2 继续保持既有业务语义。
      */
     @Override
     public Mono<Object> filter(ServerApiDataExchange exchange, ApiFilterChain chain) {

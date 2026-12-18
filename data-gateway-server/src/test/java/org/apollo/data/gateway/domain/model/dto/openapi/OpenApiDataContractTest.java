@@ -3,9 +3,11 @@ package org.apollo.data.gateway.domain.model.dto.openapi;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apollo.data.gateway.infrastructure.framework.entity.RequestDataParam;
 import org.apollo.data.gateway.interfaces.controller.openapi.DataController;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -36,15 +38,16 @@ class OpenApiDataContractTest {
     }
 
     @Test
-    void dataControllerExposesV3PushDataEndpoint() throws NoSuchMethodException {
-        Class<?>[] parameterTypes = DataController.class.getMethod(
-                "pushDataV3",
+    void dataControllerExposesSignedDataExchangeViaV3PathOnly() throws NoSuchMethodException {
+        Method method = DataController.class.getMethod(
+                "exchangeData",
                 String.class,
                 OpenApiDataRequest.class,
                 jakarta.servlet.http.HttpServletRequest.class,
-                jakarta.servlet.http.HttpServletResponse.class).getParameterTypes();
+                jakarta.servlet.http.HttpServletResponse.class);
 
-        assertThat(parameterTypes[1]).isEqualTo(OpenApiDataRequest.class);
+        PostMapping mapping = method.getAnnotation(PostMapping.class);
+        assertThat(mapping.value()).containsExactly("/V3/exchangeData", "/V2/pushData", "/pushData");
     }
 
     private Set<String> fieldNames(Class<?> type) {

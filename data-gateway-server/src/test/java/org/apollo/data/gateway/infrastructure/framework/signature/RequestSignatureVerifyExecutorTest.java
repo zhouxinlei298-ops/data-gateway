@@ -57,7 +57,7 @@ class RequestSignatureVerifyExecutorTest {
 
     private static final String SECRET = "0123456789abcdef0123456789abcdef";
 
-    private static final URI REQUEST_URI = URI.create("https://example.com/openapi/V3/pushData?z=2&a=1");
+    private static final URI REQUEST_URI = URI.create("https://example.com/openapi/V3/exchangeData?z=2&a=1");
 
     private final NonceStore nonceStore = mock(NonceStore.class);
 

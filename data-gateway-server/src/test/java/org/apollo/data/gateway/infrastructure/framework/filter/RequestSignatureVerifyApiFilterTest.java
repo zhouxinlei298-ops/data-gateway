@@ -95,7 +95,7 @@ class RequestSignatureVerifyApiFilterTest {
     void matrixPathCannotBypassV3Verification() {
         RecordingExecutor executor = new RecordingExecutor(true);
         RequestSignatureVerifyApiFilter filter = new RequestSignatureVerifyApiFilter(executor);
-        DefaultServerApiDataExchange exchange = exchange("/openapi/V3/pushData;x=1");
+        DefaultServerApiDataExchange exchange = exchange("/openapi/V3/exchangeData;x=1");
         ApiFilterChain chain = mock(ApiFilterChain.class);
         when(chain.filter(exchange)).thenReturn(Mono.empty());
 
@@ -113,41 +113,7 @@ class RequestSignatureVerifyApiFilterTest {
         RecordingExecutor executor = new RecordingExecutor(true);
         RequestSignatureVerifyApiFilter filter = new RequestSignatureVerifyApiFilter(executor);
         DefaultServerApiDataExchange exchange = exchange(
-                URI.create("http://127.0.0.1/openapi%2FV3%2FpushData"));
-        ApiFilterChain chain = mock(ApiFilterChain.class);
-        when(chain.filter(exchange)).thenReturn(Mono.empty());
-
-        StepVerifier.create(filter.filter(exchange, chain)).expectComplete().verify();
-
-        assertThat(executor.verified).isTrue();
-        verify(chain).filter(exchange);
-    }
-
-    /**
-     * 验证 V4 数据交换端点同样需要签名校验。
-     */
-    @Test
-    void exchangeDataPathRequiresSignatureVerification() {
-        RecordingExecutor executor = new RecordingExecutor(true);
-        RequestSignatureVerifyApiFilter filter = new RequestSignatureVerifyApiFilter(executor);
-        DefaultServerApiDataExchange exchange = exchange("/openapi/V4/exchangeData");
-        ApiFilterChain chain = mock(ApiFilterChain.class);
-        when(chain.filter(exchange)).thenReturn(Mono.empty());
-
-        StepVerifier.create(filter.filter(exchange, chain)).expectComplete().verify();
-
-        assertThat(executor.verified).isTrue();
-        verify(chain).filter(exchange);
-    }
-
-    /**
-     * 验证 matrix 路径参数不能绕过 V4 数据交换验签。
-     */
-    @Test
-    void matrixPathCannotBypassV4Verification() {
-        RecordingExecutor executor = new RecordingExecutor(true);
-        RequestSignatureVerifyApiFilter filter = new RequestSignatureVerifyApiFilter(executor);
-        DefaultServerApiDataExchange exchange = exchange("/openapi/V4/exchangeData;x=1");
+                URI.create("http://127.0.0.1/openapi%2FV3%2FexchangeData"));
         ApiFilterChain chain = mock(ApiFilterChain.class);
         when(chain.filter(exchange)).thenReturn(Mono.empty());
 
@@ -158,7 +124,7 @@ class RequestSignatureVerifyApiFilterTest {
     }
 
     private DefaultServerApiDataExchange exchange() {
-        return exchange("/openapi/V3/pushData");
+        return exchange("/openapi/V3/exchangeData");
     }
 
     private DefaultServerApiDataExchange exchange(String uri) {

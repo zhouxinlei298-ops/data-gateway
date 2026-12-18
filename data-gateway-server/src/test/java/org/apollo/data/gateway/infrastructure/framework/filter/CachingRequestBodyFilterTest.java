@@ -120,8 +120,8 @@ class CachingRequestBodyFilterTest {
     }
 
     private MockHttpServletRequest v3Request(byte[] body) {
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/openapi/V3/pushData");
-        request.setServletPath("/openapi/V3/pushData");
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/openapi/V3/exchangeData");
+        request.setServletPath("/openapi/V3/exchangeData");
         request.setContent(body);
         request.setContentType("application/json");
         return request;

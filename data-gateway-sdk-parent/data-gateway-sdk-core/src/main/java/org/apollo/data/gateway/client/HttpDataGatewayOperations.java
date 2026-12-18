@@ -181,38 +181,19 @@ public class HttpDataGatewayOperations extends AbstractHttpDataGatewayOperations
     }
 
     /**
-     * 推送单条数据到数据网关 V3 接口。
+     * 交换单条数据到数据网关签名接口（{@code /openapi/V3/exchangeData}）。
      *
      * <p>
-     * V3 路径保留兼容，新集成推荐使用 {@link #exchangeData(String, OpenApiV3DataRequest)}。
      * 请求 body 只会序列化一次；摘要与签名均基于这份 byte array，HTTP 也发送同一份 byte array。
      * </p>
      *
      * @param appId 应用标识
-     * @param request V3 数据推送请求
-     * @return 数据网关响应
-     */
-    @Override
-    public DR<String> pushDataV3(String appId, OpenApiV3DataRequest request) {
-        return exchange(appId, request, "/openapi/V3/pushData");
-    }
-
-    /**
-     * 交换单条数据到数据网关 V4 接口。
-     *
-     * <p>
-     * V4 数据交换入口，与 V3 推送同请求体、同签名体系；命名与数据网关的双向数据通道定位对齐，
-     * 推荐新集成使用。请求 body 只会序列化一次；摘要与签名均基于这份 byte array，
-     * HTTP 也发送同一份 byte array。
-     * </p>
-     *
-     * @param appId 应用标识
-     * @param request 数据交换请求（与 V3 推送请求结构一致）
+     * @param request 数据交换请求（与原 V3 推送请求结构一致）
      * @return 数据网关响应
      */
     @Override
     public DR<String> exchangeData(String appId, OpenApiV3DataRequest request) {
-        return exchange(appId, request, "/openapi/V4/exchangeData");
+        return exchange(appId, request, "/openapi/V3/exchangeData");
     }
 
     private DR<String> exchange(String appId, OpenApiV3DataRequest request, String path) {

@@ -2,7 +2,7 @@
 
 > **📌 文档定位**　类型：AI 协作指南（本仓库权威开发约定）· 受众：AI 编码助手与维护者 · 状态：活文档 · 真相源：代码（冲突时以代码为准）
 >
-> 后端总览见 [`README.md`](./README.md)；文档索引见 [`docs/README.md`](./docs/README.md)；技能调度总约定见根目录 [`../AGENTS.md`](../AGENTS.md)。
+> 后端总览见 [`README.md`](./README.md)；文档索引见 [`docs/README.md`](./docs/README.md)；技能用法约定见根目录 [`../AGENTS.md`](../AGENTS.md)。
 
 ## 一句话定位
 
@@ -235,11 +235,11 @@ mvn test -pl data-gateway-server -am -Dtest=DefaultApiFilterChainTest,ApiFilterI
 
 ## 通过 SDK 进行外部集成
 
-`data-gateway-sdk` 提供协议无关的操作契约：`DataGatewayOperations` 用于数据推送与交换，`DataSmsOperations` 用于短信发送。数据推送覆盖 `/openapi/pushData`、`/openapi/V2/pushData`、`/openapi/V3/pushData` 与 `/openapi/V4/exchangeData`（V4 推荐入口，与 V3 共用实现与验签，见仓库外 [`docs/data-gateway/adr/0002-exchange-data-api-naming.md`](../docs/data-gateway/adr/0002-exchange-data-api-naming.md)）；短信覆盖验证码、单条和批量发送接口，短信 SDK 发送 `X-Data-Gateway-Tenant-Id` Header。
+`data-gateway-sdk` 提供协议无关的操作契约：`DataGatewayOperations` 用于数据推送与交换，`DataSmsOperations` 用于短信发送。数据推送覆盖 `/openapi/pushData`、`/openapi/V2/pushData` 与 `/openapi/V3/exchangeData`（唯一的签名数据交换入口；V4 已撤销，见仓库外 [`docs/data-gateway/adr/0004-retire-v4-single-signed-entry.md`](../docs/data-gateway/adr/0004-retire-v4-single-signed-entry.md)）；短信覆盖验证码、单条和批量发送接口，短信 SDK 发送 `X-Data-Gateway-Tenant-Id` Header。
 
 Spring Boot 2 / Java 8 消费方引入 `data-gateway-sdk-spring-boot-starter`；Spring Boot 3 / Java 21 消费方引入 `data-gateway-sdk-spring-boot3-starter`。两者通过 `apollo.data-gateway.url` 创建 `DataGatewayOperations`，通过独立的 `apollo.data-sms.url` 创建 `DataSmsOperations`，并复用容器中的 `RestOperations` 和 `ObjectMapper`。网关地址配置支持 `apollo.data-gateway.connect-timeout`、`apollo.data-gateway.read-timeout`、`apollo.data-gateway.registered-clients[*]`（绑定 `appId`、`tenantId`、加密配置和 V3 `signature` 配置）；短信地址配置支持超时和 `registered-tenants[*]`（绑定 `tenantId` 和租户 `signature` 配置），也可用 `apollo.data-sms.enabled=false` 显式关闭。已注册客户端与租户写入共享的 `PlatformSecurityContextHolder`。
 
-V3 使用 `pushDataV3(appId, OpenApiV3DataRequest)` 和 Spark Signature v1。SDK 会按 `appId + code` 匹配 API 加密策略，先使用配置的 SM4 算法加密 `param`，再把最终 body 只序列化一次，交给 `spark-signature-core` 对最终 URI、业务 Header 和同一份 bytes 签名，并生成 `X-Spark-*` Header；不会在 body 中生成 `timestamp`、`nonce`、`sign`。部署 profile 固定为 carrier `X-Spark-Authorization`、前缀 `X-Spark-`、region `spark`、service `data-gateway`。SDK 签名配置使用 `app-key + secret`。V1/V2 接口继续可用；V2 调用请使用 `pushDataV2(appId, OpenApiBasicRequest)`，`verifySign/addSign` 与 `OpenApiSignRequest` 保留类型但不再使用。V4 起 SDK 新增 `exchangeData(appId, OpenApiV3DataRequest)`（`/openapi/V4/exchangeData`），签名与加密体系与 `pushDataV3` 一致，推荐新集成使用；服务端 `/V3/pushData` 作为兼容别名与 V4 共用同一实现（决策见仓库外 [`docs/data-gateway/adr/0002-exchange-data-api-naming.md`](../docs/data-gateway/adr/0002-exchange-data-api-naming.md)）。旧坐标 `data-gateway-sdk` 与 `ApiDockingClient` 已废弃移除。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障。数据推送方法在参数中传入 `appId`；非 Boot 应用可依赖 `data-gateway-sdk-core`（自备 `spring-web`，core 传递 Spark core 和 Bouncy Castle SM4 依赖）并构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)`。
+V3 使用 `exchangeData(appId, OpenApiV3DataRequest)` 和 Spark Signature v1。SDK 会按 `appId + code` 匹配 API 加密策略，先使用配置的 SM4 算法加密 `param`，再把最终 body 只序列化一次，交给 `spark-signature-core` 对最终 URI、业务 Header 和同一份 bytes 签名，并生成 `X-Spark-*` Header；不会在 body 中生成 `timestamp`、`nonce`、`sign`。部署 profile 固定为 carrier `X-Spark-Authorization`、前缀 `X-Spark-`、region `spark`、service `data-gateway`。SDK 签名配置使用 `app-key + secret`。V1/V2 接口继续可用；V2 调用请使用 `pushDataV2(appId, OpenApiBasicRequest)`，`verifySign/addSign` 与 `OpenApiSignRequest` 保留类型但不再使用。`exchangeData(appId, OpenApiV3DataRequest)` 请求 `/openapi/V3/exchangeData`；原 `pushDataV3` 方法与 `/openapi/V4/exchangeData` 路径已移除（决策见仓库外 [`docs/data-gateway/adr/0004-retire-v4-single-signed-entry.md`](../docs/data-gateway/adr/0004-retire-v4-single-signed-entry.md)）。旧坐标 `data-gateway-sdk` 与 `ApiDockingClient` 已废弃移除。V3 只对请求加签，响应不加签且 SDK 不校验响应签名，响应传输完整性由 HTTPS 保障。数据推送方法在参数中传入 `appId`；非 Boot 应用可依赖 `data-gateway-sdk-core`（自备 `spring-web`，core 传递 Spark core 和 Bouncy Castle SM4 依赖）并构造 `HttpDataGatewayOperations(baseUrl, objectMapper, restOperations)`。
 服务端 V3 使用 Spark core 验签和 Redis 原子 nonce store。密钥来自 `sys_application_signature` 当前 `app_key + app_secret + key_version`；Spark identity、已签名业务头 `appId` 和当前应用登记三者必须一致。不做密钥轮换、撤销和多密钥表，管理端查询始终脱敏 `appSecret`。
 短信调用应注入 `DataSmsOperations`。`DataGatewayOperations` 上的 `sendVerificationCode`、`sendMessage` 和 `sendBatchMessage` 已废弃，但签名和二进制契约保留；旧实现继续通过原网关地址委托短信路径。短信方法显式传入 `tenantId`，不兼容旧 `appId` 方法；租户签名统一保存在通用 `sys_tenant_signature`，每租户一条有效凭据，与应用和短信业务无关。短信 SDK 按 `registered-tenants[*].tenant-id` 查找 Spark Signature v1 凭据；未登记租户回退无签名迁移请求，登记但禁用或删除时请求被拒绝。服务端 `/sms/**` 按 `X-Data-Gateway-Tenant-Id` 查询 `sys_tenant_signature`：行不存在允许无签名迁移，行禁用或删除拒绝；验签前置缓存原始请求体。服务端按显式租户解析短信客户端，短信配置不绑定应用。表驱动模型由 `sys_tenant_sms_config` 找到租户默认启用的挂载，`sys_sms_config` 承载厂商、签名与密钥，`sys_sms_template` 挂载到短信配置并保存云厂商模板。`SmsTemplateEnum.name()` 是业务模板编码，枚举不再保存厂商模板 ID 或内容默认值；运行时模板缺失或禁用必须快速失败，模板每次发送时读取。短信客户端按租户、配置ID和 `config_version` 缓存，管理端更新短信配置时自动提升版本。
 
@@ -262,7 +262,3 @@ V3 使用 `pushDataV3(appId, OpenApiV3DataRequest)` 和 Spark Signature v1。SDK
 - 后端总览：[`README.md`](./README.md)
 - 设计 / 分析 / 契约 / 规划文档索引：[`docs/README.md`](./docs/README.md)
 - 术语表：[`GLOSSARY.md`](./GLOSSARY.md)
-
-## 技能调度约定
-
-技能调度总约定统一维护在根目录 [`../AGENTS.md`](../AGENTS.md)。本文件只维护后端工程上下文与开发约定，避免重复维护技能表。

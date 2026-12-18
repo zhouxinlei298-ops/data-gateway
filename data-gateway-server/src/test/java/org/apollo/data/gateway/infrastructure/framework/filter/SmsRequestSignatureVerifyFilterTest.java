@@ -99,8 +99,8 @@ class SmsRequestSignatureVerifyFilterTest {
     @Test
     void ignoresNonSmsPathEvenWhenTenantIdIsPresent() throws Exception {
         MockHttpServletRequest request = request("tenant-a");
-        request.setRequestURI("/openapi/V3/pushData");
-        request.setServletPath("/openapi/V3/pushData");
+        request.setRequestURI("/openapi/V3/exchangeData");
+        request.setServletPath("/openapi/V3/exchangeData");
 
         filter.doFilter(request, new MockHttpServletResponse(), (currentRequest, currentResponse) -> {
         });
