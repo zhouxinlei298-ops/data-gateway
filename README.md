@@ -9,13 +9,13 @@
 
 ### 架构全景
 
-![数据网关业务架构](./docs/process/export/business-architecture.svg)
+![数据网关业务架构](../docs/data-gateway/process/export/business-architecture.svg)
 
-![数据网关技术架构](./docs/process/export/tech-architecture.svg)
+![数据网关技术架构](../docs/data-gateway/process/export/tech-architecture.svg)
 
-核心机制图：[ApiFilter 链路驱动全景](./docs/assets/data-gateway-apifilter-chain.svg) · [字段映射机制全景](./docs/assets/data-gateway-field-mapping.svg)
+核心机制图：[ApiFilter 链路驱动全景](../docs/data-gateway/process/export/apifilter-chain.svg) · [字段映射机制全景](../docs/data-gateway/process/export/field-mapping.svg)
 
-开放数据请求经 ApiFilter 责任链（IP 校验 → 应用识别 → V3 签名验签 → 数据解密 → Schema 结构映射 → 工作流触发 → 任务实例创建 → RPC 并行执行 → 运行数据持久化 → 响应组装）处理后，由转换任务执行器调用业务目标系统或落库；运行数据经 RabbitMQ 异步投递，由 Consumer 落库 Mongo / MySQL，主链不等待。链路全景见 [`docs/assets/data-gateway-apifilter-chain.svg`](./docs/assets/data-gateway-apifilter-chain.svg)，工作流触发细节见 [`docs/operations/api-filter-workflow.md`](./docs/operations/api-filter-workflow.md)。详见 [`docs/operations/api-filter-data-exchange-flow.md`](./docs/operations/api-filter-data-exchange-flow.md)。
+开放数据请求经 ApiFilter 责任链（IP 校验 → 应用识别 → V3 签名验签 → 数据解密 → Schema 结构映射 → 工作流触发 → 任务实例创建 → RPC 并行执行 → 运行数据持久化 → 响应组装）处理后，由转换任务执行器调用业务目标系统或落库；运行数据经 RabbitMQ 异步投递，由 Consumer 落库 Mongo / MySQL，主链不等待。链路全景见 [`apifilter-chain.svg`](../docs/data-gateway/process/export/apifilter-chain.svg)，工作流触发细节见 [`api-filter-workflow.md`](../docs/data-gateway/operations/api-filter-workflow.md)。详见 [`api-filter-data-exchange-flow.md`](../docs/data-gateway/operations/api-filter-data-exchange-flow.md)。
 
 ## 核心能力
 
@@ -108,7 +108,6 @@ ApiFilter 是数据网关的核心请求处理管道，采用**自定义责任�
 - **异步持久化**：运行数据、任务实例、任务日志优先经 RabbitMQ 投递，避免主请求链路同步等待写库。
 - **资源兜底**：`FilteringApiDataHandler.handle()` 的 `finally` 清理上下文与 ThreadLocal，即使链路抛错也不泄漏。
 
-> 更深的链路剖析见 [`docs/archive/analysis/apifilter-analysis.md`](./docs/archive/analysis/apifilter-analysis.md)（注：为订单功能下线前的历史快照，**已归档至** `docs/archive/analysis/`，订单相关部分已废弃，以本节与 [`AGENTS.md`](./AGENTS.md) 为准）。
 
 ## 领域概念
 
