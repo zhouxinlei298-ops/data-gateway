@@ -139,7 +139,7 @@ ApiFilter 是数据网关的核心请求处理管道，采用**自定义责任�
 data-gateway/
 ├── code-generator/          # MyBatis Plus 代码生成器
 ├── data-gateway-common/     # 共享实体、常量、异常
-├── data-gateway-sdk/        # 双 Java 版本外部客户端 SDK
+├── data-gateway-sdk-parent/     # 双 Java 版本外部客户端 SDK
 └── data-gateway-server/     # 主 Spring Boot 应用
 ```
 
@@ -201,7 +201,7 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev
 mvn test
 
 # 构建 / 测试双版本 SDK
-cd data-gateway-sdk && mvn test
+cd data-gateway-sdk-parent && mvn test
 ```
 
 > 本目录提供 `Dockerfile` 与 `settings.xml`（Maven 私有仓库配置），支持容器化构建与私有依赖拉取。

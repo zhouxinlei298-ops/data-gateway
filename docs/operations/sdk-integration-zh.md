@@ -248,6 +248,6 @@ Starter 优先复用容器中的 `RestOperations` bean，否则按超时配置�
 ## 7. 发布产物验证
 
 ```bash
-cd data-gateway-sdk
+cd data-gateway-sdk-parent
 mvn package -P release
 ```

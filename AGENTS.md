@@ -59,8 +59,8 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev
 mvn test
 
 # 构建 / 测试双版本 SDK
-cd data-gateway-sdk && mvn test
-cd data-gateway-sdk && mvn package -P release
+cd data-gateway-sdk-parent && mvn test
+cd data-gateway-sdk-parent && mvn package -P release
 
 # 从数据库生成代码（使用 MyBatis Plus 生成器）
 cd code-generator && mvn exec:java -Dexec.mainClass="org.apollo.data.gateway.generator.MybatisPlusGenerator"
@@ -72,14 +72,14 @@ cd code-generator && mvn exec:java -Dexec.mainClass="org.apollo.data.gateway.gen
 
 ```
 data-gateway/
-├── code-generator/        # MyBatis Plus 代码生成器
-├── data-gateway-common/   # 共享实体、常量、异常
-├── data-gateway-sdk/      # SDK 聚合模块
+├── code-generator/           # MyBatis Plus 代码生成器
+├── data-gateway-common/      # 共享实体、常量、异常
+├── data-gateway-sdk-parent/  # SDK 聚合模块
 │   ├── data-gateway-sdk-api/                    # 协议无关契约与模型（Java 8）
 │   ├── data-gateway-sdk-core/                   # RestOperations + Jackson 实现（Java 8）
 │   ├── data-gateway-sdk-spring-boot-starter/    # Spring Boot 2 / Java 8 starter
 │   └── data-gateway-sdk-spring-boot3-starter/   # Spring Boot 3 / Java 21 starter
-└── data-gateway-server/   # 主 Spring Boot 应用
+└── data-gateway-server/      # 主 Spring Boot 应用
 ```
 
 当前第一阶段仍是单体 server 模块。若后续拆分开放接口高并发数据面，推荐新增：
