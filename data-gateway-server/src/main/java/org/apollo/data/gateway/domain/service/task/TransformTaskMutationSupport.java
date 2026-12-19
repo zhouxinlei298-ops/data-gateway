@@ -38,12 +38,14 @@ import org.apollo.data.gateway.infrastructure.framework.resolver.DataMappingRequ
 import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.function.Function;
 
 /**
  * 数据转换任务共享领域原语：API/模型绑定解析、字段映射配置生成与校验、
@@ -100,6 +102,70 @@ public class TransformTaskMutationSupport {
      * 填充任务字段映射中的 FieldMapping 级配置。
      */
     public void fillFieldMappingConfig(FieldMapping fieldMapping, TaskFieldMappingDTO taskFieldMappingDto) {
+        fillFieldMappingConfig(fieldMapping, taskFieldMappingDto, null);
+    }
+
+    /**
+     * 字段映射配置批次预加载缓存：一次保存/导入批次内按 ID 批量加载规则与源字段，
+     * 消除逐条映射的循环 getById（ME-5）。缓存未命中时自动回退单条查询，行为与逐条查询一致。
+     */
+    public static final class FieldMappingConfigBatch {
+
+        private final Map<Long, MappingRule> mappingRuleMap;
+
+        private final Map<Long, ApiRequestField> sourceFieldMap;
+
+        private FieldMappingConfigBatch(Map<Long, MappingRule> mappingRuleMap, Map<Long, ApiRequestField> sourceFieldMap) {
+            this.mappingRuleMap = mappingRuleMap;
+            this.sourceFieldMap = sourceFieldMap;
+        }
+
+        private MappingRule getMappingRule(Long ruleId) {
+            return mappingRuleMap.get(ruleId);
+        }
+
+        private ApiRequestField getSourceField(Long sourceFieldId) {
+            return sourceFieldMap.get(sourceFieldId);
+        }
+    }
+
+    /**
+     * 按批次预收集字段映射涉及的规则 ID 与源字段 ID，批量查询后构造缓存。
+     */
+    public FieldMappingConfigBatch preloadFieldMappingConfig(List<TaskFieldMappingDTO> taskFieldMappingList) {
+        if (CollectionUtils.isEmpty(taskFieldMappingList)) {
+            return new FieldMappingConfigBatch(Map.of(), Map.of());
+        }
+        Set<Long> ruleIds = new LinkedHashSet<>();
+        Set<Long> sourceFieldIds = new LinkedHashSet<>();
+        for (TaskFieldMappingDTO taskFieldMappingDto : taskFieldMappingList) {
+            if (taskFieldMappingDto == null) {
+                continue;
+            }
+            MappingRuleBindingSlot.list().forEach(slot -> addIfNotNull(ruleIds, slot.ruleId(taskFieldMappingDto)));
+            addIfNotNull(sourceFieldIds, taskFieldMappingDto.getSourceFieldId());
+        }
+        Map<Long, MappingRule> mappingRuleMap = ruleIds.isEmpty() ? Map.of()
+                : mappingRuleRepository.listByIds(ruleIds).stream()
+                .collect(Collectors.toMap(MappingRule::getId, Function.identity(), (first, second) -> first));
+        Map<Long, ApiRequestField> sourceFieldMap = sourceFieldIds.isEmpty() ? Map.of()
+                : apiRequestFieldRepository.listByIds(sourceFieldIds).stream()
+                .collect(Collectors.toMap(ApiRequestField::getId, Function.identity(), (first, second) -> first));
+        return new FieldMappingConfigBatch(mappingRuleMap, sourceFieldMap);
+    }
+
+    private static void addIfNotNull(Set<Long> ids, Long id) {
+        if (id != null) {
+            ids.add(id);
+        }
+    }
+
+    /**
+     * 使用批次预加载缓存填充任务字段映射中的 FieldMapping 级配置。
+     */
+    public void fillFieldMappingConfig(FieldMapping fieldMapping,
+                                       TaskFieldMappingDTO taskFieldMappingDto,
+                                       FieldMappingConfigBatch configBatch) {
         ArgumentAssert.notNull(taskFieldMappingDto.getSourceFieldId(), "源字段不能为空");
         ArgumentAssert.notNull(taskFieldMappingDto.getTargetFieldId(), "目标字段不能为空");
         ArgumentAssert.notEmpty(taskFieldMappingDto.getMappingMode(), "取值模式不能为空");
@@ -111,12 +177,14 @@ public class TransformTaskMutationSupport {
                 mappingMode,
                 MappingRuleBindingSlot.list().stream()
                         .map(slot -> slot.bind(fieldMapping))
-                        .toList()));
+                        .toList(),
+                configBatch));
     }
 
     private String buildMappingRuleSnapshot(TaskFieldMappingDTO taskFieldMappingDto,
                                             MappingModeEnum mappingMode,
-                                            List<MappingRuleBindingSlot.RuleBinding> ruleBindings) {
+                                            List<MappingRuleBindingSlot.RuleBinding> ruleBindings,
+                                            FieldMappingConfigBatch configBatch) {
         MappingRuleConfig ruleConfig = mappingRuleConfigParser.parse(taskFieldMappingDto.getTransformExpr());
         for (MappingRuleBindingSlot.RuleBinding ruleBinding : ruleBindings) {
             if (!ruleBinding.hasRule()) {
@@ -126,8 +194,8 @@ public class TransformTaskMutationSupport {
         boolean ruleSnapshotApplied = false;
         for (MappingRuleBindingSlot.RuleBinding ruleBinding : ruleBindings) {
             if (ruleBinding.hasRule()) {
-                MappingRule mappingRule = getMappingRule(ruleBinding.ruleId());
-                mergeTemplateRule(ruleBinding.ruleType(), ruleConfig, mappingRule, taskFieldMappingDto.getSourceFieldId());
+                MappingRule mappingRule = getMappingRule(ruleBinding.ruleId(), configBatch);
+                mergeTemplateRule(ruleBinding.ruleType(), ruleConfig, mappingRule, taskFieldMappingDto.getSourceFieldId(), configBatch);
                 validateRuleTemplateParams(mappingRule, ruleConfig);
                 ruleSnapshotApplied = true;
             }
@@ -147,7 +215,13 @@ public class TransformTaskMutationSupport {
                 && hasText(taskFieldMappingDto.getTransformExpr());
     }
 
-    private MappingRule getMappingRule(Long ruleId) {
+    private MappingRule getMappingRule(Long ruleId, FieldMappingConfigBatch configBatch) {
+        if (configBatch != null) {
+            MappingRule cachedMappingRule = configBatch.getMappingRule(ruleId);
+            if (cachedMappingRule != null) {
+                return cachedMappingRule;
+            }
+        }
         MappingRule mappingRule = mappingRuleRepository.getById(ruleId);
         ArgumentAssert.notNull(mappingRule, "映射通用规则不存在");
         return mappingRule;
@@ -156,13 +230,14 @@ public class TransformTaskMutationSupport {
     private void mergeTemplateRule(MappingRuleType ruleType,
                                    MappingRuleConfig bindingRuleConfig,
                                    MappingRule templateRule,
-                                   Long sourceFieldId) {
+                                   Long sourceFieldId,
+                                   FieldMappingConfigBatch configBatch) {
         MappingRuleConfig templateRuleConfig = mappingRuleConfigParser.parseRule(templateRule, ruleType);
         mappingRuleSkeletonProvider.mergeTemplateRule(
                 ruleType,
                 bindingRuleConfig,
                 templateRuleConfig,
-                new RuleTemplateBindingContext(readRuleNode(templateRule), sourceFieldPath(sourceFieldId)));
+                new RuleTemplateBindingContext(readRuleNode(templateRule), sourceFieldPath(sourceFieldId, configBatch)));
     }
 
     private void validateRuleTemplateParams(MappingRule mappingRule, MappingRuleConfig ruleConfig) {
@@ -181,9 +256,15 @@ public class TransformTaskMutationSupport {
         }
     }
 
-    private String sourceFieldPath(Long sourceFieldId) {
+    private String sourceFieldPath(Long sourceFieldId, FieldMappingConfigBatch configBatch) {
         if (sourceFieldId == null) {
             return null;
+        }
+        if (configBatch != null) {
+            ApiRequestField cachedSourceField = configBatch.getSourceField(sourceFieldId);
+            if (cachedSourceField != null) {
+                return cachedSourceField.getFieldPath();
+            }
         }
         ApiRequestField sourceField = apiRequestFieldRepository.getById(sourceFieldId);
         return sourceField == null ? null : sourceField.getFieldPath();

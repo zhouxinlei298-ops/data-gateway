@@ -390,10 +390,13 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             mutationSupport.validateUniqueFieldMappings("请求", requestFieldMappingList);
             validateFieldMappingOwnership(requestFieldMappingList, apiBindingPair.sourceApi(),
                     apiBindingPair.targetApi(), MappingTypeEnum.REQUEST, "请求");
+            // ME-5 批次预加载：一次批量查询循环内需要的规则与源字段，消除循环 getById
+            TransformTaskMutationSupport.FieldMappingConfigBatch requestConfigBatch =
+                    mutationSupport.preloadFieldMappingConfig(requestFieldMappingList);
             for (TaskFieldMappingDTO taskFieldMappingDto : requestFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(requestMappingId);
-                mutationSupport.fillFieldMappingConfig(fieldMapping, taskFieldMappingDto);
+                mutationSupport.fillFieldMappingConfig(fieldMapping, taskFieldMappingDto, requestConfigBatch);
                 fieldMappingList.add(fieldMapping);
             }
         }
@@ -411,10 +414,13 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             mutationSupport.validateUniqueFieldMappings("响应", responseFieldMappingList);
             validateFieldMappingOwnership(responseFieldMappingList, apiBindingPair.sourceApi(),
                     apiBindingPair.targetApi(), MappingTypeEnum.RESPONSE, "响应");
+            // ME-5 批次预加载：一次批量查询循环内需要的规则与源字段，消除循环 getById
+            TransformTaskMutationSupport.FieldMappingConfigBatch responseConfigBatch =
+                    mutationSupport.preloadFieldMappingConfig(responseFieldMappingList);
             for (TaskFieldMappingDTO taskFieldMappingDto : responseFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(responseMappingId);
-                mutationSupport.fillFieldMappingConfig(fieldMapping, taskFieldMappingDto);
+                mutationSupport.fillFieldMappingConfig(fieldMapping, taskFieldMappingDto, responseConfigBatch);
                 fieldMappingList.add(fieldMapping);
             }
         }
@@ -533,10 +539,13 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             mutationSupport.validateUniqueFieldMappings("请求", requestFieldMappingList);
             validateFieldMappingOwnership(requestFieldMappingList, apiBindingPair.sourceApi(),
                     apiBindingPair.targetApi(), MappingTypeEnum.REQUEST, "请求");
+            // ME-5 批次预加载：一次批量查询循环内需要的规则与源字段，消除循环 getById
+            TransformTaskMutationSupport.FieldMappingConfigBatch requestConfigBatch =
+                    mutationSupport.preloadFieldMappingConfig(requestFieldMappingList);
             for (TaskFieldMappingDTO taskFieldMappingDto : requestFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(requestMappingId);
-                mutationSupport.fillFieldMappingConfig(fieldMapping, taskFieldMappingDto);
+                mutationSupport.fillFieldMappingConfig(fieldMapping, taskFieldMappingDto, requestConfigBatch);
                 fieldMappingList.add(fieldMapping);
             }
         } else {
@@ -557,10 +566,13 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             mutationSupport.validateUniqueFieldMappings("响应", responseFieldMappingList);
             validateFieldMappingOwnership(responseFieldMappingList, apiBindingPair.sourceApi(),
                     apiBindingPair.targetApi(), MappingTypeEnum.RESPONSE, "响应");
+            // ME-5 批次预加载：一次批量查询循环内需要的规则与源字段，消除循环 getById
+            TransformTaskMutationSupport.FieldMappingConfigBatch responseConfigBatch =
+                    mutationSupport.preloadFieldMappingConfig(responseFieldMappingList);
             for (TaskFieldMappingDTO taskFieldMappingDto : responseFieldMappingList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 fieldMapping.setMappingId(responseMappingId);
-                mutationSupport.fillFieldMappingConfig(fieldMapping, taskFieldMappingDto);
+                mutationSupport.fillFieldMappingConfig(fieldMapping, taskFieldMappingDto, responseConfigBatch);
                 fieldMappingList.add(fieldMapping);
             }
         } else {

@@ -408,10 +408,15 @@ public class TransformTaskExcelImporter {
                 TaskFieldMappingDTO fieldMappingDto = toImportedFieldMappingDto(
                         fieldMappingExportVo, apiBindingPair.sourceApi(), apiBindingPair.targetApi(),
                         MappingTypeEnum.REQUEST, requestFieldIdMap, taskLabel);
+                requestFieldMappingDtoList.add(fieldMappingDto);
+            }
+            // ME-5 批次预加载：DTO 全量构造后一次批量查询规则与源字段，消除循环 getById
+            TransformTaskMutationSupport.FieldMappingConfigBatch requestConfigBatch =
+                    mutationSupport.preloadFieldMappingConfig(requestFieldMappingDtoList);
+            for (TaskFieldMappingDTO fieldMappingDto : requestFieldMappingDtoList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 mutationSupport.resetImportedFieldMapping(fieldMapping, requestDataMappingId, tenantId);
-                mutationSupport.fillFieldMappingConfig(fieldMapping, fieldMappingDto);
-                requestFieldMappingDtoList.add(fieldMappingDto);
+                mutationSupport.fillFieldMappingConfig(fieldMapping, fieldMappingDto, requestConfigBatch);
                 finalFieldMappingList.add(fieldMapping);
             }
             mutationSupport.validateUniqueFieldMappings(taskLabel + "请求", requestFieldMappingDtoList);
@@ -435,10 +440,15 @@ public class TransformTaskExcelImporter {
                 TaskFieldMappingDTO fieldMappingDto = toImportedFieldMappingDto(
                         fieldMappingExportVo, apiBindingPair.sourceApi(), apiBindingPair.targetApi(),
                         MappingTypeEnum.RESPONSE, responseFieldIdMap, taskLabel);
+                responseFieldMappingDtoList.add(fieldMappingDto);
+            }
+            // ME-5 批次预加载：DTO 全量构造后一次批量查询规则与源字段，消除循环 getById
+            TransformTaskMutationSupport.FieldMappingConfigBatch responseConfigBatch =
+                    mutationSupport.preloadFieldMappingConfig(responseFieldMappingDtoList);
+            for (TaskFieldMappingDTO fieldMappingDto : responseFieldMappingDtoList) {
                 FieldMapping fieldMapping = new FieldMapping();
                 mutationSupport.resetImportedFieldMapping(fieldMapping, responseDataMappingId, tenantId);
-                mutationSupport.fillFieldMappingConfig(fieldMapping, fieldMappingDto);
-                responseFieldMappingDtoList.add(fieldMappingDto);
+                mutationSupport.fillFieldMappingConfig(fieldMapping, fieldMappingDto, responseConfigBatch);
                 finalFieldMappingList.add(fieldMapping);
             }
             mutationSupport.validateUniqueFieldMappings(taskLabel + "响应", responseFieldMappingDtoList);
