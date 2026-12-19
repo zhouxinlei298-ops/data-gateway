@@ -169,14 +169,14 @@ public class ModelDataServiceImpl implements ModelDataService {
             return Lists.newArrayList();
         }
         ArgumentAssert.notEmpty(modelType, "应用类型不能为空");
-        ArgumentAssert.notEmpty(modelCode, "标准编码不能为空");
+        ArgumentAssert.notEmpty(modelCode, "模型编码不能为空");
         LambdaQueryWrapper<Model> modelInfoLambdaQueryWrapper = new LambdaQueryWrapper<Model>()
                 .select(Model::getId)
                 .eq(Model::getType, modelType)
                 .eq(Model::getCode, modelCode)
                 .last("limit 1");
         Model model = modelRepository.getOne(modelInfoLambdaQueryWrapper);
-        ArgumentAssert.notNull(model, "数据标准为空");
+        ArgumentAssert.notNull(model, "数据模型为空");
         QueryWrapper<ModelData> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(ModelData::getModelId, model.getId());
         if (StringUtils.isNotEmpty(apiModelDataDto.getDataType())) {

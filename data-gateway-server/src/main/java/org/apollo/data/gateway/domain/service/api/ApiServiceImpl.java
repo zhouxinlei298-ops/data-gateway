@@ -347,7 +347,7 @@ public class ApiServiceImpl implements ApiService {
         validateModelExists(application.getAppType(), apiSaveDto.getModelCode());
         long count = apiRepository.count(new LambdaQueryWrapper<Api>().eq(Api::getAppId, apiSaveDto.getAppId())
                 .eq(Api::getModelCode, apiSaveDto.getModelCode()));
-        ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个数据标准接口");
+        ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个数据模型接口");
     }
 
     /**
@@ -422,14 +422,14 @@ public class ApiServiceImpl implements ApiService {
         ArgumentAssert.isTrue(Strings.CS.equals(originalApi.getAppId(), apiUpdateDto.getAppId()), "应用ID不允许修改");
         ArgumentAssert.isTrue(Strings.CS.equals(originalApi.getApiRole(), apiUpdateDto.getApiRole()), "资源用途角色不允许修改");
         if (isApiReferenced(originalApi)) {
-            ArgumentAssert.isTrue(Strings.CS.equals(originalApi.getModelCode(), apiUpdateDto.getModelCode()), "API已被任务引用，不允许修改标准编码");
+            ArgumentAssert.isTrue(Strings.CS.equals(originalApi.getModelCode(), apiUpdateDto.getModelCode()), "API已被任务引用，不允许修改模型编码");
         }
         // 查重以库中生效的应用为准：appId不参与更新，按DTO传入值查重会与落库基准漂移
         long count = apiRepository.count(new LambdaQueryWrapper<Api>()
                 .ne(Api::getId, originalApi.getId())
                 .eq(Api::getAppId, originalApi.getAppId())
                 .eq(Api::getModelCode, apiUpdateDto.getModelCode()));
-        ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个数据标准接口");
+        ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个数据模型接口");
         validateModelExists(originalApi.getAppType(), apiUpdateDto.getModelCode());
     }
 
@@ -513,7 +513,7 @@ public class ApiServiceImpl implements ApiService {
      * @param modelCode 模型编码
      */
     private void validateModelExists(String appType, String modelCode) {
-        ArgumentAssert.notNull(modelRepository.getByCode(appType, modelCode), "数据标准【{}】不存在", modelCode);
+        ArgumentAssert.notNull(modelRepository.getByCode(appType, modelCode), "数据模型【{}】不存在", modelCode);
     }
 
     /**
@@ -767,7 +767,7 @@ public class ApiServiceImpl implements ApiService {
             String apiBusinessKey = apiBusinessKey(application.getAppId(), apiData.getModelCode());
             List<Api> matchedApiList = existingApiMap.get(apiBusinessKey);
             if (CollectionUtils.isNotEmpty(matchedApiList)) {
-                ArgumentAssert.isTrue(matchedApiList.size() == 1, apiLabel + "每个应用目前仅支持配置一个数据标准接口");
+                ArgumentAssert.isTrue(matchedApiList.size() == 1, apiLabel + "每个应用目前仅支持配置一个数据模型接口");
                 Api matchedApi = matchedApiList.get(0);
                 ArgumentAssert.isTrue(Strings.CS.equals(matchedApi.getApiRole(), apiData.getApiRole()),
                         apiLabel + "资源用途角色不允许修改");
@@ -955,7 +955,7 @@ public class ApiServiceImpl implements ApiService {
 
     private void validateImportedApiHeader(ApiData apiData, String apiLabel) {
         ArgumentAssert.notEmpty(apiData.getAppType(), apiLabel + "应用不能为空");
-        ArgumentAssert.notEmpty(apiData.getModelCode(), apiLabel + "数据标准不能为空");
+        ArgumentAssert.notEmpty(apiData.getModelCode(), apiLabel + "数据模型不能为空");
         ArgumentAssert.notEmpty(apiData.getApiName(), apiLabel + "资源名称不能为空");
         ArgumentAssert.notEmpty(apiData.getApiPath(), apiLabel + "接口路径不能为空");
         ArgumentAssert.notEmpty(apiData.getApiType(), apiLabel + "操作类型不能为空");

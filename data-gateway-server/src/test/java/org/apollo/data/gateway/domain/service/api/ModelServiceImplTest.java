@@ -133,7 +133,7 @@ class ModelServiceImplTest {
 
         assertThatThrownBy(() -> referencedService.updateById(updateDto))
                 .isInstanceOf(ArgumentException.class)
-                .hasMessageContaining("不允许修改应用类型或标准编码");
+                .hasMessageContaining("不允许修改应用类型或模型编码");
 
         verify(modelRepository, never()).update(any(Model.class), any(Wrapper.class));
     }
