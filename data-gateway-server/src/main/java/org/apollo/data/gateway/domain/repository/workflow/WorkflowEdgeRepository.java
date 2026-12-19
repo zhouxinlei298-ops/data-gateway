@@ -22,6 +22,13 @@ public interface WorkflowEdgeRepository extends IService<WorkflowEdge> {
     List<WorkflowEdge> listByWorkflowId(Long workflowId);
 
     /**
+     * 删除指定工作流的全部节点连线（含禁用连线）
+     *
+     * @param workflowId 工作流ID
+     */
+    void deleteByWorkflowId(Long workflowId);
+
+    /**
      * 清除指定工作流的节点连线列表缓存
      *
      * @param workflowId 工作流ID

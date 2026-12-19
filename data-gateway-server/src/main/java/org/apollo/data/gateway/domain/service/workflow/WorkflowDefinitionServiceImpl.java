@@ -344,7 +344,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
     }
 
     /**
-     * 删除
+     * 删除：同一事务内先级联删除子表（节点、连线、触发规则），再删主定义；任一步失败整体回滚
      *
      * @param id: id
      * @return boolean
@@ -356,6 +356,10 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
     public boolean deleteById(Long id) {
         WorkflowDefinition entity = workflowDefinitionRepository.getById(id);
         deleteCheck(entity);
+        // ME-2：级联清理子表，先子后主，与主表删除同事务，异常时统一回滚
+        workflowTaskNodeRepository.deleteByWorkflowId(id);
+        workflowEdgeRepository.deleteByWorkflowId(id);
+        workflowTriggerRepository.deleteByWorkflowId(id);
         boolean result = workflowDefinitionRepository.removeById(id);
         if (result) {
             afterDelete(entity);
@@ -378,13 +382,16 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
     }
 
     /**
-     * 删除后处理：失效工作流路由缓存
+     * 删除后处理：失效子表列表缓存与工作流路由缓存
      *
      * @param entity: 工作流定义
      * @author zhouxinlei
      * @since 2026-06-19
      */
     private void afterDelete(WorkflowDefinition entity) {
+        workflowTaskNodeRepository.clearListCache(entity.getId());
+        workflowEdgeRepository.clearListCache(entity.getId());
+        workflowTriggerRepository.clearTriggerListCache();
         workflowRuntimeRouteService.clearAllRouteCache();
     }
 

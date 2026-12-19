@@ -30,6 +30,13 @@ public interface WorkflowTriggerRepository extends IService<WorkflowTrigger> {
     WorkflowTrigger getByWorkflowId(Long workflowId);
 
     /**
+     * 删除指定工作流的全部触发规则（含禁用规则）
+     *
+     * @param workflowId 工作流ID
+     */
+    void deleteByWorkflowId(Long workflowId);
+
+    /**
      * 清除全部触发规则列表缓存
      */
     void clearTriggerListCache();

@@ -31,6 +31,13 @@ public interface WorkflowTaskNodeRepository extends IService<WorkflowTaskNode> {
     List<WorkflowTaskNode> listByWorkflowId(Long workflowId);
 
     /**
+     * 删除指定工作流的全部任务节点（含禁用节点）
+     *
+     * @param workflowId 工作流ID
+     */
+    void deleteByWorkflowId(Long workflowId);
+
+    /**
      * 清除指定工作流的节点列表缓存
      *
      * @param workflowId 工作流ID

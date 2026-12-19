@@ -40,6 +40,12 @@ public class WorkflowEdgeRepositoryImpl extends ServiceImpl<WorkflowEdgeMapper, 
     }
 
     @Override
+    public void deleteByWorkflowId(Long workflowId) {
+        remove(new LambdaQueryWrapper<WorkflowEdge>()
+                .eq(WorkflowEdge::getWorkflowId, workflowId));
+    }
+
+    @Override
     public void clearListCache(Long workflowId) {
         String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_EDGE_LIST, workflowId);
         if (cacheService.exists(cacheKey)) {

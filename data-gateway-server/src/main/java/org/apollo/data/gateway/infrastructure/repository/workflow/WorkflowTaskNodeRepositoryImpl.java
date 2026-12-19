@@ -49,6 +49,12 @@ public class WorkflowTaskNodeRepositoryImpl extends ServiceImpl<WorkflowTaskNode
     }
 
     @Override
+    public void deleteByWorkflowId(Long workflowId) {
+        remove(new LambdaQueryWrapper<WorkflowTaskNode>()
+                .eq(WorkflowTaskNode::getWorkflowId, workflowId));
+    }
+
+    @Override
     public void clearListCache(Long workflowId) {
         String cacheKey = StrUtil.format(CacheKeyDefinition.WORKFLOW_NODE_LIST, workflowId);
         if (cacheService.exists(cacheKey)) {

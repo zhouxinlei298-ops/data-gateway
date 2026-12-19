@@ -14,6 +14,7 @@ import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 import java.util.List;
 
@@ -207,6 +208,57 @@ class WorkflowDefinitionServiceImplTest {
         assertThatThrownBy(() -> service.updateById(updateDTO))
                 .hasMessageContaining("工作流定义不能手动启用");
         verify(workflowDefinitionRepository, never()).updateById(any());
+    }
+
+    @Test
+    void deleteById_cascadesChildTablesBeforeRemovingDefinition() {
+        when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(false, false));
+        when(workflowDefinitionRepository.removeById(1L)).thenReturn(true);
+
+        boolean result = service.deleteById(1L);
+
+        assertThat(result).isTrue();
+        // 三个子表按 workflowId 删除且先于主表删除
+        InOrder inOrder = inOrder(workflowTaskNodeRepository, workflowEdgeRepository,
+                workflowTriggerRepository, workflowDefinitionRepository);
+        inOrder.verify(workflowTaskNodeRepository).deleteByWorkflowId(1L);
+        inOrder.verify(workflowEdgeRepository).deleteByWorkflowId(1L);
+        inOrder.verify(workflowTriggerRepository).deleteByWorkflowId(1L);
+        inOrder.verify(workflowDefinitionRepository).removeById(1L);
+        // 子表列表缓存与路由缓存失效
+        verify(workflowTaskNodeRepository).clearListCache(1L);
+        verify(workflowEdgeRepository).clearListCache(1L);
+        verify(workflowTriggerRepository).clearTriggerListCache();
+        verify(workflowRuntimeRouteService).clearAllRouteCache();
+    }
+
+    @Test
+    void deleteById_rejectsEnabledDefinitionWithoutAnyDelete() {
+        when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(true, false));
+
+        assertThatThrownBy(() -> service.deleteById(1L))
+                .hasMessageContaining("工作流已启用，不能删除已启用的工作流定义");
+        verify(workflowTaskNodeRepository, never()).deleteByWorkflowId(anyLong());
+        verify(workflowEdgeRepository, never()).deleteByWorkflowId(anyLong());
+        verify(workflowTriggerRepository, never()).deleteByWorkflowId(anyLong());
+        verify(workflowDefinitionRepository, never()).removeById(anyLong());
+        verify(workflowRuntimeRouteService, never()).clearAllRouteCache();
+    }
+
+    @Test
+    void deleteById_propagatesChildDeleteFailureForTransactionRollback() {
+        when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(false, false));
+        doThrow(new RuntimeException("节点删除失败")).when(workflowTaskNodeRepository).deleteByWorkflowId(1L);
+
+        assertThatThrownBy(() -> service.deleteById(1L))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("节点删除失败");
+        // 子表删除失败即向上抛出，后续写操作与缓存清理不得执行；
+        // deleteById 的 @Transactional(rollbackFor = Exception.class) 保证已执行的子表删除整体回滚
+        verify(workflowEdgeRepository, never()).deleteByWorkflowId(anyLong());
+        verify(workflowTriggerRepository, never()).deleteByWorkflowId(anyLong());
+        verify(workflowDefinitionRepository, never()).removeById(anyLong());
+        verify(workflowRuntimeRouteService, never()).clearAllRouteCache();
     }
 
     @SuppressWarnings("unchecked")

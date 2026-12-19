@@ -58,6 +58,12 @@ public class WorkflowTriggerRepositoryImpl extends ServiceImpl<WorkflowTriggerMa
     }
 
     @Override
+    public void deleteByWorkflowId(Long workflowId) {
+        remove(new LambdaQueryWrapper<WorkflowTrigger>()
+                .eq(WorkflowTrigger::getWorkflowId, workflowId));
+    }
+
+    @Override
     public void clearTriggerListCache() {
         Set<String> keys = cacheService.keys(CacheKeyDefinition.WORKFLOW_TRIGGER_LIST_ALL);
         if (CollectionUtils.isNotEmpty(keys)) {
