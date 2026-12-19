@@ -66,14 +66,19 @@ public class TransformTaskLogServiceImpl implements TransformTaskLogService {
 
     @Override
     public TransformTaskLogVO getById(Long id) {
-        TransformTaskLogDocument doc = mongoTemplate.findById(id, TransformTaskLogDocument.class);
+        // CR-1 越权防护：按 ID 查询必须限定当前租户，跨租户日志一律不可见
+        String tenantId = RequestLocalContextHolder.getTenantId();
+        Query query = new Query(Criteria.where("id").is(id).and("tenantId").is(tenantId));
+        TransformTaskLogDocument doc = mongoTemplate.findOne(query, TransformTaskLogDocument.class);
         return doc != null ? convertToVO(doc) : null;
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
-        Query query = new Query(Criteria.where("id").is(id));
+        // CR-1 越权防护：删除条件必须限定当前租户，跨租户 ID 删除结果与不存在一致（false）防探测
+        String tenantId = RequestLocalContextHolder.getTenantId();
+        Query query = new Query(Criteria.where("id").is(id).and("tenantId").is(tenantId));
         return mongoTemplate.remove(query, TransformTaskLogDocument.class).getDeletedCount() > 0;
     }
 

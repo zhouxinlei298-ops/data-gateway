@@ -1,6 +1,8 @@
 package org.apollo.data.gateway.domain.service.task;
 
 import com.github.sparkzxl.core.base.result.R;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.core.support.ArgumentException;
 import com.mongodb.client.result.UpdateResult;
 import org.apollo.data.gateway.domain.model.dto.task.TaskInstanceExecuteDTO;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
@@ -22,6 +24,7 @@ import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntime
 import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.bson.Document;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -37,15 +40,23 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class TaskInstanceExecuteServiceImplTest {
 
+    @BeforeEach
+    void setUp() {
+        // executeData 的租户校验依赖管理面租户上下文，测试统一以 tenant-1 发起
+        RequestLocalContextHolder.setTenantId("tenant-1");
+    }
+
     @AfterEach
     void tearDown() {
         RequestContextHolder.resetRequestAttributes();
+        RequestLocalContextHolder.remove();
     }
 
     @Test
@@ -68,7 +79,7 @@ class TaskInstanceExecuteServiceImplTest {
                 .setRequestMethod("POST")
                 .setRetryCount(0);
         taskInstance.setId(1002L);
-        when(mongoTemplate.findById(1002L, TransformTaskInstanceDocument.class)).thenReturn(taskInstance);
+        when(mongoTemplate.findOne(any(Query.class), eq(TransformTaskInstanceDocument.class))).thenReturn(taskInstance);
         when(transformTaskRepository.getByTaskId("task-1")).thenReturn(new TransformTask()
                 .setTaskId("task-1")
                 .setTargetAppId("target-app-id")
@@ -161,7 +172,7 @@ class TaskInstanceExecuteServiceImplTest {
                 .setRequestMethod("POST")
                 .setRetryCount(0);
         taskInstance.setId(1002L);
-        when(mongoTemplate.findById(1002L, TransformTaskInstanceDocument.class)).thenReturn(taskInstance);
+        when(mongoTemplate.findOne(any(Query.class), eq(TransformTaskInstanceDocument.class))).thenReturn(taskInstance);
         when(transformTaskRepository.getByTaskId("task-1")).thenReturn(new TransformTask()
                 .setTaskId("task-1")
                 .setTargetAppId("target-app-id")
@@ -233,6 +244,37 @@ class TaskInstanceExecuteServiceImplTest {
         assertThat(updateCaptor.getAllValues())
                 .anySatisfy(update -> assertThat(errorCodeOf(update)).isEqualTo("A0415"))
                 .anySatisfy(update -> assertThat(errorMessageOf(update)).isEqualTo("缺少必填字段"));
+    }
+
+    @Test
+    void executeDataRejectsForeignTenantInstance() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("127.0.0.1");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+
+        TransformTaskRepository transformTaskRepository = mock(TransformTaskRepository.class);
+        TransformTaskLogRepository transformTaskLogRepository = mock(TransformTaskLogRepository.class);
+        ApiRepository apiRepository = mock(ApiRepository.class);
+        MongoTemplate mongoTemplate = mock(MongoTemplate.class);
+
+        // 租户上下文为 tenant-1，按 id+tenantId 条件查询未命中任何实例（模拟使用其他租户实例 ID 越权探测）
+        when(mongoTemplate.findOne(any(Query.class), eq(TransformTaskInstanceDocument.class))).thenReturn(null);
+
+        TaskInstanceExecuteServiceImpl service = new TaskInstanceExecuteServiceImpl(
+                transformTaskRepository, transformTaskLogRepository, apiRepository);
+        ReflectionTestUtils.setField(service, "mongoTemplate", mongoTemplate);
+
+        assertThatThrownBy(() -> service.executeData(new TaskInstanceExecuteDTO()
+                .setId(1002L)
+                .setRpcType("http")
+                .setRequestUrl("https://target.example/project/confirm")
+                .setRequestHeaders("{}")
+                .setTargetData("{}")))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessage("任务实例不存在");
+        // 越权拒绝后不得继续读取任务配置、日志仓储或发起 RPC
+        verify(transformTaskRepository, never()).getByTaskId(any());
+        verifyNoInteractions(transformTaskLogRepository, apiRepository);
     }
 
     private String statusOf(Update update) {

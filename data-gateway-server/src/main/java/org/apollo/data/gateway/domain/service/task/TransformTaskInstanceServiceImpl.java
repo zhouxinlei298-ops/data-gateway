@@ -94,19 +94,28 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
 
     @Override
     public TransformTaskInstanceVO getById(Long id) {
-        TransformTaskInstanceDocument doc = mongoTemplate.findById(id, TransformTaskInstanceDocument.class);
+        // CR-1 越权防护：按 ID 查询必须限定当前租户，跨租户 ID 与不存在统一返回「任务实例不存在」防探测
+        String tenantId = RequestLocalContextHolder.getTenantId();
+        Query query = new Query(Criteria.where("id").is(id).and("tenantId").is(tenantId));
+        TransformTaskInstanceDocument doc = mongoTemplate.findOne(query, TransformTaskInstanceDocument.class);
         ArgumentAssert.notNull(doc, "任务实例不存在");
         return convertToVO(doc);
     }
 
     @Override
     public boolean deleteById(Long id) {
+        // CR-1 越权防护：删除前确认实例归属当前租户，避免跨租户删除及其日志被越权级联清除
+        String tenantId = RequestLocalContextHolder.getTenantId();
+        Query ownedQuery = new Query(Criteria.where("id").is(id).and("tenantId").is(tenantId));
+        if (mongoTemplate.count(ownedQuery, TransformTaskInstanceDocument.class) == 0) {
+            return false;
+        }
+
         // 级联删除关联日志
-        Query logQuery = new Query(Criteria.where("instanceId").is(id));
+        Query logQuery = new Query(Criteria.where("instanceId").is(id).and("tenantId").is(tenantId));
         mongoTemplate.remove(logQuery, TransformTaskLogDocument.class);
 
-        Query query = new Query(Criteria.where("id").is(id));
-        return mongoTemplate.remove(query, TransformTaskInstanceDocument.class).getDeletedCount() > 0;
+        return mongoTemplate.remove(ownedQuery, TransformTaskInstanceDocument.class).getDeletedCount() > 0;
     }
 
     private TransformTaskInstanceVO convertToVO(TransformTaskInstanceDocument doc) {

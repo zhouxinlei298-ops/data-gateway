@@ -4,6 +4,7 @@ import cn.hutool.core.util.IdUtil;
 import cn.hutool.http.HttpStatus;
 import com.github.sparkzxl.core.base.result.R;
 import com.github.sparkzxl.core.context.RequestContextHelper;
+import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.json.JsonUtils;
 import com.github.sparkzxl.core.support.code.ExceptionErrorCode;
 import com.github.sparkzxl.core.util.ArgumentAssert;
@@ -68,12 +69,17 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
     @Override
     public R executeData(TaskInstanceExecuteDTO executeDto) {
         Long id = executeDto.getId();
-        TransformTaskInstanceDocument instance = mongoTemplate.findById(id, TransformTaskInstanceDocument.class);
+        // CR-1 越权防护：执行入口按 ID 读取必须限定当前租户，跨租户 ID 与不存在统一按「任务实例不存在」拒绝防探测
+        String tenantId = RequestLocalContextHolder.getTenantId();
+        Query instanceQuery = new Query(Criteria.where("id").is(id).and("tenantId").is(tenantId));
+        TransformTaskInstanceDocument instance = mongoTemplate.findOne(instanceQuery, TransformTaskInstanceDocument.class);
         ArgumentAssert.notNull(instance, "任务实例不存在");
 
         // 查询关联转换任务配置
         String taskId = instance.getTaskId();
         TransformTask transformTask = transformTaskRepository.getByTaskId(taskId);
+        // 关联任务配置缺失时同样按「任务实例不存在」拒绝，避免空指针 500 与存在性探测
+        ArgumentAssert.notNull(transformTask, "任务实例不存在");
         String targetAppId = transformTask.getTargetAppId();
         String targetModelCode = transformTask.getTargetModelCode();
         Api api = apiRepository.getApiByModelCode(targetAppId, targetModelCode);
@@ -191,8 +197,8 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
         int newRetryCount = Optional.ofNullable(instance.getRetryCount()).orElse(0) + 1;
 
         LocalDateTime expireAt = LocalDateTime.now();
-        // 1. 更新任务实例
-        Query updateQuery = new Query(Criteria.where("id").is(instance.getId()));
+        // 1. 更新任务实例（更新条件限定租户，防止跨租户 ID 命中）
+        Query updateQuery = new Query(Criteria.where("id").is(instance.getId()).and("tenantId").is(instance.getTenantId()));
         Update update = new Update()
                 .set("status", instance.getStatus())
                 .set("expireAt", expireAt)
