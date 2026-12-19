@@ -261,4 +261,4 @@ V3 使用 `exchangeData(appId, OpenApiV3DataRequest)` 和 Spark Signature v1。S
 
 - 后端总览：[`README.md`](./README.md)
 - 设计 / 分析 / 契约 / 规划文档索引：[`docs/README.md`](./docs/README.md)
-- 术语表：[`GLOSSARY.md`](./GLOSSARY.md)。概念名与实现名的对照见术语表「应用、数据资源与数据标准」一节；代码标识符沿用实现名
+- 术语表：[`GLOSSARY.md`](./GLOSSARY.md)。概念名与实现名的对照见术语表「应用、数据资源与数据模型」一节；代码标识符沿用实现名
