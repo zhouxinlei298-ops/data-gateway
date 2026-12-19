@@ -123,19 +123,6 @@ public class ApplicationController {
 
 
     /**
-     * 应用信息删除
-     *
-     * @param id id
-     * @return Boolean
-     */
-    @Operation(summary = "应用信息删除", method = "DELETE")
-    @HttpRequestLog(value = "应用信息删除")
-    @DeleteMapping("/delete")
-    public boolean deleteById(@RequestParam(value = "id") Long id) {
-        return applicationService.deleteById(id);
-    }
-
-    /**
      * Excel导入
      *
      * @param multipartFile: 文件
