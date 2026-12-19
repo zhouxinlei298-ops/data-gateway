@@ -74,19 +74,6 @@ public class ApplicationController {
         return applicationService.list(applicationDto);
     }
 
-    /**
-     * 应用信息详情查询
-     *
-     * @param id id
-     * @return ApplicationVO
-     */
-    @Operation(summary = "应用信息详情查询", method = "GET")
-    @HttpRequestLog(value = "应用信息详情查询")
-    @GetMapping("/getById")
-    public ApplicationVO getApplicationById(@RequestParam(value = "id") Long id) {
-        return applicationService.getById(id);
-    }
-
     @Operation(summary = "应用ID查询应用详情", method = "GET")
     @HttpRequestLog(value = "应用ID查询应用详情")
     @GetMapping("/getByAppId")

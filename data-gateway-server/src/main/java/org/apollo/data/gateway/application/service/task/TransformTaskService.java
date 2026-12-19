@@ -86,16 +86,6 @@ public interface TransformTaskService {
     Boolean importExcel(MultipartFile multipartFile, String importMode) throws IOException;
 
     /**
-     * JSON任务配置覆盖导入，只覆盖文件中的任务。
-     *
-     * @param multipartFile 文件
-     * @return Boolean
-     * @throws IOException IOException
-     */
-    Boolean importExcelCoverTask(MultipartFile multipartFile) throws IOException;
-
-
-    /**
      * JSON任务配置导出
      *
      * @param transformTaskDto 数据转换任务表导出DTO

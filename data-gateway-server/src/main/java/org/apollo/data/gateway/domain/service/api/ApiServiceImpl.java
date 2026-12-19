@@ -195,25 +195,6 @@ public class ApiServiceImpl implements ApiService {
         return ApiConvert.INSTANCE.convertApiVoPage(page);
     }
 
-    /**
-     * 集合条件查询
-     *
-     * @param apiDto: API接口定义DTO对象
-     * @return List<ApiVO>
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    public List<ApiVO> list(ApiDTO apiDto) {
-        queryListCheck(apiDto);
-        Api api = convertApiListQuery(apiDto);
-        QueryWrapper<Api> queryWrapper = new QueryWrapper<>(api);
-        buildListQueryWrapper(api, queryWrapper);
-        List<Api> apiList = apiRepository.list(queryWrapper);
-        List<ApiVO> apiVoList = convertApiVoList(apiList);
-        return assignment(apiVoList);
-    }
-
     @Override
     public List<ApiVO> filterList(ApiDTO apiDto) {
         ArgumentAssert.notEmpty(apiDto.getAppId(), "应用ID不能为空");
@@ -223,17 +204,6 @@ public class ApiServiceImpl implements ApiService {
         buildListQueryWrapper(api, queryWrapper);
         List<Api> apiList = apiRepository.list(queryWrapper);
         return assignment(convertApiVoList(apiList));
-    }
-
-    /**
-     * 集合条件检查
-     *
-     * @param apiDto: API接口定义DTO对象
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private void queryListCheck(ApiDTO apiDto) {
-
     }
 
     /**
@@ -323,13 +293,6 @@ public class ApiServiceImpl implements ApiService {
      */
     private ApiVO assignment(ApiVO apiVO) {
         return apiVO;
-    }
-
-    @Override
-    public ApiVO getApiByModelCode(String appId, String modelCode) {
-        Api api = apiRepository.getApiByModelCode(appId, modelCode);
-        ApiVO apiVo = convertApiVo(api);
-        return assignment(apiVo);
     }
 
     /**

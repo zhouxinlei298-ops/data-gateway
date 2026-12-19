@@ -144,19 +144,6 @@ public class TransformTaskController {
     }
 
     /**
-     * JSON任务配置覆盖导入
-     *
-     * @param multipartFile JSON配置文件
-     * @return Boolean
-     */
-    @Operation(summary = "任务配置JSON覆盖导入", method = "POST")
-    @HttpRequestLog(value = "任务配置JSON覆盖导入")
-    @PostMapping("/import/task-cover")
-    public Boolean importDataCoverTask(@RequestParam("file") MultipartFile multipartFile) throws IOException {
-        return transformTaskService.importExcelCoverTask(multipartFile);
-    }
-
-    /**
      * Excel导出
      *
      * @param transformTaskDto 数据转换任务表导出DTO

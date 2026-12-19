@@ -18,8 +18,6 @@ import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowDefinitionVO;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 /**
  * 工作流定义管理接口。
  *
@@ -48,13 +46,6 @@ public class WorkflowDefinitionController {
                                            @RequestParam(value = "size") Integer size,
                                            @RequestBody WorkflowDefinitionDTO dto) {
         return workflowDefinitionService.page(new Page<>(current, size), dto);
-    }
-
-    @Operation(summary = "工作流定义列表查询", method = "POST")
-    @HttpRequestLog(value = "工作流定义列表查询")
-    @PostMapping("/list")
-    public List<WorkflowDefinitionVO> list(@RequestBody WorkflowDefinitionDTO dto) {
-        return workflowDefinitionService.list(dto);
     }
 
     @Operation(summary = "工作流定义详情查询", method = "GET")

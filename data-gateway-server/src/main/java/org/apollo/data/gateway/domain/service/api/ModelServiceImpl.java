@@ -155,25 +155,6 @@ public class ModelServiceImpl implements ModelService {
     }
 
     /**
-     * 集合条件查询
-     *
-     * @param apiModelInfoDto: 模型DTO对象
-     * @return List<ApiModelVO>
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    public List<ApiModelInfoVO> list(ApiModelInfoDTO apiModelInfoDto) {
-        queryListCheck(apiModelInfoDto);
-        Model model = convertApiModelListQuery(apiModelInfoDto);
-        QueryWrapper<Model> queryWrapper = new QueryWrapper<>(model);
-        buildListQueryWrapper(model, queryWrapper);
-        List<Model> modelList = modelRepository.list(queryWrapper);
-        List<ApiModelInfoVO> apiModelInfoVoList = convertApiModelVoList(modelList);
-        return assignment(apiModelInfoVoList);
-    }
-
-    /**
      * 集合条件检查
      *
      * @param apiModelInfoDto: 模型DTO对象
@@ -218,19 +199,6 @@ public class ModelServiceImpl implements ModelService {
      */
     public List<ApiModelInfoVO> convertApiModelVoList(List<Model> modelList) {
         return ApiModelConvert.INSTANCE.convertApiModelVoList(modelList);
-    }
-
-    /**
-     * 集合,增强返回参数追加
-     *
-     * @param apiModelInfoVoList: 模型VO列表
-     * @return List<ApiModel>
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private List<ApiModelInfoVO> assignment(List<ApiModelInfoVO> apiModelInfoVoList) {
-        fillTenantScopeList(apiModelInfoVoList);
-        return apiModelInfoVoList;
     }
 
     @Override

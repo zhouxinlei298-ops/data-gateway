@@ -9,10 +9,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.task.TransformTaskInstanceService;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceQueryDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
-import org.apollo.data.gateway.domain.repository.task.TransformTaskInstanceRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskLogRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocument;
@@ -39,7 +36,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceService {
 
-    private final TransformTaskInstanceRepository transformTaskInstanceRepository;
     private final TransformTaskLogRepository transformTaskLogRepository;
     private final MongoTemplate mongoTemplate;
 
@@ -101,50 +97,6 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         TransformTaskInstanceDocument doc = mongoTemplate.findById(id, TransformTaskInstanceDocument.class);
         ArgumentAssert.notNull(doc, "任务实例不存在");
         return convertToVO(doc);
-    }
-
-    @Override
-    public boolean save(TransformTaskInstanceSaveDTO transformTaskInstanceSaveDto) {
-        TransformTaskInstanceDocument doc = new TransformTaskInstanceDocument();
-        doc.setTenantId(RequestLocalContextHolder.getTenantId());
-        doc.setTaskId(transformTaskInstanceSaveDto.getTaskId());
-        doc.setTaskName(transformTaskInstanceSaveDto.getTaskName());
-        doc.setRpcType(transformTaskInstanceSaveDto.getRpcType());
-        doc.setRequestUrl(transformTaskInstanceSaveDto.getRequestUrl());
-        doc.setRequestFormat(transformTaskInstanceSaveDto.getRequestFormat());
-        doc.setRequestMethod(transformTaskInstanceSaveDto.getRequestMethod());
-        doc.setRequestHeaders(transformTaskInstanceSaveDto.getRequestHeaders());
-        doc.setOriginalHeaders(transformTaskInstanceSaveDto.getOriginalHeaders());
-        doc.setTargetHeaders(transformTaskInstanceSaveDto.getTargetHeaders());
-        doc.setSourceData(transformTaskInstanceSaveDto.getSourceData());
-        doc.setSourceDecryptData(transformTaskInstanceSaveDto.getSourceDecryptData());
-        doc.setTargetData(transformTaskInstanceSaveDto.getTargetData());
-        doc.setTargetDecryptData(transformTaskInstanceSaveDto.getTargetDecryptData());
-        doc.setRetryCount(transformTaskInstanceSaveDto.getRetryCount());
-        doc.setMaxRetries(transformTaskInstanceSaveDto.getMaxRetries());
-        doc.setStatus(transformTaskInstanceSaveDto.getStatus());
-        transformTaskInstanceRepository.save(doc);
-        return true;
-    }
-
-    @Override
-    public boolean updateById(TransformTaskInstanceUpdateDTO transformTaskInstanceUpdateDto) {
-        ArgumentAssert.notNull(transformTaskInstanceUpdateDto.getId(), "id不能为空");
-        TransformTaskInstanceDocument doc = mongoTemplate.findById(transformTaskInstanceUpdateDto.getId(), TransformTaskInstanceDocument.class);
-        ArgumentAssert.notNull(doc, "任务实例不存在");
-
-        if (transformTaskInstanceUpdateDto.getTaskId() != null) doc.setTaskId(transformTaskInstanceUpdateDto.getTaskId());
-        if (transformTaskInstanceUpdateDto.getStatus() != null) doc.setStatus(transformTaskInstanceUpdateDto.getStatus());
-        if (transformTaskInstanceUpdateDto.getSourceData() != null) doc.setSourceData(transformTaskInstanceUpdateDto.getSourceData());
-        if (transformTaskInstanceUpdateDto.getTargetData() != null) doc.setTargetData(transformTaskInstanceUpdateDto.getTargetData());
-        if (transformTaskInstanceUpdateDto.getRetryCount() != null) doc.setRetryCount(transformTaskInstanceUpdateDto.getRetryCount());
-        if (transformTaskInstanceUpdateDto.getOriginalHeaders() != null)
-            doc.setOriginalHeaders(transformTaskInstanceUpdateDto.getOriginalHeaders());
-        if (transformTaskInstanceUpdateDto.getTargetHeaders() != null)
-            doc.setTargetHeaders(transformTaskInstanceUpdateDto.getTargetHeaders());
-
-        transformTaskInstanceRepository.save(doc);
-        return true;
     }
 
     @Override

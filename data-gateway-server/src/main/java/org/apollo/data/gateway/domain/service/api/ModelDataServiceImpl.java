@@ -6,7 +6,6 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.google.common.collect.Lists;
-import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -31,7 +30,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
@@ -136,60 +134,6 @@ public class ModelDataServiceImpl implements ModelDataService {
      */
     private Page<ApiModelDataVO> convertApiModelDataVoPage(Page<ModelData> page) {
         return ApiModelDataConvert.INSTANCE.convertApiModelDataVoPage(page);
-    }
-
-    /**
-     * 集合条件查询
-     *
-     * @param apiModelDataDto: 模型数据DTO对象
-     * @return List<ApiModelDataVO>
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    public List<ApiModelDataVO> list(ApiModelDataDTO apiModelDataDto) {
-        queryListCheck(apiModelDataDto);
-        ModelData modelData = convertApiModelDataListQuery(apiModelDataDto);
-        QueryWrapper<ModelData> queryWrapper = new QueryWrapper<>(modelData);
-        buildListQueryWrapper(modelData, queryWrapper);
-        List<ModelData> modelDataList = modelDataRepository.list(queryWrapper);
-        List<ApiModelDataVO> apiModelDataVoList = convertApiModelDataVoList(modelDataList);
-        return assignment(apiModelDataVoList);
-    }
-
-    /**
-     * 集合条件检查
-     *
-     * @param apiModelDataDto: 模型数据DTO对象
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private void queryListCheck(ApiModelDataDTO apiModelDataDto) {
-
-    }
-
-    /**
-     * 列表查询模型转换
-     *
-     * @param apiModelDataDto: 模型数据DTO对象
-     * @return Page<ApiModelData>
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private ModelData convertApiModelDataListQuery(ApiModelDataDTO apiModelDataDto) {
-        return ApiModelDataConvert.INSTANCE.convertApiModelData(apiModelDataDto);
-    }
-
-    /**
-     * 构建列表查询条件
-     *
-     * @param modelData:    模型数据
-     * @param queryWrapper: 查询Wrapper
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private void buildListQueryWrapper(ModelData modelData, QueryWrapper<ModelData> queryWrapper) {
-
     }
 
     /**
@@ -511,29 +455,4 @@ public class ModelDataServiceImpl implements ModelDataService {
         return modelDataRepository.removeById(id);
     }
 
-    /**
-     * Excel导入
-     *
-     * @param multipartFile: 文件
-     * @return Integer
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    public Integer importExcel(MultipartFile multipartFile) {
-        return 0;
-    }
-
-    /**
-     * Excel导出
-     *
-     * @param apiModelDataDto 模型数据导出DTO
-     * @param response        http response
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    public void exportData(ApiModelDataDTO apiModelDataDto, HttpServletResponse response) {
-
-    }
 }

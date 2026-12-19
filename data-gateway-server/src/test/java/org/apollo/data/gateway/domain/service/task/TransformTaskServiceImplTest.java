@@ -197,7 +197,7 @@ class TransformTaskServiceImplTest {
         MockMultipartFile file = new MockMultipartFile(
                 "file", "tasks.json", "application/json", importJson().getBytes(StandardCharsets.UTF_8));
 
-        Boolean imported = service.importExcelCoverTask(file);
+        Boolean imported = service.importExcel(file, "UPDATE_COVER");
 
         assertThat(imported).isTrue();
         @SuppressWarnings("unchecked")
@@ -210,26 +210,17 @@ class TransformTaskServiceImplTest {
     }
 
     @Test
-    void importLockAnnotationsCoverTenantScopedImportMethods() throws Exception {
+    void importLockAnnotationCoversTenantScopedImportMethod() throws Exception {
         DistributedLock importModeLock = TransformTaskServiceImpl.class
                 .getDeclaredMethod("importExcel", MultipartFile.class, String.class)
                 .getAnnotation(DistributedLock.class);
-        DistributedLock coverImportLock = TransformTaskServiceImpl.class
-                .getDeclaredMethod("importExcelCoverTask", MultipartFile.class)
-                .getAnnotation(DistributedLock.class);
 
         assertThat(importModeLock).isNotNull();
-        assertThat(coverImportLock).isNotNull();
         assertThat(importModeLock.name()).isEqualTo("transform-task-import");
-        assertThat(coverImportLock.name()).isEqualTo("transform-task-import");
         assertThat(importModeLock.keys()).containsExactly(
                 "T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId()");
-        assertThat(coverImportLock.keys()).containsExactly(
-                "T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId()");
         assertThat(importModeLock.expire()).isEqualTo(360_000L);
-        assertThat(coverImportLock.expire()).isEqualTo(360_000L);
         assertThat(importModeLock.failureStrategy()).isEqualTo(ImportLockFailureStrategy.class);
-        assertThat(coverImportLock.failureStrategy()).isEqualTo(ImportLockFailureStrategy.class);
     }
 
     private String importJson() {

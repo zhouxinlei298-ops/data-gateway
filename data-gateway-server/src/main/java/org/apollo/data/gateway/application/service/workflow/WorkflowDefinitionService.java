@@ -8,8 +8,6 @@ import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowConfigValidateVO
 import org.apollo.data.gateway.domain.model.vo.workflow.WorkflowDefinitionVO;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 
-import java.util.List;
-
 /**
  * 工作流定义服务。
  *
@@ -26,14 +24,6 @@ public interface WorkflowDefinitionService {
      * @return Page<WorkflowDefinitionVO>
      */
     Page<WorkflowDefinitionVO> page(Page<WorkflowDefinition> page, WorkflowDefinitionDTO dto);
-
-    /**
-     * 工作流定义列表查询
-     *
-     * @param dto 工作流定义DTO查询对象
-     * @return List<WorkflowDefinitionVO>
-     */
-    List<WorkflowDefinitionVO> list(WorkflowDefinitionDTO dto);
 
     /**
      * 工作流定义详情查询

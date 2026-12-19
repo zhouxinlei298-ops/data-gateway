@@ -106,17 +106,6 @@ public class TransformTaskExcelImporter {
         };
     }
 
-    /**
-     * JSON任务配置覆盖导入，只覆盖导入文件中的任务。
-     *
-     * @param multipartFile JSON配置文件
-     * @return Boolean
-     * @throws IOException IOException
-     */
-    public Boolean importExcelCoverTask(MultipartFile multipartFile) throws IOException {
-        return doImportExcelCoverTask(multipartFile);
-    }
-
     private Boolean doImportExcelFullCover(MultipartFile multipartFile) throws IOException {
         ImportedTransformTaskData importedData = buildImportedTransformTaskData(multipartFile);
         List<TransformTask> originalTransformTaskList = transformTaskRepository.list();

@@ -69,19 +69,6 @@ public class ModelController {
      */
     @Operation(summary = "模型列表查询", method = "POST")
     @HttpRequestLog(value = "模型列表查询")
-    @PostMapping("/list")
-    public List<ApiModelInfoVO> apiModelList(@RequestBody ApiModelInfoDTO apiModelInfoDto) {
-        return modelService.list(apiModelInfoDto);
-    }
-
-    /**
-     * 模型列表查询
-     *
-     * @param apiModelInfoDto: 模型DTO列表查询对象
-     * @return List<ApiModelVO>
-     */
-    @Operation(summary = "模型列表查询", method = "POST")
-    @HttpRequestLog(value = "模型列表查询")
     @PostMapping("/filterList")
     public List<ApiModelInfoVO> apiModelFilterList(@RequestBody ApiModelInfoDTO apiModelInfoDto) {
         return modelService.apiModelFilterList(apiModelInfoDto);

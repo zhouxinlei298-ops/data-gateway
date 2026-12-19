@@ -43,14 +43,6 @@ public interface ApplicationService {
 
 
     /**
-     * 根据id查询应用信息
-     *
-     * @param id id
-     * @return ApplicationVO
-     */
-    ApplicationVO getById(Long id);
-
-    /**
      * 根据应用ID查询应用
      *
      * @param appId 应用ID

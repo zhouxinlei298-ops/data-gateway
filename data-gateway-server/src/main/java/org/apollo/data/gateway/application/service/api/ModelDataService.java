@@ -1,13 +1,11 @@
 package org.apollo.data.gateway.application.service.api;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import jakarta.servlet.http.HttpServletResponse;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelDataVO;
 import org.apollo.data.gateway.infrastructure.entity.api.ModelData;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -31,14 +29,6 @@ public interface ModelDataService {
      */
     Page<ApiModelDataVO> page(Page<ModelData> page, ApiModelDataDTO apiModelDataDto);
 
-
-    /**
-     * 模型数据集合条件查询
-     *
-     * @param apiModelDataDto: 模型数据DTO查询对象
-     * @return List<ApiModelDataVO>
-     */
-    List<ApiModelDataVO> list(ApiModelDataDTO apiModelDataDto);
 
     /**
      * 模型数据列表过滤查询
@@ -83,21 +73,4 @@ public interface ModelDataService {
      */
     boolean deleteById(Long id);
 
-
-    /**
-     * Excel导入
-     *
-     * @param multipartFile 文件
-     * @return Integer
-     */
-    Integer importExcel(MultipartFile multipartFile);
-
-
-    /**
-     * Excel导出
-     *
-     * @param apiModelDataDto 模型数据导出DTO
-     * @param response        http response
-     */
-    void exportData(ApiModelDataDTO apiModelDataDto, HttpServletResponse response);
 }

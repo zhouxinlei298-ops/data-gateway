@@ -34,14 +34,6 @@ public interface ApiService {
 
 
     /**
-     * API接口定义集合条件查询
-     *
-     * @param apiDto: API接口定义DTO查询对象
-     * @return List<ApiVO>
-     */
-    List<ApiVO> list(ApiDTO apiDto);
-
-    /**
      * 任务配置 API 候选集合查询。
      *
      * @param apiDto API接口定义DTO查询对象
@@ -57,15 +49,6 @@ public interface ApiService {
      * @return ApiVO
      */
     ApiVO getById(Long id);
-
-    /**
-     * 根据应用ID和模型编码查询API接口定义
-     *
-     * @param appId     应用ID
-     * @param modelCode 模型编码
-     * @return ApiVO
-     */
-    ApiVO getApiByModelCode(String appId, String modelCode);
 
     /**
      * 新增API接口定义

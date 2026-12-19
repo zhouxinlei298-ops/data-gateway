@@ -62,19 +62,6 @@ public class ApiController {
 
 
     /**
-     * API接口定义列表查询
-     *
-     * @param apiDto: API接口定义DTO列表查询对象
-     * @return List<ApiVO>
-     */
-    @Operation(summary = "API接口定义列表查询", method = "POST")
-    @HttpRequestLog(value = "API接口定义列表查询")
-    @PostMapping("/list")
-    public List<ApiVO> apiList(@RequestBody ApiDTO apiDto) {
-        return apiService.list(apiDto);
-    }
-
-    /**
      * 任务配置 API 候选列表查询
      *
      * @param apiDto API接口定义DTO列表查询对象
@@ -98,14 +85,6 @@ public class ApiController {
     @GetMapping("/getById")
     public ApiVO getApiById(@RequestParam(value = "id") Long id) {
         return apiService.getById(id);
-    }
-
-    @Operation(summary = "根据应用ID和模型编码查询API接口定义", method = "GET")
-    @HttpRequestLog(value = "根据应用ID和模型编码查询API接口定义")
-    @GetMapping("/getByModelCode")
-    public ApiVO getApiByModelCode(@RequestParam(value = "appId") String appId,
-                                   @RequestParam(value = "modelCode") String modelCode) {
-        return apiService.getApiByModelCode(appId, modelCode);
     }
 
     /**

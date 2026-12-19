@@ -15,8 +15,6 @@ import org.apollo.data.gateway.application.service.task.TransformTaskDailyStatsS
 import org.apollo.data.gateway.application.service.task.TransformTaskInstanceService;
 import org.apollo.data.gateway.domain.model.dto.task.TaskInstanceExecuteDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceQueryDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -76,34 +74,6 @@ public class TransformTaskInstanceController {
     public TransformTaskInstanceVO getTransformTaskInstanceById(@RequestParam(value = "id") Long id) {
         return transformTaskInstanceService.getById(id);
     }
-
-    /**
-     * 数据转换任务实例新增
-     *
-     * @param transformTaskInstanceSaveDTO: 数据转换任务实例新增DTO
-     * @return boolean
-     */
-    @Operation(summary = "数据转换任务实例新增", method = "POST")
-    @HttpRequestLog(value = "数据转换任务实例新增")
-    @PostMapping("/save")
-    public boolean saveTransformTaskInstance(@Validated @RequestBody TransformTaskInstanceSaveDTO transformTaskInstanceSaveDTO) {
-        return transformTaskInstanceService.save(transformTaskInstanceSaveDTO);
-    }
-
-
-    /**
-     * 数据转换任务实例修改
-     *
-     * @param transformTaskInstanceUpdateDTO: 数据转换任务实例修改DTO
-     * @return boolean
-     */
-    @Operation(summary = "数据转换任务实例修改", method = "POST")
-    @HttpRequestLog(value = "数据转换任务实例修改")
-    @PostMapping("/update")
-    public boolean updateTransformTaskInstance(@Validated @RequestBody TransformTaskInstanceUpdateDTO transformTaskInstanceUpdateDTO) {
-        return transformTaskInstanceService.updateById(transformTaskInstanceUpdateDTO);
-    }
-
 
     /**
      * 数据转换任务实例删除

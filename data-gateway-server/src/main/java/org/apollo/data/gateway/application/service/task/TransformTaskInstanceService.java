@@ -2,8 +2,6 @@ package org.apollo.data.gateway.application.service.task;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceQueryDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceSaveDTO;
-import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
 
 /**
@@ -23,16 +21,6 @@ public interface TransformTaskInstanceService {
      * 根据id查询
      */
     TransformTaskInstanceVO getById(Long id);
-
-    /**
-     * 新增
-     */
-    boolean save(TransformTaskInstanceSaveDTO transformTaskInstanceSaveDto);
-
-    /**
-     * 修改
-     */
-    boolean updateById(TransformTaskInstanceUpdateDTO transformTaskInstanceUpdateDto);
 
     /**
      * 根据id删除

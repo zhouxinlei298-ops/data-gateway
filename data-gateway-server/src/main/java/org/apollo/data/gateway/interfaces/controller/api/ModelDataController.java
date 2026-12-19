@@ -7,7 +7,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.api.ModelDataService;
@@ -17,7 +16,6 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiModelDataUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiModelDataVO;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -57,20 +55,6 @@ public class ModelDataController {
     public Page<ApiModelDataVO> apiModelDataPage(@RequestParam(value = "current") Integer current, @RequestParam(value = "size") Integer size,
                                                  @RequestBody ApiModelDataDTO apiModelDataDto) {
         return modelDataService.page(new Page<>(current, size), apiModelDataDto);
-    }
-
-
-    /**
-     * 模型数据列表查询
-     *
-     * @param apiModelDataDto: 模型数据DTO列表查询对象
-     * @return List<ApiModelDataVO>
-     */
-    @Operation(summary = "模型数据列表查询", method = "POST")
-    @HttpRequestLog(value = "模型数据列表查询")
-    @PostMapping("/list")
-    public List<ApiModelDataVO> apiModelDataList(@RequestBody ApiModelDataDTO apiModelDataDto) {
-        return modelDataService.list(apiModelDataDto);
     }
 
 
@@ -133,31 +117,6 @@ public class ModelDataController {
     @DeleteMapping("/delete")
     public boolean deleteById(@RequestParam(value = "id") Long id) {
         return modelDataService.deleteById(id);
-    }
-
-    /**
-     * Excel导入
-     *
-     * @param multipartFile: 文件
-     * @return Integer
-     */
-    @Operation(summary = "Excel导入", method = "POST")
-    @HttpRequestLog(value = "Excel导入")
-    @PostMapping("/import")
-    public Integer importData(@RequestParam("file") MultipartFile multipartFile) {
-        return modelDataService.importExcel(multipartFile);
-    }
-
-    /**
-     * Excel导出
-     *
-     * @param apiModelDataDto 模型数据导出DTO
-     */
-    @Operation(summary = "Excel导出", method = "POST")
-    @HttpRequestLog(value = "Excel导出")
-    @RequestMapping(value = "/export", method = RequestMethod.POST, produces = "application/octet-stream")
-    public void exportData(@RequestBody ApiModelDataDTO apiModelDataDto, HttpServletResponse response) {
-        modelDataService.exportData(apiModelDataDto, response);
     }
 
 }

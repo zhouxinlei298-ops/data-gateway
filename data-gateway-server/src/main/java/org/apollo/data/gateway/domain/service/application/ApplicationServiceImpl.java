@@ -237,21 +237,6 @@ public class ApplicationServiceImpl implements ApplicationService {
     }
 
     /**
-     * 单条条件查询
-     *
-     * @param id: id
-     * @return ApplicationVO
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    public ApplicationVO getById(Long id) {
-        Application application = applicationRepository.getById(id);
-        ApplicationVO applicationVo = convertApplicationVo(application);
-        return assignment(applicationVo);
-    }
-
-    /**
      * 详情显示模型转换
      *
      * @param application: 应用信息

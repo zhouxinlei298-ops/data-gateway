@@ -853,26 +853,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     }
 
     /**
-     * JSON任务配置覆盖导入，只覆盖导入文件中的任务。
-     *
-     * @param multipartFile JSON配置文件
-     * @return Boolean
-     * @throws IOException IOException
-     */
-    @Override
-    @DistributedLock(
-            name = "transform-task-import",
-            keys = "T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId()",
-            expire = 360_000,
-            acquireTimeout = 3_000,
-            failureStrategy = ImportLockFailureStrategy.class
-    )
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public Boolean importExcelCoverTask(MultipartFile multipartFile) throws IOException {
-        return excelImporter.importExcelCoverTask(multipartFile);
-    }
-
-    /**
      * Excel导出
      *
      * @param transformTaskDto 数据转换任务表导出DTO

@@ -34,14 +34,6 @@ public interface ModelService {
 
 
     /**
-     * 模型集合条件查询
-     *
-     * @param apiModelInfoDto: 模型DTO查询对象
-     * @return List<ApiModelVO>
-     */
-    List<ApiModelInfoVO> list(ApiModelInfoDTO apiModelInfoDto);
-
-    /**
      * 根据编码去重查询模型集合
      *
      * @param apiModelInfoDto 模型DTO查询对象
