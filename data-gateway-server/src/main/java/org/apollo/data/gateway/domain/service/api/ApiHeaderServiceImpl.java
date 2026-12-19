@@ -1,12 +1,11 @@
 package org.apollo.data.gateway.domain.service.api;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.IService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.api.ApiHeaderService;
 import org.apollo.data.gateway.domain.convert.api.ApiHeaderConvert;
@@ -32,17 +31,30 @@ import java.util.Objects;
  * API请求头定义 服务实现类
  * </p>
  *
+ * <p>CRUD 骨架继承 {@link AbstractApiChildService}（审计 R-01），本类只保留请求头差异点：
+ * headerKey 唯一性校验与 apiId 防改校验、接口数据缓存的提交后失效时机。
+ * {@code @Transactional} 保留在本类公共方法上，代理入口不变。</p>
+ *
  * @author zhouxinlei
  * @since 2025-06-09
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
-public class ApiHeaderServiceImpl implements ApiHeaderService {
+public class ApiHeaderServiceImpl extends AbstractApiChildService<ApiHeader, ApiHeaderDTO, ApiHeaderSaveDTO, ApiHeaderUpdateDTO, ApiHeaderVO> implements ApiHeaderService {
 
     private final ApiHeaderRepository apiHeaderRepository;
-    private final ApiRepository apiRepository;
-    private final TransactionCacheEvictionSupport transactionCacheEvictionSupport;
+
+    public ApiHeaderServiceImpl(ApiHeaderRepository apiHeaderRepository,
+                                ApiRepository apiRepository,
+                                TransactionCacheEvictionSupport transactionCacheEvictionSupport) {
+        super(apiRepository, transactionCacheEvictionSupport);
+        this.apiHeaderRepository = apiHeaderRepository;
+    }
+
+    @Override
+    protected IService<ApiHeader> getRepository() {
+        return apiHeaderRepository;
+    }
 
     /**
      * 分页条件查询
@@ -55,73 +67,7 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
      */
     @Override
     public Page<ApiHeaderVO> page(Page<ApiHeader> page, ApiHeaderDTO apiHeaderDto) {
-        queryPageCheck(apiHeaderDto);
-        ApiHeader apiHeader = convertPageQueryApiHeader(apiHeaderDto);
-        QueryWrapper<ApiHeader> queryWrapper = new QueryWrapper<>(apiHeader);
-        buildPageQueryWrapper(apiHeader, queryWrapper);
-        Page<ApiHeader> apiHeaderPage = apiHeaderRepository.page(page, queryWrapper);
-        return assignment(convertApiHeaderVoPage(apiHeaderPage));
-    }
-
-    /**
-     * 分页条件检查
-     *
-     * @param apiHeaderDto: API请求头定义DTO对象
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private void queryPageCheck(ApiHeaderDTO apiHeaderDto) {
-
-    }
-
-    /**
-     * 分页查询模型转换
-     *
-     * @param apiHeaderDto: API请求头定义DTO对象
-     * @return ApiHeader
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private ApiHeader convertPageQueryApiHeader(ApiHeaderDTO apiHeaderDto) {
-        return ApiHeaderConvert.INSTANCE.convertApiHeader(apiHeaderDto);
-    }
-
-    /**
-     * 构建分页查询条件
-     *
-     * @param apiHeader:    API请求头定义
-     * @param queryWrapper: 查询Wrapper
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private void buildPageQueryWrapper(ApiHeader apiHeader, QueryWrapper<ApiHeader> queryWrapper) {
-
-    }
-
-    /**
-     * 分页,增强返回参数追加
-     *
-     * @param apiHeaderVOPage: 分页显示VO
-     * @return Page<ApiHeader>
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private Page<ApiHeaderVO> assignment(Page<ApiHeaderVO> apiHeaderVOPage) {
-        apiHeaderVOPage.getRecords().forEach(apiHeaderVO -> {
-        });
-        return apiHeaderVOPage;
-    }
-
-    /**
-     * 分页显示模型转换
-     *
-     * @param page: 分页显示VO
-     * @return Page<ApiHeader>
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private Page<ApiHeaderVO> convertApiHeaderVoPage(Page<ApiHeader> page) {
-        return ApiHeaderConvert.INSTANCE.convertApiHeaderVoPage(page);
+        return pageInternal(page, apiHeaderDto);
     }
 
     /**
@@ -134,74 +80,7 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
      */
     @Override
     public List<ApiHeaderVO> list(ApiHeaderDTO apiHeaderDto) {
-        queryListCheck(apiHeaderDto);
-        ApiHeader apiHeader = convertApiHeaderListQuery(apiHeaderDto);
-        QueryWrapper<ApiHeader> queryWrapper = new QueryWrapper<>(apiHeader);
-        buildListQueryWrapper(apiHeader, queryWrapper);
-        List<ApiHeader> apiHeaderList = apiHeaderRepository.list(queryWrapper);
-        List<ApiHeaderVO> apiHeaderVoList = convertApiHeaderVoList(apiHeaderList);
-        return assignment(apiHeaderVoList);
-    }
-
-    /**
-     * 集合条件检查
-     *
-     * @param apiHeaderDto: API请求头定义DTO对象
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private void queryListCheck(ApiHeaderDTO apiHeaderDto) {
-
-    }
-
-    /**
-     * 列表查询模型转换
-     *
-     * @param apiHeaderDto: API请求头定义DTO对象
-     * @return Page<ApiHeader>
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private ApiHeader convertApiHeaderListQuery(ApiHeaderDTO apiHeaderDto) {
-        return ApiHeaderConvert.INSTANCE.convertApiHeader(apiHeaderDto);
-    }
-
-    /**
-     * 构建列表查询条件
-     *
-     * @param apiHeader:    API请求头定义
-     * @param queryWrapper: 查询Wrapper
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private void buildListQueryWrapper(ApiHeader apiHeader, QueryWrapper<ApiHeader> queryWrapper) {
-
-    }
-
-    /**
-     * 列表显示模型转换
-     *
-     * @param apiHeaderList: API请求头定义列表
-     * @return List<ApiHeaderVO>
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    public List<ApiHeaderVO> convertApiHeaderVoList(List<ApiHeader> apiHeaderList) {
-        return ApiHeaderConvert.INSTANCE.convertApiHeaderVoList(apiHeaderList);
-    }
-
-    /**
-     * 集合,增强返回参数追加
-     *
-     * @param apiHeaderVoList: API请求头定义VO列表
-     * @return List<ApiHeader>
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private List<ApiHeaderVO> assignment(List<ApiHeaderVO> apiHeaderVoList) {
-        apiHeaderVoList.forEach(apiHeaderVO -> {
-        });
-        return apiHeaderVoList;
+        return listInternal(apiHeaderDto);
     }
 
     /**
@@ -214,33 +93,7 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
      */
     @Override
     public ApiHeaderVO getById(Long id) {
-        ApiHeader apiHeader = apiHeaderRepository.getById(id);
-        ApiHeaderVO apiHeaderVo = convertApiHeaderVo(apiHeader);
-        return assignment(apiHeaderVo);
-    }
-
-    /**
-     * 详情显示模型转换
-     *
-     * @param apiHeader: API请求头定义
-     * @return ApiHeaderVO
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private ApiHeaderVO convertApiHeaderVo(ApiHeader apiHeader) {
-        return ApiHeaderConvert.INSTANCE.convertApiHeaderVo(apiHeader);
-    }
-
-    /**
-     * 单条，增强返回参数追加
-     *
-     * @param apiHeaderVO: API请求头定义VO
-     * @return ApiHeader
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private ApiHeaderVO assignment(ApiHeaderVO apiHeaderVO) {
-        return apiHeaderVO;
+        return getByIdInternal(id);
     }
 
     /**
@@ -254,37 +107,7 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(ApiHeaderSaveDTO apiHeaderSaveDto) {
-        saveCheck(apiHeaderSaveDto);
-        ApiHeader apiHeader = convertApiHeaderSaveModel(apiHeaderSaveDto);
-        transactionCacheEvictionSupport.evictAfterCommit("保存API请求头后清理API数据缓存",
-                () -> apiRepository.clearApiDataCache(apiHeader.getApiId()));
-        return apiHeaderRepository.save(apiHeader);
-    }
-
-    /**
-     * 保存检查
-     *
-     * @param apiHeaderSaveDto: API请求头定义保存Dto
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private void saveCheck(ApiHeaderSaveDTO apiHeaderSaveDto) {
-        long count = apiHeaderRepository.count(new LambdaQueryWrapper<ApiHeader>()
-                .eq(ApiHeader::getApiId, apiHeaderSaveDto.getApiId())
-                .eq(ApiHeader::getHeaderKey, apiHeaderSaveDto.getHeaderKey()));
-        ArgumentAssert.isTrue(count == 0, "API接口header字段【{}】重复", apiHeaderSaveDto.getHeaderKey());
-    }
-
-    /**
-     * 新增模型转换
-     *
-     * @param apiHeaderSaveDto: API请求头定义保存Dto
-     * @return ApiHeader
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private ApiHeader convertApiHeaderSaveModel(ApiHeaderSaveDTO apiHeaderSaveDto) {
-        return ApiHeaderConvert.INSTANCE.convertApiHeader(apiHeaderSaveDto);
+        return saveInternal(apiHeaderSaveDto);
     }
 
     /**
@@ -298,61 +121,7 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiHeaderUpdateDTO apiHeaderUpdateDto) {
-        ApiHeader originalHeader = apiHeaderRepository.getById(apiHeaderUpdateDto.getId());
-        updateCheck(apiHeaderUpdateDto, originalHeader);
-        ApiHeader apiHeader = convertUpdateApiHeaderModel(apiHeaderUpdateDto);
-        LambdaUpdateWrapper<ApiHeader> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        buildUpdateWrapper(apiHeader, lambdaUpdateWrapper);
-        transactionCacheEvictionSupport.evictAfterCommit("更新API请求头后清理API数据缓存",
-                () -> apiRepository.clearApiDataCache(apiHeader.getApiId()));
-        return apiHeaderRepository.update(apiHeader, lambdaUpdateWrapper);
-    }
-
-    /**
-     * 更新检查
-     *
-     * @param apiHeaderUpdateDto: API请求头定义更新对象
-     * @param originalHeader:     更新前的API请求头定义
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private void updateCheck(ApiHeaderUpdateDTO apiHeaderUpdateDto, ApiHeader originalHeader) {
-        if (originalHeader != null) {
-            // 所属接口 apiId 为不可变父键：变更会导致旧接口的数据缓存失效不到位（W-03）
-            ArgumentAssert.isTrue(Objects.equals(originalHeader.getApiId(), apiHeaderUpdateDto.getApiId()),
-                    "API请求头不允许变更所属接口");
-        }
-        long count = apiHeaderRepository.count(new LambdaQueryWrapper<ApiHeader>()
-                .ne(ApiHeader::getId, apiHeaderUpdateDto.getId())
-                .eq(ApiHeader::getApiId, apiHeaderUpdateDto.getApiId())
-                .eq(ApiHeader::getHeaderKey, apiHeaderUpdateDto.getHeaderKey()));
-        ArgumentAssert.isTrue(count == 0, "API接口header字段【{}】重复", apiHeaderUpdateDto.getHeaderKey());
-    }
-
-    /**
-     * 构建修改条件
-     *
-     * @param apiHeader:     API请求头定义
-     * @param updateWrapper: 更新Wrapper
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private void buildUpdateWrapper(ApiHeader apiHeader, LambdaUpdateWrapper<ApiHeader> updateWrapper) {
-        // 更新条件以及设值
-        updateWrapper.eq(ApiHeader::getId, apiHeader.getId());
-    }
-
-    /**
-     * 修改模型转换
-     *
-     * @param apiHeaderUpdateDto: API请求头定义更新对象
-     * @return ApiHeader
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    public ApiHeader convertUpdateApiHeaderModel(ApiHeaderUpdateDTO apiHeaderUpdateDto) {
-        ArgumentAssert.notNull(apiHeaderUpdateDto.getId(), "id不能为空");
-        return ApiHeaderConvert.INSTANCE.convertApiHeader(apiHeaderUpdateDto);
+        return updateByIdInternal(apiHeaderUpdateDto);
     }
 
     /**
@@ -366,11 +135,7 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
-        ApiHeader apiHeader = apiHeaderRepository.getById(id);
-        ArgumentAssert.notNull(apiHeader, "API请求头定义不存在，无法删除");
-        transactionCacheEvictionSupport.evictAfterCommit("删除API请求头后清理API数据缓存",
-                () -> apiRepository.clearApiDataCache(apiHeader.getApiId()));
-        return apiHeaderRepository.removeById(id);
+        return deleteByIdInternal(id);
     }
 
     /**
@@ -397,5 +162,117 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
     @Override
     public void exportData(ApiHeaderDTO apiHeaderDto, HttpServletResponse response) {
 
+    }
+
+    // ==================================================================
+    // 差异钩子实现
+    // ==================================================================
+
+    @Override
+    protected Long updateId(ApiHeaderUpdateDTO apiHeaderUpdateDto) {
+        return apiHeaderUpdateDto.getId();
+    }
+
+    @Override
+    protected ApiHeader convertPageQuery(ApiHeaderDTO apiHeaderDto) {
+        return ApiHeaderConvert.INSTANCE.convertApiHeader(apiHeaderDto);
+    }
+
+    @Override
+    protected ApiHeader convertListQuery(ApiHeaderDTO apiHeaderDto) {
+        return ApiHeaderConvert.INSTANCE.convertApiHeader(apiHeaderDto);
+    }
+
+    @Override
+    protected ApiHeader convertSaveModel(ApiHeaderSaveDTO apiHeaderSaveDto) {
+        return ApiHeaderConvert.INSTANCE.convertApiHeader(apiHeaderSaveDto);
+    }
+
+    @Override
+    protected ApiHeader convertUpdateModel(ApiHeaderUpdateDTO apiHeaderUpdateDto) {
+        ArgumentAssert.notNull(apiHeaderUpdateDto.getId(), "id不能为空");
+        return ApiHeaderConvert.INSTANCE.convertApiHeader(apiHeaderUpdateDto);
+    }
+
+    @Override
+    protected ApiHeaderVO convertVo(ApiHeader apiHeader) {
+        return ApiHeaderConvert.INSTANCE.convertApiHeaderVo(apiHeader);
+    }
+
+    @Override
+    protected Page<ApiHeaderVO> convertVoPage(Page<ApiHeader> page) {
+        return ApiHeaderConvert.INSTANCE.convertApiHeaderVoPage(page);
+    }
+
+    @Override
+    protected List<ApiHeaderVO> convertVoList(List<ApiHeader> apiHeaderList) {
+        return ApiHeaderConvert.INSTANCE.convertApiHeaderVoList(apiHeaderList);
+    }
+
+    @Override
+    protected String notFoundMessage() {
+        return "API请求头定义不存在，无法删除";
+    }
+
+    @Override
+    protected void buildUpdateWrapper(ApiHeader apiHeader, LambdaUpdateWrapper<ApiHeader> updateWrapper) {
+        // 更新条件以及设值
+        updateWrapper.eq(ApiHeader::getId, apiHeader.getId());
+    }
+
+    @Override
+    protected void evictApiDataCacheOnSave(ApiHeader apiHeader) {
+        transactionCacheEvictionSupport.evictAfterCommit("保存API请求头后清理API数据缓存",
+                () -> apiRepository.clearApiDataCache(apiHeader.getApiId()));
+    }
+
+    @Override
+    protected boolean updateEntity(ApiHeader apiHeader, LambdaUpdateWrapper<ApiHeader> updateWrapper) {
+        transactionCacheEvictionSupport.evictAfterCommit("更新API请求头后清理API数据缓存",
+                () -> apiRepository.clearApiDataCache(apiHeader.getApiId()));
+        return apiHeaderRepository.update(apiHeader, updateWrapper);
+    }
+
+    @Override
+    protected void evictApiDataCacheOnDelete(ApiHeader apiHeader) {
+        transactionCacheEvictionSupport.evictAfterCommit("删除API请求头后清理API数据缓存",
+                () -> apiRepository.clearApiDataCache(apiHeader.getApiId()));
+    }
+
+    /**
+     * 保存检查
+     *
+     * @param apiHeaderSaveDto: API请求头定义保存Dto
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    protected void saveCheck(ApiHeaderSaveDTO apiHeaderSaveDto) {
+        long count = apiHeaderRepository.count(new LambdaQueryWrapper<ApiHeader>()
+                .eq(ApiHeader::getApiId, apiHeaderSaveDto.getApiId())
+                .eq(ApiHeader::getHeaderKey, apiHeaderSaveDto.getHeaderKey()));
+        ArgumentAssert.isTrue(count == 0, "API接口header字段【{}】重复", apiHeaderSaveDto.getHeaderKey());
+    }
+
+    /**
+     * 更新检查
+     *
+     * @param apiHeaderUpdateDto: API请求头定义更新对象
+     * @param originalHeader:     更新前的API请求头定义
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    protected void updateCheck(ApiHeaderUpdateDTO apiHeaderUpdateDto, ApiHeader originalHeader) {
+        if (originalHeader != null) {
+            // 所属接口 apiId 为不可变父键：变更会导致旧接口的数据缓存失效不到位（W-03）
+            ArgumentAssert.isTrue(Objects.equals(originalHeader.getApiId(), apiHeaderUpdateDto.getApiId()),
+                    "API请求头不允许变更所属接口");
+        }
+        long count = apiHeaderRepository.count(new LambdaQueryWrapper<ApiHeader>()
+                .ne(ApiHeader::getId, apiHeaderUpdateDto.getId())
+                .eq(ApiHeader::getApiId, apiHeaderUpdateDto.getApiId())
+                .eq(ApiHeader::getHeaderKey, apiHeaderUpdateDto.getHeaderKey()));
+        ArgumentAssert.isTrue(count == 0, "API接口header字段【{}】重复", apiHeaderUpdateDto.getHeaderKey());
     }
 }

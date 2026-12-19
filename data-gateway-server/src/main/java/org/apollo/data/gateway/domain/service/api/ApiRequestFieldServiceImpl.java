@@ -1,12 +1,11 @@
 package org.apollo.data.gateway.domain.service.api;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.IService;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.api.ApiRequestFieldService;
 import org.apollo.data.gateway.domain.convert.api.ApiRequestFieldConvert;
@@ -17,8 +16,8 @@ import org.apollo.data.gateway.domain.model.vo.api.ApiRequestFieldVO;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
-import org.apollo.data.gateway.infrastructure.utils.FieldDefinitionValidator;
 import org.apollo.data.gateway.infrastructure.framework.cache.TransactionCacheEvictionSupport;
+import org.apollo.data.gateway.infrastructure.utils.FieldDefinitionValidator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -33,18 +32,33 @@ import java.util.Objects;
  * API请求字段定义 服务实现类
  * </p>
  *
+ * <p>CRUD 骨架继承 {@link AbstractApiChildService}（审计 R-01），本类只保留请求字段差异点：
+ * fieldCode/fieldPath/fieldType 校验与字段层级校验（含 location 维度）、模型数据范围的刷新与裁剪、
+ * 提交后缓存失效在更新成功后注册的时机。{@code @Transactional} 保留在本类公共方法上，代理入口不变。</p>
+ *
  * @author zhouxinlei
  * @since 2025-06-09
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
-public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
+public class ApiRequestFieldServiceImpl extends AbstractApiChildService<ApiRequestField, ApiRequestFieldDTO, ApiRequestFieldSaveDTO, ApiRequestFieldUpdateDTO, ApiRequestFieldVO> implements ApiRequestFieldService {
 
     private final ApiRequestFieldRepository apiRequestFieldRepository;
-    private final ApiRepository apiRepository;
     private final ModelScopeRefreshService modelScopeRefreshService;
-    private final TransactionCacheEvictionSupport transactionCacheEvictionSupport;
+
+    public ApiRequestFieldServiceImpl(ApiRequestFieldRepository apiRequestFieldRepository,
+                                      ApiRepository apiRepository,
+                                      ModelScopeRefreshService modelScopeRefreshService,
+                                      TransactionCacheEvictionSupport transactionCacheEvictionSupport) {
+        super(apiRepository, transactionCacheEvictionSupport);
+        this.apiRequestFieldRepository = apiRequestFieldRepository;
+        this.modelScopeRefreshService = modelScopeRefreshService;
+    }
+
+    @Override
+    protected IService<ApiRequestField> getRepository() {
+        return apiRequestFieldRepository;
+    }
 
     /**
      * 分页条件查询
@@ -57,73 +71,7 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
      */
     @Override
     public Page<ApiRequestFieldVO> page(Page<ApiRequestField> page, ApiRequestFieldDTO apiRequestFieldDto) {
-        queryPageCheck(apiRequestFieldDto);
-        ApiRequestField apiRequestField = convertPageQueryApiRequestField(apiRequestFieldDto);
-        QueryWrapper<ApiRequestField> queryWrapper = new QueryWrapper<>(apiRequestField);
-        buildPageQueryWrapper(apiRequestField, queryWrapper);
-        Page<ApiRequestField> apiRequestFieldPage = apiRequestFieldRepository.page(page, queryWrapper);
-        return assignment(convertApiRequestFieldVoPage(apiRequestFieldPage));
-    }
-
-    /**
-     * 分页条件检查
-     *
-     * @param apiRequestFieldDto: API请求字段定义DTO对象
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private void queryPageCheck(ApiRequestFieldDTO apiRequestFieldDto) {
-
-    }
-
-    /**
-     * 分页查询模型转换
-     *
-     * @param apiRequestFieldDto: API请求字段定义DTO对象
-     * @return ApiRequestField
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private ApiRequestField convertPageQueryApiRequestField(ApiRequestFieldDTO apiRequestFieldDto) {
-        return ApiRequestFieldConvert.INSTANCE.convertApiRequestField(apiRequestFieldDto);
-    }
-
-    /**
-     * 构建分页查询条件
-     *
-     * @param apiRequestField: API请求字段定义
-     * @param queryWrapper:    查询Wrapper
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private void buildPageQueryWrapper(ApiRequestField apiRequestField, QueryWrapper<ApiRequestField> queryWrapper) {
-
-    }
-
-    /**
-     * 分页,增强返回参数追加
-     *
-     * @param apiRequestFieldVOPage: 分页显示VO
-     * @return Page<ApiRequestField>
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private Page<ApiRequestFieldVO> assignment(Page<ApiRequestFieldVO> apiRequestFieldVOPage) {
-        apiRequestFieldVOPage.getRecords().forEach(apiRequestFieldVO -> {
-        });
-        return apiRequestFieldVOPage;
-    }
-
-    /**
-     * 分页显示模型转换
-     *
-     * @param page: 分页显示VO
-     * @return Page<ApiRequestField>
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private Page<ApiRequestFieldVO> convertApiRequestFieldVoPage(Page<ApiRequestField> page) {
-        return ApiRequestFieldConvert.INSTANCE.convertApiRequestFieldVoPage(page);
+        return pageInternal(page, apiRequestFieldDto);
     }
 
     /**
@@ -136,74 +84,7 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
      */
     @Override
     public List<ApiRequestFieldVO> list(ApiRequestFieldDTO apiRequestFieldDto) {
-        queryListCheck(apiRequestFieldDto);
-        ApiRequestField apiRequestField = convertApiRequestFieldListQuery(apiRequestFieldDto);
-        QueryWrapper<ApiRequestField> queryWrapper = new QueryWrapper<>(apiRequestField);
-        buildListQueryWrapper(apiRequestField, queryWrapper);
-        List<ApiRequestField> apiRequestFieldList = apiRequestFieldRepository.list(queryWrapper);
-        List<ApiRequestFieldVO> apiRequestFieldVoList = convertApiRequestFieldVoList(apiRequestFieldList);
-        return assignment(apiRequestFieldVoList);
-    }
-
-    /**
-     * 集合条件检查
-     *
-     * @param apiRequestFieldDto: API请求字段定义DTO对象
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private void queryListCheck(ApiRequestFieldDTO apiRequestFieldDto) {
-
-    }
-
-    /**
-     * 列表查询模型转换
-     *
-     * @param apiRequestFieldDto: API请求字段定义DTO对象
-     * @return Page<ApiRequestField>
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private ApiRequestField convertApiRequestFieldListQuery(ApiRequestFieldDTO apiRequestFieldDto) {
-        return ApiRequestFieldConvert.INSTANCE.convertApiRequestField(apiRequestFieldDto);
-    }
-
-    /**
-     * 构建列表查询条件
-     *
-     * @param apiRequestField: API请求字段定义
-     * @param queryWrapper:    查询Wrapper
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private void buildListQueryWrapper(ApiRequestField apiRequestField, QueryWrapper<ApiRequestField> queryWrapper) {
-
-    }
-
-    /**
-     * 列表显示模型转换
-     *
-     * @param apiRequestFieldList: API请求字段定义列表
-     * @return List<ApiRequestFieldVO>
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    public List<ApiRequestFieldVO> convertApiRequestFieldVoList(List<ApiRequestField> apiRequestFieldList) {
-        return ApiRequestFieldConvert.INSTANCE.convertApiRequestFieldVoList(apiRequestFieldList);
-    }
-
-    /**
-     * 集合,增强返回参数追加
-     *
-     * @param apiRequestFieldVoList: API请求字段定义VO列表
-     * @return List<ApiRequestField>
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private List<ApiRequestFieldVO> assignment(List<ApiRequestFieldVO> apiRequestFieldVoList) {
-        apiRequestFieldVoList.forEach(apiRequestFieldVO -> {
-        });
-        return apiRequestFieldVoList;
+        return listInternal(apiRequestFieldDto);
     }
 
     /**
@@ -216,33 +97,7 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
      */
     @Override
     public ApiRequestFieldVO getById(Long id) {
-        ApiRequestField apiRequestField = apiRequestFieldRepository.getById(id);
-        ApiRequestFieldVO apiRequestFieldVo = convertApiRequestFieldVo(apiRequestField);
-        return assignment(apiRequestFieldVo);
-    }
-
-    /**
-     * 详情显示模型转换
-     *
-     * @param apiRequestField: API请求字段定义
-     * @return ApiRequestFieldVO
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private ApiRequestFieldVO convertApiRequestFieldVo(ApiRequestField apiRequestField) {
-        return ApiRequestFieldConvert.INSTANCE.convertApiRequestFieldVo(apiRequestField);
-    }
-
-    /**
-     * 单条，增强返回参数追加
-     *
-     * @param apiRequestFieldVO: API请求字段定义VO
-     * @return ApiRequestField
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private ApiRequestFieldVO assignment(ApiRequestFieldVO apiRequestFieldVO) {
-        return apiRequestFieldVO;
+        return getByIdInternal(id);
     }
 
     /**
@@ -256,15 +111,152 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(ApiRequestFieldSaveDTO apiRequestFieldSaveDto) {
-        saveCheck(apiRequestFieldSaveDto);
-        ApiRequestField apiRequestField = convertApiRequestFieldSaveModel(apiRequestFieldSaveDto);
+        return saveInternal(apiRequestFieldSaveDto);
+    }
+
+    /**
+     * 修改API请求字段定义
+     *
+     * @param apiRequestFieldUpdateDto API请求字段定义修改Dto
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public boolean updateById(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto) {
+        return updateByIdInternal(apiRequestFieldUpdateDto);
+    }
+
+    /**
+     * 删除
+     *
+     * @param id: id
+     * @return boolean
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
+    public boolean deleteById(Long id) {
+        return deleteByIdInternal(id);
+    }
+
+    /**
+     * Excel导入
+     *
+     * @param multipartFile: 文件
+     * @return Integer
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    public Integer importExcel(MultipartFile multipartFile) {
+        return 0;
+    }
+
+    /**
+     * Excel导出
+     *
+     * @param apiRequestFieldDto API请求字段定义导出DTO
+     * @param response           http response
+     * @author zhouxinlei
+     * @since 2025-06-09
+     */
+    @Override
+    public void exportData(ApiRequestFieldDTO apiRequestFieldDto, HttpServletResponse response) {
+
+    }
+
+    // ==================================================================
+    // 差异钩子实现
+    // ==================================================================
+
+    @Override
+    protected Long updateId(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto) {
+        return apiRequestFieldUpdateDto.getId();
+    }
+
+    @Override
+    protected ApiRequestField convertPageQuery(ApiRequestFieldDTO apiRequestFieldDto) {
+        return ApiRequestFieldConvert.INSTANCE.convertApiRequestField(apiRequestFieldDto);
+    }
+
+    @Override
+    protected ApiRequestField convertListQuery(ApiRequestFieldDTO apiRequestFieldDto) {
+        return ApiRequestFieldConvert.INSTANCE.convertApiRequestField(apiRequestFieldDto);
+    }
+
+    @Override
+    protected ApiRequestField convertSaveModel(ApiRequestFieldSaveDTO apiRequestFieldSaveDto) {
+        return ApiRequestFieldConvert.INSTANCE.convertApiRequestField(apiRequestFieldSaveDto);
+    }
+
+    @Override
+    protected ApiRequestField convertUpdateModel(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto) {
+        ArgumentAssert.notNull(apiRequestFieldUpdateDto.getId(), "id不能为空");
+        return ApiRequestFieldConvert.INSTANCE.convertApiRequestField(apiRequestFieldUpdateDto);
+    }
+
+    @Override
+    protected ApiRequestFieldVO convertVo(ApiRequestField apiRequestField) {
+        return ApiRequestFieldConvert.INSTANCE.convertApiRequestFieldVo(apiRequestField);
+    }
+
+    @Override
+    protected Page<ApiRequestFieldVO> convertVoPage(Page<ApiRequestField> page) {
+        return ApiRequestFieldConvert.INSTANCE.convertApiRequestFieldVoPage(page);
+    }
+
+    @Override
+    protected List<ApiRequestFieldVO> convertVoList(List<ApiRequestField> apiRequestFieldList) {
+        return ApiRequestFieldConvert.INSTANCE.convertApiRequestFieldVoList(apiRequestFieldList);
+    }
+
+    @Override
+    protected String notFoundMessage() {
+        return "API请求字段定义不存在，无法删除";
+    }
+
+    @Override
+    protected void buildUpdateWrapper(ApiRequestField apiRequestField, LambdaUpdateWrapper<ApiRequestField> updateWrapper) {
+        // 更新条件以及设值
+        updateWrapper.eq(ApiRequestField::getId, apiRequestField.getId());
+    }
+
+    @Override
+    protected void evictApiDataCacheOnSave(ApiRequestField apiRequestField) {
         transactionCacheEvictionSupport.evictAfterCommit("保存API请求字段后清理API数据缓存",
                 () -> apiRepository.clearApiDataCache(apiRequestField.getApiId()));
-        boolean saved = apiRequestFieldRepository.save(apiRequestField);
-        if (saved) {
-            modelScopeRefreshService.refreshModelDataScopeByField(apiRequestField.getApiId(), apiRequestField.getModelDataId());
+    }
+
+    @Override
+    protected void afterSaveSuccess(ApiRequestField apiRequestField) {
+        modelScopeRefreshService.refreshModelDataScopeByField(apiRequestField.getApiId(), apiRequestField.getModelDataId());
+    }
+
+    @Override
+    protected void afterUpdateSuccess(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto,
+                                      ApiRequestField originalField,
+                                      ApiRequestField apiRequestField) {
+        Long apiId = apiRequestField.getApiId();
+        transactionCacheEvictionSupport.evictAfterCommit("更新API请求字段后清理API数据缓存",
+                () -> apiRepository.clearApiDataCache(apiId));
+        modelScopeRefreshService.refreshModelDataScopeByField(apiId, apiRequestField.getModelDataId());
+        if (originalField != null) {
+            modelScopeRefreshService.pruneModelDataScope(originalField.getApiId(), originalField.getModelDataId());
         }
-        return saved;
+    }
+
+    @Override
+    protected void evictApiDataCacheOnDelete(ApiRequestField apiRequestField) {
+        transactionCacheEvictionSupport.evictAfterCommit("删除API请求字段后清理API数据缓存",
+                () -> apiRepository.clearApiDataCache(apiRequestField.getApiId()));
+    }
+
+    @Override
+    protected void afterDeleteSuccess(ApiRequestField apiRequestField) {
+        modelScopeRefreshService.pruneModelDataScope(apiRequestField.getApiId(), apiRequestField.getModelDataId());
     }
 
     /**
@@ -274,7 +266,8 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void saveCheck(ApiRequestFieldSaveDTO apiRequestFieldSaveDto) {
+    @Override
+    protected void saveCheck(ApiRequestFieldSaveDTO apiRequestFieldSaveDto) {
         FieldDefinitionValidator.validate(
                 apiRequestFieldSaveDto.getFieldCode(),
                 apiRequestFieldSaveDto.getFieldPath(),
@@ -294,47 +287,6 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
     }
 
     /**
-     * 新增模型转换
-     *
-     * @param apiRequestFieldSaveDto: API请求字段定义保存Dto
-     * @return ApiRequestField
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private ApiRequestField convertApiRequestFieldSaveModel(ApiRequestFieldSaveDTO apiRequestFieldSaveDto) {
-        return ApiRequestFieldConvert.INSTANCE.convertApiRequestField(apiRequestFieldSaveDto);
-    }
-
-    /**
-     * 修改API请求字段定义
-     *
-     * @param apiRequestFieldUpdateDto API请求字段定义修改Dto
-     * @return boolean
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public boolean updateById(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto) {
-        ApiRequestField originalField = apiRequestFieldRepository.getById(apiRequestFieldUpdateDto.getId());
-        updateCheck(apiRequestFieldUpdateDto, originalField);
-        ApiRequestField apiRequestField = convertUpdateApiRequestFieldModel(apiRequestFieldUpdateDto);
-        LambdaUpdateWrapper<ApiRequestField> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
-        buildUpdateWrapper(apiRequestField, lambdaUpdateWrapper);
-        boolean updated = apiRequestFieldRepository.update(apiRequestField, lambdaUpdateWrapper);
-        if (updated) {
-            Long apiId = apiRequestField.getApiId();
-            transactionCacheEvictionSupport.evictAfterCommit("更新API请求字段后清理API数据缓存",
-                    () -> apiRepository.clearApiDataCache(apiId));
-            modelScopeRefreshService.refreshModelDataScopeByField(apiId, apiRequestField.getModelDataId());
-            if (originalField != null) {
-                modelScopeRefreshService.pruneModelDataScope(originalField.getApiId(), originalField.getModelDataId());
-            }
-        }
-        return updated;
-    }
-
-    /**
      * 更新检查
      *
      * @param apiRequestFieldUpdateDto: API请求字段定义更新对象
@@ -342,7 +294,8 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void updateCheck(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto, ApiRequestField originalField) {
+    @Override
+    protected void updateCheck(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto, ApiRequestField originalField) {
         FieldDefinitionValidator.validate(
                 apiRequestFieldUpdateDto.getFieldCode(),
                 apiRequestFieldUpdateDto.getFieldPath(),
@@ -397,79 +350,5 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
                 .likeRight(ApiRequestField::getFieldPath, fieldPath + "/"));
         ArgumentAssert.isTrue(childCount == 0 || FieldDefinitionValidator.isContainerFieldType(fieldType),
                 "请求字段【{}】已有子字段，字段类型必须是对象或数组", fieldCode);
-    }
-
-    /**
-     * 构建修改条件
-     *
-     * @param apiRequestField: API请求字段定义
-     * @param updateWrapper:   更新Wrapper
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    private void buildUpdateWrapper(ApiRequestField apiRequestField, LambdaUpdateWrapper<ApiRequestField> updateWrapper) {
-        // 更新条件以及设值
-        updateWrapper.eq(ApiRequestField::getId, apiRequestField.getId());
-    }
-
-    /**
-     * 修改模型转换
-     *
-     * @param apiRequestFieldUpdateDto: API请求字段定义更新对象
-     * @return ApiRequestField
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    public ApiRequestField convertUpdateApiRequestFieldModel(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto) {
-        ArgumentAssert.notNull(apiRequestFieldUpdateDto.getId(), "id不能为空");
-        return ApiRequestFieldConvert.INSTANCE.convertApiRequestField(apiRequestFieldUpdateDto);
-    }
-
-    /**
-     * 删除
-     *
-     * @param id: id
-     * @return boolean
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
-    public boolean deleteById(Long id) {
-        ApiRequestField apiRequestField = apiRequestFieldRepository.getById(id);
-        ArgumentAssert.notNull(apiRequestField, "API请求字段定义不存在，无法删除");
-        transactionCacheEvictionSupport.evictAfterCommit("删除API请求字段后清理API数据缓存",
-                () -> apiRepository.clearApiDataCache(apiRequestField.getApiId()));
-        boolean removed = apiRequestFieldRepository.removeById(id);
-        if (removed) {
-            modelScopeRefreshService.pruneModelDataScope(apiRequestField.getApiId(), apiRequestField.getModelDataId());
-        }
-        return removed;
-    }
-
-    /**
-     * Excel导入
-     *
-     * @param multipartFile: 文件
-     * @return Integer
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    public Integer importExcel(MultipartFile multipartFile) {
-        return 0;
-    }
-
-    /**
-     * Excel导出
-     *
-     * @param apiRequestFieldDto API请求字段定义导出DTO
-     * @param response           http response
-     * @author zhouxinlei
-     * @since 2025-06-09
-     */
-    @Override
-    public void exportData(ApiRequestFieldDTO apiRequestFieldDto, HttpServletResponse response) {
-
     }
 }
