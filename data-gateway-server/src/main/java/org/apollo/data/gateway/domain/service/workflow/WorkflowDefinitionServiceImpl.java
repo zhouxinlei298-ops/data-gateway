@@ -23,11 +23,13 @@ import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -450,6 +452,7 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
 
         // 复制节点（连线和节点引用的是 nodeKey，不需要 id 映射）
         List<WorkflowTaskNode> sourceNodes = workflowTaskNodeRepository.listByWorkflowId(workflowId);
+        List<WorkflowTaskNode> newNodes = new ArrayList<>(sourceNodes.size());
         for (WorkflowTaskNode node : sourceNodes) {
             WorkflowTaskNode newNode = new WorkflowTaskNode();
             newNode.setWorkflowId(newWorkflowId);
@@ -464,11 +467,16 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
             newNode.setFailStrategy(node.getFailStrategy());
             newNode.setSort(node.getSort());
             newNode.setStatus(node.getStatus());
-            workflowTaskNodeRepository.save(newNode);
+            newNodes.add(newNode);
+        }
+        // ME-4 批量保存：节点先收集后 saveBatch，避免逐条 INSERT
+        if (CollectionUtils.isNotEmpty(newNodes)) {
+            workflowTaskNodeRepository.saveBatch(newNodes);
         }
 
         // 复制连线
         List<WorkflowEdge> sourceEdges = workflowEdgeRepository.listByWorkflowId(workflowId);
+        List<WorkflowEdge> newEdges = new ArrayList<>(sourceEdges.size());
         for (WorkflowEdge edge : sourceEdges) {
             WorkflowEdge newEdge = new WorkflowEdge();
             newEdge.setWorkflowId(newWorkflowId);
@@ -476,7 +484,11 @@ public class WorkflowDefinitionServiceImpl implements WorkflowDefinitionService 
             newEdge.setToNodeKey(edge.getToNodeKey());
             newEdge.setConditionExpr(edge.getConditionExpr());
             newEdge.setStatus(edge.getStatus());
-            workflowEdgeRepository.save(newEdge);
+            newEdges.add(newEdge);
+        }
+        // ME-4 批量保存：连线先收集后 saveBatch，避免逐条 INSERT
+        if (CollectionUtils.isNotEmpty(newEdges)) {
+            workflowEdgeRepository.saveBatch(newEdges);
         }
 
         log.info("创建工作流新版本成功，workflowKey={}, oldVersion={}, newVersion={}, newWorkflowId={}",

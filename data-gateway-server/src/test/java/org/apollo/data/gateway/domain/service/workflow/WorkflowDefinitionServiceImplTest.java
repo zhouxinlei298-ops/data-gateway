@@ -14,12 +14,14 @@ import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -259,6 +261,42 @@ class WorkflowDefinitionServiceImplTest {
         verify(workflowTriggerRepository, never()).deleteByWorkflowId(anyLong());
         verify(workflowDefinitionRepository, never()).removeById(anyLong());
         verify(workflowRuntimeRouteService, never()).clearAllRouteCache();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void createNewVersionSavesNodesAndEdgesInBatch() {
+        when(workflowDefinitionRepository.getById(1L)).thenReturn(workflowDefinition(true, false));
+        when(workflowDefinitionRepository.list(any(Wrapper.class))).thenReturn(List.of(workflowDefinition(true, false)));
+        when(workflowDefinitionRepository.save(any(WorkflowDefinition.class))).thenAnswer(invocation -> {
+            WorkflowDefinition definition = invocation.getArgument(0);
+            definition.setId(99L);
+            return true;
+        });
+        when(workflowTaskNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
+                node("start", "START", "project-create"),
+                node("task", "TASK", "project-task")));
+        when(workflowEdgeRepository.listByWorkflowId(1L)).thenReturn(List.of(edge("start", "task")));
+
+        Long newWorkflowId = service.createNewVersion(1L);
+
+        assertThat(newWorkflowId).isEqualTo(99L);
+        // 3-2 ME-4：节点与连线各只做一次 saveBatch，不再逐条 INSERT
+        verify(workflowTaskNodeRepository, times(1)).saveBatch(anyList());
+        verify(workflowTaskNodeRepository, never()).save(any(WorkflowTaskNode.class));
+        verify(workflowEdgeRepository, times(1)).saveBatch(anyList());
+        verify(workflowEdgeRepository, never()).save(any(WorkflowEdge.class));
+        // 复制内容等价：新节点/连线挂到新版本 ID，nodeKey/连线方向保持一致
+        ArgumentCaptor<List<WorkflowTaskNode>> nodeCaptor = ArgumentCaptor.forClass(List.class);
+        verify(workflowTaskNodeRepository).saveBatch(nodeCaptor.capture());
+        assertThat(nodeCaptor.getValue())
+                .extracting(WorkflowTaskNode::getWorkflowId, WorkflowTaskNode::getNodeKey, WorkflowTaskNode::getSourceModelCode)
+                .containsExactly(tuple(99L, "start", "project-create"), tuple(99L, "task", "project-task"));
+        ArgumentCaptor<List<WorkflowEdge>> edgeCaptor = ArgumentCaptor.forClass(List.class);
+        verify(workflowEdgeRepository).saveBatch(edgeCaptor.capture());
+        assertThat(edgeCaptor.getValue())
+                .extracting(WorkflowEdge::getWorkflowId, WorkflowEdge::getFromNodeKey, WorkflowEdge::getToNodeKey)
+                .containsExactly(tuple(99L, "start", "task"));
     }
 
     @SuppressWarnings("unchecked")
