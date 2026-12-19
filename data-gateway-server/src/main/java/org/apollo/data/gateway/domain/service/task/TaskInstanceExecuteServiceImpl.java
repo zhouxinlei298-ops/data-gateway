@@ -2,7 +2,9 @@ package org.apollo.data.gateway.domain.service.task;
 
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.http.HttpStatus;
+import com.mongodb.client.result.UpdateResult;
 import com.github.sparkzxl.core.base.result.R;
+import com.github.sparkzxl.lock.annotation.DistributedLock;
 import com.github.sparkzxl.core.context.RequestContextHelper;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.json.JsonUtils;
@@ -29,6 +31,8 @@ import org.apollo.data.gateway.infrastructure.framework.enums.HttpCommandType;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.resolver.DataSchemaDefinitionResolver;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeProgressService;
+import org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockFailureStrategy;
+import org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys;
 import org.apollo.gateway.common.enums.TaskStatusEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -41,7 +45,6 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * 任务实例执行 服务实现类（MongoDB）
@@ -67,6 +70,13 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
     private WorkflowRuntimeProgressService workflowRuntimeProgressService;
 
     @Override
+    @DistributedLock(
+            name = "task-instance-execute",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).taskInstanceKey(T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId(), #executeDto.id)",
+            expire = 120_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     public R executeData(TaskInstanceExecuteDTO executeDto) {
         Long id = executeDto.getId();
         // CR-1 越权防护：执行入口按 ID 读取必须限定当前租户，跨租户 ID 与不存在统一按「任务实例不存在」拒绝防探测
@@ -74,6 +84,15 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
         Query instanceQuery = new Query(Criteria.where("id").is(id).and("tenantId").is(tenantId));
         TransformTaskInstanceDocument instance = mongoTemplate.findOne(instanceQuery, TransformTaskInstanceDocument.class);
         ArgumentAssert.notNull(instance, "任务实例不存在");
+
+        // W-07 防重跑：CAS 状态机 {1待处理,4失败} → 2处理中，仅一次并发胜出才执行；retryCount 原子自增
+        Query casQuery = new Query(Criteria.where("id").is(id).and("tenantId").is(tenantId)
+                .and("status").in(List.of(TaskStatusEnum.IN_HAND.getCode(), TaskStatusEnum.FAILED.getCode())));
+        Update casUpdate = new Update()
+                .set("status", TaskStatusEnum.HANDING.getCode())
+                .inc("retryCount", 1);
+        UpdateResult casResult = mongoTemplate.updateFirst(casQuery, casUpdate, TransformTaskInstanceDocument.class);
+        ArgumentAssert.isTrue(casResult.getModifiedCount() == 1, "任务实例当前状态不允许执行");
 
         // 查询关联转换任务配置
         String taskId = instance.getTaskId();
@@ -194,15 +213,12 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
     }
 
     public void handleExecutionResult(TransformTaskInstanceDocument instance, TransformTaskLogDocument taskLog) {
-        int newRetryCount = Optional.ofNullable(instance.getRetryCount()).orElse(0) + 1;
-
         LocalDateTime expireAt = LocalDateTime.now();
-        // 1. 更新任务实例（更新条件限定租户，防止跨租户 ID 命中）
+        // 1. 更新任务实例（更新条件限定租户，防止跨租户 ID 命中；retryCount 已在执行入口 CAS 中 $inc，此处不再回写）
         Query updateQuery = new Query(Criteria.where("id").is(instance.getId()).and("tenantId").is(instance.getTenantId()));
         Update update = new Update()
                 .set("status", instance.getStatus())
-                .set("expireAt", expireAt)
-                .set("retryCount", newRetryCount);
+                .set("expireAt", expireAt);
         mongoTemplate.updateFirst(updateQuery, update, TransformTaskInstanceDocument.class);
 
         // 2. 保存执行日志
