@@ -32,12 +32,16 @@ import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ModelDataRepository;
 import org.apollo.data.gateway.domain.repository.api.ModelRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
+import org.apollo.data.gateway.domain.repository.workflow.WorkflowTriggerRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.framework.enums.ImportModeEnum;
 import org.apollo.data.gateway.infrastructure.entity.api.Model;
 import org.apollo.data.gateway.infrastructure.entity.api.ModelData;
 import org.apollo.data.gateway.infrastructure.entity.api.ModelScope;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
+import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockFailureStrategy;
 import org.apollo.data.gateway.infrastructure.framework.web.JsonExportResponseWriter;
 import org.springframework.stereotype.Service;
@@ -74,6 +78,8 @@ public class ModelServiceImpl implements ModelService {
     private final ModelScopeRepository modelScopeRepository;
     private final ApiRepository apiRepository;
     private final TransformTaskRepository transformTaskRepository;
+    private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
+    private final WorkflowTriggerRepository workflowTriggerRepository;
 
     /**
      * 分页条件查询
@@ -345,7 +351,8 @@ public class ModelServiceImpl implements ModelService {
     )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiModelUpdateDTO apiModelUpdateDto) {
-        updateCheck(apiModelUpdateDto);
+        Model originalModel = modelRepository.getById(apiModelUpdateDto.getId());
+        updateCheck(apiModelUpdateDto, originalModel);
         Model model = convertUpdateApiModelModel(apiModelUpdateDto);
         LambdaUpdateWrapper<Model> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(model, lambdaUpdateWrapper);
@@ -356,15 +363,24 @@ public class ModelServiceImpl implements ModelService {
      * 更新检查
      *
      * @param apiModelUpdateDto: 模型更新对象
+     * @param originalModel:     更新前的模型记录
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void updateCheck(ApiModelUpdateDTO apiModelUpdateDto) {
+    private void updateCheck(ApiModelUpdateDTO apiModelUpdateDto, Model originalModel) {
         long count = modelRepository.count(new LambdaQueryWrapper<Model>()
                 .ne(Model::getId, apiModelUpdateDto.getId())
                 .eq(Model::getType, apiModelUpdateDto.getType())
                 .eq(Model::getCode, apiModelUpdateDto.getCode()));
         ArgumentAssert.isTrue(count == 0, "模型编码重复");
+        if (originalModel != null
+                && (!Objects.equals(originalModel.getType(), apiModelUpdateDto.getType())
+                || !Objects.equals(originalModel.getCode(), apiModelUpdateDto.getCode()))) {
+            // 模型类型/编码是API、转换任务、工作流的引用键（W-12）：被引用时保持不变，避免悬空引用静默断链
+            ArgumentAssert.isTrue(!isModelReferenced(originalModel.getCode()),
+                    "模型【{}/{}】已被API、转换任务或工作流引用，不允许修改模型类型或编码，请先解除引用",
+                    originalModel.getType(), originalModel.getCode());
+        }
     }
 
     /**
@@ -417,10 +433,50 @@ public class ModelServiceImpl implements ModelService {
                 .eq(ModelScope::getModelId, id));
         String modelName = StringUtils.defaultIfBlank(model.getName(), model.getCode());
         ArgumentAssert.isTrue(scopeCount == 0, "模型【{}】已被租户绑定或使用，不允许删除", modelName);
+        // 模型是API/转换任务/工作流的引用键（W-04）：被引用或仍有模型数据时不允许删除，避免悬空引用与孤儿数据
+        ArgumentAssert.isTrue(!isModelReferenced(model.getCode()),
+                "模型【{}】已被API、转换任务或工作流引用，不允许删除，请先解除引用", modelName);
+        long modelDataCount = modelDataRepository.count(new LambdaQueryWrapper<ModelData>()
+                .eq(ModelData::getModelId, id));
+        ArgumentAssert.isTrue(modelDataCount == 0,
+                "模型【{}】仍存在模型数据，不允许删除，请先清理模型数据", modelName);
         return modelRepository.removeById(id);
     }
 
     /**
+     * 判断模型编码是否仍被 API、转换任务（源/目标）、工作流节点或触发器引用。
+     * <p>工作流节点与触发器按模型编码全局路由（无 appId 维度），编码变更后工作流会静默停摆。</p>
+     *
+     * @param modelCode 模型编码
+     * @return 存在任一引用时返回 true
+     */
+    private boolean isModelReferenced(String modelCode) {
+        long apiCount = apiRepository.count(new LambdaQueryWrapper<Api>()
+                .eq(Api::getModelCode, modelCode));
+        if (apiCount > 0) {
+            return true;
+        }
+        long sourceTaskCount = transformTaskRepository.count(new LambdaQueryWrapper<TransformTask>()
+                .eq(TransformTask::getSourceModelCode, modelCode));
+        if (sourceTaskCount > 0) {
+            return true;
+        }
+        long targetTaskCount = transformTaskRepository.count(new LambdaQueryWrapper<TransformTask>()
+                .eq(TransformTask::getTargetModelCode, modelCode));
+        if (targetTaskCount > 0) {
+            return true;
+        }
+        long nodeCount = workflowTaskNodeRepository.count(new LambdaQueryWrapper<WorkflowTaskNode>()
+                .eq(WorkflowTaskNode::getSourceModelCode, modelCode));
+        if (nodeCount > 0) {
+            return true;
+        }
+        long triggerCount = workflowTriggerRepository.count(new LambdaQueryWrapper<WorkflowTrigger>()
+                .eq(WorkflowTrigger::getStartModelCode, modelCode));
+        return triggerCount > 0;
+    }
+
+   /**
      * Excel导入
      *
      * @param multipartFile: 文件
