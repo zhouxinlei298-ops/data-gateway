@@ -218,6 +218,12 @@ public class DictServiceImpl implements DictService {
                         java.util.LinkedHashMap::new));
     }
 
+    @Override
+    public boolean refreshCache() {
+        dictRepository.refreshCache();
+        return true;
+    }
+
     /**
      * 单条条件查询
      *

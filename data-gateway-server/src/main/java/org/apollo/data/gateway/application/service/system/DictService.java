@@ -58,6 +58,13 @@ public interface DictService {
      */
     Map<String, List<DictVO>> listByDataTypes(List<String> dataTypes);
 
+    /**
+     * 刷新字典缓存
+     *
+     * @return 是否成功
+     */
+    boolean refreshCache();
+
 
     /**
      * 根据id查询数据词典
