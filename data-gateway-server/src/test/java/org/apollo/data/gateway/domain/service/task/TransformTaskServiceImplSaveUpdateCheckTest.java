@@ -81,9 +81,10 @@ class TransformTaskServiceImplSaveUpdateCheckTest {
                 apiRequestFieldRepository, apiRepository, modelRepository, mappingRuleRepository,
                 mappingRuleConfigParser, mappingRuleSkeletonProvider, mappingModePluginRegistry);
         return new TransformTaskServiceImpl(transformTaskRepository, dataMappingRepository,
-                fieldMappingRepository, apiRequestFieldRepository, apiResponseFieldRepository,
-                applicationRepository,
-                mutationSupport, mock(TransformTaskExcelImporter.class), mock(TransformTaskExcelExporter.class));
+                fieldMappingRepository, mutationSupport,
+                new TaskBindingResolver(applicationRepository, mutationSupport),
+                new TaskMappingBuilder(apiRequestFieldRepository, apiResponseFieldRepository, mutationSupport),
+                mock(TransformTaskExcelImporter.class), mock(TransformTaskExcelExporter.class));
     }
 
     @BeforeEach

@@ -17,27 +17,18 @@ import org.apache.commons.compress.utils.Lists;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apollo.data.gateway.application.service.task.TransformTaskService;
 import org.apollo.data.gateway.domain.convert.task.TransformTaskConvert;
-import org.apollo.data.gateway.domain.model.dto.task.TaskFieldMappingDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.task.*;
-import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
-import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
-import org.apollo.data.gateway.domain.repository.application.ApplicationRepository;
 import org.apollo.data.gateway.domain.repository.mapping.DataMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
-import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
-import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
-import org.apollo.data.gateway.infrastructure.entity.api.Model;
-import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.enums.ImportModeEnum;
-import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.*;
 import org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockFailureStrategy;
 import org.springframework.stereotype.Service;
@@ -73,10 +64,9 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     private final TransformTaskRepository transformTaskRepository;
     private final DataMappingRepository dataMappingRepository;
     private final FieldMappingRepository fieldMappingRepository;
-    private final ApiRequestFieldRepository apiRequestFieldRepository;
-    private final ApiResponseFieldRepository apiResponseFieldRepository;
-    private final ApplicationRepository applicationRepository;
     private final TransformTaskMutationSupport mutationSupport;
+    private final TaskBindingResolver taskBindingResolver;
+    private final TaskMappingBuilder taskMappingBuilder;
     private final TransformTaskExcelImporter excelImporter;
     private final TransformTaskExcelExporter excelExporter;
     /**
@@ -348,90 +338,19 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         TransformTask transformTask = convertTransformTaskSaveModel(transformTaskSaveDto);
         // taskId由服务端生成，是任务实例与日志的全链路关联键，忽略入参中的任何携带值
         transformTask.setTaskId(IdUtil.objectId());
-        String sourceAppId = transformTaskSaveDto.getSourceAppId();
-        Application sourceApplication = applicationRepository.getByAppId(sourceAppId);
-        ArgumentAssert.notNull(sourceApplication, "源应用不存在");
-        assertApplicationTenant(sourceApplication, "源应用");
-        transformTask.setSourceAppType(sourceApplication.getAppType());
-        transformTask.setSourceAppName(sourceApplication.getAppName());
-        String targetAppId = transformTaskSaveDto.getTargetAppId();
-        Application targetApplication = applicationRepository.getByAppId(targetAppId);
-        ArgumentAssert.notNull(targetApplication, "目标应用不存在");
-        assertApplicationTenant(targetApplication, "目标应用");
-        transformTask.setTargetAppType(targetApplication.getAppType());
-        transformTask.setTargetAppName(targetApplication.getAppName());
-        ApiBindingPair apiBindingPair = mutationSupport.resolveTaskApis(
-                sourceAppId,
+        // R-02 绑定解析：源/目标应用、API 绑定对与模型解析并回填实体（原公共段抽至组件）
+        TaskBindingResolver.TaskBindingContext binding = taskBindingResolver.resolveAndApply(transformTask,
+                transformTaskSaveDto.getSourceAppId(),
                 transformTaskSaveDto.getSourceModelCode(),
-                targetAppId,
+                transformTaskSaveDto.getTargetAppId(),
                 transformTaskSaveDto.getTargetModelCode());
-        transformTask.setSourceApiId(apiBindingPair.sourceApi().getId());
-        transformTask.setTargetApiId(apiBindingPair.targetApi().getId());
-        Model sourceModel = mutationSupport.resolveApiModel(sourceApplication.getAppType(), transformTaskSaveDto.getSourceModelCode(), "源模型不存在");
-        Model targetModel = mutationSupport.resolveApiModel(targetApplication.getAppType(), transformTaskSaveDto.getTargetModelCode(), "目标模型不存在");
-        transformTask.setSourceModelCode(sourceModel.getCode());
-        transformTask.setSourceModelName(sourceModel.getName());
-        transformTask.setTargetModelCode(targetModel.getCode());
-        transformTask.setTargetModelName(targetModel.getName());
+        // R-02 映射构建：请求/响应数据映射与字段映射构建（原公共段抽至组件；save 关闭转换不清映射ID）
+        TaskMappingBuilder.TaskMappingBuildResult mappings = taskMappingBuilder.build(transformTask, binding,
+                transformTaskSaveDto.getRequestFieldMappingList(),
+                transformTaskSaveDto.getResponseFieldMappingList(),
+                false);
 
-        List<DataMapping> dataMappingList = Lists.newArrayList();
-        List<FieldMapping> fieldMappingList = Lists.newArrayList();
-        if (Boolean.TRUE.equals(transformTask.getRequestTransform())) {
-            long requestMappingId = IdUtil.getSnowflakeNextId();
-            DataMapping dataMapping = new DataMapping();
-            dataMapping.setId(requestMappingId);
-            dataMapping.setModelCode(sourceModel.getCode());
-            dataMapping.setMappingName(sourceModel.getName() + "-请求字段映射");
-            dataMapping.setMappingType(MappingTypeEnum.REQUEST.getCode());
-            dataMappingList.add(dataMapping);
-            transformTask.setRequestMappingId(requestMappingId);
-            List<TaskFieldMappingDTO> requestFieldMappingList = transformTaskSaveDto.getRequestFieldMappingList();
-            ArgumentAssert.notEmpty(requestFieldMappingList, "请求字段映射列表不能为空");
-            mutationSupport.validateUniqueFieldMappings("请求", requestFieldMappingList);
-            validateFieldMappingOwnership(requestFieldMappingList, apiBindingPair.sourceApi(),
-                    apiBindingPair.targetApi(), MappingTypeEnum.REQUEST, "请求");
-            // ME-5 批次预加载：一次批量查询循环内需要的规则与源字段，消除循环 getById
-            TransformTaskMutationSupport.FieldMappingConfigBatch requestConfigBatch =
-                    mutationSupport.preloadFieldMappingConfig(requestFieldMappingList);
-            for (TaskFieldMappingDTO taskFieldMappingDto : requestFieldMappingList) {
-                FieldMapping fieldMapping = new FieldMapping();
-                fieldMapping.setMappingId(requestMappingId);
-                mutationSupport.fillFieldMappingConfig(fieldMapping, taskFieldMappingDto, requestConfigBatch);
-                fieldMappingList.add(fieldMapping);
-            }
-        }
-        if (Boolean.TRUE.equals(transformTask.getResponseTransform())) {
-            long responseMappingId = IdUtil.getSnowflakeNextId();
-            DataMapping dataMapping = new DataMapping();
-            dataMapping.setId(responseMappingId);
-            dataMapping.setModelCode(targetModel.getCode());
-            dataMapping.setMappingName(targetModel.getName() + "-响应字段映射");
-            dataMapping.setMappingType(MappingTypeEnum.RESPONSE.getCode());
-            dataMappingList.add(dataMapping);
-            transformTask.setResponseMappingId(responseMappingId);
-            List<TaskFieldMappingDTO> responseFieldMappingList = transformTaskSaveDto.getResponseFieldMappingList();
-            ArgumentAssert.notEmpty(responseFieldMappingList, "响应字段映射列表不能为空");
-            mutationSupport.validateUniqueFieldMappings("响应", responseFieldMappingList);
-            validateFieldMappingOwnership(responseFieldMappingList, apiBindingPair.sourceApi(),
-                    apiBindingPair.targetApi(), MappingTypeEnum.RESPONSE, "响应");
-            // ME-5 批次预加载：一次批量查询循环内需要的规则与源字段，消除循环 getById
-            TransformTaskMutationSupport.FieldMappingConfigBatch responseConfigBatch =
-                    mutationSupport.preloadFieldMappingConfig(responseFieldMappingList);
-            for (TaskFieldMappingDTO taskFieldMappingDto : responseFieldMappingList) {
-                FieldMapping fieldMapping = new FieldMapping();
-                fieldMapping.setMappingId(responseMappingId);
-                mutationSupport.fillFieldMappingConfig(fieldMapping, taskFieldMappingDto, responseConfigBatch);
-                fieldMappingList.add(fieldMapping);
-            }
-        }
-
-        if (CollectionUtils.isNotEmpty(dataMappingList)) {
-            dataMappingRepository.saveBatch(dataMappingList);
-        }
-
-        if (CollectionUtils.isNotEmpty(fieldMappingList)) {
-            fieldMappingRepository.saveBatch(fieldMappingList);
-        }
+        saveTaskMappings(mappings);
         boolean saved = transformTaskRepository.save(transformTask);
         if (saved) {
             registerTaskCacheInvalidation(null, transformTask, null);
@@ -497,98 +416,21 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         TransformTask originalTransformTask = getExistingTransformTask(transformTaskUpdateDto.getId());
         updateCheck(transformTaskUpdateDto, originalTransformTask);
         TransformTask transformTask = convertUpdateTransformTaskModel(transformTaskUpdateDto);
-        String sourceAppId = transformTaskUpdateDto.getSourceAppId();
-        Application sourceApplication = applicationRepository.getByAppId(sourceAppId);
-        ArgumentAssert.notNull(sourceApplication, "源应用不存在");
-        assertApplicationTenant(sourceApplication, "源应用");
-        transformTask.setSourceAppType(sourceApplication.getAppType());
-        transformTask.setSourceAppName(sourceApplication.getAppName());
-        String targetAppId = transformTaskUpdateDto.getTargetAppId();
-        Application targetApplication = applicationRepository.getByAppId(targetAppId);
-        ArgumentAssert.notNull(targetApplication, "目标应用不存在");
-        assertApplicationTenant(targetApplication, "目标应用");
-        transformTask.setTargetAppType(targetApplication.getAppType());
-        transformTask.setTargetAppName(targetApplication.getAppName());
-        ApiBindingPair apiBindingPair = mutationSupport.resolveTaskApis(
-                sourceAppId,
+        // R-02 绑定解析：源/目标应用、API 绑定对与模型解析并回填实体（原公共段抽至组件）
+        TaskBindingResolver.TaskBindingContext binding = taskBindingResolver.resolveAndApply(transformTask,
+                transformTaskUpdateDto.getSourceAppId(),
                 transformTaskUpdateDto.getSourceModelCode(),
-                targetAppId,
+                transformTaskUpdateDto.getTargetAppId(),
                 transformTaskUpdateDto.getTargetModelCode());
-        transformTask.setSourceApiId(apiBindingPair.sourceApi().getId());
-        transformTask.setTargetApiId(apiBindingPair.targetApi().getId());
-        Model sourceModel = mutationSupport.resolveApiModel(sourceApplication.getAppType(), transformTaskUpdateDto.getSourceModelCode(), "源模型不存在");
-        Model targetModel = mutationSupport.resolveApiModel(targetApplication.getAppType(), transformTaskUpdateDto.getTargetModelCode(), "目标模型不存在");
-        transformTask.setSourceModelCode(sourceModel.getCode());
-        transformTask.setSourceModelName(sourceModel.getName());
-        transformTask.setTargetModelCode(targetModel.getCode());
-        transformTask.setTargetModelName(targetModel.getName());
-
-        List<DataMapping> dataMappingList = Lists.newArrayList();
-        List<FieldMapping> fieldMappingList = Lists.newArrayList();
-        if (Boolean.TRUE.equals(transformTask.getRequestTransform())) {
-            long requestMappingId = IdUtil.getSnowflakeNextId();
-            DataMapping dataMapping = new DataMapping();
-            dataMapping.setId(requestMappingId);
-            dataMapping.setModelCode(sourceModel.getCode());
-            dataMapping.setMappingName(sourceModel.getName() + "-请求字段映射");
-            dataMapping.setMappingType(MappingTypeEnum.REQUEST.getCode());
-            dataMappingList.add(dataMapping);
-            transformTask.setRequestMappingId(requestMappingId);
-            List<TaskFieldMappingDTO> requestFieldMappingList = transformTaskUpdateDto.getRequestFieldMappingList();
-            ArgumentAssert.notEmpty(requestFieldMappingList, "请求字段映射列表不能为空");
-            mutationSupport.validateUniqueFieldMappings("请求", requestFieldMappingList);
-            validateFieldMappingOwnership(requestFieldMappingList, apiBindingPair.sourceApi(),
-                    apiBindingPair.targetApi(), MappingTypeEnum.REQUEST, "请求");
-            // ME-5 批次预加载：一次批量查询循环内需要的规则与源字段，消除循环 getById
-            TransformTaskMutationSupport.FieldMappingConfigBatch requestConfigBatch =
-                    mutationSupport.preloadFieldMappingConfig(requestFieldMappingList);
-            for (TaskFieldMappingDTO taskFieldMappingDto : requestFieldMappingList) {
-                FieldMapping fieldMapping = new FieldMapping();
-                fieldMapping.setMappingId(requestMappingId);
-                mutationSupport.fillFieldMappingConfig(fieldMapping, taskFieldMappingDto, requestConfigBatch);
-                fieldMappingList.add(fieldMapping);
-            }
-        } else {
-            // 关闭请求转换时清空映射配置ID，避免悬空外键指向已被 clearFieldMappingData 删除的记录
-            transformTask.setRequestMappingId(null);
-        }
-        if (Boolean.TRUE.equals(transformTask.getResponseTransform())) {
-            long responseMappingId = IdUtil.getSnowflakeNextId();
-            DataMapping dataMapping = new DataMapping();
-            dataMapping.setId(responseMappingId);
-            dataMapping.setModelCode(targetModel.getCode());
-            dataMapping.setMappingName(targetModel.getName() + "-响应字段映射");
-            dataMapping.setMappingType(MappingTypeEnum.RESPONSE.getCode());
-            dataMappingList.add(dataMapping);
-            transformTask.setResponseMappingId(responseMappingId);
-            List<TaskFieldMappingDTO> responseFieldMappingList = transformTaskUpdateDto.getResponseFieldMappingList();
-            ArgumentAssert.notEmpty(responseFieldMappingList, "响应字段映射列表不能为空");
-            mutationSupport.validateUniqueFieldMappings("响应", responseFieldMappingList);
-            validateFieldMappingOwnership(responseFieldMappingList, apiBindingPair.sourceApi(),
-                    apiBindingPair.targetApi(), MappingTypeEnum.RESPONSE, "响应");
-            // ME-5 批次预加载：一次批量查询循环内需要的规则与源字段，消除循环 getById
-            TransformTaskMutationSupport.FieldMappingConfigBatch responseConfigBatch =
-                    mutationSupport.preloadFieldMappingConfig(responseFieldMappingList);
-            for (TaskFieldMappingDTO taskFieldMappingDto : responseFieldMappingList) {
-                FieldMapping fieldMapping = new FieldMapping();
-                fieldMapping.setMappingId(responseMappingId);
-                mutationSupport.fillFieldMappingConfig(fieldMapping, taskFieldMappingDto, responseConfigBatch);
-                fieldMappingList.add(fieldMapping);
-            }
-        } else {
-            // 关闭响应转换时清空映射配置ID，避免悬空外键指向已被 clearFieldMappingData 删除的记录
-            transformTask.setResponseMappingId(null);
-        }
+        // R-02 映射构建：请求/响应数据映射与字段映射构建（原公共段抽至组件；update 关闭转换时清空映射ID）
+        TaskMappingBuilder.TaskMappingBuildResult mappings = taskMappingBuilder.build(transformTask, binding,
+                transformTaskUpdateDto.getRequestFieldMappingList(),
+                transformTaskUpdateDto.getResponseFieldMappingList(),
+                true);
 
         // 全部校验通过后才删除旧映射数据：校验失败路径不产生无效DELETE与事务回滚开销
         mutationSupport.clearFieldMappingData(originalTransformTask);
-        if (CollectionUtils.isNotEmpty(dataMappingList)) {
-            dataMappingRepository.saveBatch(dataMappingList);
-        }
-
-        if (CollectionUtils.isNotEmpty(fieldMappingList)) {
-            fieldMappingRepository.saveBatch(fieldMappingList);
-        }
+        saveTaskMappings(mappings);
         LambdaUpdateWrapper<TransformTask> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(transformTask, lambdaUpdateWrapper);
         boolean updated = transformTaskRepository.update(transformTask, lambdaUpdateWrapper);
@@ -632,6 +474,21 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     }
 
     /**
+     * 持久化映射构建产物：数据映射与字段映射批量保存（save/update 共用尾部）。
+     *
+     * @param mappings 映射构建产物
+     */
+    private void saveTaskMappings(TaskMappingBuilder.TaskMappingBuildResult mappings) {
+        if (CollectionUtils.isNotEmpty(mappings.dataMappingList())) {
+            dataMappingRepository.saveBatch(mappings.dataMappingList());
+        }
+
+        if (CollectionUtils.isNotEmpty(mappings.fieldMappingList())) {
+            fieldMappingRepository.saveBatch(mappings.fieldMappingList());
+        }
+    }
+
+    /**
      * 获取存在性有保障的原任务记录。
      *
      * @param id 任务主键
@@ -653,98 +510,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         if (maxRetries != null) {
             ArgumentAssert.isTrue(maxRetries >= 0, "最大重试次数不能小于0");
         }
-    }
-
-    /**
-     * 断言应用归属当前租户上下文，阻断跨租户引用通道。
-     *
-     * @param application 应用记录
-     * @param label       错误提示中的应用角色描述
-     */
-    private void assertApplicationTenant(Application application, String label) {
-        String currentTenantId = RequestLocalContextHolder.getTenantId();
-        ArgumentAssert.notEmpty(currentTenantId, "租户上下文不能为空");
-        ArgumentAssert.isTrue(Objects.equals(application.getTenantId(), currentTenantId),
-                label + "【{}】不属于当前租户", application.getAppId());
-    }
-
-    /**
-     * 校验字段映射的源/目标字段ID确实存在且归属绑定的API，防止错挂其它API的字段定义。
-     *
-     * <p>
-     * 方向与导入链路一致：请求映射取源API与目标API的请求字段，响应映射取源API与目标API的响应字段。
-     * </p>
-     *
-     * @param fieldMappingList 字段映射列表
-     * @param sourceApi        源API
-     * @param targetApi        目标API
-     * @param mappingType      映射类型（请求/响应）
-     * @param label            错误提示中的映射用途描述
-     */
-    private void validateFieldMappingOwnership(List<TaskFieldMappingDTO> fieldMappingList,
-                                               Api sourceApi,
-                                               Api targetApi,
-                                               MappingTypeEnum mappingType,
-                                               String label) {
-        if (CollectionUtils.isEmpty(fieldMappingList)) {
-            return;
-        }
-        Set<Long> sourceFieldIds = fieldMappingList.stream()
-                .filter(Objects::nonNull)
-                .map(TaskFieldMappingDTO::getSourceFieldId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        Set<Long> targetFieldIds = fieldMappingList.stream()
-                .filter(Objects::nonNull)
-                .map(TaskFieldMappingDTO::getTargetFieldId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        Map<Long, Long> sourceFieldApiMap = loadFieldApiMap(sourceFieldIds, mappingType);
-        Map<Long, Long> targetFieldApiMap = loadFieldApiMap(targetFieldIds, mappingType);
-        for (int index = 0; index < fieldMappingList.size(); index++) {
-            TaskFieldMappingDTO fieldMapping = fieldMappingList.get(index);
-            String position = "第" + (index + 1) + "条" + label;
-            assertFieldOwnership(sourceFieldApiMap, fieldMapping.getSourceFieldId(),
-                    sourceApi.getId(), position + "字段映射的源字段不属于源API");
-            assertFieldOwnership(targetFieldApiMap, fieldMapping.getTargetFieldId(),
-                    targetApi.getId(), position + "字段映射的目标字段不属于目标API");
-        }
-    }
-
-    /**
-     * 按字段类型批量加载字段ID与所属API的映射。
-     *
-     * @param fieldIds    字段ID集合
-     * @param mappingType 映射类型（请求字段/响应字段）
-     * @return 字段ID到所属API ID的映射
-     */
-    private Map<Long, Long> loadFieldApiMap(Set<Long> fieldIds, MappingTypeEnum mappingType) {
-        if (fieldIds.isEmpty()) {
-            return Map.of();
-        }
-        if (MappingTypeEnum.REQUEST.equals(mappingType)) {
-            List<ApiRequestField> fieldList = apiRequestFieldRepository.list(new LambdaQueryWrapper<ApiRequestField>()
-                    .in(ApiRequestField::getId, fieldIds));
-            return fieldList.stream()
-                    .collect(Collectors.toMap(ApiRequestField::getId, ApiRequestField::getApiId));
-        }
-        List<ApiResponseField> fieldList = apiResponseFieldRepository.list(new LambdaQueryWrapper<ApiResponseField>()
-                .in(ApiResponseField::getId, fieldIds));
-        return fieldList.stream()
-                .collect(Collectors.toMap(ApiResponseField::getId, ApiResponseField::getApiId));
-    }
-
-    /**
-     * 断言字段存在且归属预期的API。
-     *
-     * @param fieldApiMap   字段ID到所属API ID的映射
-     * @param fieldId       字段ID
-     * @param expectedApiId 预期归属的API ID
-     * @param message       断言失败提示
-     */
-    private void assertFieldOwnership(Map<Long, Long> fieldApiMap, Long fieldId, Long expectedApiId, String message) {
-        ArgumentAssert.isTrue(fieldId != null && expectedApiId != null
-                && Objects.equals(fieldApiMap.get(fieldId), expectedApiId), message);
     }
 
     /**

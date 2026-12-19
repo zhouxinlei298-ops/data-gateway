@@ -304,10 +304,9 @@ class TransformTaskServiceImplTest {
                 transformTaskRepository,
                 dataMappingRepository,
                 fieldMappingRepository,
-                apiRequestFieldRepository,
-                apiResponseFieldRepository,
-                applicationRepository,
                 mutationSupport,
+                new TaskBindingResolver(applicationRepository, mutationSupport),
+                new TaskMappingBuilder(apiRequestFieldRepository, apiResponseFieldRepository, mutationSupport),
                 mock(TransformTaskExcelImporter.class),
                 mock(TransformTaskExcelExporter.class));
     }
@@ -329,10 +328,10 @@ class TransformTaskServiceImplTest {
                 transformTaskRepository,
                 mock(DataMappingRepository.class),
                 fieldMappingRepository,
-                mock(ApiRequestFieldRepository.class),
-                mock(ApiResponseFieldRepository.class),
-                mock(ApplicationRepository.class),
                 mutationSupport,
+                new TaskBindingResolver(mock(ApplicationRepository.class), mutationSupport),
+                new TaskMappingBuilder(mock(ApiRequestFieldRepository.class),
+                        mock(ApiResponseFieldRepository.class), mutationSupport),
                 mock(TransformTaskExcelImporter.class),
                 mock(TransformTaskExcelExporter.class));
     }
