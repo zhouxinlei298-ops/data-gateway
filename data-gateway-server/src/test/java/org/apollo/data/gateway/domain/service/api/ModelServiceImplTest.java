@@ -2,6 +2,7 @@ package org.apollo.data.gateway.domain.service.api;
 
 import com.github.sparkzxl.core.support.ArgumentException;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import org.apollo.data.gateway.application.service.api.ModelDataScopeRepository;
 import org.apollo.data.gateway.application.service.api.ModelScopeRepository;
 import org.apollo.data.gateway.domain.model.dto.api.ApiModelUpdateDTO;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
@@ -34,6 +35,7 @@ class ModelServiceImplTest {
                 modelRepository,
                 mock(ModelDataRepository.class),
                 mock(ModelScopeRepository.class),
+                mock(ModelDataScopeRepository.class),
                 mock(ApiRepository.class),
                 mock(TransformTaskRepository.class),
                 mock(WorkflowTaskNodeRepository.class),
@@ -57,6 +59,7 @@ class ModelServiceImplTest {
                 modelRepository,
                 mock(ModelDataRepository.class),
                 mock(ModelScopeRepository.class),
+                mock(ModelDataScopeRepository.class),
                 apiRepository,
                 mock(TransformTaskRepository.class),
                 mock(WorkflowTaskNodeRepository.class),
@@ -79,6 +82,7 @@ class ModelServiceImplTest {
                 modelRepository,
                 modelDataRepository,
                 mock(ModelScopeRepository.class),
+                mock(ModelDataScopeRepository.class),
                 mock(ApiRepository.class),
                 mock(TransformTaskRepository.class),
                 mock(WorkflowTaskNodeRepository.class),
@@ -116,6 +120,7 @@ class ModelServiceImplTest {
                 modelRepository,
                 mock(ModelDataRepository.class),
                 mock(ModelScopeRepository.class),
+                mock(ModelDataScopeRepository.class),
                 apiRepository,
                 mock(TransformTaskRepository.class),
                 mock(WorkflowTaskNodeRepository.class),
@@ -161,6 +166,7 @@ class ModelServiceImplTest {
                 modelRepository,
                 mock(ModelDataRepository.class),
                 mock(ModelScopeRepository.class),
+                mock(ModelDataScopeRepository.class),
                 apiRepository,
                 transformTaskRepository,
                 workflowTaskNodeRepository,
@@ -177,6 +183,59 @@ class ModelServiceImplTest {
         assertThat(service.updateById(updateDto)).isTrue();
 
         verifyNoInteractions(apiRepository, transformTaskRepository, workflowTaskNodeRepository, workflowTriggerRepository);
+    }
+
+    @Test
+    void importExcelDefaultsToUpdateCoverWhenModeBlank() throws Exception {
+        ModelRepository modelRepository = mock(ModelRepository.class);
+        ModelScopeRepository modelScopeRepository = mock(ModelScopeRepository.class);
+        ModelDataScopeRepository modelDataScopeRepository = mock(ModelDataScopeRepository.class);
+        ModelServiceImpl service = new ModelServiceImpl(
+                modelRepository,
+                mock(ModelDataRepository.class),
+                modelScopeRepository,
+                modelDataScopeRepository,
+                mock(ApiRepository.class),
+                mock(TransformTaskRepository.class),
+                mock(WorkflowTaskNodeRepository.class),
+                mock(WorkflowTriggerRepository.class));
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "model.json", "application/json", "[]".getBytes(StandardCharsets.UTF_8));
+
+        Integer imported = service.importExcel(file, " ");
+
+        assertThat(imported).isZero();
+        // 默认 UPDATE_COVER：不触发全量清理（model/model_data/model_scope/model_data_scope 均不清）
+        verify(modelScopeRepository, never()).remove(any(Wrapper.class));
+        verify(modelDataScopeRepository, never()).remove(any(Wrapper.class));
+        verify(modelRepository, never()).remove(any(Wrapper.class));
+    }
+
+    @Test
+    void importExcelFullCoverClearsScopeTablesFirst() throws Exception {
+        ModelRepository modelRepository = mock(ModelRepository.class);
+        ModelDataRepository modelDataRepository = mock(ModelDataRepository.class);
+        ModelScopeRepository modelScopeRepository = mock(ModelScopeRepository.class);
+        ModelDataScopeRepository modelDataScopeRepository = mock(ModelDataScopeRepository.class);
+        ModelServiceImpl service = new ModelServiceImpl(
+                modelRepository,
+                modelDataRepository,
+                modelScopeRepository,
+                modelDataScopeRepository,
+                mock(ApiRepository.class),
+                mock(TransformTaskRepository.class),
+                mock(WorkflowTaskNodeRepository.class),
+                mock(WorkflowTriggerRepository.class));
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "model.json", "application/json", "[]".getBytes(StandardCharsets.UTF_8));
+
+        service.importExcel(file, "FULL_COVER");
+
+        // 全量覆盖连带清理租户范围表（W-01）：model_scope 与 model_data_scope 必须被清理
+        verify(modelScopeRepository).remove(any(Wrapper.class));
+        verify(modelDataScopeRepository).remove(any(Wrapper.class));
+        verify(modelDataRepository).remove(any(Wrapper.class));
+        verify(modelRepository).remove(any(Wrapper.class));
     }
 
 }

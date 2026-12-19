@@ -18,6 +18,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.compress.utils.FileNameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apollo.data.gateway.application.service.api.ModelScopeRepository;
+import org.apollo.data.gateway.application.service.api.ModelDataScopeRepository;
 import org.apollo.data.gateway.application.service.api.ModelService;
 import org.apollo.data.gateway.domain.convert.ModelScopeConvert;
 import org.apollo.data.gateway.domain.convert.api.ApiModelConvert;
@@ -38,6 +39,7 @@ import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.framework.enums.ImportModeEnum;
 import org.apollo.data.gateway.infrastructure.entity.api.Model;
 import org.apollo.data.gateway.infrastructure.entity.api.ModelData;
+import org.apollo.data.gateway.infrastructure.entity.api.ModelDataScope;
 import org.apollo.data.gateway.infrastructure.entity.api.ModelScope;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
@@ -76,6 +78,7 @@ public class ModelServiceImpl implements ModelService {
     private final ModelRepository modelRepository;
     private final ModelDataRepository modelDataRepository;
     private final ModelScopeRepository modelScopeRepository;
+    private final ModelDataScopeRepository modelDataScopeRepository;
     private final ApiRepository apiRepository;
     private final TransformTaskRepository transformTaskRepository;
     private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
@@ -477,9 +480,11 @@ public class ModelServiceImpl implements ModelService {
     }
 
    /**
-     * Excel导入
+     * Excel导入；导入方式为空时默认更新覆盖（UPDATE_COVER），全量覆盖（FULL_COVER）
+     * 会清理全局模型目录，须由前端显式选择并确认。
      *
      * @param multipartFile: 文件
+     * @param importMode:    FULL_COVER / UPDATE_COVER，为空时默认 UPDATE_COVER
      * @return Integer
      * @author zhouxinlei
      * @since 2025-06-09
@@ -495,7 +500,7 @@ public class ModelServiceImpl implements ModelService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public Integer importExcel(MultipartFile multipartFile, String importMode) throws IOException {
         if (StringUtils.isBlank(importMode)) {
-            importMode = ImportModeEnum.FULL_COVER.getCode();
+            importMode = ImportModeEnum.UPDATE_COVER.getCode();
         }
         ArgumentAssert.isTrue(ImportModeEnum.FULL_COVER.getCode().equals(importMode) || ImportModeEnum.UPDATE_COVER.getCode().equals(importMode), "导入方式不正确");
         String originalFilename = multipartFile.getOriginalFilename();
@@ -630,6 +635,10 @@ public class ModelServiceImpl implements ModelService {
     }
 
     private void clearAllApiModelData() {
+        // 全量覆盖清空全局模型目录：租户范围（model_scope/model_data_scope）与模型数据一并清理，
+        // 避免残留悬空 scope 行（W-01：本地已出现指向不存在模型的孤儿 scope）
+        modelScopeRepository.remove(new LambdaQueryWrapper<ModelScope>().isNotNull(ModelScope::getId));
+        modelDataScopeRepository.remove(new LambdaQueryWrapper<ModelDataScope>().isNotNull(ModelDataScope::getId));
         modelDataRepository.remove(new LambdaQueryWrapper<ModelData>().isNotNull(ModelData::getId));
         modelRepository.remove(new LambdaQueryWrapper<Model>().isNotNull(Model::getId));
     }
