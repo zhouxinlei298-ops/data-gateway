@@ -39,7 +39,7 @@ import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
 import org.apollo.data.gateway.infrastructure.framework.enums.ImportModeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.MappingTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.*;
-import org.apollo.data.gateway.infrastructure.framework.importsupport.ImportLockFailureStrategy;
+import org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockFailureStrategy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -335,6 +335,13 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * @since 2025-06-09
      */
     @Override
+    @DistributedLock(
+            name = "transform-task-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).transformTaskKey(T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId())",
+            expire = 30_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(TransformTaskSaveDTO transformTaskSaveDto) {
         saveCheck(transformTaskSaveDto);
@@ -472,6 +479,13 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * @since 2025-06-09
      */
     @Override
+    @DistributedLock(
+            name = "transform-task-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).transformTaskKey(T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId())",
+            expire = 30_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(TransformTaskUpdateDTO transformTaskUpdateDto) {
         TransformTask originalTransformTask = getExistingTransformTask(transformTaskUpdateDto.getId());
@@ -812,6 +826,13 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      * @since 2025-06-09
      */
     @Override
+    @DistributedLock(
+            name = "transform-task-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).transformTaskKey(T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId())",
+            expire = 30_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         TransformTask transformTask = transformTaskRepository.getById(id);
@@ -837,11 +858,11 @@ public class TransformTaskServiceImpl implements TransformTaskService {
      */
     @Override
     @DistributedLock(
-            name = "transform-task-import",
-            keys = "T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId()",
+            name = "transform-task-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).transformTaskKey(T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId())",
             expire = 360_000,
             acquireTimeout = 3_000,
-            failureStrategy = ImportLockFailureStrategy.class
+            failureStrategy = ManagementLockFailureStrategy.class
     )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public Boolean importExcel(MultipartFile multipartFile, String importMode) throws IOException {

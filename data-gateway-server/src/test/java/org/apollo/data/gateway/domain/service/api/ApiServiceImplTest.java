@@ -21,7 +21,7 @@ import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.api.Model;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.framework.enums.ApiRoleEnum;
-import org.apollo.data.gateway.infrastructure.framework.importsupport.ImportLockFailureStrategy;
+import org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockFailureStrategy;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -508,11 +508,12 @@ class ApiServiceImplTest {
                 .getAnnotation(DistributedLock.class);
 
         assertThat(importLock).isNotNull();
-        assertThat(importLock.name()).isEqualTo("api-import");
+        assertThat(importLock.name()).isEqualTo("api-write");
         assertThat(importLock.keys()).containsExactly(
-                "T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId()");
+                "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).apiKey(T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId())");
         assertThat(importLock.expire()).isEqualTo(360_000L);
-        assertThat(importLock.failureStrategy()).isEqualTo(ImportLockFailureStrategy.class);
+        assertThat(importLock.acquireTimeout()).isEqualTo(3_000L);
+        assertThat(importLock.failureStrategy()).isEqualTo(ManagementLockFailureStrategy.class);
     }
 
     private static ApiServiceImpl importService(ApiRepository apiRepository) {

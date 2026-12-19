@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.lock.annotation.DistributedLock;
 import com.google.common.collect.Lists;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +38,7 @@ import org.apollo.data.gateway.infrastructure.entity.api.Model;
 import org.apollo.data.gateway.infrastructure.entity.api.ModelData;
 import org.apollo.data.gateway.infrastructure.entity.api.ModelScope;
 import org.apollo.data.gateway.infrastructure.entity.task.TransformTask;
+import org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockFailureStrategy;
 import org.apollo.data.gateway.infrastructure.framework.web.JsonExportResponseWriter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -285,6 +287,13 @@ public class ModelServiceImpl implements ModelService {
      * @since 2025-06-09
      */
     @Override
+    @DistributedLock(
+            name = "model-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).MODEL",
+            expire = 30_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(ApiModelSaveDTO apiModelSaveDto) {
         saveCheck(apiModelSaveDto);
@@ -327,6 +336,13 @@ public class ModelServiceImpl implements ModelService {
      * @since 2025-06-09
      */
     @Override
+    @DistributedLock(
+            name = "model-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).MODEL",
+            expire = 30_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiModelUpdateDTO apiModelUpdateDto) {
         updateCheck(apiModelUpdateDto);
@@ -386,6 +402,13 @@ public class ModelServiceImpl implements ModelService {
      * @since 2025-06-09
      */
     @Override
+    @DistributedLock(
+            name = "model-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).MODEL",
+            expire = 30_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         Model model = modelRepository.getById(id);
@@ -406,6 +429,13 @@ public class ModelServiceImpl implements ModelService {
      * @since 2025-06-09
      */
     @Override
+    @DistributedLock(
+            name = "model-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).MODEL",
+            expire = 600_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public Integer importExcel(MultipartFile multipartFile, String importMode) throws IOException {
         if (StringUtils.isBlank(importMode)) {

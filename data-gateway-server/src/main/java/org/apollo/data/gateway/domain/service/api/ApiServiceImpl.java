@@ -50,7 +50,7 @@ import org.apollo.data.gateway.infrastructure.framework.enums.ApiRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.ImportModeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.ApiTypeEnum;
 import org.apollo.data.gateway.infrastructure.framework.enums.RpcTypeEnum;
-import org.apollo.data.gateway.infrastructure.framework.importsupport.ImportLockFailureStrategy;
+import org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockFailureStrategy;
 import org.apollo.data.gateway.infrastructure.framework.web.JsonExportResponseWriter;
 import org.apollo.gateway.common.entity.ApiData;
 import org.apollo.gateway.common.entity.HeaderData;
@@ -304,6 +304,13 @@ public class ApiServiceImpl implements ApiService {
      * @since 2025-06-09
      */
     @Override
+    @DistributedLock(
+            name = "api-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).apiKey(T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId())",
+            expire = 30_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(ApiSaveDTO apiSaveDto) {
         saveCheck(apiSaveDto);
@@ -364,6 +371,13 @@ public class ApiServiceImpl implements ApiService {
      * @since 2025-06-09
      */
     @Override
+    @DistributedLock(
+            name = "api-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).apiKey(T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId())",
+            expire = 30_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiUpdateDTO apiUpdateDto) {
         ArgumentAssert.notNull(apiUpdateDto.getId(), "id不能为空");
@@ -613,6 +627,13 @@ public class ApiServiceImpl implements ApiService {
      * @since 2025-06-09
      */
     @Override
+    @DistributedLock(
+            name = "api-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).apiKey(T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId())",
+            expire = 30_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         ArgumentAssert.notNull(id, "id不能为空");
@@ -640,11 +661,11 @@ public class ApiServiceImpl implements ApiService {
      */
     @Override
     @DistributedLock(
-            name = "api-import",
-            keys = "T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId()",
+            name = "api-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).apiKey(T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId())",
             expire = 360_000,
             acquireTimeout = 3_000,
-            failureStrategy = ImportLockFailureStrategy.class
+            failureStrategy = ManagementLockFailureStrategy.class
     )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public Boolean importExcel(MultipartFile multipartFile, String importMode) throws IOException {

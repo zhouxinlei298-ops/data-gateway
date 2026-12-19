@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
+import com.github.sparkzxl.lock.annotation.DistributedLock;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ import org.apollo.data.gateway.domain.repository.application.EnvironmentVariable
 import org.apollo.data.gateway.domain.repository.system.IpAccessRuleRepository;
 import org.apollo.data.gateway.domain.repository.system.SegmentSequenceRepository;
 import org.apollo.data.gateway.infrastructure.framework.enums.ImportModeEnum;
+import org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockFailureStrategy;
 import org.apollo.data.gateway.infrastructure.entity.application.Application;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationCrypto;
 import org.apollo.data.gateway.infrastructure.entity.application.ApplicationSignature;
@@ -276,6 +278,13 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @since 2025-06-09
      */
     @Override
+    @DistributedLock(
+            name = "application-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).applicationKey(T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId())",
+            expire = 30_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(ApplicationSaveDTO applicationSaveDto) {
         saveCheck(applicationSaveDto);
@@ -320,6 +329,13 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @since 2025-06-09
      */
     @Override
+    @DistributedLock(
+            name = "application-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).applicationKey(T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId())",
+            expire = 30_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApplicationUpdateDTO applicationUpdateDto) {
         updateCheck(applicationUpdateDto);
@@ -379,6 +395,13 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @since 2025-06-09
      */
     @Override
+    @DistributedLock(
+            name = "application-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).applicationKey(T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId())",
+            expire = 30_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         Application application = applicationRepository.getById(id);
@@ -396,6 +419,13 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @since 2025-06-09
      */
     @Override
+    @DistributedLock(
+            name = "application-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).applicationKey(T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId())",
+            expire = 360_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public Integer importExcel(MultipartFile multipartFile, String importMode, Boolean generateAppId) throws IOException {
         RequestLocalContextHolder.setName("system");

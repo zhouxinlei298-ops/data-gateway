@@ -25,7 +25,7 @@ import org.apollo.data.gateway.infrastructure.framework.enums.ApiRoleEnum;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleConfigParser;
 import org.apollo.data.gateway.infrastructure.framework.mapping.MappingRuleSkeletonProvider;
 import org.apollo.data.gateway.infrastructure.framework.mapping.mode.MappingModePluginRegistry;
-import org.apollo.data.gateway.infrastructure.framework.importsupport.ImportLockFailureStrategy;
+import org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockFailureStrategy;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -216,11 +216,12 @@ class TransformTaskServiceImplTest {
                 .getAnnotation(DistributedLock.class);
 
         assertThat(importModeLock).isNotNull();
-        assertThat(importModeLock.name()).isEqualTo("transform-task-import");
+        assertThat(importModeLock.name()).isEqualTo("transform-task-write");
         assertThat(importModeLock.keys()).containsExactly(
-                "T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId()");
+                "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).transformTaskKey(T(com.github.sparkzxl.core.context.RequestLocalContextHolder).getTenantId())");
         assertThat(importModeLock.expire()).isEqualTo(360_000L);
-        assertThat(importModeLock.failureStrategy()).isEqualTo(ImportLockFailureStrategy.class);
+        assertThat(importModeLock.acquireTimeout()).isEqualTo(3_000L);
+        assertThat(importModeLock.failureStrategy()).isEqualTo(ManagementLockFailureStrategy.class);
     }
 
     private String importJson() {
