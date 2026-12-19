@@ -53,8 +53,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -618,11 +621,15 @@ public class ApplicationServiceImpl implements ApplicationService {
                                               List<IpAccessRule> ipAccessRuleList) {
         List<Application> finalSaveApplicationList = Lists.newArrayList();
         List<Application> finalUpdateApplicationList = Lists.newArrayList();
+        // ME-3 覆盖导入：一次 IN 查询现有应用后按 appId 索引，替代逐条 getOne
+        List<String> importAppIds = applicationList.stream().map(Application::getAppId).distinct().toList();
+        Map<String, Application> existingApplicationMap = applicationRepository.list(new LambdaQueryWrapper<Application>()
+                .eq(Application::getTenantId, RequestLocalContextHolder.getTenantId())
+                .in(Application::getAppId, importAppIds))
+                .stream()
+                .collect(Collectors.toMap(Application::getAppId, Function.identity(), (first, second) -> first));
         for (Application importedApplication : applicationList) {
-            Application matchedApplication = applicationRepository.getOne(new LambdaQueryWrapper<Application>()
-                    .eq(Application::getTenantId, RequestLocalContextHolder.getTenantId())
-                    .eq(Application::getAppId, importedApplication.getAppId())
-                    .last("limit 1"));
+            Application matchedApplication = existingApplicationMap.get(importedApplication.getAppId());
             if (ObjectUtils.isEmpty(matchedApplication)) {
                 finalSaveApplicationList.add(importedApplication);
                 continue;
@@ -708,22 +715,42 @@ public class ApplicationServiceImpl implements ApplicationService {
         List<Application> applicationList = applicationRepository.list(new QueryWrapper<>(application));
         List<ApplicationExportVO> applicationExportVoList = Lists.newArrayList();
         if (CollectionUtils.isNotEmpty(applicationList)) {
+            // ME-3 批量导出：四类子配置各按 appId 集合一次 IN 查询后分组，替代逐应用 4 类查询
+            List<String> appIds = applicationList.stream().map(Application::getAppId).distinct().toList();
+            Map<String, ApplicationCrypto> applicationCryptoMap = applicationCryptoRepository.list(new LambdaQueryWrapper<ApplicationCrypto>()
+                    .in(ApplicationCrypto::getAppId, appIds))
+                    .stream()
+                    .collect(Collectors.toMap(ApplicationCrypto::getAppId, Function.identity(), (first, second) -> first));
+            Map<String, ApplicationSignature> applicationSignatureMap = applicationSignatureRepository.list(new LambdaQueryWrapper<ApplicationSignature>()
+                    .in(ApplicationSignature::getAppId, appIds))
+                    .stream()
+                    .collect(Collectors.toMap(ApplicationSignature::getAppId, Function.identity(), (first, second) -> first));
+            Map<String, List<EnvironmentVariable>> environmentVariableMap = environmentVariableRepository.list(new LambdaQueryWrapper<EnvironmentVariable>()
+                    .in(EnvironmentVariable::getAppId, appIds))
+                    .stream()
+                    .collect(Collectors.groupingBy(EnvironmentVariable::getAppId));
+            // 与 IpAccessRuleMapper.listByAppId 的 status = 1 过滤保持等价
+            Map<String, List<IpAccessRule>> ipAccessRuleMap = ipAccessRuleRepository.list(new LambdaQueryWrapper<IpAccessRule>()
+                    .in(IpAccessRule::getAppId, appIds)
+                    .eq(IpAccessRule::getStatus, Boolean.TRUE))
+                    .stream()
+                    .collect(Collectors.groupingBy(IpAccessRule::getAppId));
             for (Application data : applicationList) {
                 String appId = data.getAppId();
                 ApplicationExportVO applicationExportVo = ApplicationConvert.INSTANCE.convertApplicationExportVo(data);
-                ApplicationCrypto applicationCrypto = applicationCryptoRepository.getByAppId(appId);
+                ApplicationCrypto applicationCrypto = applicationCryptoMap.get(appId);
                 ApplicationCryptoExportVO crypto = ApplicationCryptoConvert.INSTANCE.convertApplicationCryptoExportVo(applicationCrypto);
                 applicationExportVo.setCrypto(crypto);
-                ApplicationSignature applicationSignature = applicationSignatureRepository.getByAppId(appId);
+                ApplicationSignature applicationSignature = applicationSignatureMap.get(appId);
                 ApplicationSignatureExportVO signature = ApplicationSignatureConvert.INSTANCE.convertApplicationSignatureExportVo(applicationSignature);
                 if (signature != null) {
                     signature.setAppSecret(ApplicationSignatureSecretMasker.mask(signature.getAppSecret()));
                 }
                 applicationExportVo.setSignature(signature);
-                List<EnvironmentVariable> environmentVariableList = environmentVariableRepository.listByAppId(appId);
+                List<EnvironmentVariable> environmentVariableList = environmentVariableMap.getOrDefault(appId, List.of());
                 List<EnvironmentVariableExportVO> environmentVariableExportList = EnvironmentVariableConvert.INSTANCE.convertEnvironmentVariableExportVoList(environmentVariableList);
                 applicationExportVo.setEnvironmentVariableList(environmentVariableExportList);
-                List<IpAccessRule> ipAccessRuleList = ipAccessRuleRepository.listByAppId(appId);
+                List<IpAccessRule> ipAccessRuleList = ipAccessRuleMap.getOrDefault(appId, List.of());
                 List<IpAccessRuleExportVO> ipAccessRuleExportList = IpAccessRuleConvert.INSTANCE.convertIpAccessRuleExportVoList(ipAccessRuleList);
                 applicationExportVo.setIpAccessRuleList(ipAccessRuleExportList);
                 applicationExportVoList.add(applicationExportVo);
