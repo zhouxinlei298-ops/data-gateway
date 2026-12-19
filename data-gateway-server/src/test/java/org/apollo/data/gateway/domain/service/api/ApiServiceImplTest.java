@@ -26,6 +26,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -472,6 +473,32 @@ class ApiServiceImplTest {
         ArgumentCaptor<List<ApiResponseField>> responseFieldCaptor = ArgumentCaptor.forClass(List.class);
         verify(responseFieldRepository).saveOrUpdateBatch(responseFieldCaptor.capture());
         assertThat(responseFieldCaptor.getValue().get(0).getId()).isEqualTo(95L);
+    }
+
+    /**
+     * 全量覆盖导入物理删除旧 API 且导入使用新雪花 ID，三张子表必须先按租户清理，避免孤儿数据。
+     */
+    @Test
+    void fullCoverImportDeletesTenantChildTablesBeforeImporting() throws Exception {
+        ApiRepository apiRepository = mock(ApiRepository.class);
+        ApiHeaderRepository headerRepository = mock(ApiHeaderRepository.class);
+        ApiRequestFieldRepository requestFieldRepository = mock(ApiRequestFieldRepository.class);
+        ApiResponseFieldRepository responseFieldRepository = mock(ApiResponseFieldRepository.class);
+        ApiServiceImpl service = importService(apiRepository, headerRepository,
+                requestFieldRepository, responseFieldRepository);
+
+        service.importExcel(importFile(updateImportJson()), "FULL_COVER");
+
+        InOrder inOrder = inOrder(headerRepository, requestFieldRepository,
+                responseFieldRepository, apiRepository);
+        inOrder.verify(headerRepository).deleteByTenantId("tenant-1");
+        inOrder.verify(requestFieldRepository).deleteByTenantId("tenant-1");
+        inOrder.verify(responseFieldRepository).deleteByTenantId("tenant-1");
+        inOrder.verify(apiRepository).deleteByTenantId("tenant-1");
+        verify(apiRepository).saveBatch(any());
+        verify(headerRepository).saveBatch(any());
+        verify(requestFieldRepository).saveBatch(any());
+        verify(responseFieldRepository).saveBatch(any());
     }
 
     @Test

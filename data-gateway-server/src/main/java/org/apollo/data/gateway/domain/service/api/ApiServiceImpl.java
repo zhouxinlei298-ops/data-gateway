@@ -697,6 +697,10 @@ public class ApiServiceImpl implements ApiService {
         boolean fullImport = ImportModeEnum.FULL_COVER.getCode().equals(importMode);
         ImportedApiData importedData = buildImportedApiData(multipartFile, fullImport);
         if (fullImport) {
+            // 旧 API 物理删除 + 导入用新雪花 ID，子表必须先清，避免孤儿数据
+            apiHeaderRepository.deleteByTenantId(importedData.tenantId());
+            apiRequestFieldRepository.deleteByTenantId(importedData.tenantId());
+            apiResponseFieldRepository.deleteByTenantId(importedData.tenantId());
             apiRepository.deleteByTenantId(importedData.tenantId());
         } else {
             clearMatchedApiChildData(importedData.apiList());
