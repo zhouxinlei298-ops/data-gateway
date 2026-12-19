@@ -55,18 +55,22 @@ public class TaskRuntimeStoreService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 60, rollbackFor = Exception.class)
     public void saveRuntimeData(List<TransformTaskInstanceDocument> taskInstances,
                                 List<TransformTaskLogDocument> taskLogs) {
-        // 设置过期时间：30天后自动删除
-        LocalDateTime ttlDateTime = LocalDateTime.now();
+        // createdAt 为 TTL 索引基准时间字段（365 天滚动过期），写入时缺失则统一补写
+        LocalDateTime now = LocalDateTime.now();
         // ===== 1. 保存任务实例 =====
-        saveTransformTaskInstance(taskInstances, ttlDateTime);
+        saveTransformTaskInstance(taskInstances, now);
         // ===== 2. 日志处理与告警通知 =====
-        saveTransformTaskLogs(taskLogs, ttlDateTime);
+        saveTransformTaskLogs(taskLogs, now);
     }
 
 
-    private void saveTransformTaskLogs(List<TransformTaskLogDocument> taskLogs, LocalDateTime ttlDateTime) {
+    private void saveTransformTaskLogs(List<TransformTaskLogDocument> taskLogs, LocalDateTime now) {
         if (CollectionUtils.isNotEmpty(taskLogs)) {
-            taskLogs.forEach(log -> log.setExpireAt(ttlDateTime));
+            taskLogs.forEach(log -> {
+                if (log.getCreatedAt() == null) {
+                    log.setCreatedAt(now);
+                }
+            });
             try {
                 transformTaskLogMongoRepository.saveAll(taskLogs);
                 log.debug("成功保存 {} 条任务日志", taskLogs.size());
@@ -87,9 +91,13 @@ public class TaskRuntimeStoreService {
         }
     }
 
-    private void saveTransformTaskInstance(List<TransformTaskInstanceDocument> taskInstances, LocalDateTime ttlDateTime) {
+    private void saveTransformTaskInstance(List<TransformTaskInstanceDocument> taskInstances, LocalDateTime now) {
         if (CollectionUtils.isNotEmpty(taskInstances)) {
-            taskInstances.forEach(inst -> inst.setExpireAt(ttlDateTime));
+            taskInstances.forEach(inst -> {
+                if (inst.getCreatedAt() == null) {
+                    inst.setCreatedAt(now);
+                }
+            });
             try {
                 transformTaskInstanceMongoRepository.saveAll(taskInstances);
                 log.debug("成功批量更新 {} 个任务实例状态", taskInstances.size());

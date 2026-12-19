@@ -106,8 +106,4 @@ public class TransformTaskLogDocument extends Entity<Long> implements Serializab
     @Field("userAgent")
     private String userAgent;
 
-    @Schema(description = "过期时间（TTL索引，到时间自动删除文档）")
-    @Indexed
-    @Field("expireAt")
-    private LocalDateTime expireAt;
 }

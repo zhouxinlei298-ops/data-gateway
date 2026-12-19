@@ -243,6 +243,7 @@ public class WorkflowRuntimeStoreService {
                 .setOnInsert("status", workflowStatus)
                 .setOnInsert("currentNodeKey", initialCurrentNodeKey(context, currentNodeInstance))
                 .setOnInsert("startedAt", LocalDateTime.now())
+                .setOnInsert("createdAt", LocalDateTime.now())
                 .unset("currentNodeKeys")
                 .set("updatedAt", LocalDateTime.now());
         UpdateResult result = mongoTemplate.upsert(query, update, WorkflowInstanceDocument.class);

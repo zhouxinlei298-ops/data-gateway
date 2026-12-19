@@ -7,20 +7,27 @@ import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.data.mongodb.core.index.IndexOperations;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import com.mongodb.client.MongoCursor;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -121,5 +128,40 @@ class MongoIndexAutoConfigTest {
 
         assertThat(exists).isFalse();
         verify(mongoTemplate, never()).indexOps(anyString());
+    }
+
+    @Test
+    void createTtlIndexesAppliesUniform365DayRetentionToAllRuntimeCollections() {
+        lenient().when(mongoTemplate.indexOps(any(Class.class))).thenReturn(indexOperations);
+        lenient().when(mongoTemplate.getCollectionName(any(Class.class))).thenReturn(COLLECTION);
+        @SuppressWarnings("unchecked")
+        MongoCursor<Document> emptyCursor = org.mockito.Mockito.mock(MongoCursor.class);
+        lenient().when(emptyCursor.hasNext()).thenReturn(false);
+        lenient().when(listIndexesIterable.iterator()).thenReturn(emptyCursor);
+
+        config.createTtlIndexes();
+
+        ArgumentCaptor<Index> captor = ArgumentCaptor.forClass(Index.class);
+        verify(indexOperations, atLeast(5)).createIndex(captor.capture());
+
+        Map<String, Long> ttlByName = new HashMap<>();
+        for (Index index : captor.getAllValues()) {
+            Document options = index.getIndexOptions();
+            Long expireAfter = options.getLong("expireAfterSeconds");
+            if (expireAfter != null) {
+                ttlByName.put(options.getString("name"), expireAfter);
+            }
+        }
+        long expectedSeconds = 365L * 24 * 3600;
+        assertThat(ttlByName).containsOnly(
+                entry("transform_task_instance_createdAt_ttl_idx", expectedSeconds),
+                entry("transform_task_log_createdAt_ttl_idx", expectedSeconds),
+                entry("workflow_instance_createdAt_ttl_idx", expectedSeconds),
+                entry("workflow_node_instance_createdAt_ttl_idx", expectedSeconds),
+                entry("workflow_node_record_createdAt_ttl_idx", expectedSeconds));
+
+        // transform 系列基准迁移后，旧的 expireAt TTL 索引必须被退役
+        verify(indexOperations).dropIndex("transform_task_instance_expireAt_ttl_idx");
+        verify(indexOperations).dropIndex("transform_task_log_expireAt_ttl_idx");
     }
 }

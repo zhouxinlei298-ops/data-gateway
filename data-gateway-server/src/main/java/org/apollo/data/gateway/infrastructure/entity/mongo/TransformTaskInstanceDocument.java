@@ -12,7 +12,6 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
 
 /**
  * 数据转换任务实例 MongoDB 文档
@@ -99,11 +98,6 @@ public class TransformTaskInstanceDocument extends Entity<Long> implements Seria
     @Indexed
     @Field("status")
     private Integer status;
-
-    @Schema(description = "过期时间（TTL索引，到时间自动删除文档）")
-    @Indexed
-    @Field("expireAt")
-    private LocalDateTime expireAt;
 
     // ========== 非持久化字段（查询辅助） ==========
 

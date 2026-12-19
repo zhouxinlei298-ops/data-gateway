@@ -16,8 +16,11 @@ import java.util.concurrent.TimeUnit;
  * MongoDB索引配置
  * <p>支持的集合：
  * <ul>
- *   <li>transform_task_instance - 转换任务实例，45天后过期</li>
- *   <li>transform_task_log - 转换任务日志，45天后过期</li>
+ *   <li>transform_task_instance - 转换任务实例，以 createdAt 为基准，365天后过期</li>
+ *   <li>transform_task_log - 转换任务日志，以 createdAt 为基准，365天后过期</li>
+ *   <li>workflow_instance - 工作流实例，以 createdAt 为基准，365天后过期</li>
+ *   <li>workflow_node_instance - 工作流节点实例，以 createdAt 为基准，365天后过期</li>
+ *   <li>workflow_node_record - 工作流节点记录，以 createdAt 为基准，365天后过期</li>
  * </ul>
  * </p>
  *
@@ -27,6 +30,11 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 @Configuration
 public class MongoIndexAutoConfig {
+
+    /**
+     * 运行期数据统一保留天数：由 TTL 索引按基准时间字段滚动清理过期文档
+     */
+    private static final long RUNTIME_DATA_RETENTION_DAYS = 365;
 
     /**
      * MongoDB模板注入
@@ -56,11 +64,19 @@ public class MongoIndexAutoConfig {
 
         try {
             // 创建各个集合的TTL索引
-            // 转换任务实例：45天后过期，长期数据
-            createIndex(TransformTaskInstanceDocument.class, "transform_task_instance_expireAt_ttl_idx", "expireAt", 60, TimeUnit.DAYS);
+            // 转换任务实例：以 createdAt 为基准，365天后过期
+            createIndex(TransformTaskInstanceDocument.class, "transform_task_instance_createdAt_ttl_idx", "createdAt", RUNTIME_DATA_RETENTION_DAYS, TimeUnit.DAYS);
 
-            // 转换任务日志：45天后过期，长期数据
-            createIndex(TransformTaskLogDocument.class, "transform_task_log_expireAt_ttl_idx", "expireAt", 60, TimeUnit.DAYS);
+            // 转换任务日志：以 createdAt 为基准，365天后过期
+            createIndex(TransformTaskLogDocument.class, "transform_task_log_createdAt_ttl_idx", "createdAt", RUNTIME_DATA_RETENTION_DAYS, TimeUnit.DAYS);
+
+            // ========== Workflow TTL 索引：以 createdAt 为基准，统一保留 365 天 ==========
+            createIndex(WorkflowInstanceDocument.class, "workflow_instance_createdAt_ttl_idx", "createdAt", RUNTIME_DATA_RETENTION_DAYS, TimeUnit.DAYS);
+            createIndex(WorkflowNodeInstanceDocument.class, "workflow_node_instance_createdAt_ttl_idx", "createdAt", RUNTIME_DATA_RETENTION_DAYS, TimeUnit.DAYS);
+            createIndex(WorkflowNodeRecordDocument.class, "workflow_node_record_createdAt_ttl_idx", "createdAt", RUNTIME_DATA_RETENTION_DAYS, TimeUnit.DAYS);
+
+            // 基准字段迁移：删除旧的 expireAt TTL 索引（transform 系列），避免新旧基准并存
+            dropObsoleteIndexes();
 
             log.debug("MongoDB TTL索引创建成功");
 
@@ -145,11 +161,30 @@ public class MongoIndexAutoConfig {
     }
 
     /**
+     * 退役废弃索引：transform 系列 TTL 基准已迁移到 createdAt，
+     * 旧的 expireAt TTL 索引在启动时删除，避免新旧基准并存造成保留语义混乱
+     */
+    private void dropObsoleteIndexes() {
+        dropIndexIfExists("transform_task_instance", "transform_task_instance_expireAt_ttl_idx");
+        dropIndexIfExists("transform_task_log", "transform_task_log_expireAt_ttl_idx");
+    }
+
+    private void dropIndexIfExists(String collectionName, String indexName) {
+        try {
+            mongoTemplate.indexOps(collectionName).dropIndex(indexName);
+            log.info("废弃TTL索引 {}.{} 已删除", collectionName, indexName);
+        } catch (Exception e) {
+            // 索引不存在等异常视为已退役
+            log.debug("废弃TTL索引 {} 无需删除", indexName);
+        }
+    }
+
+    /**
      * 创建索引（如果不存在或配置不匹配）
      *
      * @param entityClass 实体类，用于确定要操作的集合
      * @param indexName   索引名称，必须是唯一的
-     * @param fieldName   索引字段名称，通常是"expireAt"
+     * @param fieldName   基准时间字段名称
      * @param expireTime  过期时间数值
      * @param timeUnit    时间单位（SECONDS、DAYS等）
      */
