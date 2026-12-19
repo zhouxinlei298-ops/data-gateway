@@ -2,7 +2,6 @@ package org.apollo.data.gateway.infrastructure.framework.config;
 
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
-import org.apollo.data.gateway.infrastructure.entity.mongo.AlarmPushLogEntity;
 import org.apollo.data.gateway.infrastructure.entity.mongo.*;
 import org.bson.Document;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,7 +16,6 @@ import java.util.concurrent.TimeUnit;
  * MongoDB索引配置
  * <p>支持的集合：
  * <ul>
- *   <li>alarm_push_log - 告警推送日志，20秒后过期</li>
  *   <li>transform_task_instance - 转换任务实例，45天后过期</li>
  *   <li>transform_task_log - 转换任务日志，45天后过期</li>
  * </ul>
@@ -43,7 +41,7 @@ public class MongoIndexAutoConfig {
      * <p>执行顺序：
      * <ol>
      *   <li>检查MongoTemplate是否可用</li>
-     *   <li>依次为三个集合创建索引</li>
+     *   <li>依次为两个集合创建索引</li>
      *   <li>记录执行结果</li>
      * </ol>
      * </p>
@@ -58,9 +56,6 @@ public class MongoIndexAutoConfig {
 
         try {
             // 创建各个集合的TTL索引
-            // 告警推送日志：20秒后过期，用于临时数据
-            createIndex(AlarmPushLogEntity.class, "alarm_push_log_expireAt_ttl_idx", "expireAt", 5, TimeUnit.DAYS);
-
             // 转换任务实例：45天后过期，长期数据
             createIndex(TransformTaskInstanceDocument.class, "transform_task_instance_expireAt_ttl_idx", "expireAt", 60, TimeUnit.DAYS);
 
