@@ -4,6 +4,11 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.lock.executor.LockExecutor;
+import com.github.sparkzxl.lock.LockInfo;
+import com.github.sparkzxl.lock.LockTemplate;
+import com.github.sparkzxl.lock.annotation.DistributedLock;
+import com.github.sparkzxl.lock.autoconfigure.DistributedLockProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.workflow.WorkflowEdgeService;
@@ -18,6 +23,8 @@ import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeReposi
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
 import org.apollo.data.gateway.infrastructure.framework.cache.TransactionCacheEvictionSupport;
+import org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockFailureStrategy;
+import org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -42,6 +49,8 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
     private final TransactionCacheEvictionSupport transactionCacheEvictionSupport;
+    private final LockTemplate lockTemplate;
+    private final DistributedLockProperties distributedLockProperties;
 
     /**
      * 工作流任务节点连线分页查询
@@ -241,6 +250,13 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
      * @since 2026-06-19
      */
     @Override
+    @DistributedLock(
+            name = "workflow-node-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).workflowNodeKey(#saveDTO.getWorkflowId())",
+            expire = 30_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(WorkflowEdgeSaveDTO saveDTO) {
         saveCheck(saveDTO);
@@ -302,6 +318,13 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
      * @since 2026-06-19
      */
     @Override
+    @DistributedLock(
+            name = "workflow-node-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).workflowNodeKey(#updateDTO.getWorkflowId())",
+            expire = 30_000,
+            acquireTimeout = 3_000,
+            failureStrategy = ManagementLockFailureStrategy.class
+    )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(WorkflowEdgeUpdateDTO updateDTO) {
         updateCheck(updateDTO);
@@ -384,11 +407,19 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     public boolean deleteById(Long id) {
         WorkflowEdge entity = workflowEdgeRepository.getById(id);
         deleteCheck(entity);
-        boolean result = workflowEdgeRepository.removeById(id);
-        if (result) {
-            afterDelete(entity);
+        LockInfo lockInfo = acquireWorkflowNodeLock(entity.getWorkflowId());
+        if (lockInfo == null) {
+            throw new IllegalArgumentException("配置正在被其他操作处理，请稍后重试");
         }
-        return result;
+        try {
+            boolean result = workflowEdgeRepository.removeById(id);
+            if (result) {
+                afterDelete(entity);
+            }
+            return result;
+        } finally {
+            lockTemplate.releaseLock(lockInfo);
+        }
     }
 
     /**
@@ -433,6 +464,21 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
         if (definition != null && Boolean.TRUE.equals(definition.getStatus())) {
             ArgumentAssert.isTrue(false, "工作流已启用，配置已锁定，请创建新版本后修改");
         }
+    }
+
+    /**
+     * 按工作流ID获取工作流子表节点级写锁。
+     * <p>删除入口只有行 id，锁键依赖查库得到的工作流ID，无法用 {@link DistributedLock}
+     * 注解 SpEL 表达；编程式加锁与注解共用 {@link LockTemplate} 与同一键结构
+     * （{@code lock:workflow-node-write#workflow-node:{workflowId}}），保证与 save/update 互斥。</p>
+     *
+     * @param workflowId 工作流ID
+     * @return 锁信息；获取失败返回 null
+     */
+    private LockInfo acquireWorkflowNodeLock(Long workflowId) {
+        String key = distributedLockProperties.getLockKeyPrefix() + ":" + "workflow-node-write"
+                + "#" + ManagementLockKeys.workflowNodeKey(workflowId);
+        return lockTemplate.lock(key, 30_000L, 3_000L, LockExecutor.class);
     }
 
     /**
