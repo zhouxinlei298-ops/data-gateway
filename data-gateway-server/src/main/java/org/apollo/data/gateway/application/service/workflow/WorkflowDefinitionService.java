@@ -67,7 +67,8 @@ public interface WorkflowDefinitionService {
     boolean deleteById(Long id);
 
     /**
-     * 工作流配置校验，校验通过后自动启用
+     * 工作流配置只读校验：仅校验配置完整性，不修改状态、不清缓存、不预热路由。
+     * 启用请走 {@link #updateStatus(Long, Boolean)}。
      *
      * @param workflowId 工作流ID
      * @return WorkflowConfigValidateVO 校验结果

@@ -29,6 +29,7 @@ class WorkflowDefinitionServiceImplTest {
     private WorkflowTriggerRepository workflowTriggerRepository;
     private WorkflowEdgeRepository workflowEdgeRepository;
     private WorkflowRuntimeRouteService workflowRuntimeRouteService;
+    private WorkflowActivationService workflowActivationService;
     private WorkflowDefinitionServiceImpl service;
 
     @BeforeEach
@@ -38,17 +39,46 @@ class WorkflowDefinitionServiceImplTest {
         workflowTriggerRepository = mock(WorkflowTriggerRepository.class);
         workflowEdgeRepository = mock(WorkflowEdgeRepository.class);
         workflowRuntimeRouteService = mock(WorkflowRuntimeRouteService.class);
-        service = new WorkflowDefinitionServiceImpl(
+        workflowActivationService = new WorkflowActivationService(
                 workflowDefinitionRepository,
                 workflowTaskNodeRepository,
                 workflowTriggerRepository,
                 workflowEdgeRepository,
                 workflowRuntimeRouteService
         );
+        service = new WorkflowDefinitionServiceImpl(
+                workflowDefinitionRepository,
+                workflowTaskNodeRepository,
+                workflowTriggerRepository,
+                workflowEdgeRepository,
+                workflowRuntimeRouteService,
+                workflowActivationService
+        );
     }
 
     @Test
-    void validateConfig_enablesDisabledDefinitionWhenConfigPassed() {
+    void updateStatusTrueEnablesValidDefinitionAndWarmsRoute() {
+        WorkflowDefinition definition = workflowDefinition(false, false);
+        when(workflowDefinitionRepository.getById(1L)).thenReturn(definition);
+        when(workflowTaskNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
+                node("start", "START", "project-create"),
+                node("task", "TASK", "project-task"),
+                node("end", "END", "project-end")
+        ));
+        when(workflowTriggerRepository.list(anyWrapper())).thenReturn(List.of(trigger("start", "project-create", "projectCode", "/projectCode")));
+        when(workflowEdgeRepository.listByWorkflowId(1L)).thenReturn(List.of());
+        when(workflowDefinitionRepository.updateById(any(WorkflowDefinition.class))).thenReturn(true);
+
+        WorkflowConfigValidateVO result = service.updateStatus(1L, Boolean.TRUE);
+
+        assertThat(result.getPassed()).isTrue();
+        assertThat(definition.getStatus()).isTrue();
+        verify(workflowDefinitionRepository).updateById(definition);
+        verify(workflowRuntimeRouteService).warmUpWorkflowRoute(1L);
+    }
+
+    @Test
+    void validateConfigIsReadOnlyAndDoesNotEnableDefinition() {
         WorkflowDefinition definition = workflowDefinition(false, false);
         when(workflowDefinitionRepository.getById(1L)).thenReturn(definition);
         when(workflowTaskNodeRepository.listByWorkflowId(1L)).thenReturn(List.of(
@@ -62,8 +92,10 @@ class WorkflowDefinitionServiceImplTest {
         WorkflowConfigValidateVO result = service.validateConfig(1L);
 
         assertThat(result.getPassed()).isTrue();
-        assertThat(definition.getStatus()).isTrue();
-        verify(workflowDefinitionRepository).updateById(definition);
+        assertThat(definition.getStatus()).isFalse();
+        verify(workflowDefinitionRepository, never()).updateById(any(WorkflowDefinition.class));
+        verify(workflowRuntimeRouteService, never()).clearAllRouteCache();
+        verify(workflowRuntimeRouteService, never()).warmUpWorkflowRoute(anyLong());
     }
 
     @Test
