@@ -2,7 +2,9 @@ package org.apollo.data.gateway.domain.service.task;
 
 import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.core.support.ArgumentException;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mongodb.client.result.DeleteResult;
+import org.apollo.data.gateway.domain.model.dto.task.TransformTaskInstanceQueryDTO;
 import org.apollo.data.gateway.domain.model.vo.task.TransformTaskInstanceVO;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskLogRepository;
 import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskInstanceDocument;
@@ -10,8 +12,12 @@ import org.apollo.data.gateway.infrastructure.entity.mongo.TransformTaskLogDocum
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
+
+import java.util.List;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -98,5 +104,28 @@ class TransformTaskInstanceServiceImplTest {
         assertThat(deleted).isTrue();
         verify(mongoTemplate).remove(any(Query.class), eq(TransformTaskLogDocument.class));
         verify(mongoTemplate).remove(any(Query.class), eq(TransformTaskInstanceDocument.class));
+    }
+
+    @Test
+    void pageQuotesRegexMetaCharactersInFuzzyFilters() {
+        // 3-4 ME-6：模糊查询输入含正则元字符（乃至非法正则）时不得抛异常，且按字面量转义后匹配
+        TransformTaskInstanceQueryDTO queryDto = new TransformTaskInstanceQueryDTO()
+                .setSourceDecryptData("[unclosed")
+                .setRequestUrl("/api/v1?x=1[a]");
+        when(mongoTemplate.find(any(Query.class), eq(TransformTaskInstanceDocument.class))).thenReturn(List.of());
+        when(mongoTemplate.count(any(Query.class), eq(TransformTaskInstanceDocument.class))).thenReturn(0L);
+
+        Page<TransformTaskInstanceVO> result = service.page(new Page<>(1, 10), queryDto);
+
+        assertThat(result.getRecords()).isEmpty();
+        ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).find(queryCaptor.capture(), eq(TransformTaskInstanceDocument.class));
+        // Spring Data 在 Criteria 层编译 Pattern：非法正则 "[unclosed" 被字面量引用后不再抛 PatternSyntaxException
+        Pattern sourceDecryptDataPattern = (Pattern) queryCaptor.getValue().getQueryObject().get("sourceDecryptData");
+        assertThat(sourceDecryptDataPattern.pattern()).isEqualTo(Pattern.quote("[unclosed"));
+        assertThat(sourceDecryptDataPattern.flags() & Pattern.CASE_INSENSITIVE).isNotZero();
+        Pattern requestUrlPattern = (Pattern) queryCaptor.getValue().getQueryObject().get("requestUrl");
+        assertThat(requestUrlPattern.pattern()).isEqualTo(Pattern.quote("/api/v1?x=1[a]"));
+        assertThat(requestUrlPattern.flags() & Pattern.CASE_INSENSITIVE).isNotZero();
     }
 }

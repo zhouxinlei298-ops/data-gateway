@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -69,10 +70,11 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
 
         // 模糊匹配
         if (StringUtils.isNotEmpty(instanceQueryDto.getSourceDecryptData())) {
-            criteria.and("sourceDecryptData").regex(instanceQueryDto.getSourceDecryptData(), "i");
+            // ME-6：用户输入按字面量转义后再模糊匹配，避免正则元字符引发查询异常与误匹配
+            criteria.and("sourceDecryptData").regex(Pattern.quote(instanceQueryDto.getSourceDecryptData()), "i");
         }
         if (StringUtils.isNotEmpty(instanceQueryDto.getRequestUrl())) {
-            criteria.and("requestUrl").regex(instanceQueryDto.getRequestUrl(), "i");
+            criteria.and("requestUrl").regex(Pattern.quote(instanceQueryDto.getRequestUrl()), "i");
         }
 
         Query query = new Query(criteria)
