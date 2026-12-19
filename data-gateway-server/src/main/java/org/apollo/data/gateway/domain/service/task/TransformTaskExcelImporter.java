@@ -210,9 +210,9 @@ public class TransformTaskExcelImporter {
     private void validateImportedTaskHeader(TransformTaskExportVO taskExportVo, String taskLabel) {
         ArgumentAssert.notEmpty(taskExportVo.getTaskName(), taskLabel + "任务名称不能为空");
         ArgumentAssert.notEmpty(taskExportVo.getSourceAppType(), taskLabel + "源应用不能为空");
-        ArgumentAssert.notEmpty(taskExportVo.getSourceModelCode(), taskLabel + "源模型不能为空");
+        ArgumentAssert.notEmpty(taskExportVo.getSourceModelCode(), taskLabel + "源数据标准不能为空");
         ArgumentAssert.notEmpty(taskExportVo.getTargetAppType(), taskLabel + "目标应用不能为空");
-        ArgumentAssert.notEmpty(taskExportVo.getTargetModelCode(), taskLabel + "目标模型不能为空");
+        ArgumentAssert.notEmpty(taskExportVo.getTargetModelCode(), taskLabel + "目标数据标准不能为空");
         ArgumentAssert.notNull(taskExportVo.getRequestTransform(), taskLabel + "请求数据转换不能为空");
         ArgumentAssert.notNull(taskExportVo.getRequestShouldReEncrypt(), taskLabel + "目标请求加密配置不能为空");
         ArgumentAssert.notNull(taskExportVo.getResponseShouldReEncrypt(), taskLabel + "响应数据加密配置不能为空");
@@ -287,9 +287,9 @@ public class TransformTaskExcelImporter {
                                                          String sourceAppId, String sourceModelCode,
                                                          String targetAppId, String targetModelCode) {
         Api sourceApi = requireImportedApi(apiMap, sourceAppId, sourceModelCode, "源API接口不存在");
-        ArgumentAssert.isTrue(ApiRoleEnum.SOURCE.getCode().equals(sourceApi.getApiRole()), "源API接口用途角色必须为SOURCE");
+        ArgumentAssert.isTrue(ApiRoleEnum.SOURCE.getCode().equals(sourceApi.getApiRole()), "源数据资源用途角色必须为SOURCE");
         Api targetApi = requireImportedApi(apiMap, targetAppId, targetModelCode, "目标API接口不存在");
-        ArgumentAssert.isTrue(ApiRoleEnum.TARGET.getCode().equals(targetApi.getApiRole()), "目标API接口用途角色必须为TARGET");
+        ArgumentAssert.isTrue(ApiRoleEnum.TARGET.getCode().equals(targetApi.getApiRole()), "目标数据资源用途角色必须为TARGET");
         return new ApiBindingPair(sourceApi, targetApi);
     }
 
@@ -325,7 +325,7 @@ public class TransformTaskExcelImporter {
             transformTask.setSourceAppId(sourceApplication.getAppId());
             transformTask.setSourceAppType(sourceApplication.getAppType());
             transformTask.setSourceAppName(sourceApplication.getAppName());
-            Model sourceModel = requireImportedModel(modelMap, sourceAppType, taskExportVo.getSourceModelCode(), taskLabel + "源模型不存在");
+            Model sourceModel = requireImportedModel(modelMap, sourceAppType, taskExportVo.getSourceModelCode(), taskLabel + "源数据标准不存在");
             transformTask.setSourceModelCode(sourceModel.getCode());
             transformTask.setSourceModelName(sourceModel.getName());
             String targetAppType = taskExportVo.getTargetAppType();
@@ -334,7 +334,7 @@ public class TransformTaskExcelImporter {
             transformTask.setTargetAppId(targetApplication.getAppId());
             transformTask.setTargetAppType(targetApplication.getAppType());
             transformTask.setTargetAppName(targetApplication.getAppName());
-            Model targetModel = requireImportedModel(modelMap, targetAppType, taskExportVo.getTargetModelCode(), taskLabel + "目标模型不存在");
+            Model targetModel = requireImportedModel(modelMap, targetAppType, taskExportVo.getTargetModelCode(), taskLabel + "目标数据标准不存在");
             transformTask.setTargetModelCode(targetModel.getCode());
             transformTask.setTargetModelName(targetModel.getName());
             ApiBindingPair apiBindingPair = requireImportedApiBindingPair(
@@ -400,7 +400,7 @@ public class TransformTaskExcelImporter {
                     MappingTypeEnum.REQUEST, sourceModel, taskLabel);
             long requestDataMappingId = requestDataMapping.getId();
             List<TaskFieldMappingExportVO> requestFieldMappingList = taskExportVo.getRequestFieldMappingList();
-            ArgumentAssert.notEmpty(requestFieldMappingList, taskLabel + "请求字段映射列表不能为空");
+            ArgumentAssert.notEmpty(requestFieldMappingList, taskLabel + "资源入参字段映射列表不能为空");
             ArgumentAssert.isTrue(requestFieldMappingList.size() <= MAX_IMPORT_FIELD_MAPPING_COUNT,
                     taskLabel + "请求字段映射数量不能超过" + MAX_IMPORT_FIELD_MAPPING_COUNT + "条");
             List<TaskFieldMappingDTO> requestFieldMappingDtoList = Lists.newArrayList();
@@ -432,7 +432,7 @@ public class TransformTaskExcelImporter {
                     MappingTypeEnum.RESPONSE, targetModel, taskLabel);
             long responseDataMappingId = responseDataMapping.getId();
             List<TaskFieldMappingExportVO> responseFieldMappingList = taskExportVo.getResponseFieldMappingList();
-            ArgumentAssert.notEmpty(responseFieldMappingList, taskLabel + "响应字段映射列表不能为空");
+            ArgumentAssert.notEmpty(responseFieldMappingList, taskLabel + "资源出参字段映射列表不能为空");
             ArgumentAssert.isTrue(responseFieldMappingList.size() <= MAX_IMPORT_FIELD_MAPPING_COUNT,
                     taskLabel + "响应字段映射数量不能超过" + MAX_IMPORT_FIELD_MAPPING_COUNT + "条");
             List<TaskFieldMappingDTO> responseFieldMappingDtoList = Lists.newArrayList();
@@ -530,7 +530,7 @@ public class TransformTaskExcelImporter {
                                    Api api,
                                    String fieldPath,
                                    String errorMessage) {
-        ArgumentAssert.notNull(api, "API接口不存在");
+        ArgumentAssert.notNull(api, "数据资源不存在");
         ArgumentAssert.notEmpty(fieldPath, errorMessage);
         Long fieldId = fieldIdMap.get(new ApiFieldKey(api.getId(), fieldPath));
         ArgumentAssert.notNull(fieldId, errorMessage);

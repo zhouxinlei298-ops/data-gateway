@@ -192,7 +192,7 @@ class ApiServiceImplTest {
         ApiServiceImpl service = service(apiRepository, modelRepository);
 
         assertThatThrownBy(() -> service.updateById(baseUpdateDto()))
-                .hasMessageContaining("模型");
+                .hasMessageContaining("数据标准");
     }
 
     /**
@@ -378,7 +378,7 @@ class ApiServiceImplTest {
                 workflowTaskNodeRepository, workflowTriggerRepository);
 
         assertThatThrownBy(() -> service.updateById(baseUpdateDto().setModelCode("order-v2")))
-                .hasMessageContaining("不允许修改模型编码");
+                .hasMessageContaining("不允许修改标准编码");
     }
 
     private static ApiServiceImpl service(ApiRepository apiRepository,

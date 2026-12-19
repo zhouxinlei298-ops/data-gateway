@@ -156,7 +156,7 @@ class TransformTaskExcelImporterTest {
 
         assertThatThrownBy(() -> importer.importExcel(importFile(), null))
                 .isInstanceOf(com.github.sparkzxl.core.support.ArgumentException.class)
-                .hasMessage("第1条任务[任务A]源模型不存在");
+                .hasMessage("第1条任务[任务A]源数据标准不存在");
         verify(transformTaskRepository, never()).saveOrUpdateBatch(anyList());
     }
 

@@ -515,7 +515,7 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
         ArgumentAssert.notEmpty(nodeName, "节点名称不能为空");
         ArgumentAssert.notEmpty(nodeType, "节点类型不能为空");
         ArgumentAssert.isTrue(WorkflowNodeTypeEnum.contains(nodeType), "节点类型不合法");
-        ArgumentAssert.notEmpty(sourceModelCode, "节点模型不能为空");
+        ArgumentAssert.notEmpty(sourceModelCode, "节点数据标准不能为空");
     }
 
     /**
@@ -526,9 +526,9 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
      * @since 2026-06-19
      */
     private void fillModelNodeInfo(WorkflowTaskNodeSaveDTO saveDTO) {
-        ArgumentAssert.notEmpty(saveDTO.getSourceModelCode(), "节点模型不能为空");
+        ArgumentAssert.notEmpty(saveDTO.getSourceModelCode(), "节点数据标准不能为空");
         Model apiModel = modelRepository.getByCode(null, saveDTO.getSourceModelCode());
-        ArgumentAssert.notNull(apiModel, "节点模型不存在");
+        ArgumentAssert.notNull(apiModel, "节点数据标准不存在");
         saveDTO.setNodeKey(apiModel.getCode());
         saveDTO.setNodeName(StringUtils.defaultIfBlank(apiModel.getName(), apiModel.getCode()));
         saveDTO.setSourceModelName(apiModel.getName());
@@ -542,9 +542,9 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
      * @since 2026-06-19
      */
     private void fillModelNodeInfo(WorkflowTaskNodeUpdateDTO updateDTO) {
-        ArgumentAssert.notEmpty(updateDTO.getSourceModelCode(), "节点模型不能为空");
+        ArgumentAssert.notEmpty(updateDTO.getSourceModelCode(), "节点数据标准不能为空");
         Model apiModel = modelRepository.getByCode(null, updateDTO.getSourceModelCode());
-        ArgumentAssert.notNull(apiModel, "节点模型不存在");
+        ArgumentAssert.notNull(apiModel, "节点数据标准不存在");
         updateDTO.setNodeKey(apiModel.getCode());
         updateDTO.setNodeName(StringUtils.defaultIfBlank(apiModel.getName(), apiModel.getCode()));
         updateDTO.setSourceModelName(apiModel.getName());

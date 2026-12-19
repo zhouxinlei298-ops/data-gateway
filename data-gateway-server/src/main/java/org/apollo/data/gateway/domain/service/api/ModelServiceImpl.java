@@ -321,7 +321,7 @@ public class ModelServiceImpl implements ModelService {
         long count = modelRepository.count(new LambdaQueryWrapper<Model>()
                 .eq(Model::getType, apiModelSaveDto.getType())
                 .eq(Model::getCode, apiModelSaveDto.getCode()));
-        ArgumentAssert.isTrue(count == 0, "模型编码重复");
+        ArgumentAssert.isTrue(count == 0, "标准编码重复");
     }
 
     /**
@@ -375,13 +375,13 @@ public class ModelServiceImpl implements ModelService {
                 .ne(Model::getId, apiModelUpdateDto.getId())
                 .eq(Model::getType, apiModelUpdateDto.getType())
                 .eq(Model::getCode, apiModelUpdateDto.getCode()));
-        ArgumentAssert.isTrue(count == 0, "模型编码重复");
+        ArgumentAssert.isTrue(count == 0, "标准编码重复");
         if (originalModel != null
                 && (!Objects.equals(originalModel.getType(), apiModelUpdateDto.getType())
                 || !Objects.equals(originalModel.getCode(), apiModelUpdateDto.getCode()))) {
             // 模型类型/编码是API、转换任务、工作流的引用键（W-12）：被引用时保持不变，避免悬空引用静默断链
             ArgumentAssert.isTrue(!isModelReferenced(originalModel.getCode()),
-                    "模型【{}/{}】已被API、转换任务或工作流引用，不允许修改模型类型或编码，请先解除引用",
+                    "数据标准【{}/{}】已被数据资源、转换任务或工作流引用，不允许修改应用类型或标准编码，请先解除引用",
                     originalModel.getType(), originalModel.getCode());
         }
     }
@@ -431,18 +431,18 @@ public class ModelServiceImpl implements ModelService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         Model model = modelRepository.getById(id);
-        ArgumentAssert.notNull(model, "模型不存在，无法删除");
+        ArgumentAssert.notNull(model, "数据标准不存在，无法删除");
         long scopeCount = modelScopeRepository.count(new LambdaQueryWrapper<ModelScope>()
                 .eq(ModelScope::getModelId, id));
         String modelName = StringUtils.defaultIfBlank(model.getName(), model.getCode());
-        ArgumentAssert.isTrue(scopeCount == 0, "模型【{}】已被租户绑定或使用，不允许删除", modelName);
+        ArgumentAssert.isTrue(scopeCount == 0, "数据标准【{}】已被租户绑定或使用，不允许删除", modelName);
         // 模型是API/转换任务/工作流的引用键（W-04）：被引用或仍有模型数据时不允许删除，避免悬空引用与孤儿数据
         ArgumentAssert.isTrue(!isModelReferenced(model.getCode()),
                 "模型【{}】已被API、转换任务或工作流引用，不允许删除，请先解除引用", modelName);
         long modelDataCount = modelDataRepository.count(new LambdaQueryWrapper<ModelData>()
                 .eq(ModelData::getModelId, id));
         ArgumentAssert.isTrue(modelDataCount == 0,
-                "模型【{}】仍存在模型数据，不允许删除，请先清理模型数据", modelName);
+                "数据标准【{}】仍存在数据元，不允许删除，请先清理数据元", modelName);
         return modelRepository.removeById(id);
     }
 
@@ -528,8 +528,8 @@ public class ModelServiceImpl implements ModelService {
         List<Model> modelList = Lists.newArrayList();
         List<ModelData> modelDataList = Lists.newArrayList();
         for (ApiModelExportVO modelExportVo : apiModelExportList) {
-            ArgumentAssert.notEmpty(modelExportVo.getType(), "模型类型不能为空");
-            ArgumentAssert.notEmpty(modelExportVo.getCode(), "模型编码不能为空");
+            ArgumentAssert.notEmpty(modelExportVo.getType(), "应用类型不能为空");
+            ArgumentAssert.notEmpty(modelExportVo.getCode(), "标准编码不能为空");
             Long modelId = resolveImportModelId(modelExportVo, coverImport);
             Model model = toImportedApiModelInfo(modelExportVo, modelId);
             modelList.add(model);

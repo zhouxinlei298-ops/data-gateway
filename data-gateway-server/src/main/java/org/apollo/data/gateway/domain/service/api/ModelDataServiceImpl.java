@@ -168,15 +168,15 @@ public class ModelDataServiceImpl implements ModelDataService {
         if (StringUtils.isEmpty(modelType) || StringUtils.isEmpty(modelCode)) {
             return Lists.newArrayList();
         }
-        ArgumentAssert.notEmpty(modelType, "模型类型不能为空");
-        ArgumentAssert.notEmpty(modelCode, "模型编码不能为空");
+        ArgumentAssert.notEmpty(modelType, "应用类型不能为空");
+        ArgumentAssert.notEmpty(modelCode, "标准编码不能为空");
         LambdaQueryWrapper<Model> modelInfoLambdaQueryWrapper = new LambdaQueryWrapper<Model>()
                 .select(Model::getId)
                 .eq(Model::getType, modelType)
                 .eq(Model::getCode, modelCode)
                 .last("limit 1");
         Model model = modelRepository.getOne(modelInfoLambdaQueryWrapper);
-        ArgumentAssert.notNull(model, "模型为空");
+        ArgumentAssert.notNull(model, "数据标准为空");
         QueryWrapper<ModelData> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(ModelData::getModelId, model.getId());
         if (StringUtils.isNotEmpty(apiModelDataDto.getDataType())) {
@@ -310,7 +310,7 @@ public class ModelDataServiceImpl implements ModelDataService {
                 .eq(ModelData::getModelId, modelId)
                 .eq(ModelData::getDataType, apiModelDataSaveDto.getDataType())
                 .eq(ModelData::getFieldCode, apiModelDataSaveDto.getFieldCode()));
-        ArgumentAssert.isTrue(count == 0, "模型字段重复");
+        ArgumentAssert.isTrue(count == 0, "数据元重复");
         validateFieldHierarchy(
                 null,
                 modelId,
@@ -368,7 +368,7 @@ public class ModelDataServiceImpl implements ModelDataService {
                 .eq(ModelData::getModelId, modelId)
                 .eq(ModelData::getDataType, apiModelDataUpdateDto.getDataType())
                 .eq(ModelData::getFieldCode, apiModelDataUpdateDto.getFieldCode()));
-        ArgumentAssert.isTrue(count == 0, "模型字段重复");
+        ArgumentAssert.isTrue(count == 0, "数据元重复");
         validateFieldHierarchy(
                 apiModelDataUpdateDto.getId(),
                 modelId,
@@ -394,7 +394,7 @@ public class ModelDataServiceImpl implements ModelDataService {
                     .eq(ModelData::getFieldCode, parentField.code())
                     .eq(ModelData::getFieldPath, parentField.path())
                     .last("limit 1"));
-            ArgumentAssert.notNull(parent, "模型字段【{}】的父字段【{}】不存在", fieldCode, parentField.code());
+            ArgumentAssert.notNull(parent, "数据元【{}】的父字段【{}】不存在", fieldCode, parentField.code());
             ArgumentAssert.isTrue(FieldDefinitionValidator.isContainerFieldType(parent.getFieldType()),
                     "模型字段【{}】的父字段【{}】必须是对象或数组", fieldCode, parentField.code());
             return;
@@ -447,11 +447,11 @@ public class ModelDataServiceImpl implements ModelDataService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean deleteById(Long id) {
         ModelData modelData = modelDataRepository.getById(id);
-        ArgumentAssert.notNull(modelData, "模型数据不存在，无法删除");
+        ArgumentAssert.notNull(modelData, "数据元不存在，无法删除");
         long scopeCount = modelDataScopeRepository.count(new LambdaQueryWrapper<ModelDataScope>()
                 .eq(ModelDataScope::getModelDataId, id));
         String fieldName = StringUtils.defaultIfBlank(modelData.getFieldName(), modelData.getFieldCode());
-        ArgumentAssert.isTrue(scopeCount == 0, "模型数据【{}】已被租户绑定或使用，不允许删除", fieldName);
+        ArgumentAssert.isTrue(scopeCount == 0, "数据元【{}】已被租户绑定或使用，不允许删除", fieldName);
         return modelDataRepository.removeById(id);
     }
 

@@ -70,7 +70,7 @@ public class TaskMappingBuilder {
             dataMapping.setMappingType(MappingTypeEnum.REQUEST.getCode());
             dataMappingList.add(dataMapping);
             transformTask.setRequestMappingId(requestMappingId);
-            ArgumentAssert.notEmpty(requestFieldMappingList, "请求字段映射列表不能为空");
+            ArgumentAssert.notEmpty(requestFieldMappingList, "资源入参字段映射列表不能为空");
             mutationSupport.validateUniqueFieldMappings("请求", requestFieldMappingList);
             validateFieldMappingOwnership(requestFieldMappingList, binding.sourceApi(),
                     binding.targetApi(), MappingTypeEnum.REQUEST, "请求");
@@ -96,7 +96,7 @@ public class TaskMappingBuilder {
             dataMapping.setMappingType(MappingTypeEnum.RESPONSE.getCode());
             dataMappingList.add(dataMapping);
             transformTask.setResponseMappingId(responseMappingId);
-            ArgumentAssert.notEmpty(responseFieldMappingList, "响应字段映射列表不能为空");
+            ArgumentAssert.notEmpty(responseFieldMappingList, "资源出参字段映射列表不能为空");
             mutationSupport.validateUniqueFieldMappings("响应", responseFieldMappingList);
             validateFieldMappingOwnership(responseFieldMappingList, binding.sourceApi(),
                     binding.targetApi(), MappingTypeEnum.RESPONSE, "响应");

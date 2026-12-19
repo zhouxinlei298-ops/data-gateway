@@ -347,7 +347,7 @@ public class ApiServiceImpl implements ApiService {
         validateModelExists(application.getAppType(), apiSaveDto.getModelCode());
         long count = apiRepository.count(new LambdaQueryWrapper<Api>().eq(Api::getAppId, apiSaveDto.getAppId())
                 .eq(Api::getModelCode, apiSaveDto.getModelCode()));
-        ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个模型接口");
+        ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个数据标准接口");
     }
 
     /**
@@ -382,7 +382,7 @@ public class ApiServiceImpl implements ApiService {
     public boolean updateById(ApiUpdateDTO apiUpdateDto) {
         ArgumentAssert.notNull(apiUpdateDto.getId(), "id不能为空");
         Api originalApi = apiRepository.getById(apiUpdateDto.getId());
-        ArgumentAssert.notNull(originalApi, "API接口定义不存在");
+        ArgumentAssert.notNull(originalApi, "数据资源定义不存在");
         updateCheck(apiUpdateDto, originalApi);
         Api api = convertUpdateApiModel(apiUpdateDto);
         normalizeRoleOwnedFields(api);
@@ -420,16 +420,16 @@ public class ApiServiceImpl implements ApiService {
         validateRoleEncryption(apiUpdateDto.getApiRole(), apiUpdateDto.getRequestIsEncrypted(), apiUpdateDto.getResponseIsEncrypted());
         // 应用ID是数据面路由与模型范围的关联键，禁止修改（与租户ID不可变同一模式）
         ArgumentAssert.isTrue(Strings.CS.equals(originalApi.getAppId(), apiUpdateDto.getAppId()), "应用ID不允许修改");
-        ArgumentAssert.isTrue(Strings.CS.equals(originalApi.getApiRole(), apiUpdateDto.getApiRole()), "接口用途角色不允许修改");
+        ArgumentAssert.isTrue(Strings.CS.equals(originalApi.getApiRole(), apiUpdateDto.getApiRole()), "资源用途角色不允许修改");
         if (isApiReferenced(originalApi)) {
-            ArgumentAssert.isTrue(Strings.CS.equals(originalApi.getModelCode(), apiUpdateDto.getModelCode()), "API已被任务引用，不允许修改模型编码");
+            ArgumentAssert.isTrue(Strings.CS.equals(originalApi.getModelCode(), apiUpdateDto.getModelCode()), "API已被任务引用，不允许修改标准编码");
         }
         // 查重以库中生效的应用为准：appId不参与更新，按DTO传入值查重会与落库基准漂移
         long count = apiRepository.count(new LambdaQueryWrapper<Api>()
                 .ne(Api::getId, originalApi.getId())
                 .eq(Api::getAppId, originalApi.getAppId())
                 .eq(Api::getModelCode, apiUpdateDto.getModelCode()));
-        ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个模型接口");
+        ArgumentAssert.isTrue(count == 0, "每个应用目前仅支持配置一个数据标准接口");
         validateModelExists(originalApi.getAppType(), apiUpdateDto.getModelCode());
     }
 
@@ -513,7 +513,7 @@ public class ApiServiceImpl implements ApiService {
      * @param modelCode 模型编码
      */
     private void validateModelExists(String appType, String modelCode) {
-        ArgumentAssert.notNull(modelRepository.getByCode(appType, modelCode), "模型【{}】不存在", modelCode);
+        ArgumentAssert.notNull(modelRepository.getByCode(appType, modelCode), "数据标准【{}】不存在", modelCode);
     }
 
     /**
@@ -586,7 +586,7 @@ public class ApiServiceImpl implements ApiService {
     }
 
     private void validateApiRole(String apiRole) {
-        ArgumentAssert.notEmpty(apiRole, "接口用途角色不能为空");
+        ArgumentAssert.notEmpty(apiRole, "资源用途角色不能为空");
         ArgumentAssert.notNull(ApiRoleEnum.get(apiRole), "接口用途角色非法");
     }
 
@@ -664,7 +664,7 @@ public class ApiServiceImpl implements ApiService {
     public boolean deleteById(Long id) {
         ArgumentAssert.notNull(id, "id不能为空");
         Api api = apiRepository.getById(id);
-        ArgumentAssert.notNull(api, "API接口定义不存在");
+        ArgumentAssert.notNull(api, "数据资源定义不存在");
         // 被转换任务或工作流引用的API不允许删除：删除会静默停摆任务推送与工作流触发，须先解除引用
         ArgumentAssert.isTrue(!isApiReferenced(api),
                 "API【{}/{}】已被转换任务或工作流引用，不允许删除，请先解除引用",
@@ -767,10 +767,10 @@ public class ApiServiceImpl implements ApiService {
             String apiBusinessKey = apiBusinessKey(application.getAppId(), apiData.getModelCode());
             List<Api> matchedApiList = existingApiMap.get(apiBusinessKey);
             if (CollectionUtils.isNotEmpty(matchedApiList)) {
-                ArgumentAssert.isTrue(matchedApiList.size() == 1, apiLabel + "每个应用目前仅支持配置一个模型接口");
+                ArgumentAssert.isTrue(matchedApiList.size() == 1, apiLabel + "每个应用目前仅支持配置一个数据标准接口");
                 Api matchedApi = matchedApiList.get(0);
                 ArgumentAssert.isTrue(Strings.CS.equals(matchedApi.getApiRole(), apiData.getApiRole()),
-                        apiLabel + "接口用途角色不允许修改");
+                        apiLabel + "资源用途角色不允许修改");
                 apiId = matchedApi.getId();
                 api.setId(apiId);
             }
@@ -799,7 +799,7 @@ public class ApiServiceImpl implements ApiService {
             api.setRequestExample(apiData.getRequestExample());
             api.setResponseExample(apiData.getResponseExample());
             api.setStatus(apiData.getStatus());
-            ArgumentAssert.notNull(api.getStatus(), apiLabel + "接口状态不能为空");
+            ArgumentAssert.notNull(api.getStatus(), apiLabel + "资源状态不能为空");
             api.setDescription(apiData.getDescription());
             normalizeRoleOwnedFields(api);
             api.setCreatedBy(importUser);
@@ -948,17 +948,17 @@ public class ApiServiceImpl implements ApiService {
             ApiData apiData = apiDataList.get(index);
             String apiKey = apiBusinessKey(apiData.getAppType(), apiData.getModelCode());
             if (!apiKeys.add(apiKey)) {
-                throw new IllegalArgumentException(importedApiLabel(index, apiData) + "接口业务键重复");
+                throw new IllegalArgumentException(importedApiLabel(index, apiData) + "资源业务键重复");
             }
         }
     }
 
     private void validateImportedApiHeader(ApiData apiData, String apiLabel) {
         ArgumentAssert.notEmpty(apiData.getAppType(), apiLabel + "应用不能为空");
-        ArgumentAssert.notEmpty(apiData.getModelCode(), apiLabel + "模型不能为空");
-        ArgumentAssert.notEmpty(apiData.getApiName(), apiLabel + "接口名称不能为空");
+        ArgumentAssert.notEmpty(apiData.getModelCode(), apiLabel + "数据标准不能为空");
+        ArgumentAssert.notEmpty(apiData.getApiName(), apiLabel + "资源名称不能为空");
         ArgumentAssert.notEmpty(apiData.getApiPath(), apiLabel + "接口路径不能为空");
-        ArgumentAssert.notEmpty(apiData.getApiType(), apiLabel + "接口类型不能为空");
+        ArgumentAssert.notEmpty(apiData.getApiType(), apiLabel + "操作类型不能为空");
         ArgumentAssert.notEmpty(apiData.getRpcType(), apiLabel + "RPC类型不能为空");
         ArgumentAssert.notEmpty(apiData.getRequestFormat(), apiLabel + "请求格式不能为空");
         ArgumentAssert.notNull(apiData.getAuthType(), apiLabel + "认证类型不能为空");
@@ -990,9 +990,9 @@ public class ApiServiceImpl implements ApiService {
     private void validateUniqueRequestFieldPaths(List<ApiRequestField> requestFieldList, String apiLabel) {
         Set<String> fieldPaths = new HashSet<>();
         for (ApiRequestField requestField : requestFieldList) {
-            ArgumentAssert.notEmpty(requestField.getFieldPath(), apiLabel + "请求字段路径不能为空");
+            ArgumentAssert.notEmpty(requestField.getFieldPath(), apiLabel + "资源入参字段路径不能为空");
             if (!fieldPaths.add(requestField.getFieldPath())) {
-                throw new IllegalArgumentException(apiLabel + "请求字段路径重复：" + requestField.getFieldPath());
+                throw new IllegalArgumentException(apiLabel + "资源入参字段路径重复：" + requestField.getFieldPath());
             }
         }
     }
@@ -1000,9 +1000,9 @@ public class ApiServiceImpl implements ApiService {
     private void validateUniqueResponseFieldPaths(List<ApiResponseField> responseFieldList, String apiLabel) {
         Set<String> fieldPaths = new HashSet<>();
         for (ApiResponseField responseField : responseFieldList) {
-            ArgumentAssert.notEmpty(responseField.getFieldPath(), apiLabel + "响应字段路径不能为空");
+            ArgumentAssert.notEmpty(responseField.getFieldPath(), apiLabel + "资源出参字段路径不能为空");
             if (!fieldPaths.add(responseField.getFieldPath())) {
-                throw new IllegalArgumentException(apiLabel + "响应字段路径重复：" + responseField.getFieldPath());
+                throw new IllegalArgumentException(apiLabel + "资源出参字段路径重复：" + responseField.getFieldPath());
             }
         }
     }
