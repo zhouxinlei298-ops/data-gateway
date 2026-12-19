@@ -70,7 +70,7 @@ public class MybatisPlusGenerator {
         String databaseUrl = System.getProperty("data.gateway.generator.db.url",
                 System.getenv("DATA_GATEWAY_GENERATOR_DB_URL"));
         if (databaseUrl == null || databaseUrl.isBlank()) {
-            databaseUrl = "jdbc:mysql://127.0.0.1:3306/apollo_dev_data_gateway?serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&useUnicode=true&useSSL=false&tinyInt1isBit=true";
+            databaseUrl = "jdbc:mysql://127.0.0.1:3306/apollo_local_data_gateway?serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&useUnicode=true&useSSL=false&tinyInt1isBit=true";
         }
         String databaseUsername = System.getProperty("data.gateway.generator.db.username",
                 System.getenv().getOrDefault("DATA_GATEWAY_GENERATOR_DB_USERNAME", "root"));
