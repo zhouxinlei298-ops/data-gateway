@@ -20,6 +20,7 @@ import org.apollo.data.gateway.infrastructure.entity.api.Model;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.cache.TransactionCacheEvictionSupport;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -43,6 +44,7 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
     private final ModelRepository modelRepository;
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
+    private final TransactionCacheEvictionSupport transactionCacheEvictionSupport;
 
     /**
      * 工作流任务节点分页查询
@@ -300,8 +302,10 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
      * @since 2026-06-19
      */
     private void afterSave(WorkflowTaskNode entity) {
-        workflowTaskNodeRepository.clearListCache(entity.getWorkflowId());
-        workflowRuntimeRouteService.clearAllRouteCache();
+        transactionCacheEvictionSupport.evictAfterCommit("保存工作流任务节点后失效列表与路由缓存", () -> {
+            workflowTaskNodeRepository.clearListCache(entity.getWorkflowId());
+            workflowRuntimeRouteService.clearAllRouteCache();
+        });
     }
 
     /**
@@ -374,11 +378,13 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
      * @since 2026-06-19
      */
     private void afterUpdate(WorkflowTaskNode entity, WorkflowTaskNode oldEntity) {
-        if (oldEntity != null) {
-            workflowTaskNodeRepository.clearListCache(oldEntity.getWorkflowId());
-        }
-        workflowTaskNodeRepository.clearListCache(entity.getWorkflowId());
-        workflowRuntimeRouteService.clearAllRouteCache();
+        transactionCacheEvictionSupport.evictAfterCommit("更新工作流任务节点后失效列表与路由缓存", () -> {
+            if (oldEntity != null) {
+                workflowTaskNodeRepository.clearListCache(oldEntity.getWorkflowId());
+            }
+            workflowTaskNodeRepository.clearListCache(entity.getWorkflowId());
+            workflowRuntimeRouteService.clearAllRouteCache();
+        });
     }
 
     /**
@@ -421,8 +427,10 @@ public class WorkflowTaskNodeServiceImpl implements WorkflowTaskNodeService {
      * @since 2026-06-19
      */
     private void afterDelete(WorkflowTaskNode entity) {
-        workflowTaskNodeRepository.clearListCache(entity.getWorkflowId());
-        workflowRuntimeRouteService.clearAllRouteCache();
+        transactionCacheEvictionSupport.evictAfterCommit("删除工作流任务节点后失效列表与路由缓存", () -> {
+            workflowTaskNodeRepository.clearListCache(entity.getWorkflowId());
+            workflowRuntimeRouteService.clearAllRouteCache();
+        });
     }
 
     /**

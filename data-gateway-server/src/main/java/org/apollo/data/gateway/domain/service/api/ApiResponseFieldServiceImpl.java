@@ -18,6 +18,7 @@ import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.utils.FieldDefinitionValidator;
+import org.apollo.data.gateway.infrastructure.framework.cache.TransactionCacheEvictionSupport;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -25,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * <p>
@@ -42,6 +44,7 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
     private final ApiResponseFieldRepository apiResponseFieldRepository;
     private final ApiRepository apiRepository;
     private final ModelScopeRefreshService modelScopeRefreshService;
+    private final TransactionCacheEvictionSupport transactionCacheEvictionSupport;
 
     /**
      * 分页条件查询
@@ -255,7 +258,8 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
     public boolean save(ApiResponseFieldSaveDTO apiResponseFieldSaveDto) {
         saveCheck(apiResponseFieldSaveDto);
         ApiResponseField apiResponseField = convertApiResponseFieldSaveModel(apiResponseFieldSaveDto);
-        apiRepository.clearApiDataCache(apiResponseField.getApiId());
+        transactionCacheEvictionSupport.evictAfterCommit("保存API响应字段后清理API数据缓存",
+                () -> apiRepository.clearApiDataCache(apiResponseField.getApiId()));
         boolean saved = apiResponseFieldRepository.save(apiResponseField);
         if (saved) {
             modelScopeRefreshService.refreshModelDataScopeByField(apiResponseField.getApiId(), apiResponseField.getModelDataId());
@@ -312,11 +316,12 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiResponseFieldUpdateDTO apiResponseFieldUpdateDto) {
         ApiResponseField originalField = apiResponseFieldRepository.getById(apiResponseFieldUpdateDto.getId());
-        updateCheck(apiResponseFieldUpdateDto);
+        updateCheck(apiResponseFieldUpdateDto, originalField);
         ApiResponseField apiResponseField = convertUpdateApiResponseFieldModel(apiResponseFieldUpdateDto);
         LambdaUpdateWrapper<ApiResponseField> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(apiResponseField, lambdaUpdateWrapper);
-        apiRepository.clearApiDataCache(apiResponseField.getApiId());
+        transactionCacheEvictionSupport.evictAfterCommit("更新API响应字段后清理API数据缓存",
+                () -> apiRepository.clearApiDataCache(apiResponseField.getApiId()));
         boolean updated = apiResponseFieldRepository.update(apiResponseField, lambdaUpdateWrapper);
         if (updated) {
             modelScopeRefreshService.refreshModelDataScopeByField(apiResponseField.getApiId(), apiResponseField.getModelDataId());
@@ -331,14 +336,20 @@ public class ApiResponseFieldServiceImpl implements ApiResponseFieldService {
      * 更新检查
      *
      * @param apiResponseFieldUpdateDto: API响应字段定义更新对象
+     * @param originalField:             更新前的API响应字段定义
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void updateCheck(ApiResponseFieldUpdateDTO apiResponseFieldUpdateDto) {
+    private void updateCheck(ApiResponseFieldUpdateDTO apiResponseFieldUpdateDto, ApiResponseField originalField) {
         FieldDefinitionValidator.validate(
                 apiResponseFieldUpdateDto.getFieldCode(),
                 apiResponseFieldUpdateDto.getFieldPath(),
                 apiResponseFieldUpdateDto.getFieldType());
+        if (originalField != null) {
+            // 所属接口 apiId 为不可变父键：变更会导致旧接口的数据缓存失效不到位（W-03）
+            ArgumentAssert.isTrue(Objects.equals(originalField.getApiId(), apiResponseFieldUpdateDto.getApiId()),
+                    "API响应字段不允许变更所属接口");
+        }
         Long apiId = apiResponseFieldUpdateDto.getApiId();
         long count = apiResponseFieldRepository.count(new LambdaQueryWrapper<ApiResponseField>()
                 .ne(ApiResponseField::getId, apiResponseFieldUpdateDto.getId())

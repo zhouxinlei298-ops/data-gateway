@@ -17,6 +17,7 @@ import org.apollo.data.gateway.domain.model.vo.api.ApiHeaderVO;
 import org.apollo.data.gateway.domain.repository.api.ApiHeaderRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiHeader;
+import org.apollo.data.gateway.infrastructure.framework.cache.TransactionCacheEvictionSupport;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * <p>
@@ -40,6 +42,7 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
 
     private final ApiHeaderRepository apiHeaderRepository;
     private final ApiRepository apiRepository;
+    private final TransactionCacheEvictionSupport transactionCacheEvictionSupport;
 
     /**
      * 分页条件查询
@@ -253,7 +256,8 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
     public boolean save(ApiHeaderSaveDTO apiHeaderSaveDto) {
         saveCheck(apiHeaderSaveDto);
         ApiHeader apiHeader = convertApiHeaderSaveModel(apiHeaderSaveDto);
-        apiRepository.clearApiDataCache(apiHeader.getApiId());
+        transactionCacheEvictionSupport.evictAfterCommit("保存API请求头后清理API数据缓存",
+                () -> apiRepository.clearApiDataCache(apiHeader.getApiId()));
         return apiHeaderRepository.save(apiHeader);
     }
 
@@ -294,11 +298,13 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiHeaderUpdateDTO apiHeaderUpdateDto) {
-        updateCheck(apiHeaderUpdateDto);
+        ApiHeader originalHeader = apiHeaderRepository.getById(apiHeaderUpdateDto.getId());
+        updateCheck(apiHeaderUpdateDto, originalHeader);
         ApiHeader apiHeader = convertUpdateApiHeaderModel(apiHeaderUpdateDto);
         LambdaUpdateWrapper<ApiHeader> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(apiHeader, lambdaUpdateWrapper);
-        apiRepository.clearApiDataCache(apiHeader.getApiId());
+        transactionCacheEvictionSupport.evictAfterCommit("更新API请求头后清理API数据缓存",
+                () -> apiRepository.clearApiDataCache(apiHeader.getApiId()));
         return apiHeaderRepository.update(apiHeader, lambdaUpdateWrapper);
     }
 
@@ -306,10 +312,16 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
      * 更新检查
      *
      * @param apiHeaderUpdateDto: API请求头定义更新对象
+     * @param originalHeader:     更新前的API请求头定义
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void updateCheck(ApiHeaderUpdateDTO apiHeaderUpdateDto) {
+    private void updateCheck(ApiHeaderUpdateDTO apiHeaderUpdateDto, ApiHeader originalHeader) {
+        if (originalHeader != null) {
+            // 所属接口 apiId 为不可变父键：变更会导致旧接口的数据缓存失效不到位（W-03）
+            ArgumentAssert.isTrue(Objects.equals(originalHeader.getApiId(), apiHeaderUpdateDto.getApiId()),
+                    "API请求头不允许变更所属接口");
+        }
         long count = apiHeaderRepository.count(new LambdaQueryWrapper<ApiHeader>()
                 .ne(ApiHeader::getId, apiHeaderUpdateDto.getId())
                 .eq(ApiHeader::getApiId, apiHeaderUpdateDto.getApiId())
@@ -356,7 +368,8 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
     public boolean deleteById(Long id) {
         ApiHeader apiHeader = apiHeaderRepository.getById(id);
         ArgumentAssert.notNull(apiHeader, "API请求头定义不存在，无法删除");
-        apiRepository.clearApiDataCache(apiHeader.getApiId());
+        transactionCacheEvictionSupport.evictAfterCommit("删除API请求头后清理API数据缓存",
+                () -> apiRepository.clearApiDataCache(apiHeader.getApiId()));
         return apiHeaderRepository.removeById(id);
     }
 
@@ -386,4 +399,3 @@ public class ApiHeaderServiceImpl implements ApiHeaderService {
 
     }
 }
-

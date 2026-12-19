@@ -17,6 +17,7 @@ import org.apollo.data.gateway.domain.repository.workflow.WorkflowEdgeRepository
 import org.apollo.data.gateway.domain.repository.workflow.WorkflowTaskNodeRepository;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowEdge;
+import org.apollo.data.gateway.infrastructure.framework.cache.TransactionCacheEvictionSupport;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -40,6 +41,7 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
     private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
+    private final TransactionCacheEvictionSupport transactionCacheEvictionSupport;
 
     /**
      * 工作流任务节点连线分页查询
@@ -285,8 +287,10 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
      * @since 2026-06-19
      */
     private void afterSave(WorkflowEdge entity) {
-        workflowEdgeRepository.clearListCache(entity.getWorkflowId());
-        workflowRuntimeRouteService.clearAllRouteCache();
+        transactionCacheEvictionSupport.evictAfterCommit("保存工作流连线后失效列表与路由缓存", () -> {
+            workflowEdgeRepository.clearListCache(entity.getWorkflowId());
+            workflowRuntimeRouteService.clearAllRouteCache();
+        });
     }
 
     /**
@@ -358,11 +362,13 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
      * @since 2026-06-19
      */
     private void afterUpdate(WorkflowEdge entity, WorkflowEdge oldEntity) {
-        if (oldEntity != null) {
-            workflowEdgeRepository.clearListCache(oldEntity.getWorkflowId());
-        }
-        workflowEdgeRepository.clearListCache(entity.getWorkflowId());
-        workflowRuntimeRouteService.clearAllRouteCache();
+        transactionCacheEvictionSupport.evictAfterCommit("更新工作流连线后失效列表与路由缓存", () -> {
+            if (oldEntity != null) {
+                workflowEdgeRepository.clearListCache(oldEntity.getWorkflowId());
+            }
+            workflowEdgeRepository.clearListCache(entity.getWorkflowId());
+            workflowRuntimeRouteService.clearAllRouteCache();
+        });
     }
 
     /**
@@ -405,8 +411,10 @@ public class WorkflowEdgeServiceImpl implements WorkflowEdgeService {
      * @since 2026-06-19
      */
     private void afterDelete(WorkflowEdge entity) {
-        workflowEdgeRepository.clearListCache(entity.getWorkflowId());
-        workflowRuntimeRouteService.clearAllRouteCache();
+        transactionCacheEvictionSupport.evictAfterCommit("删除工作流连线后失效列表与路由缓存", () -> {
+            workflowEdgeRepository.clearListCache(entity.getWorkflowId());
+            workflowRuntimeRouteService.clearAllRouteCache();
+        });
     }
 
     /**

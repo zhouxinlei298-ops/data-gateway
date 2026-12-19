@@ -20,6 +20,7 @@ import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowDefinition
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTaskNode;
 import org.apollo.data.gateway.infrastructure.entity.workflow.WorkflowTrigger;
 import org.apollo.data.gateway.infrastructure.framework.enums.WorkflowNodeTypeEnum;
+import org.apollo.data.gateway.infrastructure.framework.cache.TransactionCacheEvictionSupport;
 import org.apollo.data.gateway.infrastructure.framework.workflow.WorkflowRuntimeRouteService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -43,6 +44,7 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
     private final WorkflowDefinitionRepository workflowDefinitionRepository;
     private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
     private final WorkflowRuntimeRouteService workflowRuntimeRouteService;
+    private final TransactionCacheEvictionSupport transactionCacheEvictionSupport;
 
     /**
      * 工作流触发规则分页查询
@@ -432,9 +434,11 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
      * @since 2026-06-19
      */
     private void afterClear(WorkflowTrigger entity) {
-        workflowTriggerRepository.clearTriggerListCache();
-        workflowTaskNodeRepository.clearListCache(entity.getWorkflowId());
-        workflowRuntimeRouteService.clearAllRouteCache();
+        transactionCacheEvictionSupport.evictAfterCommit("保存/删除工作流触发规则后失效列表与路由缓存", () -> {
+            workflowTriggerRepository.clearTriggerListCache();
+            workflowTaskNodeRepository.clearListCache(entity.getWorkflowId());
+            workflowRuntimeRouteService.clearAllRouteCache();
+        });
     }
 
     /**

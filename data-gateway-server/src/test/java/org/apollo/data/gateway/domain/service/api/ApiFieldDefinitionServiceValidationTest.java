@@ -6,6 +6,7 @@ import org.apollo.data.gateway.domain.model.dto.api.*;
 import org.apollo.data.gateway.domain.repository.api.*;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
 import org.apollo.data.gateway.infrastructure.entity.api.ModelData;
+import org.apollo.data.gateway.infrastructure.framework.cache.TransactionCacheEvictionSupport;
 import org.apollo.data.gateway.infrastructure.framework.enums.FieldTypeEnum;
 import org.junit.jupiter.api.Test;
 
@@ -104,7 +105,7 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiRequestFieldServiceImpl service = new ApiRequestFieldServiceImpl(
                 requestFieldRepository,
                 mock(ApiRepository.class),
-                mock(ModelScopeRefreshService.class)
+                mock(ModelScopeRefreshService.class), mock(TransactionCacheEvictionSupport.class)
         );
 
         assertThatThrownBy(() -> service.save(requestSaveDto("userCode", "userCode", FieldTypeEnum.STRING.getCode())))
@@ -120,7 +121,7 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiRequestFieldServiceImpl service = new ApiRequestFieldServiceImpl(
                 requestFieldRepository,
                 mock(ApiRepository.class),
-                mock(ModelScopeRefreshService.class)
+                mock(ModelScopeRefreshService.class), mock(TransactionCacheEvictionSupport.class)
         );
 
         assertThatThrownBy(() -> service.updateById(requestUpdateDto(
@@ -141,7 +142,7 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiResponseFieldServiceImpl service = new ApiResponseFieldServiceImpl(
                 responseFieldRepository,
                 mock(ApiRepository.class),
-                mock(ModelScopeRefreshService.class));
+                mock(ModelScopeRefreshService.class), mock(TransactionCacheEvictionSupport.class));
 
         assertThatThrownBy(() -> service.save(responseSaveDto(
                 "files.meta.name",
@@ -159,7 +160,7 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiResponseFieldServiceImpl service = new ApiResponseFieldServiceImpl(
                 responseFieldRepository,
                 mock(ApiRepository.class),
-                mock(ModelScopeRefreshService.class));
+                mock(ModelScopeRefreshService.class), mock(TransactionCacheEvictionSupport.class));
 
         assertThatThrownBy(() -> service.updateById(responseUpdateDto(
                 "organizationList.id",
@@ -217,7 +218,7 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiRequestFieldServiceImpl service = new ApiRequestFieldServiceImpl(
                 requestFieldRepository,
                 mock(ApiRepository.class),
-                mock(ModelScopeRefreshService.class));
+                mock(ModelScopeRefreshService.class), mock(TransactionCacheEvictionSupport.class));
 
         assertThatThrownBy(() -> service.save(requestSaveDto(
                 "organizationList.id",
@@ -239,7 +240,7 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiResponseFieldServiceImpl service = new ApiResponseFieldServiceImpl(
                 responseFieldRepository,
                 mock(ApiRepository.class),
-                mock(ModelScopeRefreshService.class));
+                mock(ModelScopeRefreshService.class), mock(TransactionCacheEvictionSupport.class));
 
         assertThatThrownBy(() -> service.save(responseSaveDto(
                 "user.name",
@@ -280,7 +281,7 @@ class ApiFieldDefinitionServiceValidationTest {
         ApiRequestFieldServiceImpl service = new ApiRequestFieldServiceImpl(
                 requestFieldRepository,
                 mock(ApiRepository.class),
-                mock(ModelScopeRefreshService.class));
+                mock(ModelScopeRefreshService.class), mock(TransactionCacheEvictionSupport.class));
 
         assertThatThrownBy(() -> service.save(requestSaveDto(
                 "organizationList",

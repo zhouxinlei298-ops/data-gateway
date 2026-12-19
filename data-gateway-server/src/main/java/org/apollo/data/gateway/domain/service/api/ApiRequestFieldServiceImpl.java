@@ -18,6 +18,7 @@ import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.utils.FieldDefinitionValidator;
+import org.apollo.data.gateway.infrastructure.framework.cache.TransactionCacheEvictionSupport;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -25,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * <p>
@@ -42,6 +44,7 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
     private final ApiRequestFieldRepository apiRequestFieldRepository;
     private final ApiRepository apiRepository;
     private final ModelScopeRefreshService modelScopeRefreshService;
+    private final TransactionCacheEvictionSupport transactionCacheEvictionSupport;
 
     /**
      * 分页条件查询
@@ -255,7 +258,8 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
     public boolean save(ApiRequestFieldSaveDTO apiRequestFieldSaveDto) {
         saveCheck(apiRequestFieldSaveDto);
         ApiRequestField apiRequestField = convertApiRequestFieldSaveModel(apiRequestFieldSaveDto);
-        apiRepository.clearApiDataCache(apiRequestField.getApiId());
+        transactionCacheEvictionSupport.evictAfterCommit("保存API请求字段后清理API数据缓存",
+                () -> apiRepository.clearApiDataCache(apiRequestField.getApiId()));
         boolean saved = apiRequestFieldRepository.save(apiRequestField);
         if (saved) {
             modelScopeRefreshService.refreshModelDataScopeByField(apiRequestField.getApiId(), apiRequestField.getModelDataId());
@@ -313,14 +317,15 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto) {
         ApiRequestField originalField = apiRequestFieldRepository.getById(apiRequestFieldUpdateDto.getId());
-        updateCheck(apiRequestFieldUpdateDto);
+        updateCheck(apiRequestFieldUpdateDto, originalField);
         ApiRequestField apiRequestField = convertUpdateApiRequestFieldModel(apiRequestFieldUpdateDto);
         LambdaUpdateWrapper<ApiRequestField> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(apiRequestField, lambdaUpdateWrapper);
         boolean updated = apiRequestFieldRepository.update(apiRequestField, lambdaUpdateWrapper);
         if (updated) {
             Long apiId = apiRequestField.getApiId();
-            apiRepository.clearApiDataCache(apiId);
+            transactionCacheEvictionSupport.evictAfterCommit("更新API请求字段后清理API数据缓存",
+                    () -> apiRepository.clearApiDataCache(apiId));
             modelScopeRefreshService.refreshModelDataScopeByField(apiId, apiRequestField.getModelDataId());
             if (originalField != null) {
                 modelScopeRefreshService.pruneModelDataScope(originalField.getApiId(), originalField.getModelDataId());
@@ -333,14 +338,20 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
      * 更新检查
      *
      * @param apiRequestFieldUpdateDto: API请求字段定义更新对象
+     * @param originalField:            更新前的API请求字段定义
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void updateCheck(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto) {
+    private void updateCheck(ApiRequestFieldUpdateDTO apiRequestFieldUpdateDto, ApiRequestField originalField) {
         FieldDefinitionValidator.validate(
                 apiRequestFieldUpdateDto.getFieldCode(),
                 apiRequestFieldUpdateDto.getFieldPath(),
                 apiRequestFieldUpdateDto.getFieldType());
+        if (originalField != null) {
+            // 所属接口 apiId 为不可变父键：变更会导致旧接口的数据缓存失效不到位（W-03）
+            ArgumentAssert.isTrue(Objects.equals(originalField.getApiId(), apiRequestFieldUpdateDto.getApiId()),
+                    "API请求字段不允许变更所属接口");
+        }
         Long apiId = apiRequestFieldUpdateDto.getApiId();
         long count = apiRequestFieldRepository.count(new LambdaQueryWrapper<ApiRequestField>()
                 .ne(ApiRequestField::getId, apiRequestFieldUpdateDto.getId())
@@ -427,7 +438,8 @@ public class ApiRequestFieldServiceImpl implements ApiRequestFieldService {
     public boolean deleteById(Long id) {
         ApiRequestField apiRequestField = apiRequestFieldRepository.getById(id);
         ArgumentAssert.notNull(apiRequestField, "API请求字段定义不存在，无法删除");
-        apiRepository.clearApiDataCache(apiRequestField.getApiId());
+        transactionCacheEvictionSupport.evictAfterCommit("删除API请求字段后清理API数据缓存",
+                () -> apiRepository.clearApiDataCache(apiRequestField.getApiId()));
         boolean removed = apiRequestFieldRepository.removeById(id);
         if (removed) {
             modelScopeRefreshService.pruneModelDataScope(apiRequestField.getApiId(), apiRequestField.getModelDataId());
