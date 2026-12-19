@@ -168,6 +168,19 @@ public class ApiRepositoryImpl extends ServiceImpl<ApiMapper, Api> implements Ap
     }
 
     @Override
+    public void clearApiDataCache(String tenantId, String appId, String modelCode) {
+        // 直接按删除前快照键清理，不回查数据库；记录已删除时回查必为空，回查式清理会失效
+        String apiDataCacheId = StrUtil.format(CacheKeyDefinition.API_DATA, tenantId, appId, modelCode);
+        if (cacheService.exists(apiDataCacheId)) {
+            cacheService.del(apiDataCacheId);
+        }
+        String apiCacheId = StrUtil.format(CacheKeyDefinition.API, tenantId, appId, modelCode);
+        if (cacheService.exists(apiCacheId)) {
+            cacheService.del(apiCacheId);
+        }
+    }
+
+    @Override
     public void clearApiByModelCodeCache(String appId, String modelCode) {
         Api api = baseMapper.selectOne(new LambdaQueryWrapper<Api>().eq(Api::getAppId, appId)
                 .eq(Api::getModelCode, modelCode).last("limit 1"));

@@ -547,6 +547,32 @@ public class ApiServiceImpl implements ApiService {
     }
 
     /**
+     * 注册删除场景的API数据缓存失效：使用删除前快照按键清理，不回查数据库。
+     *
+     * @param snapshotApi 删除前的API记录快照
+     */
+    private void registerDeletedApiCacheInvalidation(Api snapshotApi) {
+        Runnable cacheInvalidation = () -> {
+            try {
+                apiRepository.clearApiDataCache(snapshotApi.getTenantId(), snapshotApi.getAppId(), snapshotApi.getModelCode());
+            } catch (Exception ex) {
+                log.error("提交后按键清理API数据缓存失败：tenantId={}, appId={}, modelCode={}",
+                        snapshotApi.getTenantId(), snapshotApi.getAppId(), snapshotApi.getModelCode(), ex);
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    cacheInvalidation.run();
+                }
+            });
+        } else {
+            cacheInvalidation.run();
+        }
+    }
+
+    /**
      * 容错清理API数据缓存。
      *
      * @param apiId API主键
@@ -645,7 +671,8 @@ public class ApiServiceImpl implements ApiService {
                 api.getAppId(), api.getModelCode());
         boolean removed = apiRepository.removeById(id);
         if (removed) {
-            registerApiCacheInvalidation(api, api);
+            // 删除后记录已不存在，须用删除前快照按键清理，回查式清理会因记录不存在而失败
+            registerDeletedApiCacheInvalidation(api);
         }
         return removed;
     }

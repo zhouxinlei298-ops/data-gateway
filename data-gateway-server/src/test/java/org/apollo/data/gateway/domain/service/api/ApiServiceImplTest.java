@@ -36,6 +36,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
 class ApiServiceImplTest {
@@ -355,7 +356,9 @@ class ApiServiceImplTest {
         boolean removed = service.deleteById(55L);
 
         assertThat(removed).isTrue();
-        verify(apiRepository).clearApiDataCache(55L);
+        // 删除后不再回查数据库：使用删除前快照 tenantId/appId/modelCode 直接按键清理
+        verify(apiRepository).clearApiDataCache("tenant-1", "source-app", "order");
+        verify(apiRepository, never()).clearApiDataCache(anyLong());
         verify(apiRepository, never()).clearApiDataCacheByTenantId(any());
     }
 

@@ -79,6 +79,15 @@ public interface ApiRepository extends IService<Api> {
     void clearApiDataCache(Long apiId);
 
     /**
+     * 按删除前快照键清除API数据与API接口定义缓存；不回查数据库，适用于记录已被删除的场景。
+     *
+     * @param tenantId  租户ID
+     * @param appId     应用ID
+     * @param modelCode 模型编码
+     */
+    void clearApiDataCache(String tenantId, String appId, String modelCode);
+
+    /**
      * 清除租户下API接口定义和数据缓存。
      *
      * @param tenantId 租户ID
