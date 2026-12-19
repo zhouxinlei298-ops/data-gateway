@@ -45,6 +45,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -52,6 +54,7 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * <p>
@@ -338,26 +341,35 @@ public class ApplicationServiceImpl implements ApplicationService {
     )
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(ApplicationUpdateDTO applicationUpdateDto) {
-        updateCheck(applicationUpdateDto);
+        Application original = updateCheck(applicationUpdateDto);
         Application application = convertUpdateApplicationModel(applicationUpdateDto);
         LambdaUpdateWrapper<Application> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(application, lambdaUpdateWrapper);
-        applicationRepository.clearApplicationCache(RequestLocalContextHolder.getTenantId(), application.getAppId());
-        return applicationRepository.update(application, lambdaUpdateWrapper);
+        boolean updated = applicationRepository.update(application, lambdaUpdateWrapper);
+        // 缓存失效移到事务提交后：提交前清理会被并发读回填旧值，提交后旧值继续命中（长TTL）；
+        // 清理键用原记录的租户与应用ID，不依赖请求上下文
+        registerApplicationCacheInvalidation(original.getTenantId(), original.getAppId());
+        return updated;
     }
 
     /**
      * 更新检查
      *
      * @param applicationUpdateDto: 应用信息更新对象
+     * @return 校验通过后的原记录
      * @author zhouxinlei
      * @since 2025-06-09
      */
-    private void updateCheck(ApplicationUpdateDTO applicationUpdateDto) {
+    private Application updateCheck(ApplicationUpdateDTO applicationUpdateDto) {
+        Application original = applicationRepository.getById(applicationUpdateDto.getId());
+        ArgumentAssert.notNull(original, "应用数据不存在");
+        // appId 是API、转换任务、签名/加密配置关联的业务键，禁止修改，否则缓存键错位且引用悬空
+        ArgumentAssert.isTrue(Objects.equals(original.getAppId(), applicationUpdateDto.getAppId()), "应用ID不允许修改");
         String appType = applicationUpdateDto.getAppType();
         long count = applicationRepository.count(new LambdaQueryWrapper<Application>().ne(Application::getId, applicationUpdateDto.getId())
                 .eq(Application::getAppType, appType));
         ArgumentAssert.isTrue(count == 0, "应用类型【{}】重复", appType);
+        return original;
     }
 
     /**
@@ -371,6 +383,32 @@ public class ApplicationServiceImpl implements ApplicationService {
     private void buildUpdateWrapper(Application application, LambdaUpdateWrapper<Application> updateWrapper) {
         // 更新条件以及设值
         updateWrapper.eq(Application::getId, application.getId());
+    }
+
+    /**
+     * 注册提交后的应用缓存失效：事务提交成功后按键清理，避免提交前清理被并发读回填旧值。
+     *
+     * @param tenantId 租户ID
+     * @param appId    应用ID
+     */
+    private void registerApplicationCacheInvalidation(String tenantId, String appId) {
+        Runnable cacheInvalidation = () -> {
+            try {
+                applicationRepository.clearApplicationCache(tenantId, appId);
+            } catch (Exception ex) {
+                log.error("提交后清理应用缓存失败：tenantId={}, appId={}", tenantId, appId, ex);
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    cacheInvalidation.run();
+                }
+            });
+        } else {
+            cacheInvalidation.run();
+        }
     }
 
     /**
@@ -406,8 +444,12 @@ public class ApplicationServiceImpl implements ApplicationService {
     public boolean deleteById(Long id) {
         Application application = applicationRepository.getById(id);
         ArgumentAssert.notNull(application, "应用数据不存在，无法删除");
-        applicationRepository.clearApplicationCache(RequestLocalContextHolder.getTenantId(), application.getAppId());
-        return applicationRepository.removeById(id);
+        boolean removed = applicationRepository.removeById(id);
+        if (removed) {
+            // 用删除前快照（tenantId/appId）注册提交后清理，避免删除提交前被并发读回填
+            registerApplicationCacheInvalidation(application.getTenantId(), application.getAppId());
+        }
+        return removed;
     }
 
     /**
