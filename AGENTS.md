@@ -66,6 +66,11 @@ cd data-gateway-sdk-parent && mvn package -P release
 cd code-generator && mvn exec:java -Dexec.mainClass="org.apollo.data.gateway.generator.MybatisPlusGenerator"
 ```
 
+## 本地联调环境
+
+- 功能开发与联调一律以本地环境契约启动：data-gateway-server `8090`（dev profile，`NACOS_URL=127.0.0.1:8848` + 本地环境 namespace）↔ 配套前端 `data-gateway-web`（`3000`，link 模式，`pnpm dev:link`）。
+- 启动环境变量、本地 namespace 必需的 4 个 Nacos 配置、离线 `mvn -o` 启动、沙箱 `user.home` 重定向约定与健康检查见 [LOCAL_DEV_ENVIRONMENT.md](LOCAL_DEV_ENVIRONMENT.md)（随仓库演进，命令以该文件为准）。
+
 ## 架构设计
 
 ### 模块结构
