@@ -419,6 +419,8 @@ public class TenantInfoServiceImpl implements TenantInfoService {
         TenantInfo tenantInfo = tenantInfoRepository.getById(id);
         ArgumentAssert.notNull(tenantInfo, "租户信息不存在");
         String tenantId = tenantInfo.getTenantId();
+        // MASTER 是登录初始化与租户目录的保底租户：删除后全部管理请求将因上下文校验失败而瘫痪，必须硬拦截
+        ArgumentAssert.isTrue(!Strings.CS.equals(tenantId, "master"), "MASTER 租户不允许删除");
         // 删除兜底防线：同一租户ID存在多条记录说明历史数据已脏，按tenantId级联删除会连带清空其他租户的生产数据，必须先人工处理
         long duplicateCount = tenantInfoRepository.count(new LambdaQueryWrapper<TenantInfo>()
                 .eq(TenantInfo::getTenantId, tenantId));

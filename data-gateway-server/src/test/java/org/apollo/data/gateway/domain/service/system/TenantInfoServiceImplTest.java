@@ -39,8 +39,8 @@ import static org.mockito.Mockito.when;
  * 租户信息唯一性校验与删除兜底测试。
  *
  * <p>背景：历史上允许创建同名 tenant_id 的租户，删除租户按 tenant_id 级联删除
- * 业务数据，导致同名生产租户数据被误删。本测试守护三道防线：保存唯一性校验、
- * 更新唯一性校验、删除前重复租户ID拦截。</p>
+ * 业务数据，导致同名生产租户数据被误删。本测试守护四道防线：保存唯一性校验、
+ * 更新唯一性校验、删除前 MASTER 租户拦截、删除前重复租户ID拦截。</p>
  *
  * @author zhouxinlei
  * @since 2026-11-19
@@ -205,6 +205,24 @@ class TenantInfoServiceImplTest {
         assertThatThrownBy(() -> newService().updateById(request))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("不存在");
+    }
+
+    /**
+     * MASTER 是登录初始化与租户目录的保底租户，删除必须被硬拦截，
+     * 且不允许触发任何按 tenantId 的级联删除。
+     */
+    @Test
+    void blocksDeleteOfMasterTenant() {
+        when(tenantInfoRepository.getById(1L)).thenReturn(existingTenant(1L, "master"));
+
+        assertThatThrownBy(() -> newService().deleteById(1L))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("MASTER");
+
+        verify(apiRepository, never()).deleteByTenantId(anyString());
+        verify(applicationRepository, never()).deleteByTenantId(anyString());
+        verify(transformTaskRepository, never()).deleteByTenantId(anyString());
+        verify(tenantInfoRepository, never()).deleteByTenantId(anyString());
     }
 
     /**
