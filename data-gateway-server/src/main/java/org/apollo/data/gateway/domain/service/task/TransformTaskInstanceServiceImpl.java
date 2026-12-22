@@ -126,6 +126,8 @@ public class TransformTaskInstanceServiceImpl implements TransformTaskInstanceSe
         vo.setTenantId(doc.getTenantId());
         vo.setTaskId(doc.getTaskId());
         vo.setTaskName(doc.getTaskName());
+        vo.setSourceAppName(doc.getSourceAppName());
+        vo.setTargetAppName(doc.getTargetAppName());
         vo.setRpcType(doc.getRpcType());
         vo.setRequestUrl(doc.getRequestUrl());
         vo.setRequestFormat(doc.getRequestFormat());

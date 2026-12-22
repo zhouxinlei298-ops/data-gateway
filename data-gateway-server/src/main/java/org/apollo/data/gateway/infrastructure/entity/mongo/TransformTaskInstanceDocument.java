@@ -101,6 +101,10 @@ public class TransformTaskInstanceDocument extends Entity<Long> implements Seria
 
     // ========== 非持久化字段（查询辅助） ==========
 
+    @Schema(description = "源应用名称")
+    @Field("sourceAppName")
+    private String sourceAppName;
+
     @Schema(description = "源模型编码")
     @Transient
     private String sourceModelCode;
@@ -110,7 +114,7 @@ public class TransformTaskInstanceDocument extends Entity<Long> implements Seria
     private String sourceModelName;
 
     @Schema(description = "目标应用名称")
-    @Transient
+    @Field("targetAppName")
     private String targetAppName;
 
     @Schema(description = "目标模型编码")

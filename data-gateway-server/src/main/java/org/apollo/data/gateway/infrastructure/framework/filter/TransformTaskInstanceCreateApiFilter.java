@@ -182,7 +182,8 @@ public class TransformTaskInstanceCreateApiFilter implements ApiFilter, Ordered 
         instance.setRequestFormat(apiData.getRequestFormat());
         instance.setRequestMethod(apiData.getRequestMethod());
 
-        // 源和目标模型信息
+        // 源和目标应用与模型信息
+        instance.setSourceAppName(task.getSourceAppName());
         instance.setSourceModelCode(task.getSourceModelCode());
         instance.setSourceModelName(task.getSourceModelName());
         instance.setTargetAppName(task.getTargetAppName());

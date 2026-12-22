@@ -43,6 +43,12 @@ public class TransformTaskInstanceVO implements Serializable {
     @Schema(description = "任务名称")
     private String taskName;
 
+    @Schema(description = "源应用名称")
+    private String sourceAppName;
+
+    @Schema(description = "目标应用名称")
+    private String targetAppName;
+
     @Schema(description = "RPC类型：http,dubbo,websocket")
     private String rpcType;
 
