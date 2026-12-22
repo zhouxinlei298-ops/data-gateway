@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.mongodb.core.MongoTemplate;
-import org.apollo.data.gateway.infrastructure.framework.service.TtlBackfillService;
+import org.apollo.data.gateway.infrastructure.framework.service.TaskInstanceAppNameBackfillService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,7 +23,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -62,7 +61,7 @@ public class DataMigrationController {
     }};
     private final JdbcTemplate jdbcTemplate;
     private final MongoTemplate mongoTemplate;
-    private final TtlBackfillService ttlBackfillService;
+    private final TaskInstanceAppNameBackfillService taskInstanceAppNameBackfillService;
     @Autowired(required = false)
     private final AlarmClient alarmClient;
 
@@ -128,50 +127,23 @@ public class DataMigrationController {
     }
 
     /**
-     * 回填历史文档的 TTL 基准时间字段，使存量数据纳入 365 天 TTL 管理
-     * POST /admin/migration/backfill-ttl-fields
-     * <p>
-     * 同步接口（脚本/运维场景）：执行完成才返回摘要文本。
-     * 管理页面场景请使用 {@code POST /ttl/backfill-async} + {@code GET /ttl/status}，
-     * 避免大数据量下 HTTP 长耗时超时。
-     * 幂等：仅处理基准字段为 null 的文档，可重复执行；建议低峰期执行。
-     * </p>
+     * 异步触发任务实例应用名称回填（sourceAppName 新增字段 + targetAppName 此前不落库的存量补齐）
+     * POST /admin/migration/task-instance-app-name/backfill-async
+     * <p>按 taskId 关联 sys_transform_task，仅回填值为 null 的字段；幂等可重复执行。</p>
      */
-    @PostMapping("/backfill-ttl-fields")
-    public R<String> backfillTtlFields() {
-        log.info("===== 开始回填 TTL 基准字段 =====");
-        String summary = ttlBackfillService.backfillSync();
-        log.info("===== TTL基准字段回填完成 =====\n{}", summary);
-        return R.success(summary);
+    @PostMapping("/task-instance-app-name/backfill-async")
+    public R<String> backfillTaskInstanceAppNameAsync() {
+        boolean started = taskInstanceAppNameBackfillService.triggerAsync();
+        return R.success(started ? "任务实例应用名称回填任务已启动" : "任务实例应用名称回填已在运行中，请勿重复触发");
     }
 
     /**
-     * TTL 存量概览：各集合总数与基准字段缺失文档数
-     * GET /admin/migration/ttl/overview
+     * 任务实例应用名称回填进度（管理页面轮询）
+     * GET /admin/migration/task-instance-app-name/status
      */
-    @GetMapping("/ttl/overview")
-    public R<List<TtlBackfillService.TtlCollectionStat>> ttlOverview() {
-        return R.success(ttlBackfillService.overview());
-    }
-
-    /**
-     * 异步触发 TTL 基准字段回填（管理页面场景）
-     * POST /admin/migration/ttl/backfill-async
-     * <p>立即返回，进度通过 {@code GET /ttl/status} 轮询；重复触发被拒绝并提示运行中。</p>
-     */
-    @PostMapping("/ttl/backfill-async")
-    public R<String> backfillTtlAsync() {
-        boolean started = ttlBackfillService.triggerAsync();
-        return R.success(started ? "回填任务已启动" : "回填任务已在运行中，请勿重复触发");
-    }
-
-    /**
-     * 回填进度状态（管理页面轮询）
-     * GET /admin/migration/ttl/status
-     */
-    @GetMapping("/ttl/status")
-    public R<TtlBackfillService.BackfillStatus> backfillTtlStatus() {
-        return R.success(ttlBackfillService.status());
+    @GetMapping("/task-instance-app-name/status")
+    public R<TaskInstanceAppNameBackfillService.BackfillStatus> taskInstanceAppNameBackfillStatus() {
+        return R.success(taskInstanceAppNameBackfillService.status());
     }
 
     /**
