@@ -216,7 +216,7 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
         LocalDateTime now = LocalDateTime.now();
         // 1. 更新任务实例（更新条件限定租户，防止跨租户 ID 命中；retryCount 已在执行入口 CAS 中 $inc，此处不再回写）
         Query updateQuery = new Query(Criteria.where("id").is(instance.getId()).and("tenantId").is(instance.getTenantId()));
-        Update update = new Update().set("status", instance.getStatus());
+        Update update = new Update().set("status", instance.getStatus()).set("updatedAt", now);
         mongoTemplate.updateFirst(updateQuery, update, TransformTaskInstanceDocument.class);
 
         // 2. 保存执行日志
