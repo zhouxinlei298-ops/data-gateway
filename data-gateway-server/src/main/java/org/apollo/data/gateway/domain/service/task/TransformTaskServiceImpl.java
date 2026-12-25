@@ -368,8 +368,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     private void saveCheck(TransformTaskSaveDTO transformTaskSaveDto) {
         ArgumentAssert.notEmpty(transformTaskSaveDto.getSourceAppId(), "源应用不能为空");
         ArgumentAssert.notEmpty(transformTaskSaveDto.getTargetAppId(), "目标应用不能为空");
-        ArgumentAssert.notEmpty(transformTaskSaveDto.getSourceModelCode(), "源模型不能为空");
-        ArgumentAssert.notEmpty(transformTaskSaveDto.getTargetModelCode(), "目标模型不能为空");
+        ArgumentAssert.notEmpty(transformTaskSaveDto.getSourceModelCode(), "源数据模型不能为空");
+        ArgumentAssert.notEmpty(transformTaskSaveDto.getTargetModelCode(), "目标数据模型不能为空");
         mutationSupport.validateTargetParamRuleSchema(transformTaskSaveDto.getTargetParamRuleSchema(), "任务");
         validateMaxRetries(transformTaskSaveDto.getMaxRetries());
         // 业务键查重：同一对源/目标模型编码的转换任务重复创建会在数据面重复推送下游
@@ -452,8 +452,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     private void updateCheck(TransformTaskUpdateDTO transformTaskUpdateDto, TransformTask originalTransformTask) {
         ArgumentAssert.notEmpty(transformTaskUpdateDto.getSourceAppId(), "源应用不能为空");
         ArgumentAssert.notEmpty(transformTaskUpdateDto.getTargetAppId(), "目标应用不能为空");
-        ArgumentAssert.notEmpty(transformTaskUpdateDto.getSourceModelCode(), "源模型不能为空");
-        ArgumentAssert.notEmpty(transformTaskUpdateDto.getTargetModelCode(), "目标模型不能为空");
+        ArgumentAssert.notEmpty(transformTaskUpdateDto.getSourceModelCode(), "源数据模型不能为空");
+        ArgumentAssert.notEmpty(transformTaskUpdateDto.getTargetModelCode(), "目标数据模型不能为空");
         // taskId是任务实例与日志的全链路关联键，修改会导致历史实例失联，禁止变更
         if (mutationSupport.hasText(transformTaskUpdateDto.getTaskId())) {
             ArgumentAssert.isTrue(originalTransformTask.getTaskId().equals(transformTaskUpdateDto.getTaskId()),

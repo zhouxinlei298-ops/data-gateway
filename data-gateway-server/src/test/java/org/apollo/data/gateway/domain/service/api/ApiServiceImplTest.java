@@ -192,7 +192,7 @@ class ApiServiceImplTest {
         ApiServiceImpl service = service(apiRepository, modelRepository);
 
         assertThatThrownBy(() -> service.updateById(baseUpdateDto()))
-                .hasMessageContaining("模型");
+                .hasMessageContaining("数据模型");
     }
 
     /**

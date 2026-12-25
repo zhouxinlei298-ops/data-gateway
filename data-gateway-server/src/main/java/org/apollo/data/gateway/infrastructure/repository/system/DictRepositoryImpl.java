@@ -76,6 +76,22 @@ public class DictRepositoryImpl extends SuperCacheRepositoryImpl<DictMapper, Dic
     }
 
     @Override
+    public void refreshCache() {
+        List<Dict> dictList = list();
+        dictList.stream()
+                .map(Dict::getId)
+                .filter(Objects::nonNull)
+                .map(id -> new DictCacheKeyBuilder().key(id))
+                .forEach(this::delCache);
+        dictList.stream()
+                .map(Dict::getDataType)
+                .filter(StringUtils::isNotBlank)
+                .distinct()
+                .map(dataType -> new DictDataTypeCacheKeyBuilder().key(dataType))
+                .forEach(this::delCache);
+    }
+
+    @Override
     public Map<Serializable, Object> findByIds(Set<Serializable> types) {
         if (types.isEmpty()) {
             return Collections.emptyMap();

@@ -81,11 +81,11 @@ public class TransformTaskMutationSupport {
                                            String targetAppId,
                                            String targetModelCode) {
         Api sourceApi = apiRepository.getApiByModelCode(sourceAppId, sourceModelCode);
-        ArgumentAssert.notNull(sourceApi, "源API接口不存在");
-        ArgumentAssert.isTrue(ApiRoleEnum.SOURCE.getCode().equals(sourceApi.getApiRole()), "源API接口用途角色必须为SOURCE");
+        ArgumentAssert.notNull(sourceApi, "源数据资源不存在");
+        ArgumentAssert.isTrue(ApiRoleEnum.SOURCE.getCode().equals(sourceApi.getApiRole()), "源数据资源用途角色必须为SOURCE");
         Api targetApi = apiRepository.getApiByModelCode(targetAppId, targetModelCode);
-        ArgumentAssert.notNull(targetApi, "目标API接口不存在");
-        ArgumentAssert.isTrue(ApiRoleEnum.TARGET.getCode().equals(targetApi.getApiRole()), "目标API接口用途角色必须为TARGET");
+        ArgumentAssert.notNull(targetApi, "目标数据资源不存在");
+        ArgumentAssert.isTrue(ApiRoleEnum.TARGET.getCode().equals(targetApi.getApiRole()), "目标数据资源用途角色必须为TARGET");
         return new ApiBindingPair(sourceApi, targetApi);
     }
 

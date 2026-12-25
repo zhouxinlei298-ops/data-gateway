@@ -61,8 +61,8 @@ public class TaskBindingResolver {
                 targetModelCode);
         transformTask.setSourceApiId(apiBindingPair.sourceApi().getId());
         transformTask.setTargetApiId(apiBindingPair.targetApi().getId());
-        Model sourceModel = mutationSupport.resolveApiModel(sourceApplication.getAppType(), sourceModelCode, "源模型不存在");
-        Model targetModel = mutationSupport.resolveApiModel(targetApplication.getAppType(), targetModelCode, "目标模型不存在");
+        Model sourceModel = mutationSupport.resolveApiModel(sourceApplication.getAppType(), sourceModelCode, "源数据模型不存在");
+        Model targetModel = mutationSupport.resolveApiModel(targetApplication.getAppType(), targetModelCode, "目标数据模型不存在");
         transformTask.setSourceModelCode(sourceModel.getCode());
         transformTask.setSourceModelName(sourceModel.getName());
         transformTask.setTargetModelCode(targetModel.getCode());

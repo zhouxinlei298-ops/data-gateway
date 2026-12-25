@@ -281,7 +281,7 @@ public class ApiResponseFieldServiceImpl extends AbstractApiChildService<ApiResp
         long count = apiResponseFieldRepository.count(new LambdaQueryWrapper<ApiResponseField>()
                 .eq(ApiResponseField::getApiId, apiId)
                 .eq(ApiResponseField::getFieldCode, apiResponseFieldSaveDto.getFieldCode()));
-        ArgumentAssert.isTrue(count == 0, "响应字段【{}】重复", apiResponseFieldSaveDto.getFieldCode());
+        ArgumentAssert.isTrue(count == 0, "资源出参字段【{}】重复", apiResponseFieldSaveDto.getFieldCode());
         validateFieldHierarchy(
                 null,
                 apiId,
@@ -314,7 +314,7 @@ public class ApiResponseFieldServiceImpl extends AbstractApiChildService<ApiResp
                 .ne(ApiResponseField::getId, apiResponseFieldUpdateDto.getId())
                 .eq(ApiResponseField::getApiId, apiId)
                 .eq(ApiResponseField::getFieldCode, apiResponseFieldUpdateDto.getFieldCode()));
-        ArgumentAssert.isTrue(count == 0, "响应字段【{}】重复", apiResponseFieldUpdateDto.getFieldCode());
+        ArgumentAssert.isTrue(count == 0, "资源出参字段【{}】重复", apiResponseFieldUpdateDto.getFieldCode());
         validateFieldHierarchy(
                 apiResponseFieldUpdateDto.getId(),
                 apiId,
@@ -337,7 +337,7 @@ public class ApiResponseFieldServiceImpl extends AbstractApiChildService<ApiResp
                     .eq(ApiResponseField::getFieldCode, parentField.code())
                     .eq(ApiResponseField::getFieldPath, parentField.path())
                     .last("limit 1"));
-            ArgumentAssert.notNull(parent, "响应字段【{}】的父字段【{}】不存在", fieldCode, parentField.code());
+            ArgumentAssert.notNull(parent, "资源出参字段【{}】的父字段【{}】不存在", fieldCode, parentField.code());
             ArgumentAssert.isTrue(FieldDefinitionValidator.isContainerFieldType(parent.getFieldType()),
                     "响应字段【{}】的父字段【{}】必须是对象或数组", fieldCode, parentField.code());
             return;

@@ -42,6 +42,11 @@ public interface DictRepository extends SuperCacheRepository<Dict> {
     Map<String, List<Dict>> mapByDataTypes(List<String> dataTypes);
 
     /**
+     * 失效全部字典项与字典类型缓存
+     */
+    void refreshCache();
+
+    /**
      * 根据字典类别删除数据字典
      *
      * @param dataType 字典类别

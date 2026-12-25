@@ -71,6 +71,13 @@ public class DictController {
         return dictService.listByDataTypes(dictTypeDto.getDataTypes());
     }
 
+    @Operation(summary = "刷新字典缓存", method = "POST")
+    @HttpRequestLog("刷新字典缓存")
+    @PostMapping("/refreshCache")
+    public boolean refreshCache() {
+        return dictService.refreshCache();
+    }
+
     @Operation(summary = "数据词典详情查询", method = "GET")
     @HttpRequestLog(value = "数据词典详情查询")
     @GetMapping("/getById")

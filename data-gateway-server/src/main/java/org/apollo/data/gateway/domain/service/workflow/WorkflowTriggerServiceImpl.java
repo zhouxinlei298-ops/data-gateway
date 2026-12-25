@@ -385,8 +385,8 @@ public class WorkflowTriggerServiceImpl implements WorkflowTriggerService {
                                   String businessKeyExpr,
                                   Long currentId) {
         ArgumentAssert.notEmpty(triggerType, "触发类型不能为空");
-        ArgumentAssert.notEmpty(startModelCode, "开始节点模型编码不能为空");
-        ArgumentAssert.notEmpty(startModelName, "开始节点模型名称不能为空");
+        ArgumentAssert.notEmpty(startModelCode, "开始节点数据模型编码不能为空");
+        ArgumentAssert.notEmpty(startModelName, "开始节点数据模型名称不能为空");
         ArgumentAssert.notEmpty(businessKeyCode, "业务标识编码不能为空");
         ArgumentAssert.notEmpty(businessKeyName, "业务标识名称不能为空");
         ArgumentAssert.notEmpty(businessKeyExpr, "业务标识取值表达式不能为空");

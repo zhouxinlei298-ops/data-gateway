@@ -276,7 +276,7 @@ public class ApiRequestFieldServiceImpl extends AbstractApiChildService<ApiReque
                 .eq(ApiRequestField::getApiId, apiRequestFieldSaveDto.getApiId())
                 .eq(ApiRequestField::getFieldCode, apiRequestFieldSaveDto.getFieldCode())
                 .eq(ApiRequestField::getLocation, apiRequestFieldSaveDto.getLocation()));
-        ArgumentAssert.isTrue(count == 0, "请求字段【{}】重复", apiRequestFieldSaveDto.getFieldCode());
+        ArgumentAssert.isTrue(count == 0, "资源入参字段【{}】重复", apiRequestFieldSaveDto.getFieldCode());
         validateFieldHierarchy(
                 null,
                 apiRequestFieldSaveDto.getApiId(),
@@ -311,7 +311,7 @@ public class ApiRequestFieldServiceImpl extends AbstractApiChildService<ApiReque
                 .eq(ApiRequestField::getApiId, apiId)
                 .eq(ApiRequestField::getFieldCode, apiRequestFieldUpdateDto.getFieldCode())
                 .eq(ApiRequestField::getLocation, apiRequestFieldUpdateDto.getLocation()));
-        ArgumentAssert.isTrue(count == 0, "请求字段【{}】重复", apiRequestFieldUpdateDto.getFieldCode());
+        ArgumentAssert.isTrue(count == 0, "资源入参字段【{}】重复", apiRequestFieldUpdateDto.getFieldCode());
         validateFieldHierarchy(
                 apiRequestFieldUpdateDto.getId(),
                 apiId,
@@ -337,7 +337,7 @@ public class ApiRequestFieldServiceImpl extends AbstractApiChildService<ApiReque
                     .eq(ApiRequestField::getFieldCode, parentField.code())
                     .eq(ApiRequestField::getFieldPath, parentField.path())
                     .last("limit 1"));
-            ArgumentAssert.notNull(parent, "请求字段【{}】的父字段【{}】不存在", fieldCode, parentField.code());
+            ArgumentAssert.notNull(parent, "资源入参字段【{}】的父字段【{}】不存在", fieldCode, parentField.code());
             ArgumentAssert.isTrue(FieldDefinitionValidator.isContainerFieldType(parent.getFieldType()),
                     "请求字段【{}】的父字段【{}】必须是对象或数组", fieldCode, parentField.code());
             return;

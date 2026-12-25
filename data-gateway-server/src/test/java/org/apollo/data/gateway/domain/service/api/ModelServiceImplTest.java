@@ -92,7 +92,7 @@ class ModelServiceImplTest {
 
         assertThatThrownBy(() -> service.deleteById(1L))
                 .isInstanceOf(ArgumentException.class)
-                .hasMessageContaining("仍存在模型数据");
+                .hasMessageContaining("仍存在数据元");
 
         verify(modelRepository, never()).removeById(1L);
     }
@@ -133,7 +133,7 @@ class ModelServiceImplTest {
 
         assertThatThrownBy(() -> referencedService.updateById(updateDto))
                 .isInstanceOf(ArgumentException.class)
-                .hasMessageContaining("不允许修改模型类型或编码");
+                .hasMessageContaining("不允许修改应用类型或模型编码");
 
         verify(modelRepository, never()).update(any(Model.class), any(Wrapper.class));
     }

@@ -251,7 +251,7 @@ public class ApiHeaderServiceImpl extends AbstractApiChildService<ApiHeader, Api
         long count = apiHeaderRepository.count(new LambdaQueryWrapper<ApiHeader>()
                 .eq(ApiHeader::getApiId, apiHeaderSaveDto.getApiId())
                 .eq(ApiHeader::getHeaderKey, apiHeaderSaveDto.getHeaderKey()));
-        ArgumentAssert.isTrue(count == 0, "API接口header字段【{}】重复", apiHeaderSaveDto.getHeaderKey());
+        ArgumentAssert.isTrue(count == 0, "数据资源header字段【{}】重复", apiHeaderSaveDto.getHeaderKey());
     }
 
     /**
@@ -273,6 +273,6 @@ public class ApiHeaderServiceImpl extends AbstractApiChildService<ApiHeader, Api
                 .ne(ApiHeader::getId, apiHeaderUpdateDto.getId())
                 .eq(ApiHeader::getApiId, apiHeaderUpdateDto.getApiId())
                 .eq(ApiHeader::getHeaderKey, apiHeaderUpdateDto.getHeaderKey()));
-        ArgumentAssert.isTrue(count == 0, "API接口header字段【{}】重复", apiHeaderUpdateDto.getHeaderKey());
+        ArgumentAssert.isTrue(count == 0, "数据资源header字段【{}】重复", apiHeaderUpdateDto.getHeaderKey());
     }
 }

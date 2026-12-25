@@ -102,7 +102,7 @@ public class TaskInstanceExecuteServiceImpl implements TaskInstanceExecuteServic
         String targetAppId = transformTask.getTargetAppId();
         String targetModelCode = transformTask.getTargetModelCode();
         Api api = apiRepository.getApiByModelCode(targetAppId, targetModelCode);
-        ArgumentAssert.notNull(api, "API接口不存在");
+        ArgumentAssert.notNull(api, "数据资源不存在");
 
         // ========== 初始化执行上下文 ==========
         LocalDateTime startTime = LocalDateTime.now();
