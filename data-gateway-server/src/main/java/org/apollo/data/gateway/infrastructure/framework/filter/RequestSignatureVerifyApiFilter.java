@@ -5,6 +5,7 @@ import java.util.Set;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
+import org.apollo.data.gateway.infrastructure.framework.constant.OpenApiPathConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.enums.SortedApiEnum;
 import org.apollo.data.gateway.infrastructure.framework.signature.RequestSignatureVerifyExecutor;
@@ -29,8 +30,7 @@ public class RequestSignatureVerifyApiFilter implements ApiFilter, Ordered {
     /**
      * 需要签名校验的推送/交换端点路由路径集合。
      */
-    private static final Set<String> SIGNATURE_REQUIRED_PATHS = Set.of(
-            "/openapi/V3/exchangeData");
+    private static final Set<String> SIGNATURE_REQUIRED_PATHS = Set.of(OpenApiPathConstant.EXCHANGE_DATA_V3_PATH);
 
     private final RequestSignatureVerifyExecutor requestSignatureVerifyExecutor;
 

@@ -17,7 +17,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class GatewayPerformanceProperties {
 
     /**
-     * pushData 链路早期三键合并读（application_data / api / ip_access_rule）。
+     * 数据交换链路早期三键合并读（application_data / api / ip_access_rule）。
      */
     private ReadMerge readMerge = new ReadMerge();
 

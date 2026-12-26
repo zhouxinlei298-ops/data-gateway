@@ -3,7 +3,7 @@
 > **📌 文档定位**　类型：总览导航（后端）· 受众：全体开发者 · 状态：活文档 · 真相源：代码（冲突时以代码为准）
 > 权威开发约定见 [`AGENTS.md`](./AGENTS.md)；文档索引见 [`docs/README.md`](./docs/README.md)。
 
-基于 **Spring Boot 3.5.13 + Java 21** 构建的多租户数据交换中枢。其核心是一套**共享的字段映射引擎**：把外部系统各异的请求清洗为标准数据后，通过**可插拔执行器**分发执行，由此支撑五大业务服务——开放数据服务（pushData V1/V2、exchangeData V3 签名入口）、数据转换任务、工作流引擎、短信服务、告警与监控。
+基于 **Spring Boot 3.5.13 + Java 21** 构建的多租户数据交换中枢。其核心是一套**共享的字段映射引擎**：把外部系统各异的请求清洗为标准数据后，通过**可插拔执行器**分发执行，由此支撑五大业务服务——开放数据服务（exchangeData V1/V2/V3，其中 V3 为签名入口）、数据转换任务、工作流引擎、短信服务、告警与监控。
 
 > 本目录为后端服务端。管理前端位于平级的 [`../data-gateway-web/`](../data-gateway-web/README.md)；仓库整体架构见 [`../README.md`](../README.md)；深入架构与开发约定见 [`AGENTS.md`](./AGENTS.md)。
 
@@ -27,7 +27,7 @@
 - **规划中（尚未实现）**：流量镜像（旁路复制真实流量到影子环境，用于压测与安全分析）、Mock 测试数据（按映射规则反向造数）（设计稿已废弃移除）
 - **API 管理**：RESTful API 定义、生命周期管理与对外发布
 - **多租户**：基于 `appId / appSecret` 认证与 `tenant_id` 全表隔离
-- **对外集成**：第三方数据交换（`/openapi/V3/exchangeData` 签名入口，兼容 pushData V1/V2）、短信发送等开放接口
+- **对外集成**：第三方数据交换（`/openapi/V3/exchangeData` 签名入口，以及 `/openapi/exchangeData`、`/openapi/V2/exchangeData`）、短信发送等开放接口
 
 ## ApiFilter：数据处理链路（核心引擎）
 
@@ -66,7 +66,7 @@ ApiFilter 是数据网关的核心请求处理管道，采用**自定义责任�
 ### 数据流转
 
 ```text
-/openapi/**（pushData V1/V2 · exchangeData V3）
+/openapi/**（exchangeData V1 · V2 · V3 签名入口）
    │
    ▼
 [1 IP 校验] → [2 应用/API 鉴权 + 租户] → [3 请求解密] → [4 Schema → 内部标准格式]

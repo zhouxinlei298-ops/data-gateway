@@ -142,42 +142,45 @@ public class HttpDataGatewayOperations extends AbstractHttpDataGatewayOperations
     }
 
     /**
-     * 推送单条数据到数据网关。
+     * 交换单条数据到数据网关 V1 接口（{@code /openapi/exchangeData}）。
      *
-     * @param tenantId 租户ID
-     * @param request 数据推送请求
+     * @param appId 应用标识
+     * @param request 仅包含业务字段的数据交换请求
      * @return 数据网关响应
      */
     @Override
-    public DR<String> pushData(String appId, OpenApiBasicRequest request) {
-        return post("/openapi/pushData", appId, request, getObjectMapper().constructType(String.class));
+    public DR<String> exchangeDataV1(String appId, OpenApiBasicRequest request) {
+        return post(DataGatewayOperations.EXCHANGE_DATA_V1_PATH, appId, request,
+                getObjectMapper().constructType(String.class));
     }
 
     /**
-     * 推送单条数据到数据网关 V2 接口。
+     * 交换单条数据到数据网关 V2 接口（{@code /openapi/V2/exchangeData}）。
      *
      * <p>
      * 当前版本的签名相关字段仅透传，SDK 不自动生成签名。
      *
      * @param appId 应用标识
-     * @param request 带预留签名信息的数据推送请求
+     * @param request 带预留签名信息的数据交换请求
      * @return 数据网关响应
      */
     @Override
-    public DR<String> pushDataV2(String appId, OpenApiSignRequest request) {
-        return post("/openapi/V2/pushData", appId, request, getObjectMapper().constructType(String.class));
+    public DR<String> exchangeDataV2(String appId, OpenApiSignRequest request) {
+        return post(DataGatewayOperations.EXCHANGE_DATA_V2_PATH, appId, request,
+                getObjectMapper().constructType(String.class));
     }
 
     /**
-     * 推送单条数据到数据网关 V2 接口。
+     * 交换单条数据到数据网关 V2 接口（{@code /openapi/V2/exchangeData}）。
      *
      * @param appId 应用标识
-     * @param request 仅包含业务字段的数据推送请求
+     * @param request 仅包含业务字段的数据交换请求
      * @return 数据网关响应
      */
     @Override
-    public DR<String> pushDataV2(String appId, OpenApiBasicRequest request) {
-        return post("/openapi/V2/pushData", appId, request, getObjectMapper().constructType(String.class));
+    public DR<String> exchangeDataV2(String appId, OpenApiBasicRequest request) {
+        return post(DataGatewayOperations.EXCHANGE_DATA_V2_PATH, appId, request,
+                getObjectMapper().constructType(String.class));
     }
 
     /**
@@ -193,7 +196,7 @@ public class HttpDataGatewayOperations extends AbstractHttpDataGatewayOperations
      */
     @Override
     public DR<String> exchangeData(String appId, OpenApiV3DataRequest request) {
-        return exchange(appId, request, "/openapi/V3/exchangeData");
+        return exchange(appId, request, DataGatewayOperations.EXCHANGE_DATA_V3_PATH);
     }
 
     private DR<String> exchange(String appId, OpenApiV3DataRequest request, String path) {

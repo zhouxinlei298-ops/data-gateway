@@ -6,6 +6,7 @@ import java.time.Clock;
 import com.github.sparkzxl.signature.core.NonceStore;
 import org.apollo.data.gateway.infrastructure.framework.chain.ApiFilterChain;
 import org.apollo.data.gateway.infrastructure.framework.constant.GatewayConstant;
+import org.apollo.data.gateway.infrastructure.framework.constant.OpenApiPathConstant;
 import org.apollo.data.gateway.infrastructure.framework.entity.ApplicationAPIData;
 import org.apollo.data.gateway.infrastructure.framework.signature.RequestSignatureVerifyExecutor;
 import org.apollo.data.gateway.infrastructure.framework.signature.SignatureProperties;
@@ -72,13 +73,13 @@ class RequestSignatureVerifyApiFilterTest {
     }
 
     /**
-     * 验证旧协议请求不会因为应用存在签名配置而被要求提供 V3 Header。
+     * 验证 V1/V2 入口不会因为应用存在签名配置而被要求提供 V3 Header。
      */
     @Test
-    void skipsLegacyPushEndpointsEvenWhenSignatureConfigurationExists() {
+    void skipsNonV3ExchangeEndpointsEvenWhenSignatureConfigurationExists() {
         RecordingExecutor executor = new RecordingExecutor(true);
         RequestSignatureVerifyApiFilter filter = new RequestSignatureVerifyApiFilter(executor);
-        DefaultServerApiDataExchange exchange = exchange("/openapi/V2/pushData");
+        DefaultServerApiDataExchange exchange = exchange(OpenApiPathConstant.EXCHANGE_DATA_V2_PATH);
         ApiFilterChain chain = mock(ApiFilterChain.class);
         when(chain.filter(exchange)).thenReturn(Mono.empty());
 

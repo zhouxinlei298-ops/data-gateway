@@ -105,7 +105,7 @@ class HttpDataGatewayOperationsTest {
         OpenApiBasicRequest basicRequest = new OpenApiBasicRequest();
         basicRequest.setCode("xe_push_user");
         basicRequest.setParam("encrypted-user");
-        DR<String> basicResponse = client.pushData("app-basic", basicRequest);
+        DR<String> basicResponse = client.exchangeDataV1("app-basic", basicRequest);
 
         OpenApiSignRequest signRequest = new OpenApiSignRequest();
         signRequest.setCode("xe_push_enterprise");
@@ -113,7 +113,7 @@ class HttpDataGatewayOperationsTest {
         signRequest.setTimestamp("1789000000000");
         signRequest.setNonce("nonce");
         signRequest.setSign("signature");
-        DR<String> signResponse = client.pushDataV2("app-sign", signRequest);
+        DR<String> signResponse = client.exchangeDataV2("app-sign", signRequest);
 
         DR<String> verificationResponse = client.sendVerificationCode("sms-app", "138 00138000", "REGISTER");
 
@@ -144,8 +144,8 @@ class HttpDataGatewayOperationsTest {
         assertThat(recordingRestOperations.invocations).extracting(Invocation::getMethod)
             .containsExactly(HttpMethod.POST, HttpMethod.POST, HttpMethod.GET, HttpMethod.POST, HttpMethod.POST);
         assertThat(recordingRestOperations.invocations).extracting(Invocation::getUri)
-            .containsExactly(URI.create("http://unit.test/openapi/pushData"),
-                    URI.create("http://unit.test/openapi/V2/pushData"),
+            .containsExactly(URI.create("http://unit.test" + DataGatewayOperations.EXCHANGE_DATA_V1_PATH),
+                    URI.create("http://unit.test" + DataGatewayOperations.EXCHANGE_DATA_V2_PATH),
                     URI.create("http://unit.test/sms/sendVerificationCode?mobile=138%2000138000&smsType=REGISTER"),
                     URI.create("http://unit.test/sms/sendMessage"),
                     URI.create("http://unit.test/sms/sendBatchMessage"));
@@ -242,16 +242,17 @@ class HttpDataGatewayOperationsTest {
      * 验证新的 V2 重载只发送业务字段，不生成 V3 签名。
      */
     @Test
-    void pushDataV2BasicOverloadDoesNotSignRequestBody() {
+    void exchangeDataV2BasicOverloadDoesNotSignRequestBody() {
         OpenApiBasicRequest request = new OpenApiBasicRequest();
         request.setCode("v2-code");
         request.setParam("v2-param");
 
-        DR<String> response = client.pushDataV2(APP_ID, request);
+        DR<String> response = client.exchangeDataV2(APP_ID, request);
 
         assertThat(response.getResult()).isEqualTo("ok");
         Invocation invocation = recordingRestOperations.invocations.get(0);
-        assertThat(invocation.getUri()).isEqualTo(URI.create("http://unit.test/openapi/V2/pushData"));
+        assertThat(invocation.getUri())
+                .isEqualTo(URI.create("http://unit.test" + DataGatewayOperations.EXCHANGE_DATA_V2_PATH));
         assertThat(invocation.getEntity().getBody()).isEqualTo("{\"code\":\"v2-code\",\"param\":\"v2-param\"}");
         assertThat(invocation.getEntity().getHeaders()).doesNotContainKeys("X-Gateway-Timestamp", "X-Gateway-Nonce",
                 "X-Gateway-Signature");
@@ -319,7 +320,7 @@ class HttpDataGatewayOperationsTest {
         recordingRestOperations.failure = HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Not Found", null,
                 "not found".getBytes(StandardCharsets.UTF_8), null);
 
-        assertThatThrownBy(() -> client.pushData("app-basic", new OpenApiBasicRequest()))
+        assertThatThrownBy(() -> client.exchangeDataV1("app-basic", new OpenApiBasicRequest()))
             .isInstanceOf(DataGatewayHttpException.class)
             .hasMessageContaining("HTTP 404");
     }

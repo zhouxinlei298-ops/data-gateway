@@ -23,41 +23,67 @@ import org.apollo.data.gateway.entity.SmsSendRequest;
 public interface DataGatewayOperations {
 
     /**
-     * 推送单条数据到数据网关。
-     *
-     * @param tenantId 租户ID
-     * @param request 数据推送请求
-     * @return 数据网关响应
+     * 对外数据面统一前缀。
      */
-    DR<String> pushData(String appId, OpenApiBasicRequest request);
+    String OPENAPI_PATH_PREFIX = "/openapi";
 
     /**
-     * 推送单条数据到数据网关 V2 接口。
+     * V1 数据交换入口路径（无版本段）。
+     */
+    String EXCHANGE_DATA_V1_PATH = OPENAPI_PATH_PREFIX + "/exchangeData";
+
+    /**
+     * V2 数据交换入口路径。
+     */
+    String EXCHANGE_DATA_V2_PATH = OPENAPI_PATH_PREFIX + "/V2/exchangeData";
+
+    /**
+     * V3 数据交换入口路径，唯一的签名入口。
+     */
+    String EXCHANGE_DATA_V3_PATH = OPENAPI_PATH_PREFIX + "/V3/exchangeData";
+
+    /**
+     * 交换单条数据到数据网关 V1 接口（{@code /openapi/exchangeData}）。
      *
      * <p>
-     * V2 不生成签名；旧请求对象中的签名相关字段已废弃。
+     * V1 不生成签名。
      *
      * @param appId 应用标识
-     * @param request 带预留签名信息的数据推送请求
+     * @param request 仅包含业务字段的数据交换请求
      * @return 数据网关响应
      */
-    DR<String> pushDataV2(String appId, OpenApiSignRequest request);
+    DR<String> exchangeDataV1(String appId, OpenApiBasicRequest request);
 
     /**
-     * 推送单条数据到数据网关 V2 接口。
+     * 交换单条数据到数据网关 V2 接口（{@code /openapi/V2/exchangeData}）。
+     *
+     * <p>
+     * V2 不生成签名；旧请求对象中的签名相关字段仅透传。
      *
      * @param appId 应用标识
-     * @param request 仅包含业务字段的数据推送请求
+     * @param request 带预留签名信息的数据交换请求
      * @return 数据网关响应
      */
-    DR<String> pushDataV2(String appId, OpenApiBasicRequest request);
+    DR<String> exchangeDataV2(String appId, OpenApiSignRequest request);
+
+    /**
+     * 交换单条数据到数据网关 V2 接口（{@code /openapi/V2/exchangeData}）。
+     *
+     * <p>
+     * V2 不生成签名。
+     *
+     * @param appId 应用标识
+     * @param request 仅包含业务字段的数据交换请求
+     * @return 数据网关响应
+     */
+    DR<String> exchangeDataV2(String appId, OpenApiBasicRequest request);
 
     /**
      * 交换单条数据到数据网关签名接口（{@code /openapi/V3/exchangeData}）。
      *
      * <p>
      * SDK 会序列化一次最终 body bytes，并交给 Spark Signature v1 对最终 URI、 业务 Header 和同一份 bytes 签名。
-     * 原方法名 {@code pushDataV3} 已并入本方法，V4 入口已撤销。
+     * 原方法名 {@code pushDataV3} 已并入本方法；V1/V2 入口对应 {@link #exchangeDataV1} 与 {@link #exchangeDataV2}，V4 入口已撤销。
      *
      * @param appId 应用标识
      * @param request 数据交换请求（与原 V3 推送请求结构一致）

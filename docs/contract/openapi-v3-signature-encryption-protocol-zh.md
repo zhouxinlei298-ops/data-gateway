@@ -95,7 +95,7 @@ Spring Boot 2 / Java 8 使用 `data-gateway-sdk-spring-boot-starter`；Spring Bo
 
 ## 6. 兼容性
 
-1. V1 `/openapi/pushData` 与 V2 `/openapi/V2/pushData` 的 URL、方法、body 和业务语义保持不变；V4 `/openapi/V4/exchangeData` 已撤销，V3 `/openapi/V3/exchangeData` 是唯一的签名入口（见 docs/adr/0004）。
+1. V1、V2 入口统一更名为 `/openapi/exchangeData` 与 `/openapi/V2/exchangeData`，原 `/openapi/pushData`、`/openapi/V2/pushData` 路径已下线且不再兼容，body 与业务语义不变；V4 `/openapi/V4/exchangeData` 已撤销，V3 `/openapi/V3/exchangeData` 是唯一的签名入口（见 docs/adr/0004）。
 2. 旧单模块坐标 `org.apollo.gateway:data-gateway-sdk` 与 `ApiDockingClient` 已废弃移除；消费方迁移到 `DataGatewayOperations`。
 3. `OpenApiSignRequest`、`verifySign`、`addSign` 和旧 `X-Gateway-*` 常量保留但废弃；旧签名值不再被 V3 接受。
 4. V3 尚未接入外部项目，因此本次 wire 切换不提供旧 V3 `X-Gateway-*` 协议兼容。

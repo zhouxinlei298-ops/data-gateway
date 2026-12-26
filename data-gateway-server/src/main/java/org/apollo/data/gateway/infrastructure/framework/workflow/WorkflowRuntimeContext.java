@@ -64,7 +64,7 @@ public class WorkflowRuntimeContext implements Serializable {
     private WorkflowTaskNode triggerNode;
 
     /**
-     * 本次 /openapi/V2/pushData 请求实际命中的节点。首次触发时通常等于 triggerNode；
+     * 本次数据交换请求（exchangeData）实际命中的节点。首次触发时通常等于 triggerNode；
      * 后续节点或重推场景下表示当前要执行/更新的节点。
      */
     private WorkflowTaskNode currentNode;

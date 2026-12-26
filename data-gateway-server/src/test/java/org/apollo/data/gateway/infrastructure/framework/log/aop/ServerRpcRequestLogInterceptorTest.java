@@ -5,6 +5,7 @@ import com.github.sparkzxl.log.entity.RequestInfoLog;
 import com.github.sparkzxl.log.event.HttpRequestLogEvent;
 import org.aopalliance.intercept.MethodInvocation;
 import org.apollo.data.gateway.infrastructure.framework.log.annotation.ServerRequestLog;
+import org.apollo.data.gateway.infrastructure.framework.constant.OpenApiPathConstant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -34,7 +35,7 @@ class ServerRpcRequestLogInterceptorTest {
     @Test
     void monoResultPublishesLogOnlyAfterSubscriptionSuccess() throws Throwable {
         new SpringContextUtils().setApplicationContext(applicationContext);
-        ServerHttpRequest request = MockServerHttpRequest.post("/openapi/pushData")
+        ServerHttpRequest request = MockServerHttpRequest.post(OpenApiPathConstant.EXCHANGE_DATA_V1_PATH)
                 .remoteAddress(new java.net.InetSocketAddress("127.0.0.1", 12345))
                 .build();
 
@@ -54,7 +55,7 @@ class ServerRpcRequestLogInterceptorTest {
         assertThat(eventCaptor.getValue()).isInstanceOf(HttpRequestLogEvent.class);
         RequestInfoLog log = (RequestInfoLog) ((HttpRequestLogEvent) eventCaptor.getValue()).getSource();
         assertThat(log.getCategory()).isEqualTo("mono endpoint");
-        assertThat(log.getRequestUrl()).isEqualTo("/openapi/pushData");
+        assertThat(log.getRequestUrl()).isEqualTo(OpenApiPathConstant.EXCHANGE_DATA_V1_PATH);
         assertThat(log.getHttpMethod()).isEqualTo("POST");
         assertThat(log.getErrorMsg()).isNull();
         assertThat(log.getFinishTime()).isNotNull();
@@ -65,7 +66,7 @@ class ServerRpcRequestLogInterceptorTest {
     void monoResultPublishesErrorLogOnFailure() throws Throwable {
         new SpringContextUtils().setApplicationContext(applicationContext);
         IllegalStateException failure = new IllegalStateException("boom");
-        ServerHttpRequest request = MockServerHttpRequest.get("/openapi/pushData").build();
+        ServerHttpRequest request = MockServerHttpRequest.get(OpenApiPathConstant.EXCHANGE_DATA_V1_PATH).build();
 
         Object result = interceptor.invoke(new FixedInvocation(
                 SampleController.class.getDeclaredMethod("monoEndpoint", ServerHttpRequest.class),

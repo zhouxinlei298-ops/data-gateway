@@ -108,14 +108,14 @@ class DataGatewayOperationsAutoConfigurationTest {
     void mapsSpring6HttpErrors() {
         RestTemplate restTemplate = HttpDataGatewayOperations.defaultRestTemplate(100, 100);
         MockRestServiceServer server = MockRestServiceServer.bindTo(restTemplate).build();
-        server.expect(requestTo("http://127.0.0.1:8090/openapi/pushData"))
+        server.expect(requestTo("http://127.0.0.1:8090" + DataGatewayOperations.EXCHANGE_DATA_V1_PATH))
             .andExpect(method(HttpMethod.POST))
             .andRespond(withServerError());
 
         DataGatewayOperations operations = new HttpDataGatewayOperations("http://127.0.0.1:8090",
                 HttpDataGatewayOperations.defaultObjectMapper(), restTemplate);
 
-        assertThatThrownBy(() -> operations.pushData("app", new OpenApiBasicRequest()))
+        assertThatThrownBy(() -> operations.exchangeDataV1("app", new OpenApiBasicRequest()))
             .isInstanceOf(DataGatewayHttpException.class)
             .hasMessageContaining("HTTP 500");
         server.verify();

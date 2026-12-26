@@ -3,6 +3,7 @@ package org.apollo.data.gateway.infrastructure.framework.filter;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import org.junit.jupiter.api.Test;
+import org.apollo.data.gateway.infrastructure.framework.constant.OpenApiPathConstant;
 import org.apollo.data.gateway.infrastructure.framework.signature.SignatureMetricsService;
 import org.apollo.data.gateway.infrastructure.framework.signature.SignatureProperties;
 import org.apollo.gateway.common.constant.GatewaySignatureConstant;
@@ -58,8 +59,8 @@ class CachingRequestBodyFilterTest {
 
     @Test
     void legacyOpenApiEndpointsAreNotWrapped() throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/openapi/V2/pushData");
-        request.setServletPath("/openapi/V2/pushData");
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", OpenApiPathConstant.EXCHANGE_DATA_V2_PATH);
+        request.setServletPath(OpenApiPathConstant.EXCHANGE_DATA_V2_PATH);
         request.setContent("{}".getBytes(StandardCharsets.UTF_8));
         MockHttpServletResponse response = new MockHttpServletResponse();
         AtomicReference<ServletRequest> dispatchedRequest = new AtomicReference<>();
