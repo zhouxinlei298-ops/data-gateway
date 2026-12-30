@@ -806,7 +806,7 @@ public class ApiServiceImpl implements ApiService {
             ArgumentAssert.notNull(api.getStatus(), apiLabel + "资源状态不能为空");
             api.setDescription(apiData.getDescription());
             normalizeRoleOwnedFields(api);
-            schemaRuleBindingService.importApi(api);
+            schemaRuleBindingService.importApi(api, apiLabel);
             api.setCreatedBy(importUser);
             api.setUpdatedBy(importUser);
             finalApiList.add(api);

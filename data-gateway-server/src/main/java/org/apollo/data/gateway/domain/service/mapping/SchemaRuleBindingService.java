@@ -22,8 +22,8 @@ import org.apollo.data.gateway.infrastructure.framework.enums.SchemaRuleKindEnum
 import org.apollo.data.gateway.infrastructure.framework.resolver.skeleton.SchemaRuleValidator;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -101,12 +101,13 @@ public class SchemaRuleBindingService {
      * 资源导入：规则 JSON 必须与某个启用模板的定义等值。
      *
      * @param api 待落库的资源，规则列与来源列由本方法写入
+     * @param ownerLabel 导入行标识，用于定位校验失败的行
      */
-    public void importApi(Api api) {
+    public void importApi(Api api, String ownerLabel) {
         boolean source = ApiRoleEnum.SOURCE.getCode().equals(api.getApiRole());
         Map<SchemaRuleKindEnum, List<SchemaRuleTemplate>> enabled = loadEnabledByKind();
         api.setRequestDataSchemaTemplateId(matchEnabled(enabled, SchemaRuleKindEnum.REQUEST_DATA,
-                api.getRequestDataSchema()));
+                api.getRequestDataSchema(), ownerLabel));
         if (source) {
             api.setResponseResultSchema(null);
             api.setResponseResultSchemaTemplateId(null);
@@ -115,9 +116,9 @@ public class SchemaRuleBindingService {
             return;
         }
         api.setResponseResultSchemaTemplateId(matchEnabled(enabled, SchemaRuleKindEnum.RESPONSE_RESULT,
-                api.getResponseResultSchema()));
+                api.getResponseResultSchema(), ownerLabel));
         api.setResponseDataSchemaTemplateId(matchEnabled(enabled, SchemaRuleKindEnum.RESPONSE_DATA,
-                api.getResponseDataSchema()));
+                api.getResponseDataSchema(), ownerLabel));
     }
 
     /**
@@ -146,10 +147,11 @@ public class SchemaRuleBindingService {
      * 任务导入：规则 JSON 必须与某个启用模板的定义等值，并校验环境变量。
      *
      * @param task 待落库的任务
+     * @param ownerLabel 导入行标识，用于定位校验失败的行
      */
-    public void importTask(TransformTask task) {
+    public void importTask(TransformTask task, String ownerLabel) {
         Long templateId = matchEnabled(loadEnabledByKind(), SchemaRuleKindEnum.TARGET_PARAM_RULE,
-                task.getTargetParamRuleSchema());
+                task.getTargetParamRuleSchema(), ownerLabel);
         task.setTargetParamRuleTemplateId(templateId);
         if (task.getTargetParamRuleSchema() != null && !task.getTargetParamRuleSchema().isBlank()) {
             assertEnvironmentVariables(task, task.getTargetParamRuleSchema());
@@ -275,7 +277,7 @@ public class SchemaRuleBindingService {
     }
 
     private Long matchEnabled(Map<SchemaRuleKindEnum, List<SchemaRuleTemplate>> enabled,
-            SchemaRuleKindEnum kind, String definition) {
+            SchemaRuleKindEnum kind, String definition, String ownerLabel) {
         if (definition == null || definition.isBlank()) {
             return null;
         }
@@ -284,7 +286,8 @@ public class SchemaRuleBindingService {
                 return template.getId();
             }
         }
-        throw new ArgumentException("请先在结构规则模板中建立" + label(kind));
+        throw new ArgumentException(Objects.requireNonNullElse(ownerLabel, "")
+                + "请先在结构规则模板中建立" + label(kind));
     }
 
     private boolean equivalent(SchemaRuleKindEnum kind, String left, String right) {
@@ -373,6 +376,10 @@ public class SchemaRuleBindingService {
     private Map<SchemaRuleKindEnum, List<SchemaRuleTemplate>> loadEnabledByKind() {
         return templates.list().stream()
                 .filter(template -> Boolean.TRUE.equals(template.getStatus()))
+                // 等值匹配的先后顺序：内置模板优先，其次排序值，最后主键，保证来源列指向可预期。
+                .sorted(Comparator.comparing((SchemaRuleTemplate template) -> Boolean.TRUE.equals(template.getBuiltin()) ? 0 : 1)
+                        .thenComparing(template -> template.getSort() == null ? Integer.MAX_VALUE : template.getSort())
+                        .thenComparing(SchemaRuleTemplate::getId))
                 .collect(Collectors.groupingBy(
                         template -> SchemaRuleKindEnum.valueOf(template.getSchemaKind()),
                         LinkedHashMap::new, Collectors.toList()));

@@ -180,6 +180,16 @@ public class SchemaRuleTemplateServiceImpl implements SchemaRuleTemplateService 
         ArgumentAssert.isTrue(Objects.equals(original.getTemplateCode(), dto.getTemplateCode()), "模板编码创建后不可修改");
         assertNameAvailable(dto.getTemplateName(), dto.getId());
         long references = schemaRuleTemplateRepository.countReferences(original.getId());
+        if (references > 0) {
+            // 被依赖的模板只允许改名称、规约方、排序与备注；适用范围与状态一并锁定，防止绕过界面直调接口停用。
+            String dependency = buildDependencyMessage(original, references);
+            ArgumentAssert.isTrue(dto.getApplicableRoles() == null
+                    || Objects.equals(original.getApplicableRoles(), dto.getApplicableRoles()), dependency);
+            ArgumentAssert.isTrue(dto.getApplicableRpcTypes() == null
+                    || Objects.equals(original.getApplicableRpcTypes(), dto.getApplicableRpcTypes()), dependency);
+            ArgumentAssert.isTrue(dto.getStatus() == null
+                    || Objects.equals(original.getStatus(), dto.getStatus()), dependency);
+        }
         boolean definitionChanged = !Objects.equals(original.getSchemaKind(), dto.getSchemaKind())
                 || !Objects.equals(original.getSkeletonType(), dto.getSkeletonType())
                 || !Objects.equals(original.getSkeletonConfig(), dto.getSkeletonConfig());

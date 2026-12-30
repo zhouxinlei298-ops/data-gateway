@@ -73,6 +73,22 @@ class SchemaRuleTemplateServiceImplTest {
     }
 
     @Test
+    void referencedTemplateCannotChangeApplicableScopeOrStatus() {
+        when(repository.getById(2L)).thenReturn(template(2L, "REQUEST_DATA.WHOLE.CUSTOM", false)
+                .setApplicableRoles("SOURCE").setStatus(true));
+        when(repository.countReferences(2L)).thenReturn(3L);
+        SchemaRuleTemplateUpdateDTO scopeChanged = updateDto(2L, "REQUEST_DATA.WHOLE.CUSTOM", "自定义");
+        scopeChanged.setApplicableRoles("TARGET");
+        assertThatThrownBy(() -> service.updateById(scopeChanged))
+                .isInstanceOf(ArgumentException.class).hasMessageContaining("不能修改定义或停用");
+        SchemaRuleTemplateUpdateDTO statusChanged = updateDto(2L, "REQUEST_DATA.WHOLE.CUSTOM", "自定义");
+        statusChanged.setStatus(false);
+        assertThatThrownBy(() -> service.updateById(statusChanged))
+                .isInstanceOf(ArgumentException.class).hasMessageContaining("不能修改定义或停用");
+        verify(repository, never()).updateById(any());
+    }
+
+    @Test
     void referencedTemplateCannotBeDisabled() {
         when(repository.getById(2L)).thenReturn(template(2L, "REQUEST_DATA.WHOLE.CUSTOM", false));
         when(repository.countReferences(2L)).thenReturn(12L);

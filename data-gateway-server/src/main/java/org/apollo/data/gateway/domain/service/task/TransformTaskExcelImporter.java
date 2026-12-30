@@ -348,7 +348,7 @@ public class TransformTaskExcelImporter {
             transformTask.setSourceApiId(apiBindingPair.sourceApi().getId());
             transformTask.setTargetApiId(apiBindingPair.targetApi().getId());
             transformTask.setTargetParamRuleSchema(taskExportVo.getTargetParamRuleSchema());
-            schemaRuleBindingService.importTask(transformTask);
+            schemaRuleBindingService.importTask(transformTask, taskLabel);
             transformTask.setRequestTransform(taskExportVo.getRequestTransform());
             transformTask.setRequestShouldReEncrypt(taskExportVo.getRequestShouldReEncrypt());
             transformTask.setResponseShouldReEncrypt(taskExportVo.getResponseShouldReEncrypt());

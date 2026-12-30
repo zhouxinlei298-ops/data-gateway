@@ -102,9 +102,20 @@ class SchemaRuleBindingServiceTest {
         when(templates.list()).thenReturn(List.of(requestTemplate(), responseTemplate()));
         Api api = new Api().setApiRole("TARGET").setRpcType("http")
                 .setRequestDataSchema(REQUEST_DEFINITION).setResponseResultSchema(RESPONSE_DEFINITION);
-        service.importApi(api);
+        service.importApi(api, null);
         assertThat(api.getRequestDataSchemaTemplateId()).isEqualTo(11L);
         assertThat(api.getResponseResultSchemaTemplateId()).isEqualTo(12L);
+    }
+
+    @Test
+    void importPrefersBuiltinTemplateWhenDefinitionsAreEquivalent() {
+        SchemaRuleTemplate custom = requestTemplate().setId(21L).setTemplateCode("REQUEST_DATA.WRAP_KEY.CUSTOM")
+                .setTemplateName("自定义副本");
+        SchemaRuleTemplate builtin = requestTemplate().setId(11L).setBuiltin(true);
+        when(templates.list()).thenReturn(List.of(custom, builtin));
+        Api api = new Api().setApiRole("SOURCE").setRpcType("http").setRequestDataSchema(REQUEST_DEFINITION);
+        service.importApi(api, null);
+        assertThat(api.getRequestDataSchemaTemplateId()).isEqualTo(11L);
     }
 
     @Test
@@ -112,8 +123,10 @@ class SchemaRuleBindingServiceTest {
         when(templates.list()).thenReturn(List.of(requestTemplate()));
         Api api = new Api().setApiRole("TARGET").setRpcType("http")
                 .setRequestDataSchema(REQUEST_DEFINITION).setResponseResultSchema(RESPONSE_DEFINITION);
-        assertThatThrownBy(() -> service.importApi(api))
-                .isInstanceOf(ArgumentException.class).hasMessageContaining("请先在结构规则模板中建立");
+        assertThatThrownBy(() -> service.importApi(api, "第3条资源[服务费查询]"))
+                .isInstanceOf(ArgumentException.class)
+                .hasMessageContaining("第3条资源[服务费查询]")
+                .hasMessageContaining("请先在结构规则模板中建立");
     }
 
     @Test
