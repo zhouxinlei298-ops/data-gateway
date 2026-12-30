@@ -323,7 +323,21 @@ public class SchemaRuleTemplateServiceImpl implements SchemaRuleTemplateService 
     private SchemaRuleReferenceVO toReference(Map<String, Object> reference) {
         return new SchemaRuleReferenceVO(String.valueOf(reference.get("id")),
                 (String) reference.get("name"), (String) reference.get("code"),
-                (String) reference.get("tenantId"), (String) reference.get("group"));
+                (String) reference.get("tenantId"), (String) reference.get("group"),
+                (String) reference.get("appName"), toEnabled(reference.get("status")));
+    }
+
+    private Boolean toEnabled(Object value) {
+        if (value == null) {
+            return Boolean.TRUE;
+        }
+        if (value instanceof Boolean flag) {
+            return flag;
+        }
+        if (value instanceof Number number) {
+            return number.intValue() != 0;
+        }
+        return !"0".equals(String.valueOf(value));
     }
 
     private SchemaRuleTemplate requireByCode(String templateCode) {
@@ -372,6 +386,12 @@ public class SchemaRuleTemplateServiceImpl implements SchemaRuleTemplateService 
                 .eq(query.getSkeletonType() != null && !query.getSkeletonType().isBlank(),
                         SchemaRuleTemplate::getSkeletonType, query.getSkeletonType())
                 .eq(query.getStatus() != null, SchemaRuleTemplate::getStatus, query.getStatus())
+                .and(hasText(query.getApplicableRoles()), nested -> nested
+                        .isNull(SchemaRuleTemplate::getApplicableRoles)
+                        .or().apply("FIND_IN_SET({0}, applicable_roles) > 0", query.getApplicableRoles()))
+                .and(hasText(query.getApplicableRpcTypes()), nested -> nested
+                        .isNull(SchemaRuleTemplate::getApplicableRpcTypes)
+                        .or().apply("FIND_IN_SET({0}, applicable_rpc_types) > 0", query.getApplicableRpcTypes()))
                 .eq(query.getVendorName() != null && !query.getVendorName().isBlank(),
                         SchemaRuleTemplate::getVendorName, query.getVendorName())
                 .and(query.getKeyword() != null && !query.getKeyword().isBlank(),
@@ -379,6 +399,10 @@ public class SchemaRuleTemplateServiceImpl implements SchemaRuleTemplateService 
                                 .or().like(SchemaRuleTemplate::getTemplateName, query.getKeyword().trim()))
                 .orderByAsc(SchemaRuleTemplate::getSort, SchemaRuleTemplate::getId);
         return wrapper;
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 
     private void assertCodeFormat(String templateCode) {

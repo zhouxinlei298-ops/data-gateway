@@ -8,6 +8,9 @@ package org.apollo.data.gateway.domain.model.vo.mapping;
  * @param code     业务编码
  * @param tenantId 所属租户
  * @param group    引用分组：SOURCE、TARGET 或 TASK
+ * @param appName  所属应用名称
+ * @param status   是否启用
  */
-public record SchemaRuleReferenceVO(String id, String name, String code, String tenantId, String group) {
+public record SchemaRuleReferenceVO(String id, String name, String code, String tenantId, String group,
+                                   String appName, Boolean status) {
 }

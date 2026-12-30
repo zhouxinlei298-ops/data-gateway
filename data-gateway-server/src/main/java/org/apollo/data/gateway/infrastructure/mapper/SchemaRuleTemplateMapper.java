@@ -55,7 +55,7 @@ public interface SchemaRuleTemplateMapper extends BaseMapper<SchemaRuleTemplate>
      */
     @InterceptorIgnore(tenantLine = "true")
     @Select("SELECT CAST(id AS CHAR) AS id, api_name AS name, model_code AS code, tenant_id AS tenantId,"
-            + " api_role AS `group`, rpc_type AS rpcType FROM sys_api"
+            + " api_role AS `group`, rpc_type AS rpcType, app_name AS appName, status AS status FROM sys_api"
             + " WHERE request_data_schema_template_id = #{id} OR response_result_schema_template_id = #{id}"
             + " OR response_data_schema_template_id = #{id} ORDER BY id")
     List<Map<String, Object>> selectApiReferences(@Param("id") Long id);
@@ -68,7 +68,7 @@ public interface SchemaRuleTemplateMapper extends BaseMapper<SchemaRuleTemplate>
      */
     @InterceptorIgnore(tenantLine = "true")
     @Select("SELECT CAST(id AS CHAR) AS id, task_name AS name, task_id AS code, tenant_id AS tenantId,"
-            + " 'TASK' AS `group`, target_app_id AS targetAppId FROM sys_transform_task"
+            + " 'TASK' AS `group`, target_app_id AS targetAppId, target_app_name AS appName, status AS status FROM sys_transform_task"
             + " WHERE target_param_rule_template_id = #{id} ORDER BY id")
     List<Map<String, Object>> selectTaskReferences(@Param("id") Long id);
 
