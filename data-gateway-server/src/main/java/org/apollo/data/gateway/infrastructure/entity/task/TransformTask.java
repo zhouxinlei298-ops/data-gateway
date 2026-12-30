@@ -105,6 +105,10 @@ public class TransformTask implements Serializable {
     @TableField("target_param_rule_schema")
     private String targetParamRuleSchema;
 
+    @Schema(description = "目标入参规则模板ID")
+    @TableField("target_param_rule_template_id")
+    private Long targetParamRuleTemplateId;
+
     @Schema(description = "请求数据转换：0-禁用（直接透传），1-启用（映射转换）")
     @TableField("request_transform")
     private Boolean requestTransform;

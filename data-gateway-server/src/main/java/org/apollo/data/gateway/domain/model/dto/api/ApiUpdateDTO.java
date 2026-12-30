@@ -80,11 +80,20 @@ public class ApiUpdateDTO implements Serializable {
     @Schema(description = "请求结构解析")
     private String requestDataSchema;
 
+    @Schema(description = "请求结构模板编码")
+    private String requestDataSchemaTemplateCode;
+
     @Schema(description = "响应模型解析")
     private String responseResultSchema;
 
+    @Schema(description = "响应模型模板编码")
+    private String responseResultSchemaTemplateCode;
+
     @Schema(description = "响应结构解析")
     private String responseDataSchema;
+
+    @Schema(description = "响应结构模板编码")
+    private String responseDataSchemaTemplateCode;
 
     @Schema(description = "认证类型：0-无认证，1-API Key，2-OAuth2，3-JWT")
     @NotNull(message = "认证类型不能为空")

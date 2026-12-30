@@ -111,13 +111,25 @@ public class Api implements Serializable {
     @TableField("request_data_schema")
     private String requestDataSchema;
 
+    @Schema(description = "请求结构模板ID")
+    @TableField("request_data_schema_template_id")
+    private Long requestDataSchemaTemplateId;
+
     @Schema(description = "响应模型解析")
     @TableField("response_result_schema")
     private String responseResultSchema;
 
+    @Schema(description = "响应模型模板ID")
+    @TableField("response_result_schema_template_id")
+    private Long responseResultSchemaTemplateId;
+
     @Schema(description = "响应结构解析")
     @TableField("response_data_schema")
     private String responseDataSchema;
+
+    @Schema(description = "响应结构模板ID")
+    @TableField("response_data_schema_template_id")
+    private Long responseDataSchemaTemplateId;
 
     @Schema(description = "认证类型：0-无认证，1-API Key，2-OAuth2，3-JWT")
     @TableField("auth_type")

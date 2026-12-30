@@ -74,6 +74,9 @@ public class TransformTaskDTO implements Serializable {
     @Schema(description = "目标入参规则")
     private String targetParamRuleSchema;
 
+    @Schema(description = "目标入参规则模板编码")
+    private String targetParamRuleTemplateCode;
+
     @Schema(description = "请求数据转换：0-禁用（直接透传），1-启用（映射转换）")
     private Boolean requestTransform;
 
