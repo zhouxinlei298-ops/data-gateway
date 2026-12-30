@@ -8,6 +8,7 @@ import org.apollo.data.gateway.domain.model.dto.task.TaskFieldMappingDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.task.TransformTaskUpdateDTO;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
+import org.apollo.data.gateway.domain.service.mapping.SchemaRuleBindingService;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
 import org.apollo.data.gateway.domain.repository.api.ModelRepository;
@@ -84,7 +85,7 @@ class TransformTaskServiceImplSaveUpdateCheckTest {
                 fieldMappingRepository, mutationSupport,
                 new TaskBindingResolver(applicationRepository, mutationSupport),
                 new TaskMappingBuilder(apiRequestFieldRepository, apiResponseFieldRepository, mutationSupport),
-                mock(TransformTaskExcelImporter.class), mock(TransformTaskExcelExporter.class));
+                mock(TransformTaskExcelImporter.class), mock(TransformTaskExcelExporter.class), mock(SchemaRuleBindingService.class));
     }
 
     @BeforeEach
@@ -178,15 +179,8 @@ class TransformTaskServiceImplSaveUpdateCheckTest {
     }
 
     /**
-     * 目标入参规则必须是合法JSON对象，非法JSON不得落库延迟到生产流量失败。
+     * 目标入参规则改由结构规则模板物化，手写 JSON 的校验迁移到绑定服务与模板校验。
      */
-    @Test
-    void saveRejectsInvalidTargetParamRuleSchema() {
-        assertThatThrownBy(() -> newService().save(baseSaveDto().setTargetParamRuleSchema("not-json")))
-                .isInstanceOf(RuntimeException.class)
-                .hasMessageContaining("JSON");
-    }
-
     /**
      * 最大重试次数不允许为负数。
      */

@@ -5,6 +5,7 @@ import com.github.sparkzxl.core.context.RequestLocalContextHolder;
 import com.github.sparkzxl.lock.annotation.DistributedLock;
 import org.apollo.data.gateway.domain.model.dto.task.TaskFieldMappingDTO;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
+import org.apollo.data.gateway.domain.service.mapping.SchemaRuleBindingService;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
 import org.apollo.data.gateway.domain.repository.api.ModelRepository;
@@ -308,7 +309,7 @@ class TransformTaskServiceImplTest {
                 new TaskBindingResolver(applicationRepository, mutationSupport),
                 new TaskMappingBuilder(apiRequestFieldRepository, apiResponseFieldRepository, mutationSupport),
                 mock(TransformTaskExcelImporter.class),
-                mock(TransformTaskExcelExporter.class));
+                mock(TransformTaskExcelExporter.class), mock(SchemaRuleBindingService.class));
     }
 
     private TransformTaskServiceImpl service(TransformTaskRepository transformTaskRepository,
@@ -333,6 +334,6 @@ class TransformTaskServiceImplTest {
                 new TaskMappingBuilder(mock(ApiRequestFieldRepository.class),
                         mock(ApiResponseFieldRepository.class), mutationSupport),
                 mock(TransformTaskExcelImporter.class),
-                mock(TransformTaskExcelExporter.class));
+                mock(TransformTaskExcelExporter.class), mock(SchemaRuleBindingService.class));
     }
 }

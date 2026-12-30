@@ -6,6 +6,7 @@ import com.github.sparkzxl.lock.annotation.DistributedLock;
 import org.apollo.data.gateway.domain.model.dto.api.ApiSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiUpdateDTO;
 import org.apollo.data.gateway.domain.repository.api.ApiHeaderRepository;
+import org.apollo.data.gateway.domain.service.mapping.SchemaRuleBindingService;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
@@ -74,7 +75,7 @@ class ApiServiceImplTest {
                 mock(ModelScopeRefreshService.class),
                 modelRepository,
                 mock(WorkflowTaskNodeRepository.class),
-                mock(WorkflowTriggerRepository.class));
+                mock(WorkflowTriggerRepository.class), mock(SchemaRuleBindingService.class));
     }
 
     private static ApiSaveDTO baseSaveDto(String apiRole) {
@@ -270,7 +271,7 @@ class ApiServiceImplTest {
                 mock(ModelScopeRefreshService.class),
                 modelRepository,
                 mock(WorkflowTaskNodeRepository.class),
-                mock(WorkflowTriggerRepository.class));
+                mock(WorkflowTriggerRepository.class), mock(SchemaRuleBindingService.class));
     }
 
     /**
@@ -393,7 +394,8 @@ class ApiServiceImplTest {
         return new ApiServiceImpl(apiRepository, mock(ApiHeaderRepository.class),
                 mock(ApiRequestFieldRepository.class), mock(ApiResponseFieldRepository.class),
                 applicationRepository, transformTaskRepository, mock(ModelScopeRefreshService.class),
-                modelRepository, workflowTaskNodeRepository, workflowTriggerRepository);
+                modelRepository, workflowTaskNodeRepository, workflowTriggerRepository,
+                mock(SchemaRuleBindingService.class));
     }
 
     @Test
@@ -535,7 +537,7 @@ class ApiServiceImplTest {
                 responseFieldRepository, applicationRepository,
                 mock(TransformTaskRepository.class), mock(ModelScopeRefreshService.class),
                 mock(ModelRepository.class), mock(WorkflowTaskNodeRepository.class),
-                mock(WorkflowTriggerRepository.class));
+                mock(WorkflowTriggerRepository.class), mock(SchemaRuleBindingService.class));
     }
 
     private static MockMultipartFile importFile(String content) {

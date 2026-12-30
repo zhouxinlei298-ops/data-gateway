@@ -22,6 +22,7 @@ import org.apollo.data.gateway.domain.repository.application.ApplicationReposito
 import org.apollo.data.gateway.domain.repository.mapping.DataMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
+import org.apollo.data.gateway.domain.service.mapping.SchemaRuleBindingService;
 import org.apollo.data.gateway.infrastructure.entity.api.Api;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiResponseField;
@@ -85,6 +86,7 @@ public class TransformTaskExcelImporter {
     private final ModelRepository modelRepository;
     private final ApiRepository apiRepository;
     private final TransformTaskMutationSupport mutationSupport;
+    private final SchemaRuleBindingService schemaRuleBindingService;
 
     /**
      * JSON任务配置导入；导入方式为空时默认覆盖导入。
@@ -346,8 +348,7 @@ public class TransformTaskExcelImporter {
             transformTask.setSourceApiId(apiBindingPair.sourceApi().getId());
             transformTask.setTargetApiId(apiBindingPair.targetApi().getId());
             transformTask.setTargetParamRuleSchema(taskExportVo.getTargetParamRuleSchema());
-            ArgumentAssert.notEmpty(transformTask.getTargetParamRuleSchema(), taskLabel + "目标入参规则不能为空");
-            mutationSupport.validateTargetParamRuleSchema(transformTask.getTargetParamRuleSchema(), taskLabel);
+            schemaRuleBindingService.importTask(transformTask);
             transformTask.setRequestTransform(taskExportVo.getRequestTransform());
             transformTask.setRequestShouldReEncrypt(taskExportVo.getRequestShouldReEncrypt());
             transformTask.setResponseShouldReEncrypt(taskExportVo.getResponseShouldReEncrypt());

@@ -55,8 +55,7 @@ public class TransformTaskUpdateDTO implements Serializable {
     @NotEmpty(message = "目标模型不能为空")
     private String targetModelCode;
 
-    @Schema(description = "目标入参规则")
-    @NotEmpty(message = "目标入参规则不能为空")
+    @Schema(description = "目标入参规则：保存时以模板定义为准，导入时须与启用模板等值")
     private String targetParamRuleSchema;
 
     @Schema(description = "目标入参规则模板编码")

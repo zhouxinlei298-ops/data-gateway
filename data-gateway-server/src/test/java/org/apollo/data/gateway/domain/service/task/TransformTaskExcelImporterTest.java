@@ -1,6 +1,7 @@
 package org.apollo.data.gateway.domain.service.task;
 
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
+import org.apollo.data.gateway.domain.service.mapping.SchemaRuleBindingService;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
 import org.apollo.data.gateway.domain.repository.api.ModelRepository;
@@ -81,7 +82,7 @@ class TransformTaskExcelImporterTest {
     void setUp() {
         importer = new TransformTaskExcelImporter(transformTaskRepository, dataMappingRepository,
                 fieldMappingRepository, apiRequestFieldRepository, apiResponseFieldRepository,
-                applicationRepository, modelRepository, apiRepository, mutationSupport);
+                applicationRepository, modelRepository, apiRepository, mutationSupport, mock(SchemaRuleBindingService.class));
         RequestLocalContextHolder.setTenantId(TENANT_ID);
         when(transformTaskRepository.list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class))).thenReturn(List.of());
         when(transformTaskRepository.list()).thenReturn(List.of());

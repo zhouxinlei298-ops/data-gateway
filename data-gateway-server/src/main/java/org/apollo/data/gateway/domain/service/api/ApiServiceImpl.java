@@ -30,6 +30,7 @@ import org.apollo.data.gateway.domain.model.dto.api.ApiSaveDTO;
 import org.apollo.data.gateway.domain.model.dto.api.ApiUpdateDTO;
 import org.apollo.data.gateway.domain.model.vo.api.ApiVO;
 import org.apollo.data.gateway.domain.repository.api.ApiHeaderRepository;
+import org.apollo.data.gateway.domain.service.mapping.SchemaRuleBindingService;
 import org.apollo.data.gateway.domain.repository.api.ApiRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiRequestFieldRepository;
 import org.apollo.data.gateway.domain.repository.api.ApiResponseFieldRepository;
@@ -109,6 +110,7 @@ public class ApiServiceImpl implements ApiService {
     private final ModelRepository modelRepository;
     private final WorkflowTaskNodeRepository workflowTaskNodeRepository;
     private final WorkflowTriggerRepository workflowTriggerRepository;
+    private final SchemaRuleBindingService schemaRuleBindingService;
     /**
      * 分页条件查询
      *
@@ -129,7 +131,9 @@ public class ApiServiceImpl implements ApiService {
         queryWrapper.lambda().eq(StringUtils.isNotBlank(apiDto.getApiRole()), Api::getApiRole, apiDto.getApiRole());
         buildPageQueryWrapper(api, queryWrapper);
         Page<Api> apiPage = apiRepository.page(page, queryWrapper);
-        return assignment(convertApiVoPage(apiPage));
+        Page<ApiVO> apiVoPage = convertApiVoPage(apiPage);
+        schemaRuleBindingService.populateApiCodes(apiPage.getRecords(), apiVoPage.getRecords());
+        return assignment(apiVoPage);
     }
 
     /**
@@ -203,7 +207,9 @@ public class ApiServiceImpl implements ApiService {
         QueryWrapper<Api> queryWrapper = new QueryWrapper<>(api);
         buildListQueryWrapper(api, queryWrapper);
         List<Api> apiList = apiRepository.list(queryWrapper);
-        return assignment(convertApiVoList(apiList));
+        List<ApiVO> apiVoList = convertApiVoList(apiList);
+        schemaRuleBindingService.populateApiCodes(apiList, apiVoList);
+        return assignment(apiVoList);
     }
 
     /**
@@ -268,6 +274,9 @@ public class ApiServiceImpl implements ApiService {
     public ApiVO getById(Long id) {
         Api api = apiRepository.getById(id);
         ApiVO apiVo = convertApiVo(api);
+        if (api != null) {
+            schemaRuleBindingService.populateApiCodes(java.util.List.of(api), java.util.List.of(apiVo));
+        }
         return assignment(apiVo);
     }
 
@@ -316,6 +325,8 @@ public class ApiServiceImpl implements ApiService {
         saveCheck(apiSaveDto);
         Api api = convertApiSaveModel(apiSaveDto);
         normalizeRoleOwnedFields(api);
+        schemaRuleBindingService.bindApi(api, null, apiSaveDto.getRequestDataSchemaTemplateCode(),
+                apiSaveDto.getResponseResultSchemaTemplateCode(), apiSaveDto.getResponseDataSchemaTemplateCode());
         boolean saved = apiRepository.save(api);
         if (saved) {
             modelScopeRefreshService.refreshModelScopeByApiId(api.getId());
@@ -342,7 +353,6 @@ public class ApiServiceImpl implements ApiService {
             ArgumentAssert.notEmpty(apiSaveDto.getRequestMethod(), "HTTP方法不能为空");
         }
         validateApiRole(apiSaveDto.getApiRole());
-        validateRoleSchema(apiSaveDto.getApiRole(), apiSaveDto.getResponseResultSchema());
         validateRoleEncryption(apiSaveDto.getApiRole(), apiSaveDto.getRequestIsEncrypted(), apiSaveDto.getResponseIsEncrypted());
         validateModelExists(application.getAppType(), apiSaveDto.getModelCode());
         long count = apiRepository.count(new LambdaQueryWrapper<Api>().eq(Api::getAppId, apiSaveDto.getAppId())
@@ -386,6 +396,8 @@ public class ApiServiceImpl implements ApiService {
         updateCheck(apiUpdateDto, originalApi);
         Api api = convertUpdateApiModel(apiUpdateDto);
         normalizeRoleOwnedFields(api);
+        schemaRuleBindingService.bindApi(api, originalApi, apiUpdateDto.getRequestDataSchemaTemplateCode(),
+                apiUpdateDto.getResponseResultSchemaTemplateCode(), apiUpdateDto.getResponseDataSchemaTemplateCode());
         LambdaUpdateWrapper<Api> lambdaUpdateWrapper = new LambdaUpdateWrapper<>();
         buildUpdateWrapper(api, lambdaUpdateWrapper);
         boolean updated = apiRepository.update(api, lambdaUpdateWrapper);
@@ -416,7 +428,6 @@ public class ApiServiceImpl implements ApiService {
             ArgumentAssert.notEmpty(apiUpdateDto.getRequestMethod(), "HTTP方法不能为空");
         }
         validateApiRole(apiUpdateDto.getApiRole());
-        validateRoleSchema(apiUpdateDto.getApiRole(), apiUpdateDto.getResponseResultSchema());
         validateRoleEncryption(apiUpdateDto.getApiRole(), apiUpdateDto.getRequestIsEncrypted(), apiUpdateDto.getResponseIsEncrypted());
         // 应用ID是数据面路由与模型范围的关联键，禁止修改（与租户ID不可变同一模式）
         ArgumentAssert.isTrue(Strings.CS.equals(originalApi.getAppId(), apiUpdateDto.getAppId()), "应用ID不允许修改");
@@ -588,12 +599,6 @@ public class ApiServiceImpl implements ApiService {
     private void validateApiRole(String apiRole) {
         ArgumentAssert.notEmpty(apiRole, "资源用途角色不能为空");
         ArgumentAssert.notNull(ApiRoleEnum.get(apiRole), "接口用途角色非法");
-    }
-
-    private void validateRoleSchema(String apiRole, String responseResultSchema) {
-        if (ApiRoleEnum.TARGET.getCode().equals(apiRole)) {
-            ArgumentAssert.notEmpty(responseResultSchema, "响应模型解析不能为空");
-        }
     }
 
     private void validateRoleEncryption(String apiRole, Boolean requestIsEncrypted, Boolean responseIsEncrypted) {
@@ -783,7 +788,6 @@ public class ApiServiceImpl implements ApiService {
             api.setApiPath(apiData.getApiPath());
             api.setApiType(apiData.getApiType());
             validateApiRole(apiData.getApiRole());
-            validateRoleSchema(apiData.getApiRole(), apiData.getResponseResultSchema());
             validateRoleEncryption(apiData.getApiRole(), apiData.getRequestIsEncrypted(), apiData.getResponseIsEncrypted());
             api.setApiRole(apiData.getApiRole());
             api.setRequestIsEncrypted(apiData.getRequestIsEncrypted());
@@ -802,6 +806,7 @@ public class ApiServiceImpl implements ApiService {
             ArgumentAssert.notNull(api.getStatus(), apiLabel + "资源状态不能为空");
             api.setDescription(apiData.getDescription());
             normalizeRoleOwnedFields(api);
+            schemaRuleBindingService.importApi(api);
             api.setCreatedBy(importUser);
             api.setUpdatedBy(importUser);
             finalApiList.add(api);

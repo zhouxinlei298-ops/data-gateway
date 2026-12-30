@@ -24,6 +24,7 @@ import org.apollo.data.gateway.domain.model.vo.task.*;
 import org.apollo.data.gateway.domain.repository.mapping.DataMappingRepository;
 import org.apollo.data.gateway.domain.repository.mapping.FieldMappingRepository;
 import org.apollo.data.gateway.domain.repository.task.TransformTaskRepository;
+import org.apollo.data.gateway.domain.service.mapping.SchemaRuleBindingService;
 import org.apollo.data.gateway.infrastructure.entity.api.ApiRequestField;
 import org.apollo.data.gateway.infrastructure.entity.mapping.DataMapping;
 import org.apollo.data.gateway.infrastructure.entity.mapping.FieldMapping;
@@ -69,6 +70,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     private final TaskMappingBuilder taskMappingBuilder;
     private final TransformTaskExcelImporter excelImporter;
     private final TransformTaskExcelExporter excelExporter;
+    private final SchemaRuleBindingService schemaRuleBindingService;
     /**
      * 分页条件查询
      *
@@ -85,7 +87,9 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         QueryWrapper<TransformTask> queryWrapper = new QueryWrapper<>(transformTask);
         buildPageQueryWrapper(transformTask, queryWrapper);
         Page<TransformTask> transformTaskPage = transformTaskRepository.page(page, queryWrapper);
-        return assignment(convertTransformTaskVoPage(transformTaskPage));
+        Page<TransformTaskVO> voPage = convertTransformTaskVoPage(transformTaskPage);
+        schemaRuleBindingService.populateTaskCodes(transformTaskPage.getRecords(), voPage.getRecords());
+        return assignment(voPage);
     }
 
     /**
@@ -167,6 +171,7 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         buildListQueryWrapper(transformTask, queryWrapper);
         List<TransformTask> transformTaskList = transformTaskRepository.list(queryWrapper);
         List<TransformTaskVO> transformTaskVoList = convertTransformTaskVoList(transformTaskList);
+        schemaRuleBindingService.populateTaskCodes(transformTaskList, transformTaskVoList);
         return assignment(transformTaskVoList);
     }
 
@@ -243,6 +248,10 @@ public class TransformTaskServiceImpl implements TransformTaskService {
     public TransformTaskVO getById(Long id) {
         TransformTask transformTask = transformTaskRepository.getById(id);
         TransformTaskVO transformTaskVo = convertTransformTaskVo(transformTask);
+        if (transformTask != null) {
+            schemaRuleBindingService.populateTaskCodes(java.util.List.of(transformTask),
+                    java.util.List.of(transformTaskVo));
+        }
         return assignment(transformTaskVo);
     }
 
@@ -344,6 +353,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 transformTaskSaveDto.getSourceModelCode(),
                 transformTaskSaveDto.getTargetAppId(),
                 transformTaskSaveDto.getTargetModelCode());
+        schemaRuleBindingService.bindTask(transformTask, null,
+                transformTaskSaveDto.getTargetParamRuleTemplateCode());
         // R-02 映射构建：请求/响应数据映射与字段映射构建（原公共段抽至组件；save 关闭转换不清映射ID）
         TaskMappingBuilder.TaskMappingBuildResult mappings = taskMappingBuilder.build(transformTask, binding,
                 transformTaskSaveDto.getRequestFieldMappingList(),
@@ -370,7 +381,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
         ArgumentAssert.notEmpty(transformTaskSaveDto.getTargetAppId(), "目标应用不能为空");
         ArgumentAssert.notEmpty(transformTaskSaveDto.getSourceModelCode(), "源数据模型不能为空");
         ArgumentAssert.notEmpty(transformTaskSaveDto.getTargetModelCode(), "目标数据模型不能为空");
-        mutationSupport.validateTargetParamRuleSchema(transformTaskSaveDto.getTargetParamRuleSchema(), "任务");
         validateMaxRetries(transformTaskSaveDto.getMaxRetries());
         // 业务键查重：同一对源/目标模型编码的转换任务重复创建会在数据面重复推送下游
         long count = transformTaskRepository.count(new LambdaQueryWrapper<TransformTask>()
@@ -422,6 +432,8 @@ public class TransformTaskServiceImpl implements TransformTaskService {
                 transformTaskUpdateDto.getSourceModelCode(),
                 transformTaskUpdateDto.getTargetAppId(),
                 transformTaskUpdateDto.getTargetModelCode());
+        schemaRuleBindingService.bindTask(transformTask, originalTransformTask,
+                transformTaskUpdateDto.getTargetParamRuleTemplateCode());
         // R-02 映射构建：请求/响应数据映射与字段映射构建（原公共段抽至组件；update 关闭转换时清空映射ID）
         TaskMappingBuilder.TaskMappingBuildResult mappings = taskMappingBuilder.build(transformTask, binding,
                 transformTaskUpdateDto.getRequestFieldMappingList(),
@@ -459,7 +471,6 @@ public class TransformTaskServiceImpl implements TransformTaskService {
             ArgumentAssert.isTrue(originalTransformTask.getTaskId().equals(transformTaskUpdateDto.getTaskId()),
                     "taskId不允许修改");
         }
-        mutationSupport.validateTargetParamRuleSchema(transformTaskUpdateDto.getTargetParamRuleSchema(), "任务");
         validateMaxRetries(transformTaskUpdateDto.getMaxRetries());
         // 业务键查重：改到已有任务的源/目标组合会产生重复推送，排除自身
         long count = transformTaskRepository.count(new LambdaQueryWrapper<TransformTask>()
