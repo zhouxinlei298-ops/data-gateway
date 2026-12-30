@@ -19,6 +19,16 @@ public final class ManagementLockKeys {
      */
     public static final String MODEL = "global:model";
 
+    /**
+     * 结构规则模板全局写锁键：模板表无租户维度，全部写路径共用一把全局锁。
+     */
+    public static final String SCHEMA_RULE_TEMPLATE = "global:schema-rule-template";
+
+    /**
+     * 映射规则模板全局写锁键：模板表无租户维度，全部写路径共用一把全局锁。
+     */
+    public static final String MAPPING_RULE_TEMPLATE = "global:mapping-rule-template";
+
     private ManagementLockKeys() {
     }
 

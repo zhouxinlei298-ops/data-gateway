@@ -3,6 +3,7 @@ package org.apollo.data.gateway.domain.service.mapping;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.sparkzxl.core.util.ArgumentAssert;
+import com.github.sparkzxl.lock.annotation.DistributedLock;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apollo.data.gateway.application.service.mapping.MappingRuleTemplateService;
@@ -15,6 +16,8 @@ import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleSkeletonVO;
 import org.apollo.data.gateway.domain.model.vo.mapping.MappingRuleTemplateVO;
 import org.apollo.data.gateway.domain.repository.mapping.MappingRuleTemplateRepository;
 import org.apollo.data.gateway.infrastructure.entity.mapping.MappingRuleTemplate;
+import org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockFailureStrategy;
+import org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys;
 import org.apollo.data.gateway.infrastructure.framework.mapping.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -85,6 +88,9 @@ public class MappingRuleTemplateServiceImpl implements MappingRuleTemplateServic
     }
 
     @Override
+    @DistributedLock(name = "mapping-rule-template-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).MAPPING_RULE_TEMPLATE",
+            expire = 30_000, acquireTimeout = 3_000, failureStrategy = ManagementLockFailureStrategy.class)
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean save(MappingRuleTemplateSaveDTO dto) {
         validateTemplateFields(dto.getTemplateCode(), dto.getTemplateName(), dto.getRuleType(), dto.getRuleConfig());
@@ -104,6 +110,9 @@ public class MappingRuleTemplateServiceImpl implements MappingRuleTemplateServic
     }
 
     @Override
+    @DistributedLock(name = "mapping-rule-template-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).MAPPING_RULE_TEMPLATE",
+            expire = 30_000, acquireTimeout = 3_000, failureStrategy = ManagementLockFailureStrategy.class)
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateById(MappingRuleTemplateUpdateDTO dto) {
         ArgumentAssert.notNull(dto.getId(), "模板ID不能为空");
@@ -127,6 +136,9 @@ public class MappingRuleTemplateServiceImpl implements MappingRuleTemplateServic
     }
 
     @Override
+    @DistributedLock(name = "mapping-rule-template-write",
+            keys = "T(org.apollo.data.gateway.infrastructure.framework.lock.ManagementLockKeys).MAPPING_RULE_TEMPLATE",
+            expire = 30_000, acquireTimeout = 3_000, failureStrategy = ManagementLockFailureStrategy.class)
     @Transactional(propagation = Propagation.REQUIRED, isolation = Isolation.DEFAULT, timeout = 300, rollbackFor = Exception.class)
     public boolean updateStatus(Long id, Boolean status) {
         ArgumentAssert.notNull(id, "模板ID不能为空");

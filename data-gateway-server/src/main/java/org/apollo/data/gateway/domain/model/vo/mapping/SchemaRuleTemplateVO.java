@@ -88,6 +88,9 @@ public class SchemaRuleTemplateVO implements Serializable {
     @Schema(description = "备注")
     private String remark;
 
+    @Schema(description = "引用该模板的资源与任务数量")
+    private Long referenceCount;
+
     @Schema(description = "创建人")
     private String createdBy;
 

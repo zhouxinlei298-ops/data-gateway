@@ -88,6 +88,9 @@ public class SchemaRuleTemplateDTO implements Serializable {
     @Schema(description = "备注")
     private String remark;
 
+    @Schema(description = "关键字：按模板编码或名称模糊查询")
+    private String keyword;
+
     @Schema(description = "创建人")
     private String createdBy;
 
