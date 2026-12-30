@@ -39,8 +39,11 @@ public class ResponseDataSkeletonPlugin extends AbstractSchemaRuleSkeletonPlugin
     @Override
     public List<SchemaRuleSkeletonVO> skeletons() {
         return List.of(
-                skeleton(WHOLE, "整个响应就是业务数据", "直接使用整个响应，无需指定字段。", dataType()),
-                skeleton(EXTRACT_FIELD, "从某个字段里取业务数据", "例如只取响应中 data 字段的内容。",
+                skeleton(WHOLE, "整个响应就是业务数据",
+                        "直接使用整个响应，无需指定字段。配置后响应会先解密，再按任务的重新加密开关处理；不配置时加密响应原样返回。",
+                        dataType()),
+                skeleton(EXTRACT_FIELD, "从某个字段里取业务数据",
+                        "例如只取响应中 data 字段的内容。配置后响应会先解密，再按任务的重新加密开关处理；不配置时加密响应原样返回。",
                         fieldName(DATA_FIELD, "业务数据放在响应的哪个字段", true, "data", null,
                                 "data", "result", "body", "dataList"),
                         dataType(), toggle(REQUIRED, "这个字段必须存在吗", false)));
