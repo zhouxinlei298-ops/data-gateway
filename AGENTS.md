@@ -217,6 +217,16 @@ org.apollo.data.gateway/
 - Maven 资源分隔符：`@`（非 `${}`）
 - 证书文件（`.pem`、`.pfx`、`.p12`、`.jks`、`.key`）不会被过滤
 
+## 结构规则模板约定
+
+- **只选模板，没有手写入口**：资源与任务的结构规则只能引用模板。保存时按模板定义物化到四个规则列，并记录 `*_template_id` 来源列；对外一律用模板编码，库里存 ID。导入文件里的规则必须与某个启用模板的定义等值，否则拒绝。
+- **模板表是全局配置**：`sys_schema_rule_template` 不含 `tenant_id`，登记在 `mybatis-plus.data.ignore-table`；模板不物理删除。
+- **生命周期**：内置模板不可修改、不可停用；被依赖（引用数大于 0）的自定义模板不可改定义、不可停用，只允许改名称、备注、排序与规约方。变更走「复制为新模板 → 切换引用 → 停用旧模板」。
+- **写路径加全局锁**：结构规则模板用 `global:schema-rule-template`，映射规则模板用 `global:mapping-rule-template`（`ManagementLockKeys`）。引用统计、引用清单与切换引用跨租户执行。
+- **骨架与校验集中**：骨架声明在 `infrastructure/framework/resolver/skeleton/`，渲染在 `SchemaRuleRenderer`，结构校验在 `SchemaRuleValidator`；骨架角色必须是运行时处理器注册表的子集。
+- **数据面零改动**：不改 `DataSchemaDefinitionResolver`、任何 ApiFilter 与四个规则列的 JSON 形态；`ApiData` 不带模板 ID。
+- **旧字典已停用**：`requestDataSchema`、`responseResultSchema`、`responseDataSchema`、`targetParamRuleSchema` 四个字典类型只停用不删除，保留一个版本周期供回退。
+
 ## 测试
 
 - 测试类命名遵循 `{ClassName}Test.java`
