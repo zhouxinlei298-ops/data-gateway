@@ -1,0 +1,163 @@
+[
+  {
+    "code": "REQUEST_DATA.WRAP_KEY.DATA_INFO",
+    "dictCode": "request_schema_dataInfo",
+    "skeletonConfig": {
+      "dataKey": "dataInfo",
+      "dataType": "JSON",
+      "required": true
+    }
+  },
+  {
+    "code": "REQUEST_DATA.WRAP_KEY.DATA_LIST",
+    "dictCode": "request_schema_dataList",
+    "skeletonConfig": {
+      "dataKey": "dataList",
+      "dataType": "JSON_ARRAY",
+      "required": true
+    }
+  },
+  {
+    "code": "REQUEST_DATA.WHOLE.JSON",
+    "dictCode": "request_schema_json",
+    "skeletonConfig": {
+      "dataType": "JSON"
+    }
+  },
+  {
+    "code": "REQUEST_DATA.WHOLE.JSON_ARRAY",
+    "dictCode": "request_schema_json_array",
+    "skeletonConfig": {
+      "dataType": "JSON_ARRAY"
+    }
+  },
+  {
+    "code": "RESPONSE_RESULT.STATUS_CODE.GENERAL",
+    "dictCode": "response_schema_quota",
+    "skeletonConfig": {
+      "statusCodeField": "code",
+      "statusCodeType": "NUMBER",
+      "statusMessageField": "message",
+      "statusMessageRequired": false,
+      "resultDataFields": ["result"],
+      "errorCodeField": "errorCode",
+      "errorMessageFields": ["errorMessage"]
+    }
+  },
+  {
+    "code": "RESPONSE_RESULT.STATUS_CODE.GENERAL_REQUIRED_MESSAGE",
+    "dictCode": null,
+    "skeletonConfig": {
+      "statusCodeField": "code",
+      "statusCodeType": "NUMBER",
+      "statusMessageField": "message",
+      "statusMessageRequired": true,
+      "resultDataFields": ["result"],
+      "errorCodeField": "errorCode",
+      "errorMessageFields": ["errorMessage"]
+    }
+  },
+  {
+    "code": "RESPONSE_RESULT.STATUS_CODE.PINMING",
+    "dictCode": "response_schema_pinming",
+    "skeletonConfig": {
+      "statusCodeField": "code",
+      "statusCodeType": "NUMBER",
+      "statusMessageField": "message",
+      "statusMessageRequired": false,
+      "resultDataFields": ["data"],
+      "errorCodeField": "errorCode",
+      "errorMessageFields": ["errorMsg", "msg"]
+    }
+  },
+  {
+    "code": "RESPONSE_RESULT.STATUS_CODE.GTXD",
+    "dictCode": "response_schema_gtxd",
+    "skeletonConfig": {
+      "statusCodeField": "code",
+      "statusCodeType": "NUMBER",
+      "statusMessageField": "message",
+      "statusMessageRequired": false,
+      "resultDataFields": ["data"],
+      "errorCodeField": "errorCode",
+      "errorMessageFields": ["errorMessage"],
+      "rootRequired": false
+    }
+  },
+  {
+    "code": "RESPONSE_RESULT.STATUS_CODE.ZHENGCAIYUN",
+    "dictCode": "response_schema_ zhengcaiyun",
+    "skeletonConfig": {
+      "statusCodeField": "code",
+      "statusCodeType": "NUMBER",
+      "statusMessageRequired": false,
+      "resultDataFields": ["data", "result"],
+      "errorCodeField": "errorCode",
+      "errorMessageFields": ["msg", "errorMessage"]
+    }
+  },
+  {
+    "code": "RESPONSE_RESULT.MATCH_VALUE.FINANCIAL",
+    "dictCode": "response_schema_financial",
+    "skeletonConfig": {
+      "matchField": "respCode",
+      "matchType": "STRING",
+      "matchValue": "00000000",
+      "resultDataFields": ["body"],
+      "errorMessageFields": ["respMsg"]
+    }
+  },
+  {
+    "code": "RESPONSE_DATA.WHOLE.JSON",
+    "dictCode": "response_data_schema_json",
+    "skeletonConfig": {
+      "dataType": "JSON"
+    }
+  },
+  {
+    "code": "RESPONSE_DATA.WHOLE.JSON_ARRAY",
+    "dictCode": "response_data_schema_json_array",
+    "skeletonConfig": {
+      "dataType": "JSON_ARRAY"
+    }
+  },
+  {
+    "code": "RESPONSE_DATA.EXTRACT_FIELD.DATA",
+    "dictCode": null,
+    "skeletonConfig": {
+      "dataField": "data",
+      "dataType": "JSON",
+      "required": false
+    }
+  },
+  {
+    "code": "TARGET_PARAM_RULE.ENVELOPE_FORWARD.STANDARD",
+    "dictCode": "target_request_schema_normal",
+    "skeletonConfig": {
+      "fields": [
+        {"name": "code", "type": "STRING", "source": "request_param", "required": true},
+        {"name": "param", "type": "STRING", "source": "transform_task", "required": false}
+      ]
+    }
+  },
+  {
+    "code": "TARGET_PARAM_RULE.ENVELOPE_FORWARD.INTEGRATED",
+    "dictCode": "target_request_schema_financial",
+    "skeletonConfig": {
+      "fields": [
+        {"name": "cstNo", "type": "STRING", "source": "environment_variable", "required": true},
+        {"name": "version", "type": "STRING", "source": "environment_variable", "required": true},
+        {"name": "platNo", "type": "STRING", "source": "environment_variable", "required": false},
+        {
+          "name": "body",
+          "type": "OBJECT",
+          "required": false,
+          "children": [
+            {"name": "param", "type": "STRING", "source": "transform_task", "required": true}
+          ]
+        },
+        {"name": "signType", "type": "STRING", "source": "environment_variable", "required": false}
+      ]
+    }
+  }
+]
