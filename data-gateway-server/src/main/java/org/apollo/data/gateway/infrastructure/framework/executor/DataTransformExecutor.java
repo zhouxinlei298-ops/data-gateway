@@ -21,7 +21,7 @@ public interface DataTransformExecutor {
     /**
      * 转换请求参数
      *
-     * @param exchange           exchange
+     * @param exchange           服务端 API 数据交换对象
      * @param applicationApiData 应用API数据信息
      * @param transformTask      转换任务
      * @return TaskRpcInvocation
@@ -33,7 +33,7 @@ public interface DataTransformExecutor {
     /**
      * 转换响应结果
      *
-     * @param exchange             exchange
+     * @param exchange             服务端 API 数据交换对象
      * @param taskResponseData     响应数据
      * @param responseSchemaFields API响应字段定义集合
      * @return Object

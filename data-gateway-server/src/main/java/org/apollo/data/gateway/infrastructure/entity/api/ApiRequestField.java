@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.infrastructure.entity.api;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.github.sparkzxl.mybatis.enrich.EnrichField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
@@ -54,7 +54,7 @@ public class ApiRequestField implements Serializable {
 
     @Schema(description = "字段类型：STRING、NUMBER、BOOLEAN、ARRAY、OBJECT等")
     @TableField("field_type")
-    @EchoField(ref = "fieldTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "fieldType")
+    @EnrichField(ref = "fieldTypeName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "fieldType")
     private String fieldType;
 
     @Schema(description = "字段类型名称")
@@ -67,7 +67,7 @@ public class ApiRequestField implements Serializable {
 
     @Schema(description = "参数位置：1-QUERY，2-PATH，3-BODY，4-FORM")
     @TableField("location")
-    @EchoField(ref = "locationName", api = EchoConstant.DICT_BEAN_NAME, dictType = "paramLocation")
+    @EnrichField(ref = "locationName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "paramLocation")
     private Integer location;
 
     @Schema(description = "参数位置名称")
@@ -76,7 +76,7 @@ public class ApiRequestField implements Serializable {
 
     @Schema(description = "数据格式：date、date-time、email等")
     @TableField("data_format")
-    @EchoField(ref = "dataFormatName", api = EchoConstant.DICT_BEAN_NAME, dictType = "fieldDataFormat")
+    @EnrichField(ref = "dataFormatName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "fieldDataFormat")
     private String dataFormat;
 
     @Schema(description = "数据格式名称")

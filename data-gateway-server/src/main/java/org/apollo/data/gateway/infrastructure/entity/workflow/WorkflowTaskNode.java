@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.infrastructure.entity.workflow;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.github.sparkzxl.mybatis.enrich.EnrichField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
@@ -44,7 +44,7 @@ public class WorkflowTaskNode implements Serializable {
 
     @Schema(description = "节点类型：START/TASK/GATEWAY/END")
     @TableField("node_type")
-    @EchoField(ref = "nodeTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowNodeType")
+    @EnrichField(ref = "nodeTypeName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "workflowNodeType")
     private String nodeType;
 
     @Schema(description = "节点类型名称")
@@ -61,7 +61,7 @@ public class WorkflowTaskNode implements Serializable {
 
     @Schema(description = "运行模式：SYNC/ASYNC")
     @TableField("run_mode")
-    @EchoField(ref = "runModeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowRunMode")
+    @EnrichField(ref = "runModeName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "workflowRunMode")
     private String runMode;
 
     @Schema(description = "运行模式名称")
@@ -78,7 +78,7 @@ public class WorkflowTaskNode implements Serializable {
 
     @Schema(description = "失败策略：STOP/CONTINUE（默认 CONTINUE）")
     @TableField("fail_strategy")
-    @EchoField(ref = "failStrategyName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowFailStrategy")
+    @EnrichField(ref = "failStrategyName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "workflowFailStrategy")
     private String failStrategy;
 
     @Schema(description = "失败策略名称")

@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.infrastructure.entity.application;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.github.sparkzxl.mybatis.enrich.EnrichField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
@@ -61,7 +61,7 @@ public class EnvironmentVariable implements Serializable {
 
     @Schema(description = "值类型：1-固定值，2-动态生成，3-用户传入")
     @TableField("variable_type")
-    @EchoField(ref = "valueTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "fieldValueType")
+    @EnrichField(ref = "valueTypeName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "fieldValueType")
     private Integer valueType;
 
     @Schema(description = "值类型名称")

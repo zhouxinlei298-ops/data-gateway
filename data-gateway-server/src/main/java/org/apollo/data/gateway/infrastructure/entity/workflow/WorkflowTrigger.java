@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.infrastructure.entity.workflow;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.github.sparkzxl.mybatis.enrich.EnrichField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
@@ -36,7 +36,7 @@ public class WorkflowTrigger implements Serializable {
 
     @Schema(description = "触发类型：MODEL/EVENT/MANUAL")
     @TableField("trigger_type")
-    @EchoField(ref = "triggerTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowTriggerType")
+    @EnrichField(ref = "triggerTypeName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "workflowTriggerType")
     private String triggerType;
 
     @Schema(description = "触发类型名称")

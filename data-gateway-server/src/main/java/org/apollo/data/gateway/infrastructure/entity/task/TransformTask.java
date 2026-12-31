@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.infrastructure.entity.task;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.github.sparkzxl.mybatis.enrich.EnrichField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
@@ -49,7 +49,7 @@ public class TransformTask implements Serializable {
 
     @Schema(description = "源应用类型")
     @TableField("source_app_type")
-    @EchoField(ref = "sourceAppTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "applicationType")
+    @EnrichField(ref = "sourceAppTypeName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "applicationType")
     private String sourceAppType;
 
     @Schema(description = "源应用类型名称")
@@ -70,7 +70,7 @@ public class TransformTask implements Serializable {
 
     @Schema(description = "目标应用类型")
     @TableField("target_app_type")
-    @EchoField(ref = "targetAppTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "applicationType")
+    @EnrichField(ref = "targetAppTypeName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "applicationType")
     private String targetAppType;
 
     @Schema(description = "目标应用类型")

@@ -9,8 +9,8 @@ import com.github.sparkzxl.core.entity.cache.CacheKeyBuilder;
 import com.github.sparkzxl.core.util.ArgumentAssert;
 import com.github.sparkzxl.core.util.MapHelper;
 import com.github.sparkzxl.mybatis.base.repository.impl.SuperCacheRepositoryImpl;
-import com.github.sparkzxl.mybatis.echo.core.LoadService;
-import com.github.sparkzxl.mybatis.echo.properties.EchoProperties;
+import com.github.sparkzxl.mybatis.enrich.EnrichLoader;
+import com.github.sparkzxl.mybatis.enrich.EnrichProperties;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
@@ -39,10 +39,10 @@ import java.util.stream.Collectors;
  * @since 2025-06-09
  */
 @Repository
-public class DictRepositoryImpl extends SuperCacheRepositoryImpl<DictMapper, Dict> implements DictRepository, LoadService {
+public class DictRepositoryImpl extends SuperCacheRepositoryImpl<DictMapper, Dict> implements DictRepository, EnrichLoader {
 
     @Autowired
-    private EchoProperties echoProperties;
+    private EnrichProperties echoProperties;
 
     @Override
     public List<Dict> listByDataType(String dataType) {
@@ -92,7 +92,7 @@ public class DictRepositoryImpl extends SuperCacheRepositoryImpl<DictMapper, Dic
     }
 
     @Override
-    public Map<Serializable, Object> findByIds(Set<Serializable> types) {
+    public Map<Serializable, Object> loadByIds(Set<Serializable> types) {
         if (types.isEmpty()) {
             return Collections.emptyMap();
         }
@@ -112,11 +112,6 @@ public class DictRepositoryImpl extends SuperCacheRepositoryImpl<DictMapper, Dic
         Map<Serializable, Object> typeCodeNameMap = new HashMap<>(typeMap.size());
         typeCodeNameMap.putAll(typeMap);
         return typeCodeNameMap;
-    }
-
-    @Override
-    public Map<Serializable, Object> findByIdsAndFilter(Set<Serializable> ids) {
-        return Maps.newHashMap();
     }
 
     @Override

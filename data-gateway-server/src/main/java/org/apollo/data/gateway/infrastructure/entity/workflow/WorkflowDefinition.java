@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.infrastructure.entity.workflow;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.github.sparkzxl.mybatis.enrich.EnrichField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
@@ -43,7 +43,7 @@ public class WorkflowDefinition implements Serializable {
 
     @Schema(description = "业务类型")
     @TableField("biz_type")
-    @EchoField(ref = "bizTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "workflowBizType")
+    @EnrichField(ref = "bizTypeName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "workflowBizType")
     private String bizType;
 
     @Schema(description = "业务类型名称")

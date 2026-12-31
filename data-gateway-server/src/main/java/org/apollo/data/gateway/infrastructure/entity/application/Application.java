@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.infrastructure.entity.application;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.github.sparkzxl.mybatis.enrich.EnrichField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
@@ -41,7 +41,7 @@ public class Application implements Serializable {
 
     @Schema(description = "应用类型")
     @TableField("app_type")
-    @EchoField(ref = "appTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "applicationType")
+    @EnrichField(ref = "appTypeName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "applicationType")
     private String appType;
 
     @Schema(description = "应用类型名称")
@@ -62,7 +62,7 @@ public class Application implements Serializable {
 
     @Schema(description = "RPC类型：http,dubbo,websocket")
     @TableField("rpc_type")
-    @EchoField(ref = "rpcTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "rpcType")
+    @EnrichField(ref = "rpcTypeName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "rpcType")
     private String rpcType;
 
     @Schema(description = "RPC类型名称")

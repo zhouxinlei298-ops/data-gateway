@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.infrastructure.entity.api;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.github.sparkzxl.mybatis.enrich.EnrichField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
@@ -65,7 +65,7 @@ public class Api implements Serializable {
 
     @Schema(description = "API角色：SOURCE-入站源接口，TARGET-出站目标接口")
     @TableField("api_role")
-    @EchoField(ref = "apiRoleName", api = EchoConstant.DICT_BEAN_NAME, dictType = "apiRole")
+    @EnrichField(ref = "apiRoleName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "apiRole")
     private String apiRole;
 
     @Schema(description = "API角色名称")
@@ -82,7 +82,7 @@ public class Api implements Serializable {
 
     @Schema(description = "RPC类型：http,dubbo,websocket")
     @TableField("rpc_type")
-    @EchoField(ref = "rpcTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "rpcType")
+    @EnrichField(ref = "rpcTypeName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "rpcType")
     private String rpcType;
 
     @Schema(description = "RPC类型名称")
@@ -91,7 +91,7 @@ public class Api implements Serializable {
 
     @Schema(description = "请求方法：GET、POST、PUT、DELETE等")
     @TableField("request_method")
-    @EchoField(ref = "requestMethodName", api = EchoConstant.DICT_BEAN_NAME, dictType = "requestMethod")
+    @EnrichField(ref = "requestMethodName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "requestMethod")
     private String requestMethod;
 
     @Schema(description = "请求方法名称")
@@ -100,7 +100,7 @@ public class Api implements Serializable {
 
     @Schema(description = "请求格式：JSON、XML、FORM等")
     @TableField("request_format")
-    @EchoField(ref = "requestFormatName", api = EchoConstant.DICT_BEAN_NAME, dictType = "requestFormat")
+    @EnrichField(ref = "requestFormatName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "requestFormat")
     private String requestFormat;
 
     @Schema(description = "请求格式名称")

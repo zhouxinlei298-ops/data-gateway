@@ -1,7 +1,7 @@
 package org.apollo.data.gateway.infrastructure.entity.api;
 
 import com.baomidou.mybatisplus.annotation.*;
-import com.github.sparkzxl.mybatis.echo.EchoField;
+import com.github.sparkzxl.mybatis.enrich.EnrichField;
 
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -55,7 +55,7 @@ public class ApiResponseField implements Serializable {
 
     @Schema(description = "字段类型：STRING、NUMBER、BOOLEAN、ARRAY、OBJECT等")
     @TableField("field_type")
-    @EchoField(ref = "fieldTypeName", api = EchoConstant.DICT_BEAN_NAME, dictType = "fieldType")
+    @EnrichField(ref = "fieldTypeName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "fieldType")
     private String fieldType;
 
     @Schema(description = "字段类型名称")
@@ -68,7 +68,7 @@ public class ApiResponseField implements Serializable {
 
     @Schema(description = "数据格式：date、date-time、email等")
     @TableField("data_format")
-    @EchoField(ref = "dataFormatName", api = EchoConstant.DICT_BEAN_NAME, dictType = "fieldDataFormat")
+    @EnrichField(ref = "dataFormatName", loader = EchoConstant.DICT_BEAN_NAME, dictType = "fieldDataFormat")
     private String dataFormat;
 
     @Schema(description = "数据格式名称")
